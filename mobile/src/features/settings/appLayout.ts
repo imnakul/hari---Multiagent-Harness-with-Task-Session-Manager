@@ -10,6 +10,17 @@ const LAYOUT_KEY = "layout.app";
 /** Before the three-way choice, "Monos only" was a switch under this key. */
 const LEGACY_MONO_ONLY_KEY = "layout.monoOnly";
 const TAB_BAR_KEY = "layout.tabBar";
+const RECENT_COUNT_KEY = "layout.recentCount";
+
+/** Fork (Hari, L-427): how many sessions the Recent tab lists; 5 until chosen. */
+export const RECENT_COUNTS = [3, 5, 7, 10] as const;
+export type RecentCount = (typeof RECENT_COUNTS)[number];
+const DEFAULT_RECENT_COUNT: RecentCount = 5;
+
+export function resolveRecentCount(stored: string | null): RecentCount {
+  const count = Number(stored);
+  return RECENT_COUNTS.find((choice) => choice === count) ?? DEFAULT_RECENT_COUNT;
+}
 
 /**
  * What the stored values mean. `layout.app` wins when it is there (a value
@@ -70,6 +81,11 @@ const tabBarStore = createStore<TabBarStyle>(
   (next) => void Storage.setItem(TAB_BAR_KEY, next),
 );
 
+const recentCountStore = createStore<RecentCount>(
+  () => resolveRecentCount(readStored(RECENT_COUNT_KEY)),
+  (next) => void Storage.setItem(RECENT_COUNT_KEY, String(next)),
+);
+
 export const readAppLayout = (): AppLayout => layoutStore.get();
 
 export function useAppLayout() {
@@ -81,4 +97,10 @@ export function useAppLayout() {
 export function useTabBarStyle() {
   const value = useSyncExternalStore(tabBarStore.subscribe, tabBarStore.get);
   return [value, tabBarStore.set] as const;
+}
+
+/** The Recent tab's length. Applies at once. */
+export function useRecentCount() {
+  const value = useSyncExternalStore(recentCountStore.subscribe, recentCountStore.get);
+  return [value, recentCountStore.set] as const;
 }

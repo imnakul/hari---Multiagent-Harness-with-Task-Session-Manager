@@ -3,7 +3,8 @@
 import Storage from "expo-sqlite/kv-store";
 import { useSyncExternalStore } from "react";
 
-export const TAB_NAMES = ["sessions", "share", "monos", "computer", "running"] as const;
+// Fork (Hari, L-422): More joins; Monos stays a tab, opened from More.
+export const TAB_NAMES = ["sessions", "share", "monos", "computer", "running", "more"] as const;
 export type TabName = (typeof TAB_NAMES)[number];
 
 export type ArcKind = "sessions" | "monos";
@@ -157,7 +158,9 @@ export function pruneArc(fingerprint: string, kind: ArcKind, existingIds: Readon
 }
 
 /** Route file for a tab. Share and Computer carry `-tab` so they don't share a URL with the root `/share` and `/computer`. */
-export function tabRoute(name: TabName): "sessions" | "share-tab" | "monos" | "computer-tab" | "running" {
+export function tabRoute(
+  name: TabName,
+): "sessions" | "share-tab" | "monos" | "computer-tab" | "running" | "more" {
   return name === "share" || name === "computer" ? `${name}-tab` : name;
 }
 

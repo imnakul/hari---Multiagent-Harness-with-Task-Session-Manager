@@ -5,6 +5,7 @@ import {
   mobileCatalog,
   mobileConversation,
   mobileConversationAttachment,
+  mobileProjectLogoImage,
   mobileModels,
   mobileProjectChanges,
   mobileProjectWorktrees,
@@ -271,6 +272,8 @@ export function useMobileWorkspace(options: Options) {
                 current.current.sessions,
                 savedFor.current(conversationId),
               );
+            } else if (payload.method === "project.logo") {
+              result = await mobileProjectLogoImage(String(payload.params.projectId ?? ""));
             } else if (payload.method === "models.list") {
               const conversationId =
                 typeof payload.params.conversationId === "string"

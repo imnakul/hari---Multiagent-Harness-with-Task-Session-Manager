@@ -1,7 +1,7 @@
 import { router, useIsFocused, useNavigation } from "expo-router";
 import type { BottomTabNavigationProp } from "expo-router/js-tabs";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import { FlatList, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
 import { SheetLayout } from "@/features/sessions/SessionScreen";
@@ -10,13 +10,14 @@ import { ProjectFace } from "@/features/tabs/ArcFaces";
 import { useArcMenu } from "@/features/tabs/ArcMenu";
 import { NewSessionSheet } from "@/features/tabs/NewSessionSheet";
 import { PageSlide } from "@/features/tabs/PageSlide";
-import { ProjectCard, runningSessions } from "@/features/tabs/ProjectCard";
+import { ProjectRow, runningSessions } from "@/features/tabs/ProjectRow";
 import { removePlaceIcons, usePlaceIcons } from "@/features/tabs/placeIcons";
 import { PLUS_SIZE, PlusButton } from "@/features/tabs/PlusButton";
 import { TabScreen } from "@/features/tabs/TabScreen";
 import { ALL, pruneArc, selectInArc, useTabsMemory } from "@/features/tabs/tabsMemory";
 import type { Project, SessionSummary } from "@/features/workspace/types";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
+import { LiquidView } from "@/ui/LiquidView";
 import { themedStyles } from "@/ui/theme";
 
 /** The + button's distance from the tab's bottom and right edges. */
@@ -142,7 +143,12 @@ export default function SessionsTab() {
 
 const NO_SESSIONS: SessionSummary[] = [];
 
-/** All on the arc: every project, newest activity first, each folding out its sessions at work. */
+/**
+ * All on the arc: every project, newest activity first, each folding out its
+ * sessions at work. L-423: one grouped glass card of rows, as a settings
+ * list, not a card each; a phone holds tens of projects, not thousands, so
+ * they are laid out at once rather than virtualized.
+ */
 function AllProjects({
   projects,
   icons,
@@ -166,24 +172,27 @@ function AllProjects({
     [projects, lastActive],
   );
   return (
-    <FlatList
-      data={sorted}
-      keyExtractor={(project) => project.id}
-      contentContainerStyle={styles.list}
-      showsVerticalScrollIndicator={false}
-      ListEmptyComponent={<Text style={styles.empty}>No projects on this phone yet.</Text>}
-      renderItem={({ item }) => (
-        <ProjectCard
-          project={item}
-          face={<ProjectFace project={item} icon={icons[item.id]} size={26} />}
-          running={runningByProject.get(item.id) ?? NO_SESSIONS}
-          lastActive={lastActive.get(item.id)}
-          onOpen={onPick}
-          onLongPress={onLongPress}
-          onOpenSession={onOpenSession}
-        />
+    <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+      {sorted.length === 0 ? (
+        <Text style={styles.empty}>No projects on this phone yet.</Text>
+      ) : (
+        <LiquidView borderRadius={24} row={false} innerStyle={styles.card}>
+          {sorted.map((project, index) => (
+            <ProjectRow
+              key={project.id}
+              project={project}
+              divided={index > 0}
+              face={<ProjectFace project={project} icon={icons[project.id]} size={24} />}
+              running={runningByProject.get(project.id) ?? NO_SESSIONS}
+              lastActive={lastActive.get(project.id)}
+              onOpen={onPick}
+              onLongPress={onLongPress}
+              onOpenSession={onOpenSession}
+            />
+          ))}
+        </LiquidView>
       )}
-    />
+    </ScrollView>
   );
 }
 
@@ -191,6 +200,8 @@ const useStyles = themedStyles((colors) => ({
   content: { flex: 1 },
   page: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   plus: { position: "absolute", right: PLUS_INSET, bottom: PLUS_INSET },
-  list: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: LIST_BOTTOM + 8, gap: 10 },
+  list: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: LIST_BOTTOM + 8 },
+  // LiquidView centres its children; the rows run the card's full width.
+  card: { padding: 6, alignSelf: "stretch", alignItems: "stretch" },
   empty: { color: colors.muted, textAlign: "center", paddingTop: 80 },
 }));

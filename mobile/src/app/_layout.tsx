@@ -42,7 +42,6 @@ import { loadHapticsSetting } from "@/features/settings/haptics";
 import { modalSheetOptions } from "@/ui/ModalSheet";
 import { useLayoutChanging } from "@/features/settings/monoOnly";
 import { useAppLayout } from "@/features/settings/appLayout";
-import { TabsSideMenu } from "@/features/tabs/TabsSideMenu";
 import { DitherLoading } from "@/ui/DitherLoading";
 import { useState, type ReactElement } from "react";
 import { ScenePagerHost } from "@/ui/ScenePager";
@@ -218,7 +217,8 @@ function LinkedWorkspace() {
       <SessionActivity />
       <WorkspaceLayout sidebar={layout === "classic"}>
         <ScenePagerHost
-          drawer={monoOnly ? undefined : inTabs ? <TabsSideMenu /> : <WorkspaceDrawer />}
+          // Fork (Hari, L-422): no side menu in Tabs; More holds what it did.
+          drawer={monoOnly || inTabs ? undefined : <WorkspaceDrawer />}
         >
           <Timed id="persistent frame">
             <SessionFrame standAside={monoOnly || inTabs}>

@@ -1,12 +1,12 @@
 import { Tabs } from "expo-router";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
-import { MONOS_ENABLED } from "@/features/connection/selection";
 import { HariTabBar } from "@/features/tabs/HariTabBar";
 import { readTabsMemory, tabRoute } from "@/features/tabs/tabsMemory";
 
 /**
- * Fork (Hari, L-412): the Tabs layout's five tabs, Sessions in the middle;
+ * Fork (Hari, L-412): the Tabs layout's five tabs, Sessions in the middle
+ * (L-422: Share, Computer, Sessions, Recent (route `running`, L-427), More; Monos opens from More);
  * each loads on first visit and freezes when left. The scenes are clear, so
  * the wallpaper the root stack draws behind them shows through. The
  * navigator's own animation stays off, or no tab ever freezes: TabScreen
@@ -29,8 +29,10 @@ export default function TabsLayout() {
       <Tabs.Screen name="share-tab" />
       <Tabs.Screen name="computer-tab" />
       <Tabs.Screen name="sessions" />
-      <Tabs.Screen name="monos" options={MONOS_ENABLED ? undefined : { href: null }} />
       <Tabs.Screen name="running" />
+      <Tabs.Screen name="more" />
+      {/* Fork (Hari, L-422): off the bar, opened from More. */}
+      <Tabs.Screen name="monos" options={{ href: null }} />
     </Tabs>
   );
 }

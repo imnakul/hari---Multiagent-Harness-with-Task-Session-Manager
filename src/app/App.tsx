@@ -56,6 +56,7 @@ import {
 import { acceptQuickLaunch } from "./model/quickLaunchSession";
 import { useWorkspaceNavigation } from "./hooks/useWorkspaceNavigation";
 import { useIdleSessionDetach } from "./hooks/useIdleSessionDetach";
+import { useProjectLogoDetection } from "../features/projects/hooks/useProjectLogoDetection";
 import { HarnessEventQueue } from "./model/harnessFlush";
 import { noteStreamApplied } from "../features/sessions/model/streamingPerformance";
 import { updateSessionState } from "./model/sessionState";
@@ -3491,6 +3492,7 @@ function Workspace({
   // Tabs are views. Hidden idle sessions drop their child. A visible session
   // keeps its child for a few minutes after a turn so follow-ups stay instant,
   // then parks it and resumes on the next prompt.
+  useProjectLogoDetection();
   useIdleSessionDetach({
     sessions,
     sessionsRef,

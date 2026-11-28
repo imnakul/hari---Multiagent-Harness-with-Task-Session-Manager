@@ -3,12 +3,31 @@
 import Storage from "expo-sqlite/kv-store";
 import { useSyncExternalStore } from "react";
 
-import type { IconName } from "@/ui/Icon";
+import type { IconSvgElement } from "@hugeicons/react-native";
 
-export type PlaceIcon = { kind: "icon"; name: IconName } | { kind: "emoji"; text: string };
+import type { IconName } from "@/ui/Icon";
+import { ACCENTS, type AccentPreset } from "@/ui/theme";
+
+/** Fork (Hari, L-425): an icon's colour, one of the accents, drawn in the
+ *  shade for light or dark; none is the text colour. */
+export type PlaceIconColor = AccentPreset;
+export const PLACE_ICON_COLORS = Object.keys(ACCENTS) as PlaceIconColor[];
+
+/**
+ * `icon`: one of the app's own (kept for icons picked before L-425).
+ * `huge`: any free Hugeicon, by name, with its drawing stored beside it, so
+ * showing it never loads the whole catalog (see hugeCatalog.ts).
+ */
+export type PlaceIcon =
+  | { kind: "icon"; name: IconName; color?: PlaceIconColor }
+  | { kind: "huge"; name: string; svg: IconSvgElement; color?: PlaceIconColor }
+  | { kind: "emoji"; text: string };
 export type PlaceIcons = Record<string, PlaceIcon>;
 
-/** The icons the picker offers, all from `ui/Icon.tsx`'s set. */
+/** A stored drawing's most parts: Hugeicons have a handful; more is not one. */
+const MAX_SVG_PARTS = 64;
+
+/** The icons the app's own set has, as stored before L-425. */
 export const PLACE_ICON_NAMES = [
   "chat", "folder", "file", "sparkle", "terminal", "robot",
   "wrench", "bot", "computer", "phone", "monitor", "music",
@@ -17,6 +36,37 @@ export const PLACE_ICON_NAMES = [
 ] as const satisfies readonly IconName[];
 
 const NAMES: ReadonlySet<string> = new Set(PLACE_ICON_NAMES);
+const COLORS: ReadonlySet<string> = new Set(PLACE_ICON_COLORS);
+
+function parseColor(raw: unknown): PlaceIconColor | undefined {
+  return typeof raw === "string" && COLORS.has(raw) ? (raw as PlaceIconColor) : undefined; // checked against the accents
+}
+
+/** A drawing as Hugeicons stores one: [tag, attributes] pairs of strings and numbers. */
+export function parseIconSvg(raw: unknown): IconSvgElement | undefined {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_SVG_PARTS) return undefined;
+  const parts: (readonly [string, Record<string, string | number>])[] = [];
+  for (const part of raw as unknown[]) {
+    if (!Array.isArray(part) || part.length !== 2) return undefined;
+    const [tag, attributes] = part as unknown[];
+    if (typeof tag !== "string" || typeof attributes !== "object" || attributes === null) return undefined;
+    const clean: Record<string, string | number> = {};
+    for (const [key, value] of Object.entries(attributes)) {
+      if (typeof value !== "string" && typeof value !== "number") return undefined;
+      clean[key] = value;
+    }
+    parts.push([tag, clean]);
+  }
+  return parts;
+}
+
+/** The same icon in another colour; an emoji has none. */
+export function withColor(icon: PlaceIcon, color: PlaceIconColor | undefined): PlaceIcon {
+  if (icon.kind === "emoji") return icon;
+  const shade = color ? { color } : {};
+  if (icon.kind === "icon") return { kind: "icon", name: icon.name, ...shade };
+  return { kind: "huge", name: icon.name, svg: icon.svg, ...shade };
+}
 const FALLBACK_EMOJI_UNITS = 8;
 
 /** At most one grapheme: the first, by `Intl.Segmenter` when there is one. */
@@ -39,9 +89,21 @@ export function parsePlaceIcons(raw: string | null): PlaceIcons {
     const icons: PlaceIcons = {};
     for (const [id, entry] of Object.entries(value)) {
       if (typeof entry !== "object" || entry === null) continue;
-      const { kind, name, text } = entry as { kind?: unknown; name?: unknown; text?: unknown };
+      const { kind, name, text, svg, color } = entry as {
+        kind?: unknown;
+        name?: unknown;
+        text?: unknown;
+        svg?: unknown;
+        color?: unknown;
+      };
+      const shade = parseColor(color);
       if (kind === "icon" && typeof name === "string" && NAMES.has(name)) {
-        icons[id] = { kind: "icon", name: name as IconName }; // checked against the list above
+        // Checked against the list above.
+        const icon: PlaceIcon = { kind: "icon", name: name as IconName };
+        icons[id] = shade ? { ...icon, color: shade } : icon;
+      } else if (kind === "huge" && typeof name === "string" && name) {
+        const drawing = parseIconSvg(svg);
+        if (drawing) icons[id] = shade ? { kind: "huge", name, svg: drawing, color: shade } : { kind: "huge", name, svg: drawing };
       } else if (kind === "emoji" && typeof text === "string") {
         const grapheme = firstGrapheme(text);
         if (grapheme) icons[id] = { kind: "emoji", text: grapheme };

@@ -75,7 +75,7 @@ import { UnreadDot, useAnyUnreadMono } from "@/features/workspace/UnreadDot";
 import { Icon } from "@/ui/Icon";
 import { androidBackHeader } from "@/ui/AndroidHeader";
 import { GlassBlurTarget, LiquidView } from "@/ui/LiquidView";
-import { useBackSwipe, useDrawerActions, useDrawerSwipe } from "@/ui/ScenePager";
+import { useBackSwipe, useDrawerActions, useDrawerSwipe, useHasDrawer } from "@/ui/ScenePager";
 import { Timed } from "@/ui/Timed";
 import { ReplyToolsProvider } from "@/features/tools/ReplyTools";
 import { useColors } from "@/ui/theme";
@@ -109,6 +109,8 @@ export function ProjectScreen({
   const [openAfterStarting] = useOpenSessionAfterStarting();
   const colors = useColors();
   const drawer = useDrawerActions();
+  // Fork (Hari, L-422): no side menu in Tabs, so no button for one.
+  const hasDrawer = useHasDrawer();
   // Read here: the native header's buttons render outside this tree.
   const unread = useAnyUnreadMono();
   // A session is pushed over its project and swipes back; only the project
@@ -305,7 +307,7 @@ export function ProjectScreen({
   const headerSurface = (content: ReactNode) => (
     <GlassBlurTarget value={blurTarget}>{content}</GlassBlurTarget>
   );
-  const menuButton = (
+  const menuButton = hasDrawer ? (
     <ProjectHeaderButton
       label={unread ? "Projects and monos, new replies" : "Projects and monos"}
       onPress={drawer.open}
@@ -314,7 +316,7 @@ export function ProjectScreen({
       <Icon name="sidebar" size={22} color={colors.content} />
       {unread ? <UnreadDot /> : null}
     </ProjectHeaderButton>
-  );
+  ) : null;
   const settingsButton = (
     <ProjectHeaderButton
       label="Settings"
@@ -480,7 +482,7 @@ export function ProjectScreen({
         Platform.OS === "android" ? null : (
           sessionToolbar
         )
-      ) : Platform.OS === "android" ? null : (
+      ) : Platform.OS === "android" || !menuButton ? null : (
         <Stack.Toolbar placement="right">
           {/* The drawer's menu button, on the side its drawer opens from. */}
           <Stack.Toolbar.View>{menuButton}</Stack.Toolbar.View>

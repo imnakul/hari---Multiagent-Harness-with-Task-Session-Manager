@@ -10,7 +10,7 @@ import {
   scrubPosition,
   wrapIndex,
 } from "@/features/tabs/tabMath";
-import { entranceSide } from "@/features/tabs/tabTransition";
+import { entranceSide, neighbourTab, tabSwipeStep } from "@/features/tabs/tabTransition";
 
 describe("tab bar slide (AC-6, 7)", () => {
   it("finds the tab under the finger and clamps to the ends", () => {
@@ -87,5 +87,34 @@ describe("tab entrance side", () => {
   it("doesn't move for the same tab or the first one", () => {
     expect(entranceSide("sessions", "sessions")).toBe(0);
     expect(entranceSide("sessions", undefined)).toBe(0);
+  });
+  it("brings Monos in beside More, which opens it", () => {
+    expect(entranceSide("monos", "more")).toBe(1);
+    expect(entranceSide("more", "monos")).toBe(-1);
+  });
+});
+
+describe("tab swipe (L-422)", () => {
+  it("steps to the bar's neighbours, stopping at the ends", () => {
+    expect(neighbourTab("sessions", 1)).toBe("running");
+    expect(neighbourTab("sessions", -1)).toBe("computer");
+    expect(neighbourTab("share", -1)).toBeUndefined();
+    expect(neighbourTab("more", 1)).toBeUndefined();
+  });
+  it("goes from Monos back to More only", () => {
+    expect(neighbourTab("monos", -1)).toBe("more");
+    expect(neighbourTab("monos", 1)).toBeUndefined();
+  });
+  it("finger left opens the next tab, finger right the previous", () => {
+    expect(tabSwipeStep(-80, 0)).toBe(1);
+    expect(tabSwipeStep(80, 0)).toBe(-1);
+  });
+  it("takes a short quick flick, not a short slow drag", () => {
+    expect(tabSwipeStep(-20, -900)).toBe(1);
+    expect(tabSwipeStep(-20, -100)).toBe(0);
+  });
+  it("cancels when flicked back against the drag", () => {
+    expect(tabSwipeStep(-80, 900)).toBe(0);
+    expect(tabSwipeStep(80, -900)).toBe(0);
   });
 });

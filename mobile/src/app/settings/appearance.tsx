@@ -9,6 +9,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "@/ui/haptics";
 import { Image as ExpoImage } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -71,6 +72,7 @@ import {
   withAlpha,
   type AccentChoice,
   type AccentPreset,
+  type Scheme,
 } from "@/ui/theme";
 
 // Appearance: the open project's empty-chat photo first, shown as it will
@@ -174,6 +176,7 @@ function LookSlider({
   max,
   format,
   onCommit,
+  track,
 }: {
   label: string;
   value: number;
@@ -181,6 +184,9 @@ function LookSlider({
   max: number;
   format: (value: number) => string;
   onCommit: (value: number) => void;
+  /** Fork (Hari, L-424): colours drawn along the track, left to right, in
+   *  place of the accent fill, so the slider shows what each spot picks. */
+  track?: readonly [string, string, ...string[]];
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -208,6 +214,15 @@ function LookSlider({
         <Text style={styles.sliderValue}>{format(shown)}</Text>
       </View>
       <View accessible accessibilityLabel={label} accessibilityValue={{ text: format(shown) }}>
+        {track ? (
+          <LinearGradient
+            colors={track}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            pointerEvents="none"
+            style={styles.sliderTrack}
+          />
+        ) : null}
         <UniversalHost style={styles.slider}>
           {Platform.OS === "android" ? (
             // Android's own colours are Material's (from the phone's wallpaper), not the app's.
@@ -216,11 +231,16 @@ function LookSlider({
               min={min}
               max={max}
               onValueChange={change}
-              colors={{
-                thumbColor: colors.accent,
-                activeTrackColor: colors.accent,
-                inactiveTrackColor: withAlpha(colors.accent, 0.24),
-              }}
+              colors={
+                track
+                  ? // The gradient behind shows through clear tracks.
+                    { thumbColor: colors.accent, activeTrackColor: "transparent", inactiveTrackColor: "transparent" }
+                  : {
+                      thumbColor: colors.accent,
+                      activeTrackColor: colors.accent,
+                      inactiveTrackColor: withAlpha(colors.accent, 0.24),
+                    }
+              }
             />
           ) : (
             <UniversalSlider value={shown} min={min} max={max} onValueChange={change} />
@@ -229,6 +249,12 @@ function LookSlider({
       </View>
     </View>
   );
+}
+
+/** Fork (Hari, L-424): every hue, as the custom accent draws it, every 30°. */
+function hueTrack(scheme: Scheme): readonly [string, string, ...string[]] {
+  const stops = Array.from({ length: 13 }, (_, step) => accentColor(`hue:${(step * 30) % 360}`, scheme));
+  return [stops[0] ?? "#f00", stops[1] ?? "#f80", ...stops.slice(2)];
 }
 
 const percent = (value: number) => `${Math.round(value * 100)}%`;
@@ -296,6 +322,7 @@ function AccentSection() {
             max={359}
             format={(hue) => `${Math.round(hue)}°`}
             onCommit={(hue) => setLook({ accent: `hue:${Math.round(hue) % 360}` })}
+            track={hueTrack(scheme)}
           />
         </View>
       ) : null}
@@ -916,6 +943,15 @@ const useStyles = themedStyles((colors) => ({
   },
   slider: {
     height: 44,
+  },
+  // Centred on the native track, inset by the thumb's radius at each end.
+  sliderTrack: {
+    position: "absolute",
+    left: 10,
+    right: 10,
+    top: 22 - 4,
+    height: 8,
+    borderRadius: 4,
   },
   tileStrip: {
     marginHorizontal: -16,

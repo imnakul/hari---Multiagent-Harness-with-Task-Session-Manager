@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -18,6 +18,11 @@ const SLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
  * one; `from` is 1 for the right, -1 for the left. The page left behind goes
  * at once, so only one moves. Shown at mount, it moves only with `appear`
  * (a page opened for the first time, not the tab's first page).
+ *
+ * L-426: a hidden page is also hidden by React (its inner view's opacity),
+ * not only by the shared value: a re-render landing as the value is set (an
+ * icon saved as a page is left) could put the view's first opacity back, and
+ * two pages then showed at once.
  */
 export function PageSlide({
   shown,
@@ -64,7 +69,12 @@ export function PageSlide({
       accessibilityElementsHidden={!shown}
       importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
     >
-      {children}
+      <View style={[styles.fill, !shown && styles.hidden]}>{children}</View>
     </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  hidden: { opacity: 0 },
+});

@@ -841,6 +841,8 @@ async fn handle(
             "project.fileHighlight",
             "project.git",
             "project.gitAction",
+            // Fork (Hari, L-428): a project's logo, drawn small for its icon.
+            "project.logo",
             "session.start",
             "conversation.send",
             "session.answerQuestion",
@@ -885,7 +887,8 @@ async fn handle(
             | "project.search"
             | "project.fileHighlight"
             | "project.git"
-            | "project.gitAction" => "project.changes",
+            | "project.gitAction"
+            | "project.logo" => "project.changes",
             _ => method,
         };
         let entity = if route == "session.start" || route == "project.changes" {

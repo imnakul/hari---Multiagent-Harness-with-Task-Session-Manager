@@ -24,6 +24,7 @@ vi.mock("@/features/connection/ConnectionProvider", () => ({
 vi.mock("@/features/connection/ConnectScreen", () => ({ connectionStyleSheet: () => ({}) }));
 vi.mock("@/features/mascots/PixelMascot", () => ({ MonoMascot: () => null }));
 vi.mock("@/features/mascots/ProjectMascot", () => ({ ProjectMascot: () => null }));
+vi.mock("@/features/workspace/ProjectIcon", () => ({ ProjectIcon: () => null }));
 vi.mock("@/features/settings/SettingsUI", () => ({ SettingsRow: () => null }));
 vi.mock("@/ui/GradualBlur", () => ({ GradualBlur: () => null }));
 vi.mock("@/ui/Icon", () => ({ Icon: () => null }));

@@ -2,7 +2,7 @@ import { router, useGlobalSearchParams } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ProjectMascot } from "@/features/mascots/ProjectMascot";
+import { ProjectIcon } from "./ProjectIcon";
 import { Backdrop } from "@/features/wallpaper/Backdrop";
 import { ProviderLogo } from "@/features/sessions/ProviderLogo";
 import { Icon } from "@/ui/Icon";
@@ -61,7 +61,7 @@ export function WorkspaceSidebar() {
             })}
             style={({ pressed }) => [styles.row, selected?.id === project.id && styles.selected, pressed && styles.pressed]}
           >
-            <ProjectMascot project={project.path} name={project.mascot} color={project.color} size={22} />
+            <ProjectIcon project={project} size={22} />
             <Text numberOfLines={1} style={styles.title}>{project.name}</Text>
             <Icon name="compose" size={16} color={colors.muted} />
           </Pressable>

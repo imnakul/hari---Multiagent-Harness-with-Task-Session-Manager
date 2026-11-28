@@ -12,7 +12,6 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { MONOS_ENABLED } from "@/features/connection/selection";
 import { useTabBarStyle } from "@/features/settings/appLayout";
 import * as Haptics from "@/ui/haptics";
 import { Icon, type IconName } from "@/ui/Icon";
@@ -31,7 +30,8 @@ export const TAB_META: Record<TabName, { label: string; icon: IconName }> = {
   share: { label: "Share", icon: "share" },
   monos: { label: "Monos", icon: "sparkle" },
   computer: { label: "Computer", icon: "computer" },
-  running: { label: "Running", icon: "automation" },
+  running: { label: "Recent", icon: "recent" },
+  more: { label: "More", icon: "more" },
 };
 
 // A glide with no overshoot: the highlight stops at the tab, never past it.
@@ -51,8 +51,8 @@ const ARC_LIFT = 34;
 /** Room above the bar for the arc and the fade behind it. */
 const ARC_LAYER = ARC_HEIGHT + 32 + ARC_LIFT;
 
-/** Whether the tab is on the bar: Monos is left out while Monos are off. */
-const listed = (name: string) => name !== "monos" || MONOS_ENABLED;
+/** Whether the tab is on the bar. Fork (Hari, L-422): Monos opens from More. */
+const listed = (name: string) => name !== "monos";
 
 /**
  * Fork (Hari, L-412): the Tabs layout's bar. A glass pill (or a bar across
@@ -74,7 +74,10 @@ export function HariTabBar({ state, navigation }: BottomTabBarProps) {
   const routes = state.routes.filter((route) => listed(route.name));
   const count = routes.length;
   const activeRoute = state.routes[state.index];
-  const active = Math.max(0, routes.findIndex((route) => route.key === activeRoute?.key));
+  // Monos, opened from More, lights More.
+  const activeKey =
+    activeRoute?.name === "monos" ? routes.find((route) => route.name === "more")?.key : activeRoute?.key;
+  const active = Math.max(0, routes.findIndex((route) => route.key === activeKey));
 
   const [rowWidth, setRowWidth] = useState(0);
   const tabWidth = count > 0 ? rowWidth / count : 0;
@@ -106,6 +109,11 @@ export function HariTabBar({ state, navigation }: BottomTabBarProps) {
     const focused = route.key === activeRoute?.key;
     const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
     if (focused) return;
+    // On Monos, More is lit already: a tap on it goes back to its list.
+    if (index === active) {
+      if (!event.defaultPrevented) switchTo(route);
+      return;
+    }
     // The highlight moves now, not once the page has switched.
     glideTo(event.defaultPrevented ? active : index);
     if (!event.defaultPrevented) switchTo(route);

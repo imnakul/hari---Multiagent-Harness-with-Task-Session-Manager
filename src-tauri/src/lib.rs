@@ -1017,6 +1017,7 @@ pub fn run() {
             project_logo::save_project_logo,
             project_logo::remove_project_logo,
             project_logo::forget_logo_file,
+            project_logo::detect_project_logo,
         ])
         .build(context)
         .expect("error while building MonoCode");

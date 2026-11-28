@@ -15,17 +15,19 @@ import { relativeTime } from "@/features/workspace/relativeTime";
 import type { Project, SessionSummary } from "@/features/workspace/types";
 import * as Haptics from "@/ui/haptics";
 import { Icon } from "@/ui/Icon";
-import { LiquidView } from "@/ui/LiquidView";
-import { themedStyles, useColors } from "@/ui/theme";
+import { themedStyles, useColors, withAlpha } from "@/ui/theme";
 
 /**
  * Fork (Hari, L-412): a project on the Sessions tab's All page, as the
- * Classic drawer's project row: a tap on the card opens the project, a long
+ * Classic drawer's project row: a tap on the row opens the project, a long
  * press its menu. Only a project with sessions at work has the arrow, which
  * folds out those sessions (waiting ones first), each opening on a tap.
+ * L-423: a row in one grouped glass card, divided from the row above by a
+ * hairline, rather than a card of its own.
  */
-export const ProjectCard = memo(function ProjectCard({
+export const ProjectRow = memo(function ProjectRow({
   project,
+  divided,
   face,
   running,
   lastActive,
@@ -34,6 +36,8 @@ export const ProjectCard = memo(function ProjectCard({
   onOpenSession,
 }: {
   project: Project;
+  /** A hairline above it: every row but the first. */
+  divided: boolean;
   face: ReactNode;
   /** Its sessions at work, in the order to list them (see `runningSessions`). */
   running: readonly SessionSummary[];
@@ -61,7 +65,8 @@ export const ProjectCard = memo(function ProjectCard({
       : null;
 
   return (
-    <LiquidView borderRadius={22} row={false} innerStyle={styles.card}>
+    <View>
+      {divided ? <View style={styles.separator} /> : null}
       <View style={styles.head}>
         <Pressable
           accessibilityRole="button"
@@ -126,11 +131,15 @@ export const ProjectCard = memo(function ProjectCard({
           ))}
         </Animated.View>
       ) : null}
-    </LiquidView>
+    </View>
   );
 });
 
-/** A project's sessions at work, for its card: those waiting on you first, then the latest. */
+/** The face's circle, and the row's inset before it. */
+const FACE = 38;
+const FACE_INSET = 8;
+
+/** A project's sessions at work, for its row: those waiting on you first, then the latest. */
 export function runningSessions(sessions: readonly SessionSummary[]): SessionSummary[] {
   return sessions
     .filter(isRunning)
@@ -138,28 +147,34 @@ export function runningSessions(sessions: readonly SessionSummary[]): SessionSum
 }
 
 const useStyles = themedStyles((colors) => ({
-  card: { alignSelf: "stretch", alignItems: "stretch", padding: 6 },
   head: { flexDirection: "row", alignItems: "center" },
+  // From the name's start, as a grouped list's rows are divided.
+  separator: {
+    height: 1,
+    marginLeft: FACE_INSET + FACE + 12,
+    marginRight: 10,
+    backgroundColor: withAlpha(colors.content, 0.1),
+  },
   main: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-    minHeight: 56,
-    paddingHorizontal: 8,
+    gap: 12,
+    minHeight: 54,
+    paddingHorizontal: FACE_INSET,
     borderRadius: 16,
   },
   pressed: { backgroundColor: colors.selection },
   face: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: FACE,
+    height: FACE,
+    borderRadius: FACE / 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surfaceRaised,
   },
   text: { flex: 1, gap: 2 },
-  name: { color: colors.content, fontSize: 16, fontWeight: "600" },
+  name: { color: colors.content, fontSize: 16, fontWeight: "500" },
   status: { color: colors.accent, fontSize: 13, fontWeight: "500" },
   needs: { color: colors.accent, fontWeight: "600" },
   time: { color: colors.muted, fontSize: 13 },
@@ -171,7 +186,7 @@ const useStyles = themedStyles((colors) => ({
     gap: 12,
     minHeight: 44,
     // The dots line up under the project's face.
-    paddingLeft: 8 + 21 - 4,
+    paddingLeft: FACE_INSET + FACE / 2 - 4,
     paddingRight: 12,
     borderRadius: 14,
   },

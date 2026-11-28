@@ -2,6 +2,7 @@ import {
   AppWindow,
   ChevronRight,
   ImagePlus,
+  Search,
   SquarePlus,
   Trash2,
   Ungroup,
@@ -19,9 +20,13 @@ import {
 } from "react";
 import { normalizeHex } from "../../../shared/lib/colorUtils";
 import { projectKey } from "../../../shared/lib/paths";
-import { clearProjectLogo, pickAndSetProjectLogo } from "../../projects/model/projectLogos";
+import {
+  clearProjectLogo,
+  findProjectLogo,
+  pickAndSetProjectLogo,
+} from "../../projects/model/projectLogos";
 import { PROJECT_MASCOTS, projectMascot } from "../../projects/model/projectMascots";
-import { TAB_GROUP_COLORS } from "../model/tabGroups";
+import { loadTabGroupLogoSources, TAB_GROUP_COLORS } from "../model/tabGroups";
 import { ColorPickerPopover, ColorSwatchRow } from "../../../shared/ui/ColorPickerPopover";
 import { Popover } from "../../../shared/ui/Popover";
 import { ProjectLogoIcon } from "../../projects/ui/ProjectLogoIcon";
@@ -267,9 +272,29 @@ export function TabGroupMenu({
             <div className="min-w-0 flex-1">
               <p className="text-[11px] text-content/50">Project logo</p>
               <p className="truncate text-[12px] text-content/70">
-                {logoPath ? "Shown in tabs and composer" : "Optional — replaces folder icon"}
+                {!logoPath
+                  ? "Optional — replaces folder icon"
+                  : loadTabGroupLogoSources()[projectKey(logoProject)] === "found"
+                    ? "Found in the project"
+                    : "Shown in tabs and composer"}
               </p>
             </div>
+            {!logoPath ? (
+              <button
+                type="button"
+                title="Find the project's own logo"
+                aria-label="Find the project's own logo"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  void findProjectLogo(logoProject).then((found) => {
+                    if (found) onLogoChange();
+                  });
+                }}
+                className="grid size-7 shrink-0 place-items-center rounded-md text-content/50 hover:bg-content/10 hover:text-content"
+              >
+                <Search className="size-3.5" strokeWidth={1.75} />
+              </button>
+            ) : null}
             {logoPath ? (
               <button
                 type="button"

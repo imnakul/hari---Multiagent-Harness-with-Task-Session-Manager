@@ -29,7 +29,7 @@ import { isRunning } from "@/features/liveUpdates/liveCards";
 import { canWake } from "@/features/liveUpdates/nativeLive";
 import { wakeComputer } from "@/features/pc/wake";
 import { PixelMascot } from "@/features/mascots/PixelMascot";
-import { ProjectMascot } from "@/features/mascots/ProjectMascot";
+import { ProjectIcon } from "./ProjectIcon";
 import { plainText } from "@/features/sessions/markdownParser";
 import { HEADER_GAP, HEADER_HEIGHT, useKeyboardLift } from "@/features/sessions/SessionScreen";
 import { HARI_LOGO } from "@/ui/brand";
@@ -601,13 +601,7 @@ const ProjectRow = memo(function ProjectRow({
         ]}
       >
         <View style={styles.projectIcon}>
-          <ProjectMascot
-            project={project.path}
-            name={project.mascot}
-            color={project.color}
-            size={24}
-            active={project.busy || count > 0}
-          />
+          <ProjectIcon project={project} size={24} active={project.busy || count > 0} />
         </View>
         {count > 0 && shown ? (
           <Shimmer style={[styles.rowLabel, styles.rowText]} duration={2}>

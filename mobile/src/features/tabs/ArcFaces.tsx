@@ -1,12 +1,13 @@
+import { HugeiconsIcon } from "@hugeicons/react-native";
 import type { ReactNode } from "react";
 import { Text } from "react-native";
 
 import { PixelMascot } from "@/features/mascots/PixelMascot";
-import { ProjectMascot } from "@/features/mascots/ProjectMascot";
+import { ProjectIcon } from "@/features/workspace/ProjectIcon";
 import type { Mono, Project } from "@/features/workspace/types";
 import { Icon, type IconName } from "@/ui/Icon";
-import { themedStyles, useColors } from "@/ui/theme";
-import type { PlaceIcon } from "./placeIcons";
+import { ACCENTS, themedStyles, useColors, useScheme } from "@/ui/theme";
+import type { PlaceIcon, PlaceIconColor } from "./placeIcons";
 
 const ICON = 26;
 const MASCOT = 32;
@@ -29,10 +30,18 @@ export function PlaceFace({
   iconSize?: number;
 }) {
   const styles = useStyles();
-  const colors = useColors();
-  if (icon?.kind === "icon") return <Icon name={icon.name} size={iconSize} color={colors.content} />;
+  const tint = useIconTint(icon?.kind === "emoji" ? undefined : icon?.color);
+  if (icon?.kind === "icon") return <Icon name={icon.name} size={iconSize} color={tint} />;
+  if (icon?.kind === "huge") return <HugeiconsIcon icon={icon.svg} size={iconSize} color={tint} strokeWidth={1.75} />;
   if (icon?.kind === "emoji") return <Text style={[styles.emoji, iconSize !== ICON && { fontSize: iconSize, lineHeight: iconSize + 6 }]}>{icon.text}</Text>;
   return <>{fallback}</>;
+}
+
+/** Fork (Hari, L-425): an icon's chosen colour in this scheme's shade, else the text colour. */
+export function useIconTint(color: PlaceIconColor | undefined): string {
+  const colors = useColors();
+  const scheme = useScheme();
+  return color ? ACCENTS[color][scheme] : colors.content;
 }
 
 export function ProjectFace({
@@ -50,7 +59,7 @@ export function ProjectFace({
     <PlaceFace
       icon={icon}
       iconSize={iconSize}
-      fallback={<ProjectMascot project={project.path} color={project.color} name={project.mascot} size={size} />}
+      fallback={<ProjectIcon project={project} size={size} />}
     />
   );
 }

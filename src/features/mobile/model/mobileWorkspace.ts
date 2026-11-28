@@ -5,6 +5,7 @@ import {
   mobileAttachmentImage,
 } from "./mobileAttachmentPreview";
 import { mobileWaiting } from "./mobileApproval";
+import { mobileLogoToken, mobileProjectLogo } from "./mobileProjectLogo";
 import { invoke } from "@tauri-apps/api/core";
 import {
   loadLinkCardStyle,
@@ -161,6 +162,7 @@ export async function mobileCatalog(
       branch: "",
       color: resolveTabGroupColor(path, colors),
       mascot: resolveTabGroupMascot(path, mascots),
+      logo: mobileLogoToken(path),
       additions: 0,
       deletions: 0,
       defaultHarness: defaults.harness,
@@ -602,6 +604,11 @@ async function mobileWorktree(cwd: string, path: string) {
   );
   if (!tree) throw new Error("That worktree is no longer available");
   return tree;
+}
+
+/** Fork (Hari, L-428): a project's logo, drawn small for the phone. */
+export function mobileProjectLogoImage(projectId: string) {
+  return mobileProjectLogo(projectId, mobileProjectPaths(), mobileProjectId);
 }
 
 function mobileProjectPaths() {

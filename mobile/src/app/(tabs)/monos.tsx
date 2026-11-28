@@ -38,7 +38,8 @@ export default function MonosTab() {
   );
 
   return (
-    <TabScreen tab="monos">
+    // L-422: opened from More, which the bar lights, so its name shows here.
+    <TabScreen tab="monos" title="Monos">
       <FlatList
         style={styles.listFrame}
         data={sorted}

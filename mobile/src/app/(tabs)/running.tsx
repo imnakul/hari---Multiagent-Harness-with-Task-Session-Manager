@@ -1,49 +1,42 @@
 import { router, useScrollToTop } from "expo-router";
-import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, SectionList, Text, View } from "react-native";
+import { useMemo, useRef, type ReactElement, type ReactNode } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
+import { useRecentCount } from "@/features/settings/appLayout";
 import { AllFace, ProjectFace } from "@/features/tabs/ArcFaces";
 import { usePlaceIcons } from "@/features/tabs/placeIcons";
-import { runningGroups, runningRows, type RunningGroup, type RunningRow } from "@/features/tabs/runningRows";
+import { recentRows, type RunningRow } from "@/features/tabs/runningRows";
 import { TabScreen } from "@/features/tabs/TabScreen";
 import { relativeTime } from "@/features/workspace/relativeTime";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
-import { Icon } from "@/ui/Icon";
-import { themedStyles, useColors } from "@/ui/theme";
+import { LiquidView } from "@/ui/LiquidView";
+import { themedStyles, withAlpha } from "@/ui/theme";
 
-/** The tree's gutter, centred under the heading's face (4 inset + 28 / 2). */
-const GUTTER = 36;
-/** The gap between a heading's face and its first row. */
-const FACE_GAP = 10;
-const DOT = 10;
-
-type Section = RunningGroup & { data: RunningRow[] };
+const FACE = 36;
+const DOT = 8;
+const ROW_INSET = 8;
 
 /**
- * Fork (Hari, L-412): everything at work or waiting on the user, as a tree:
- * each session under its project, Monos under their own heading. Every group
- * starts open, so all sessions show at once; a heading's tap folds it.
+ * Fork (Hari, L-427): the Recent tab, which took the Running tab's place. The
+ * most recently active sessions and Monos (as many as Settings → Recent tab
+ * shows), with any at work or waiting kept even past that, in one glass card.
+ * A row's dot says it is working or needs the user; a stopped one has none.
+ * The route keeps the name `running`, so a phone's remembered tab still opens.
  */
-export default function RunningTab() {
+export default function RecentTab(): ReactElement {
   const styles = useStyles();
   const fingerprint = useConnection().pairing?.desktop.fingerprint ?? "";
   const icons = usePlaceIcons(fingerprint);
   const { sessions, monos, projects } = useWorkspace();
-  const listRef = useRef<SectionList<RunningRow, Section>>(null);
+  const [count] = useRecentCount();
+  const listRef = useRef<ScrollView>(null);
   useScrollToTop(listRef);
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
-  const groups = useMemo(() => {
+  const rows = useMemo(() => {
     const byId = new Map(projects.map((project) => [project.id, project]));
-    return runningGroups(runningRows(sessions, monos, byId), byId);
-  }, [sessions, monos, projects]);
-  const sections: Section[] = groups.map((group) => ({ ...group, data: folded.has(group.key) ? [] : group.rows }));
+    return recentRows(sessions, monos, byId, count);
+  }, [sessions, monos, projects, count]);
 
-  const toggle = (key: string) => {
-    const next = new Set(folded);
-    if (!next.delete(key)) next.add(key);
-    setFolded(next);
-  };
   const open = (row: RunningRow) => {
     if (row.kind === "mono") router.push({ pathname: "/mono/[monoId]", params: { monoId: row.mono.id } });
     else
@@ -55,168 +48,135 @@ export default function RunningTab() {
 
   return (
     <TabScreen tab="running">
-      <SectionList
-        ref={listRef}
-        sections={sections}
-        keyExtractor={(row) => row.key}
-        contentContainerStyle={styles.list}
-        stickySectionHeadersEnabled={false}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
+      <ScrollView ref={listRef} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        {rows.length === 0 ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Nothing running</Text>
-            <Text style={styles.emptyText}>Sessions you start show here while they work.</Text>
+            <Text style={styles.emptyTitle}>No recent sessions</Text>
+            <Text style={styles.emptyText}>Sessions you start or open show here.</Text>
           </View>
-        }
-        renderSectionHeader={({ section }) => (
-          <GroupHeader
-            group={section}
-            open={!folded.has(section.key)}
-            face={
-              section.project ? (
-                <ProjectFace project={section.project} icon={icons[section.project.id]} size={22} />
-              ) : (
-                <AllFace icon="sparkle" />
-              )
-            }
-            onPress={() => toggle(section.key)}
-          />
+        ) : (
+          <>
+            <LiquidView borderRadius={24} row={false} innerStyle={styles.card}>
+              {rows.map((row, index) => (
+                <RecentRow
+                  key={row.key}
+                  row={row}
+                  divided={index > 0}
+                  face={
+                    row.kind === "session" && row.project ? (
+                      <ProjectFace project={row.project} icon={icons[row.project.id]} size={22} />
+                    ) : (
+                      <AllFace icon={row.kind === "mono" ? "sparkle" : "folder"} />
+                    )
+                  }
+                  onPress={() => open(row)}
+                />
+              ))}
+            </LiquidView>
+            <Pressable accessibilityRole="link" onPress={() => router.push("/settings")} style={styles.noteButton}>
+              <Text style={styles.note}>
+                The {count} most recent, and any still working. <Text style={styles.noteLink}>Change</Text>
+              </Text>
+            </Pressable>
+          </>
         )}
-        renderItem={({ item, index, section }) => (
-          <TreeRow
-            row={item}
-            first={index === 0}
-            last={index === section.data.length - 1}
-            onPress={() => open(item)}
-          />
-        )}
-      />
+      </ScrollView>
     </TabScreen>
   );
 }
 
-function GroupHeader({
-  group,
-  open,
+function RecentRow({
+  row,
+  divided,
   face,
   onPress,
 }: {
-  group: RunningGroup;
-  open: boolean;
+  row: RunningRow;
+  divided: boolean;
   face: ReactNode;
   onPress: () => void;
 }) {
   const styles = useStyles();
-  const colors = useColors();
-  const count = group.rows.length;
-  const summary = group.needsYou ? `${count} · ${group.needsYou} need you` : String(count);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
-      accessibilityLabel={`${group.title}, ${count} running${group.needsYou ? `, ${group.needsYou} need you` : ""}`}
-      onPress={onPress}
-      style={({ pressed }) => [styles.header, pressed && styles.pressed]}
-    >
-      <View style={styles.face}>{face}</View>
-      <Text style={styles.groupTitle} numberOfLines={1}>
-        {group.title}
-      </Text>
-      <Text style={[styles.count, group.needsYou > 0 && styles.needs]}>{summary}</Text>
-      <View style={!open && styles.chevronFolded}>
-        <Icon name="chevronDown" size={18} color={colors.muted} />
-      </View>
-    </Pressable>
-  );
-}
-
-function TreeRow({
-  row,
-  first,
-  last,
-  onPress,
-}: {
-  row: RunningRow;
-  first: boolean;
-  last: boolean;
-  onPress: () => void;
-}) {
-  const styles = useStyles();
   const title = row.kind === "mono" ? row.mono.name : row.session.title || "New session";
-  const detail = rowDetail(row);
+  const state = row.needsYou ? "needs you" : row.live ? "working" : "stopped";
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}, ${row.needsYou ? "needs you" : "working"}`}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
-      <View style={styles.gutter}>
-        <View style={[styles.line, first && styles.lineStart, last && styles.lineEnd]} />
-        <View style={[styles.dot, row.needsYou ? styles.dotNeeds : styles.dotWorking]} />
-      </View>
-      <View style={styles.rowText}>
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={[styles.detail, row.needsYou && styles.needs]} numberOfLines={1}>
-          {detail}
-        </Text>
-      </View>
-      {row.at ? <Text style={styles.time}>{relativeTime(row.at)}</Text> : null}
-    </Pressable>
+    <View>
+      {divided ? <View style={styles.separator} /> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${row.kind === "session" ? `${row.name}, ` : ""}${state}`}
+        onPress={onPress}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
+        <View style={styles.face}>{face}</View>
+        <View style={styles.rowText}>
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+          <Text style={[styles.detail, row.needsYou && styles.needs]} numberOfLines={1}>
+            {rowDetail(row)}
+          </Text>
+        </View>
+        <View style={styles.trailing}>
+          {row.at ? <Text style={styles.time}>{relativeTime(row.at)}</Text> : null}
+          {row.live ? <View style={[styles.dot, row.needsYou ? styles.dotNeeds : styles.dotWorking]} /> : null}
+        </View>
+      </Pressable>
+    </View>
   );
 }
 
-/** What a row says under its title: what it waits on, or where it works. */
+/** What a row says under its title: its project, then what it waits on or how it runs. */
 function rowDetail(row: RunningRow): string {
-  if (row.kind === "mono") return row.needsYou ? "Needs you" : row.mono.lastMessage || "Working";
+  if (row.kind === "mono") {
+    if (row.needsYou) return "Mono · Needs you";
+    return ["Mono", row.live ? "Working" : row.mono.lastMessage].filter(Boolean).join(" · ");
+  }
   const { session } = row;
   if (row.needsYou) {
-    if (session.approval) return `Approve: ${session.approval.label}`;
-    return session.waiting === "question" ? "Has a question" : "Needs you";
+    const waits = session.approval
+      ? `Approve: ${session.approval.label}`
+      : session.waiting === "question"
+        ? "Has a question"
+        : "Needs you";
+    return `${row.name} · ${waits}`;
   }
-  return ["Working", session.modelName, session.branch].filter(Boolean).join(" · ");
+  return [row.name, row.live ? "Working" : session.modelName, session.branch].filter(Boolean).join(" · ");
 }
 
 const useStyles = themedStyles((colors) => ({
-  list: { paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 },
-  header: {
+  list: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 120, flexGrow: 1 },
+  // LiquidView centres its children; the rows run the card's full width.
+  card: { padding: 6, alignSelf: "stretch", alignItems: "stretch" },
+  row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    minHeight: 48,
-    marginTop: 10,
-    paddingHorizontal: 4,
-    borderRadius: 14,
+    gap: 12,
+    minHeight: 60,
+    paddingHorizontal: ROW_INSET,
+    borderRadius: 18,
   },
-  face: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
-  groupTitle: { flex: 1, color: colors.content, fontSize: 16, fontWeight: "600" },
-  count: { color: colors.muted, fontSize: 13, fontVariant: ["tabular-nums"] },
-  chevronFolded: { transform: [{ rotate: "-90deg" }] },
-  row: { flexDirection: "row", alignItems: "center", minHeight: 56, paddingRight: 4, borderRadius: 14 },
-  gutter: { width: GUTTER, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
-  // Runs down from the heading's face to the last row's dot.
-  line: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: GUTTER / 2 - 1,
-    width: 2,
-    borderRadius: 1,
-    backgroundColor: colors.faint,
+  pressed: { backgroundColor: colors.selection },
+  face: { width: FACE, height: FACE, alignItems: "center", justifyContent: "center" },
+  // From the title's start, as a grouped list's rows are divided.
+  separator: {
+    height: 1,
+    marginLeft: ROW_INSET + FACE + 12,
+    marginRight: 10,
+    backgroundColor: withAlpha(colors.content, 0.1),
   },
-  lineStart: { top: -FACE_GAP },
-  lineEnd: { bottom: "50%" },
-  dot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
-  dotWorking: { backgroundColor: colors.accent },
-  dotNeeds: { backgroundColor: colors.caution },
-  rowText: { flex: 1, gap: 2, paddingLeft: 4 },
+  rowText: { flex: 1, gap: 2 },
   title: { color: colors.content, fontSize: 15, fontWeight: "500" },
   detail: { color: colors.muted, fontSize: 13 },
   needs: { color: colors.accent, fontWeight: "600" },
-  time: { color: colors.muted, fontSize: 12, marginLeft: 8 },
-  pressed: { backgroundColor: colors.selection },
+  trailing: { alignItems: "flex-end", gap: 6 },
+  time: { color: colors.muted, fontSize: 12, fontVariant: ["tabular-nums"] },
+  dot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
+  dotWorking: { backgroundColor: colors.accent },
+  dotNeeds: { backgroundColor: colors.caution },
+  noteButton: { alignSelf: "center", paddingVertical: 12, paddingHorizontal: 12 },
+  note: { color: colors.muted, fontSize: 13, textAlign: "center" },
+  noteLink: { color: colors.accent, fontWeight: "600" },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, paddingTop: 80 },
   emptyTitle: { color: colors.content, fontSize: 17, fontWeight: "600" },
   emptyText: { color: colors.muted, fontSize: 14, textAlign: "center" },

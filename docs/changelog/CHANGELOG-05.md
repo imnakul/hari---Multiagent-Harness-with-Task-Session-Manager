@@ -1,5 +1,45 @@
 # Changelog 05 — MonoCode Windows fork
 
+## 2026-11-28 15:32 IST — Project logos found automatically, on desktop and Hari (L-428)
+- Type: feature
+- What: Projects now show their own logo without you picking a file. The desktop looks in each local project for the logo its app or site uses (logo files, app icons, then favicons, including in folders like apps/web) and uses it wherever project logos show. A logo you pick yourself always wins; removing a logo keeps it removed, and the project menu has a Search button to look again. On the phone, project icons show the same logo, after any icon you chose on the phone and before the mascot.
+- Why: user asked to detect and use each project's own logo on desktop and phone.
+- Files: [project_logo.rs](../../src-tauri/src/project_logo.rs), [mobile_access.rs](../../src-tauri/src/mobile_access.rs), [lib.rs](../../src-tauri/src/lib.rs), [projectLogos.ts](../../src/features/projects/model/projectLogos.ts), [useProjectLogoDetection.ts](../../src/features/projects/hooks/useProjectLogoDetection.ts), [tabGroups.ts](../../src/features/workspace/model/tabGroups.ts), [TabGroupMenu.tsx](../../src/features/workspace/ui/TabGroupMenu.tsx), [App.tsx](../../src/app/App.tsx), [mobileProjectLogo.ts](../../src/features/mobile/model/mobileProjectLogo.ts), [mobileWorkspace.ts](../../src/features/mobile/model/mobileWorkspace.ts), [useMobileWorkspace.ts](../../src/features/mobile/hooks/useMobileWorkspace.ts), Hari [projectLogos.ts](../../mobile/src/features/workspace/projectLogos.ts), [ProjectIcon.tsx](../../mobile/src/features/workspace/ProjectIcon.tsx), [ArcFaces.tsx](../../mobile/src/features/tabs/ArcFaces.tsx), [types.ts](../../mobile/src/features/workspace/types.ts), projects list, WorkspacePicker, WorkspaceDrawer, WorkspaceSidebar; tests. Spec: [project-logo-detection.md](../specs/project-logo-detection.md)
+- Commit: uncommitted
+- Verified: typecheck ✅ (desktop, mobile) lint ✅ (mobile changed files; desktop has no eslint) tests ✅ (desktop 618 in affected folders, Rust project_logo, mobile 452; watchFrames pre-existing) build — (desktop needs a rebuild: new Rust command) | manual: pending
+
+## 2026-11-28 14:27 IST — Hari: icon picker treats an empty catalog as a failed load (L-425)
+- Type: fix
+- What: If the icon list comes back empty, the picker now says it couldn't load icons and offers to try again, instead of showing a blank grid. The crash and blank grid seen on the dev app came from an old app bundle mixing with new code; reloading the app clears them.
+- Why: user saw a crash on the Recent tab and an empty icon grid on the dev build.
+- Files: [hugeCatalog.ts](../../mobile/src/features/tabs/hugeCatalog.ts)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint ✅ tests ✅ build — | manual: pending on phone
+
+## 2026-11-28 14:21 IST — Hari Tabs: Recent tab replaces Running (L-427)
+- Type: feature
+- What: The Running tab is now Recent. It lists your most recently active sessions and Monos (3, 5, 7 or 10, chosen in Settings under Layout), and anything still working or waiting is always included. A session that stops stays on the list while it is still among the most recent. A dot shows which are working or need you.
+- Why: user asked for Recent instead of Running, with the count as a setting.
+- Files: [running.tsx](../../mobile/src/app/(tabs)/running.tsx), [runningRows.ts](../../mobile/src/features/tabs/runningRows.ts), [appLayout.ts](../../mobile/src/features/settings/appLayout.ts), [settings/index.tsx](../../mobile/src/app/settings/index.tsx), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx), [Icon.tsx](../../mobile/src/ui/Icon.tsx), [(tabs)/_layout.tsx](../../mobile/src/app/(tabs)/_layout.tsx), tests (runningRows, appLayout)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint ✅ tests ✅ (watchFrames load failure pre-existing) build — | manual: pending on phone
+
+## 2026-11-28 14:14 IST — Hari Tabs: two Sessions pages no longer show at once (L-426)
+- Type: fix
+- What: After choosing a project's icon, the All projects page could stay visible under a project's session list, the two drawn over each other. A hidden page now stays hidden.
+- Why: user reported it on local78. A page was hidden only by an animation value set once; a re-render at the same moment could restore the page's first opacity.
+- Files: [PageSlide.tsx](../../mobile/src/features/tabs/PageSlide.tsx)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint ✅ tests ✅ (449; watchFrames pre-existing) build — | manual: pending on phone
+
+## 2026-11-28 14:07 IST — Hari Tabs: More tab, swipe between tabs, grouped projects, icon colours and every Hugeicon, Hue rainbow (L-421 to L-425)
+- Type: feature
+- What: In the Tabs layout, a Mono's header no longer runs off the top of the screen. The bottom bar is now Share, Computer, Sessions, Running and More; More lists Monos, Tasks, Notes, Notifications and Settings, and the side menu is gone. Swiping sideways on a tab moves to the next or previous tab; in a session or Mono, a swipe right goes back. The Sessions tab's projects sit in one grouped list instead of separate cards. The arc's icon picker can colour icons and offers every free Hugeicon with search. The custom colour's Hue slider shows the whole rainbow.
+- Why: user asked for these six changes after testing local78.
+- Files: [more.tsx](../../mobile/src/app/(tabs)/more.tsx) (new), [hugeCatalog.ts](../../mobile/src/features/tabs/hugeCatalog.ts) (new), [ProjectRow.tsx](../../mobile/src/features/tabs/ProjectRow.tsx) (was ProjectCard), [IconPickerSheet.tsx](../../mobile/src/features/tabs/IconPickerSheet.tsx), [placeIcons.ts](../../mobile/src/features/tabs/placeIcons.ts), [ArcFaces.tsx](../../mobile/src/features/tabs/ArcFaces.tsx), [TabScreen.tsx](../../mobile/src/features/tabs/TabScreen.tsx), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx), [tabTransition.ts](../../mobile/src/features/tabs/tabTransition.ts), [tabsMemory.ts](../../mobile/src/features/tabs/tabsMemory.ts), [(tabs)/_layout.tsx](../../mobile/src/app/(tabs)/_layout.tsx), [sessions.tsx](../../mobile/src/app/(tabs)/sessions.tsx), [_layout.tsx](../../mobile/src/app/_layout.tsx), [ScenePager.tsx](../../mobile/src/ui/ScenePager.tsx), [[monoId].tsx](../../mobile/src/app/mono/[monoId].tsx), [SessionScreen.tsx](../../mobile/src/features/sessions/SessionScreen.tsx), [ProjectScreen.tsx](../../mobile/src/features/workspace/ProjectScreen.tsx), [appearance.tsx](../../mobile/src/app/settings/appearance.tsx), TabsSideMenu.tsx (removed), tests (tabGestures, placeIcons, SessionScreen/ProjectScreen mocks)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint ✅ (changed files; pre-existing display-name/import-order findings in tests untouched) tests ✅ (449; watchFrames load failure pre-existing) build —
+
 ## 2026-11-28 13:09 IST — Release 0.16.0-local78
 
 - Type: chore

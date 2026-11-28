@@ -1,6 +1,7 @@
 import { useFocusEffect, useNavigation } from "expo-router";
-import { useCallback, useEffect, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { Text, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -9,13 +10,21 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
-import { CircleButton } from "@/ui/CircleButton";
-import { useDrawerActions, useDrawerSwipe } from "@/ui/ScenePager";
+import * as Haptics from "@/ui/haptics";
+import { sideScrollTouchX, sideScrollTouchY } from "@/ui/SideScroll";
 import { themedStyles } from "@/ui/theme";
-import { rememberTab, tabOfRoute, type TabName } from "./tabsMemory";
-import { entranceSide, TAB_ENTRANCE_MS, TAB_SHIFT } from "./tabTransition";
+import { rememberTab, tabOfRoute, tabRoute, type TabName } from "./tabsMemory";
+import {
+  entranceSide,
+  neighbourTab,
+  TAB_ENTRANCE_MS,
+  TAB_SHIFT,
+  TAB_SWIPE_SLOP,
+  tabSwipeStep,
+} from "./tabTransition";
 
 /** A plain glide: eases in and out, with no overshoot and no snap at the end. */
 const TAB_ENTRANCE = { duration: TAB_ENTRANCE_MS, easing: Easing.bezier(0.25, 0.1, 0.25, 1) };
@@ -54,10 +63,11 @@ export function beginTabSwitch(to: TabName) {
 }
 
 /**
- * Fork (Hari, L-412): the frame of one tab: the side menu button on the
- * right, and the tab remembered as the one left last. L-415: no tab name at
- * the top (the bar says which tab is open), so the page starts higher; a
- * `title` shows only what the bar can't, such as the project Sessions shows.
+ * Fork (Hari, L-412): the frame of one tab, remembered as the one left last.
+ * L-415: no tab name at the top (the bar says which tab is open), so the page
+ * starts higher; a `title` shows only what the bar can't, such as the project
+ * Sessions shows. L-422: no side menu; a swipe anywhere on the tab changes
+ * tabs, left for the next one and right for the one before.
  */
 export function TabScreen({
   tab,
@@ -70,10 +80,6 @@ export function TabScreen({
 }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const drawer = useDrawerActions();
-  // L-417: a swipe left from the right edge opens the side menu, as on the
-  // other pages, since the menu button at the top is out of thumb's reach.
-  useDrawerSwipe();
   const fingerprint = useConnection().pairing?.desktop.fingerprint ?? "";
   // How far in the tab is: 1 in place, 0 hidden, waiting to come in. A tab
   // left is hidden at once, so coming back it never shows a frame where it
@@ -108,6 +114,56 @@ export function TabScreen({
       };
     }, [fingerprint, tab, side, progress, navigation]),
   );
+  // L-422: swipe to the tab beside this one.
+  const swipeTo = useCallback(
+    (step: 1 | -1) => {
+      const next = neighbourTab(tab, step);
+      if (!next) return;
+      void Haptics.selectionAsync();
+      beginTabSwitch(next);
+      navigation.navigate(tabRoute(next) as never);
+    },
+    [tab, navigation],
+  );
+  const hasNext = neighbourTab(tab, 1) !== undefined;
+  const hasPrevious = neighbourTab(tab, -1) !== undefined;
+  const touchX = useSharedValue(0);
+  const touchY = useSharedValue(0);
+  const swipe = useMemo(
+    () =>
+      Gesture.Pan()
+        // Takes only a sideways swipe towards a tab there is, so scrolling,
+        // a slider or a table that scrolls sideways keep their own.
+        .manualActivation(true)
+        .onTouchesDown((event) => {
+          const touch = event.allTouches[0];
+          if (!touch) return;
+          touchX.set(touch.absoluteX);
+          touchY.set(touch.absoluteY);
+        })
+        .onTouchesMove((event, manager) => {
+          const touch = event.allTouches[0];
+          if (!touch) return;
+          const dx = touch.absoluteX - touchX.get();
+          const dy = touch.absoluteY - touchY.get();
+          if (Math.abs(dy) > TAB_SWIPE_SLOP && Math.abs(dy) >= Math.abs(dx)) {
+            manager.fail();
+            return;
+          }
+          if (Math.abs(dx) <= TAB_SWIPE_SLOP) return;
+          const onSideScroll =
+            Math.abs(sideScrollTouchX.get() - touchX.get()) < 1 &&
+            Math.abs(sideScrollTouchY.get() - touchY.get()) < 1;
+          const towards = dx < 0 ? hasNext : hasPrevious;
+          if (onSideScroll || !towards) manager.fail();
+          else manager.activate();
+        })
+        .onEnd((event) => {
+          const step = tabSwipeStep(event.translationX, event.velocityX);
+          if (step !== 0) scheduleOnRN(swipeTo, step);
+        }),
+    [hasNext, hasPrevious, swipeTo, touchX, touchY],
+  );
   const entrance = useAnimatedStyle(() => {
     const t = progress.get();
     return {
@@ -116,19 +172,18 @@ export function TabScreen({
     };
   });
   return (
-    <Animated.View style={[styles.container, entrance]}>
-      <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
-        {title ? (
-          <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
-        ) : (
-          <View />
-        )}
-        <CircleButton icon="sidebar" label="Menu" onPress={drawer.open} size={40} />
-      </View>
-      {children}
-    </Animated.View>
+    <GestureDetector gesture={swipe}>
+      <Animated.View style={[styles.container, entrance]}>
+        <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
+          {title ? (
+            <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>
+              {title}
+            </Text>
+          ) : null}
+        </View>
+        {children}
+      </Animated.View>
+    </GestureDetector>
   );
 }
 
@@ -137,9 +192,8 @@ const useStyles = themedStyles((colors) => ({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingBottom: 2,
+    paddingBottom: 6,
   },
   title: { flexShrink: 1, color: colors.content, fontSize: 20, fontWeight: "700" },
 }));

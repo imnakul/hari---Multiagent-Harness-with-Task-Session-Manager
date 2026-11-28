@@ -4,7 +4,7 @@ vi.mock("expo-sqlite/kv-store", () => ({
   default: { getItemSync: vi.fn(() => null), setItem: vi.fn(() => Promise.resolve()) },
 }));
 
-import { resolveLayout, resolveTabBarStyle } from "@/features/settings/appLayout";
+import { resolveLayout, resolveRecentCount, resolveTabBarStyle } from "@/features/settings/appLayout";
 import { changeLayout } from "@/features/settings/monoOnly";
 
 describe("resolveLayout (AC-1)", () => {
@@ -32,6 +32,16 @@ describe("resolveTabBarStyle (AC-8)", () => {
     expect(resolveTabBarStyle(null)).toBe("floating");
     expect(resolveTabBarStyle("other")).toBe("floating");
     expect(resolveTabBarStyle("fixed")).toBe("fixed");
+  });
+});
+
+describe("resolveRecentCount (L-427)", () => {
+  it("is 5 until one of 3, 5, 7 or 10 is chosen", () => {
+    expect(resolveRecentCount(null)).toBe(5);
+    expect(resolveRecentCount("4")).toBe(5);
+    expect(resolveRecentCount("junk")).toBe(5);
+    expect(resolveRecentCount("10")).toBe(10);
+    expect(resolveRecentCount("3")).toBe(3);
   });
 });
 

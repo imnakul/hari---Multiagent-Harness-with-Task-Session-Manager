@@ -2,10 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { projectKey } from "../../../shared/lib/paths";
 import {
   clearProjectLogo,
+  detectProjectLogos,
   droppableLogoFile,
+  findProjectLogo,
   pickAndSetProjectLogo,
 } from "./projectLogos";
-import { loadTabGroupLogos, saveTabGroupLogo } from "../../workspace/model/tabGroups";
+import {
+  loadTabGroupLogos,
+  loadTabGroupLogoSources,
+  saveTabGroupLogo,
+  saveTabGroupLogoSource,
+} from "../../workspace/model/tabGroups";
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), open: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({
@@ -143,5 +150,78 @@ describe("clearProjectLogo", () => {
     expect(mocks.invoke).toHaveBeenCalledWith("forget_logo_file", {
       path: SHARED,
     });
+  });
+});
+
+describe("detectProjectLogos (L-428)", () => {
+  const PATH = "/Users/me/site";
+  const KEY = projectKey(PATH);
+  const COPY = "/logos/site.svg";
+
+  beforeEach(() => {
+    mockLocalStorage();
+    mockWindow();
+    mocks.invoke.mockReset();
+  });
+
+  it("shows a logo found in the project, marked as found", async () => {
+    mocks.invoke.mockResolvedValue({ path: COPY, changed: true });
+    expect(await detectProjectLogos([PATH])).toBe(true);
+    expect(mocks.invoke).toHaveBeenCalledWith("detect_project_logo", {
+      project: KEY,
+      projectPath: PATH,
+    });
+    expect(loadTabGroupLogos()[KEY]).toBe(COPY);
+    expect(loadTabGroupLogoSources()[KEY]).toBe("found");
+  });
+
+  it("reports no change when the same logo is found again", async () => {
+    saveTabGroupLogo(KEY, COPY);
+    saveTabGroupLogoSource(KEY, "found");
+    mocks.invoke.mockResolvedValue({ path: COPY, changed: false });
+    expect(await detectProjectLogos([PATH])).toBe(false);
+  });
+
+  it("leaves a picked logo, a removed logo and remote projects alone", async () => {
+    const picked = projectKey("/Users/me/picked");
+    saveTabGroupLogo(picked, "/logos/picked.png");
+    saveTabGroupLogoSource(projectKey("/Users/me/off"), "off");
+    expect(
+      await detectProjectLogos(["/Users/me/picked", "/Users/me/off", "remote://box/app"]),
+    ).toBe(false);
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(loadTabGroupLogos()[picked]).toBe("/logos/picked.png");
+  });
+
+  it("drops a found logo once the project no longer has one", async () => {
+    saveTabGroupLogo(KEY, COPY);
+    saveTabGroupLogoSource(KEY, "found");
+    mocks.invoke.mockImplementation(async (command: string) =>
+      command === "detect_project_logo" ? null : undefined,
+    );
+    expect(await detectProjectLogos([PATH])).toBe(true);
+    expect(mocks.invoke).toHaveBeenCalledWith("remove_project_logo", { project: KEY });
+    expect(loadTabGroupLogos()[KEY]).toBeUndefined();
+    expect(loadTabGroupLogoSources()[KEY]).toBeUndefined();
+  });
+
+  it("keeps a logo picked while the scan ran", async () => {
+    mocks.invoke.mockImplementation(async () => {
+      saveTabGroupLogo(KEY, "/logos/picked.png");
+      return { path: COPY, changed: true };
+    });
+    expect(await detectProjectLogos([PATH])).toBe(false);
+    expect(loadTabGroupLogos()[KEY]).toBe("/logos/picked.png");
+  });
+
+  it("a removed logo stays removed until the user asks to find it", async () => {
+    mocks.invoke.mockResolvedValue(undefined);
+    saveTabGroupLogo(KEY, COPY);
+    await clearProjectLogo(KEY);
+    expect(loadTabGroupLogoSources()[KEY]).toBe("off");
+
+    mocks.invoke.mockResolvedValue({ path: COPY, changed: true });
+    expect(await findProjectLogo(PATH)).toBe(true);
+    expect(loadTabGroupLogoSources()[KEY]).toBe("found");
   });
 });

@@ -59,7 +59,7 @@ import {
 } from "@/ui/SceneFade";
 import { GlassBlurTarget, GlassPresence, LiquidView } from "@/ui/LiquidView";
 import { DitherLoading } from "@/ui/DitherLoading";
-import { useDrawerActions, useSceneSwapping, useSceneSwitching } from "@/ui/ScenePager";
+import { useDrawerActions, useHasDrawer, useSceneSwapping, useSceneSwitching } from "@/ui/ScenePager";
 import { UnreadDot, useAnyUnreadMono } from "@/features/workspace/UnreadDot";
 import { themedStyles, useColors } from "@/ui/theme";
 
@@ -470,6 +470,7 @@ export function SessionFrame({
         }));
   // The menu button opens the drawer of projects and monos.
   const drawer = useDrawerActions();
+  const hasDrawer = useHasDrawer();
   // Dotted while a mono has a reply the user hasn't seen.
   const unread = useAnyUnreadMono();
   const insets = useSafeAreaInsets();
@@ -702,15 +703,20 @@ export function SessionFrame({
                       </HeaderPiece>
                     ))}
                   </View>
-                  {/* Fork (Hari, L-328): the menu on the right, where its drawer opens. */}
-                  <View>
-                    <CircleButton
-                      icon="sidebar"
-                      label={unread ? "Projects and monos, new replies" : "Projects and monos"}
-                      onPress={drawer.open}
-                    />
-                    {unread ? <UnreadDot /> : null}
-                  </View>
+                  {/* Fork (Hari, L-328): the menu on the right, where its drawer opens.
+                      L-422: none where there is no side menu (Tabs). */}
+                  {hasDrawer ? (
+                    <View>
+                      <CircleButton
+                        icon="sidebar"
+                        label={unread ? "Projects and monos, new replies" : "Projects and monos"}
+                        onPress={drawer.open}
+                      />
+                      {unread ? <UnreadDot /> : null}
+                    </View>
+                  ) : (
+                    <View />
+                  )}
                 </View>
                 </>
               )}

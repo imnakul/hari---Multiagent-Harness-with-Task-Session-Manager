@@ -2,7 +2,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Fragment, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
-import { ProjectMascot } from "@/features/mascots/ProjectMascot";
+import { ProjectIcon } from "@/features/workspace/ProjectIcon";
 import { SettingsPage, SettingsRow } from "@/features/settings/SettingsUI";
 import { pickProject } from "@/features/workspace/projectPick";
 import { projectForRoute } from "@/features/workspace/routing";
@@ -66,12 +66,7 @@ export default function ProjectsScreen() {
             {index > 0 ? <View style={styles.divider} /> : null}
             <SettingsRow
               icon={
-                <ProjectMascot
-                  project={project.path}
-                  name={project.mascot}
-                  color={project.color}
-                  size={20}
-                />
+                <ProjectIcon project={project} size={20} />
               }
               label={project.name}
               accessory={

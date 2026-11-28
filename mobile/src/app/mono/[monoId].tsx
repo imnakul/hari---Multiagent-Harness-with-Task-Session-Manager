@@ -9,13 +9,13 @@ import {
 } from "expo-router";
 import * as Haptics from "@/ui/haptics";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Text } from "react-native";
+import { Alert, Platform, Text } from "react-native";
 import { ConnectionNotice } from "@/features/connection/ConnectionNotice";
 import { hasNativeTranscript } from "@/features/connection/nativeLink";
 
 import { PixelMascot } from "@/features/mascots/PixelMascot";
 import { useMonoModel } from "@/features/models/useMonoModel";
-import { useDrawerActions, useDrawerSwipe } from "@/ui/ScenePager";
+import { useBackSwipe, useDrawerActions, useDrawerSwipe } from "@/ui/ScenePager";
 import { Timed } from "@/ui/Timed";
 import { useConnection, useMonoTools } from "@/features/connection/ConnectionProvider";
 import { rememberPlace } from "@/features/workspace/lastPlace";
@@ -37,6 +37,7 @@ import {
   SessionScreen,
 } from "@/features/sessions/SessionScreen";
 import { useMonoOnlyLayout } from "@/features/settings/monoOnly";
+import { useAppLayout } from "@/features/settings/appLayout";
 import { Transcript } from "@/features/sessions/Transcript";
 import { TranscriptConversation } from "@/features/sessions/transcriptConversation";
 import { NativeTranscript } from "@/features/sessions/NativeTranscript";
@@ -54,24 +55,37 @@ import {
 // under the stack's native header, with back on the left and its ⋯ on the
 // right as native items, and a frame of its own for its composer, so the
 // whole screen slides in and out with the push.
+// Fork (Hari, L-421): the Tabs layout pushes a Mono over the tabs as Monos
+// only does, under the native header; it used to draw the drawer's own
+// screen there, which ran under the header and showed the route's name.
 export default function MonoRoute() {
   const [monoOnly] = useMonoOnlyLayout();
-  return monoOnly ? <PushedMono /> : <MonoScreen monoOnly={false} />;
+  const [layout] = useAppLayout();
+  if (monoOnly) return <PushedMono ownColour />;
+  if (layout === "tabs") return <PushedMono ownColour={false} />;
+  return <MonoScreen monoOnly={false} ownColour={false} />;
 }
 
-function PushedMono() {
+function PushedMono({ ownColour }: { ownColour: boolean }) {
   const headerHeight = useNativeHeaderHeight();
   return (
     <SessionFrame nativeHeaderHeight={headerHeight}>
-      <MonoScreen monoOnly />
+      <MonoScreen monoOnly ownColour={ownColour} />
     </SessionFrame>
   );
 }
 
-function MonoScreen({ monoOnly }: { monoOnly: boolean }) {
+/** `monoOnly`: pushed over a list, with the stack's header and back.
+ *  `ownColour`: drawn in the Mono's colour when none is picked (Monos only). */
+function MonoScreen({ monoOnly, ownColour }: { monoOnly: boolean; ownColour: boolean }) {
   const { monoId } = useLocalSearchParams<{ monoId: string }>();
   const { monos, sendMessage, stop } = useWorkspace();
   useDrawerSwipe(!monoOnly);
+  // Fork (Hari, L-421): pushed on Android, where the stack has no swipe back
+  // of its own, a swipe right goes back, as a session's does (L-328).
+  useBackSwipe(() => {
+    if (router.canGoBack()) router.back();
+  }, monoOnly && Platform.OS === "android");
   const mono = monos.find((m) => m.id === monoId);
   const conversationId = mono ? monoConversationId(mono.id) : null;
   const conversation = useConversation(conversationId);
@@ -124,7 +138,7 @@ function MonoScreen({ monoOnly }: { monoOnly: boolean }) {
   // contrast on the pale background.
   const appAccent = useAccent();
   const ownAccent =
-    monoOnly && appAccent === "default" && /^#[0-9a-f]{6}$/i.test(color)
+    ownColour && appAccent === "default" && /^#[0-9a-f]{6}$/i.test(color)
       ? scheme === "light"
         ? mix(color, "#000000", 0.22)
         : color

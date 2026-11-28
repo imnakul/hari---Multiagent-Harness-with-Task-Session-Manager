@@ -38,7 +38,14 @@ import { usePhoneNoticePreferences } from "@/features/phoneNotifications/prefere
 import { usePhoneUsageEnabled } from "@/features/phoneUsage/preferences";
 import { useHaptics } from "@/features/settings/haptics";
 import { useChangeLayout } from "@/features/settings/monoOnly";
-import { useAppLayout, useTabBarStyle, type AppLayout, type TabBarStyle } from "@/features/settings/appLayout";
+import {
+  RECENT_COUNTS,
+  useAppLayout,
+  useRecentCount,
+  useTabBarStyle,
+  type AppLayout,
+  type TabBarStyle,
+} from "@/features/settings/appLayout";
 import { SegmentedSwitch } from "@/ui/SegmentedSwitch";
 import { SettingsPage, SettingsRow } from "@/features/settings/SettingsUI";
 import { SHARE_LIMITS } from "@/features/share/shareModel";
@@ -67,7 +74,7 @@ const LAYOUT_SEGMENTS: { value: AppLayout; label: string; icon: ReactNode }[] = 
 ];
 const LAYOUT_NOTES: Record<AppLayout, string> = {
   classic: "Projects and Monos in the side menu.",
-  tabs: "Sessions, Share, Monos, Computer and Running as tabs at the bottom.",
+  tabs: "Share, Computer, Sessions, Recent and More as tabs at the bottom.",
   monos: "A list of your Monos and their chats, with no sidebar or projects.",
 };
 const TAB_BAR_SEGMENTS: { value: TabBarStyle; label: string; icon: ReactNode }[] = [
@@ -279,6 +286,7 @@ export default function SettingsScreen() {
               segments={TAB_BAR_SEGMENTS}
             />
           </View>
+          <RecentCountRow />
         </>
       ) : null}
 
@@ -483,6 +491,33 @@ function ShareHistorySettings({ heading, showLimit }: { heading: boolean; showLi
         open={open}
         title="Keep messages"
         sections={[SHARE_LIMITS.map((value) => ({ label: String(value), selected: value === limit, onPress: () => pick(value) }))]}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  );
+}
+
+/** Fork (Hari, L-427): how many sessions the Recent tab lists. */
+function RecentCountRow() {
+  const styles = useStyles();
+  const [count, setCount] = useRecentCount();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <View style={[styles.card, { marginTop: 12 }]}>
+        <SettingsRow icon="recent" label="Recent tab shows" value={String(count)} onPress={() => setOpen(true)} />
+      </View>
+      <Text style={styles.note}>The most recent sessions and Monos. Any still working always show.</Text>
+      <ChoiceSheet
+        open={open}
+        title="Recent tab shows"
+        sections={[
+          RECENT_COUNTS.map((value) => ({
+            label: `${value} sessions`,
+            selected: value === count,
+            onPress: () => setCount(value),
+          })),
+        ]}
         onClose={() => setOpen(false)}
       />
     </>

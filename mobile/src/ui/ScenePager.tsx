@@ -391,9 +391,17 @@ export function ScenePagerHost({
 
   const switchState = useMemo(() => ({ switching, swapping }), [switching, swapping]);
 
+  // Fork (Hari, L-422): with no side menu (Monos only, Tabs), a stray open
+  // would slide the scene aside with nothing beside it.
+  const drawerPresent = useRef(!!drawer);
+  useEffect(() => {
+    drawerPresent.current = !!drawer;
+  }, [drawer]);
   const actions = useMemo<DrawerActions>(
     () => ({
-      open: () => animateTo(true),
+      open: () => {
+        if (drawerPresent.current) animateTo(true);
+      },
       close: () => animateTo(false),
       closeThen: (change) => {
         traceSwitch("tap");

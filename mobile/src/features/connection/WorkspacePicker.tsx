@@ -17,7 +17,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MonoMascot } from "@/features/mascots/PixelMascot";
-import { ProjectMascot } from "@/features/mascots/ProjectMascot";
+import { ProjectIcon } from "@/features/workspace/ProjectIcon";
 import { SettingsRow } from "@/features/settings/SettingsUI";
 import { GradualBlur } from "@/ui/GradualBlur";
 import { Icon } from "@/ui/Icon";
@@ -143,12 +143,7 @@ export function WorkspacePicker({
                 selected={draft.projectIds.includes(project.id)}
                 onPress={() => toggle("projectIds", project.id)}
                 icon={
-                  <ProjectMascot
-                    project={project.path}
-                    name={project.mascot}
-                    color={project.color}
-                    size={20}
-                  />
+                  <ProjectIcon project={project} size={20} />
                 }
               />
             ))}

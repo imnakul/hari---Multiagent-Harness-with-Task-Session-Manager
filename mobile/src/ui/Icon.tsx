@@ -41,6 +41,7 @@ import File01Icon from "@hugeicons/core-free-icons/File01Icon";
 import FilterHorizontalIcon from "@hugeicons/core-free-icons/FilterHorizontalIcon";
 import FileScriptIcon from "@hugeicons/core-free-icons/FileScriptIcon";
 import FlashIcon from "@hugeicons/core-free-icons/FlashIcon";
+import HistoryIcon from "@hugeicons/core-free-icons/HistoryIcon";
 import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import GitBranchIcon from "@hugeicons/core-free-icons/GitBranchIcon";
 import Image01Icon from "@hugeicons/core-free-icons/Image01Icon";
@@ -132,6 +133,8 @@ const icons = {
   notifications: Notification01Icon,
   note: Note01Icon,
   automation: FlashIcon,
+  // Fork (Hari, L-427): the Recent tab.
+  recent: HistoryIcon,
   bot: BotIcon,
   lock: LockIcon,
   shield: Shield01Icon,

@@ -297,6 +297,7 @@ vi.mock("@/features/workspace/WorkspaceMenu", () => ({
 // The drawer's pager and its loading cover reach native modules; here the
 // drawer is shut and no screen switch is under way.
 vi.mock("@/ui/ScenePager", () => ({
+  useHasDrawer: () => true,
   useDrawerActions: () => ({
     open: vi.fn(),
     close: vi.fn(),

@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager};
 use crate::fs::expand_home;
 
 const MAX_LOGO_BYTES: u64 = 2 * 1024 * 1024;
-const ALLOWED_EXT: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
+const ALLOWED_EXT: [&str; 7] = ["png", "jpg", "jpeg", "gif", "webp", "svg", "ico"];
 
 fn project_logos_dir(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app
@@ -102,7 +102,7 @@ fn save_project_logo_sync(
         .unwrap_or("")
         .to_ascii_lowercase();
     if !ALLOWED_EXT.contains(&ext.as_str()) {
-        return Err("Logo must be a PNG, JPG, GIF, WebP, or SVG image.".into());
+        return Err("Logo must be a PNG, JPG, GIF, WebP, SVG, or ICO image.".into());
     }
 
     let dir = project_logos_dir(app)?;
@@ -165,9 +165,178 @@ pub async fn remove_project_logo(app: AppHandle, project: String) -> Result<(), 
         .map_err(|e| e.to_string())?
 }
 
+/// Fork (L-428): where a project keeps its own logo, best first. Named logos
+/// come before app icons, and app icons before favicons, which are often a
+/// tool's default. Only these fixed spots are looked at, never a folder walk.
+const LOGO_CANDIDATES: [&str; 41] = [
+    "logo.svg",
+    "logo.png",
+    "icon.svg",
+    "icon.png",
+    "public/logo.svg",
+    "public/logo.png",
+    "public/icon.svg",
+    "public/icon.png",
+    "assets/logo.svg",
+    "assets/logo.png",
+    "src/assets/logo.svg",
+    "src/assets/logo.png",
+    "static/logo.svg",
+    "static/logo.png",
+    "docs/logo.svg",
+    "docs/logo.png",
+    ".github/logo.svg",
+    ".github/logo.png",
+    "app/icon.svg",
+    "app/icon.png",
+    "src/app/icon.svg",
+    "src/app/icon.png",
+    "app/apple-icon.png",
+    "src/app/apple-icon.png",
+    "public/apple-touch-icon.png",
+    "assets/icon.png",
+    "assets/images/icon.png",
+    "src-tauri/icons/128x128@2x.png",
+    "src-tauri/icons/icon.png",
+    "build/icon.png",
+    "resources/icon.png",
+    "public/favicon.svg",
+    "static/favicon.svg",
+    "favicon.svg",
+    "public/favicon.png",
+    "favicon.png",
+    "public/favicon.ico",
+    "app/favicon.ico",
+    "src/app/favicon.ico",
+    "static/favicon.ico",
+    "favicon.ico",
+];
+
+/// Sub-apps of a monorepo, looked at after the project's own root.
+const LOGO_PREFIXES: [&str; 8] = [
+    "",
+    "apps/web/",
+    "apps/desktop/",
+    "apps/mobile/",
+    "web/",
+    "frontend/",
+    "client/",
+    "mobile/",
+];
+
+/// The first logo file in the project, if any, no larger than a saved logo may be.
+fn find_project_logo(root: &Path) -> Option<PathBuf> {
+    LOGO_PREFIXES.iter().find_map(|prefix| {
+        LOGO_CANDIDATES.iter().find_map(|name| {
+            let path = root.join(format!("{prefix}{name}"));
+            let meta = std::fs::metadata(&path).ok()?;
+            (meta.is_file() && meta.len() > 0 && meta.len() <= MAX_LOGO_BYTES).then_some(path)
+        })
+    })
+}
+
+#[derive(serde::Serialize)]
+pub struct DetectedLogo {
+    /// The copy in the app's logo folder, which the webview may load.
+    path: String,
+    /// False when that copy already held these exact bytes.
+    changed: bool,
+}
+
+fn detect_project_logo_sync(
+    app: &AppHandle,
+    project: &str,
+    project_path: &str,
+) -> Result<Option<DetectedLogo>, String> {
+    let root = expand_home(project_path);
+    if !root.is_dir() {
+        return Ok(None);
+    }
+    let Some(source) = find_project_logo(&root) else {
+        return Ok(None);
+    };
+    let ext = source
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let dest = project_logos_dir(app)?.join(format!("{}.{ext}", logo_stem(project)));
+    if let (Ok(old), Ok(new)) = (std::fs::read(&dest), std::fs::read(&source)) {
+        if old == new {
+            return Ok(Some(DetectedLogo {
+                path: dest.to_string_lossy().into_owned(),
+                changed: false,
+            }));
+        }
+    }
+    let path = save_project_logo_sync(app, project, &source.to_string_lossy())?;
+    Ok(Some(DetectedLogo { path, changed: true }))
+}
+
+/// Fork (L-428): copies the logo a project keeps in its own folder into the
+/// app's logo folder, under the project's usual logo name, and returns it;
+/// `None` when the project has none. The caller decides whether a picked logo
+/// should stand instead; this replaces whatever logo file the project had.
+#[tauri::command]
+pub async fn detect_project_logo(
+    app: AppHandle,
+    project: String,
+    project_path: String,
+) -> Result<Option<DetectedLogo>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        detect_project_logo_sync(&app, &project, &project_path)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("hari-logo-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn put(root: &Path, relative: &str, bytes: &[u8]) {
+        let path = root.join(relative);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, bytes).unwrap();
+    }
+
+    #[test]
+    fn find_project_logo_prefers_a_named_logo_over_a_favicon() {
+        let root = scratch("named");
+        put(&root, "public/favicon.ico", b"ico");
+        put(&root, "public/logo.svg", b"<svg/>");
+        assert_eq!(find_project_logo(&root), Some(root.join("public/logo.svg")));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn find_project_logo_looks_in_sub_apps_after_the_root() {
+        let root = scratch("monorepo");
+        put(&root, "apps/web/public/favicon.svg", b"<svg/>");
+        assert_eq!(
+            find_project_logo(&root),
+            Some(root.join("apps/web/public/favicon.svg"))
+        );
+        put(&root, "favicon.ico", b"ico");
+        assert_eq!(find_project_logo(&root), Some(root.join("favicon.ico")));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn find_project_logo_skips_empty_files_and_finds_none_in_a_bare_folder() {
+        let root = scratch("bare");
+        assert_eq!(find_project_logo(&root), None);
+        put(&root, "logo.png", b"");
+        assert_eq!(find_project_logo(&root), None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn sanitize_project_key_replaces_unsafe_characters() {

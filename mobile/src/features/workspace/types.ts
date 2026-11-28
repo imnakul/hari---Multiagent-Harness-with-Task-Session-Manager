@@ -27,6 +27,12 @@ export type Project = {
   color: string;
   /** Explicit mascot pick; otherwise hashed from the path. */
   mascot?: string;
+  /**
+   * Fork (Hari, L-428): the version of the logo the desktop shows for this
+   * project (picked, or found in its folder); absent with none. The image
+   * itself comes from `project.logo`.
+   */
+  logo?: string;
   /** Uncommitted changes in the working tree. */
   changes?: ChangedFile[];
   additions: number;

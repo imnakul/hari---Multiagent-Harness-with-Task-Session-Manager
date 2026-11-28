@@ -29,6 +29,7 @@ const LABEL_KEY = "monocode:tab-group:labels";
 const LABELS_CHANGED = "monocode:tab-group-labels-changed";
 const LOGO_KEY = "monocode:tab-group:logos";
 const MASCOT_KEY = "monocode:tab-group:mascots";
+const LOGO_SOURCE_KEY = "monocode:tab-group:logo-sources";
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
@@ -73,6 +74,7 @@ const APPEARANCE_KEYS = [
   LABEL_KEY,
   LOGO_KEY,
   MASCOT_KEY,
+  LOGO_SOURCE_KEY,
 ] as const;
 
 const KEY_VERSION_KEY = "monocode:tab-group:key-version";
@@ -250,6 +252,33 @@ export function saveTabGroupLogo(project: string, path: string | null): void {
   if (!path) delete next[project];
   else next[project] = path;
   writeRecord(LOGO_KEY, next);
+}
+
+/**
+ * Fork (L-428): how a project's logo came to be. `found`: copied from the
+ * project's own folder, so a later scan may refresh or drop it. `off`: the user
+ * removed the logo, so no scan brings one back. No entry: a logo the user
+ * picked, or none yet, which a scan may fill.
+ */
+export type LogoSource = "found" | "off";
+
+export function loadTabGroupLogoSources(): Record<string, LogoSource> {
+  return Object.fromEntries(
+    Object.entries(readRecord(LOGO_SOURCE_KEY)).filter(
+      (entry): entry is [string, LogoSource] =>
+        entry[1] === "found" || entry[1] === "off",
+    ),
+  );
+}
+
+export function saveTabGroupLogoSource(
+  project: string,
+  source: LogoSource | null,
+): void {
+  const next = readRecord(LOGO_SOURCE_KEY);
+  if (!source) delete next[project];
+  else next[project] = source;
+  writeRecord(LOGO_SOURCE_KEY, next);
 }
 
 export function loadTabGroupMascots(): Record<string, string> {
