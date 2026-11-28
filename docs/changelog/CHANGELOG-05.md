@@ -1,5 +1,14 @@
 # Changelog 05 — MonoCode Windows fork
 
+## 2026-11-29 00:37 IST — Release 0.16.0-local79
+
+- Type: chore
+- Why: user asked to release.
+- What: version 0.16.0-local79, carrying L-421 to L-428 (Tabs More tab and swipes, grouped project rows, icons in any colour from every free Hugeicon, Recent tab, project logos found automatically on desktop and shown on Hari) and the icon picker empty-catalog fix.
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after a44f6cd4
+- Verified: desktop tsc ✅ vitest ✅ (affected folders) cargo test project_logo ✅ cargo check ✅ | mobile tsc ✅ eslint ✅ vitest ✅ (watchFrames pre-existing) | manual: Hari Dev loads; logos pending on the new desktop
+
 ## 2026-11-28 15:32 IST — Project logos found automatically, on desktop and Hari (L-428)
 - Type: feature
 - What: Projects now show their own logo without you picking a file. The desktop looks in each local project for the logo its app or site uses (logo files, app icons, then favicons, including in folders like apps/web) and uses it wherever project logos show. A logo you pick yourself always wins; removing a logo keeps it removed, and the project menu has a Search button to look again. On the phone, project icons show the same logo, after any icon you chose on the phone and before the mascot.
