@@ -623,7 +623,6 @@ export function SharePanel({ overlay = false }: { overlay?: boolean }): JSX.Elem
   // swapping back to the skeleton with a jump. Fork (L-402): the real header
   // and composer show from the start; only the history waits for `still`.
   const [still, setStill] = useState(false);
-  const [moving, setMoving] = useState(true);
   const frame = useRef<HTMLElement>(null);
   useEffect(() => {
     if (open) setMounted(true);
@@ -643,10 +642,9 @@ export function SharePanel({ overlay = false }: { overlay?: boolean }): JSX.Elem
     <SlidePanel
       open={open}
       appear
-      motion="fold"
+      motion="pop"
       className={overlay ? "fixed bottom-0 right-0 top-10 z-40 justify-end" : "justify-end"}
       onMoving={(next) => {
-        setMoving(next);
         if (!next) setStill(true);
       }}
       onGone={() => {
@@ -664,15 +662,10 @@ export function SharePanel({ overlay = false }: { overlay?: boolean }): JSX.Elem
       >
         {/* Fork (L-306): docked, the panel is clear over the wallpaper like the
             chats beside it; over another view it needs the frosted glass. */}
-        {/* Fork (L-376): while it folds, a docked panel lies over the chat, so
-            it is frosted then and clears once it rests. */}
-        {overlay ? (
-          <GlassBackdrop />
-        ) : (
-          <GlassBackdrop
-            className={`popover-backdrop transition-opacity duration-200 motion-reduce:transition-none ${moving ? "opacity-100" : "opacity-0"}`}
-          />
-        )}
+        {/* Fork (L-430): docked, it never lies over the chat (it pops in
+            place), so it needs no frosted glass, not even while it moves:
+            switching a full-panel blur on as the close began froze the page. */}
+        {overlay ? <GlassBackdrop /> : null}
         <ResizeHandle
           label="Resize Share panel"
           value={width}

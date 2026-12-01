@@ -125,7 +125,8 @@ export function ShareImage({ path, label, tile }: { path: string; label: string;
         <img
           src={url}
           alt={label}
-          className={tile ? "size-full object-cover" : "block max-h-[360px] max-w-[280px] object-contain"}
+          // Fork (L-430): fades in over its placeholder instead of popping.
+          className={`agent-chat-fade-in ${tile ? "size-full object-cover" : "block max-h-[360px] max-w-[280px] object-contain"}`}
         />
       ) : (
         <span className={`block animate-pulse ${tile ? "size-full" : "h-40 w-56"}`} />

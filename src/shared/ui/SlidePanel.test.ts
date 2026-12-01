@@ -23,12 +23,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const render = (open: boolean, onGone: () => void) =>
+const render = (open: boolean, onGone: () => void, motion: "fold" | "pop" = "fold") =>
   act(() =>
     root.render(
       createElement(
         SlidePanel,
-        { open, appear: true, motion: "fold", onGone },
+        { open, appear: true, motion, onGone },
         createElement("aside", { "aria-label": "Panel" }),
       ),
     ),
@@ -77,4 +77,63 @@ it("folds back up, then reports it is gone", async () => {
   expect(onGone).not.toHaveBeenCalled();
   act(() => vi.runAllTimers());
   expect(onGone).toHaveBeenCalledOnce();
+});
+
+// Fork (L-430): the Share panel pops in and out from its top-right corner with
+// transform and opacity only; the slot never animates its width, so the chat
+// beside it is laid out once instead of on every frame.
+
+it("pops in from the top-right corner without animating the slot's width", () => {
+  render(true, vi.fn(), "pop");
+  const panel = container.querySelector("aside")!;
+  const slot = container.firstElementChild as HTMLElement;
+  expect(panel.style.transformOrigin).toBe("top right");
+  expect(panel.style.transform).toBe("scale(1) translateY(0)");
+  expect(panel.style.opacity).toBe("1");
+  expect(panel.style.transition).toContain("transform 200ms");
+  expect(panel.style.transition).not.toContain("clip-path");
+  expect(panel.style.position).toBe("");
+  expect(slot.style.width).toBe("");
+  expect(slot.style.transition).toBe("");
+  act(() => vi.advanceTimersByTime(200));
+  expect(panel.style.transform).toBe("");
+  expect(panel.style.transition).toBe("");
+});
+
+it("pops out quickly in place, then reports it is gone", async () => {
+  const onGone = vi.fn();
+  render(true, onGone, "pop");
+  act(() => vi.runAllTimers());
+  render(false, onGone, "pop");
+  await act(async () => {
+    await Promise.resolve();
+  });
+  const panel = container.querySelector("aside")!;
+  const slot = container.firstElementChild as HTMLElement;
+  expect(panel.style.opacity).toBe("0");
+  expect(panel.style.transform).toContain("scale(0.97)");
+  expect(panel.style.transition).toContain("160ms");
+  expect(panel.style.position).toBe("");
+  expect(slot.style.width).toBe("");
+  act(() => vi.advanceTimersByTime(159));
+  expect(onGone).not.toHaveBeenCalled();
+  act(() => vi.advanceTimersByTime(1));
+  expect(onGone).toHaveBeenCalledOnce();
+});
+
+it("turns around mid-close from where it is, without jumping back to the start", async () => {
+  const onGone = vi.fn();
+  render(true, onGone, "pop");
+  act(() => vi.runAllTimers());
+  render(false, onGone, "pop");
+  await act(async () => {
+    await Promise.resolve();
+  });
+  act(() => vi.advanceTimersByTime(80));
+  render(true, onGone, "pop");
+  const panel = container.querySelector("aside")!;
+  expect(panel.style.transition).not.toBe("none");
+  expect(panel.style.opacity).toBe("1");
+  act(() => vi.runAllTimers());
+  expect(onGone).not.toHaveBeenCalled();
 });

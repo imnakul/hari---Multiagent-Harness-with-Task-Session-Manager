@@ -1,5 +1,13 @@
 # Changelog 05 — MonoCode Windows fork
 
+## 2026-11-30 19:31 IST — Share panel opens and closes smoothly (L-430)
+- Type: fix
+- What: The Share panel now fades in from its top-right corner (by its button) in 200 ms and fades out in 160 ms as soon as you close it. Only the panel moves; the chat beside it changes width once instead of re-wrapping on every frame. Shared pictures fade in instead of popping.
+- Why: a screen recording showed the close as an instant cut after a short freeze, and the open taking about a second (fold, then the chat narrowing frame by frame, then placeholders, then pictures). The fold animated the chat's width, a clip-path and a full-panel blur, which the WebView could not draw in time with a long chat.
+- Files: [SlidePanel.tsx](../../src/shared/ui/SlidePanel.tsx) (`motion="pop"`), [SharePanel.tsx](../../src/features/mobile/ui/SharePanel.tsx), [ShareBubble.tsx](../../src/features/mobile/ui/ShareBubble.tsx), [SlidePanel.test.ts](../../src/shared/ui/SlidePanel.test.ts)
+- Commit: uncommitted
+- Verified: typecheck ✅; SlidePanel tests 5/5 ✅; src/features/mobile + src/shared/ui 163 tests ✅; lint — (no desktop linter); feel on the desktop still to check
+
 ## 2026-11-30 19:06 IST — Backup commands: just backup-db and backup-config (L-429)
 - Type: chore
 - What: `just backup-db <folder>` saves a safe copy of MonoCode's databases (chats, tasks, notes, activity) into a dated subfolder and keeps the newest 7; the folder can also come from `MONOCODE_BACKUP_DIR`. `just backup-config` saves MonoCode settings, skills, memory, session backups, Monos and images to the private config-backups repo with chezmoi and pushes it. Sign-in files and databases are never pushed.

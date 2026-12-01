@@ -31,6 +31,17 @@ const UNFOLDED = {
 const FOLD_ORIGIN = "top center";
 const FOLD_IN_MS = 300;
 const FOLD_OUT_MS = 220;
+// Fork (L-430): `motion="pop"` animates only the panel (transform and
+// opacity, from its top-right corner where the top bar button is). The slot
+// takes its width in one step, so the chat beside it is laid out once, not on
+// every frame: as the panel starts to appear, and after it has gone. The fold
+// animated the chat's width and a clip-path; with a long chat the WebView
+// dropped most of its frames, so the close showed as a cut.
+const POPPED = "scale(0.97) translateY(-6px)";
+const POP_ORIGIN = "top right";
+const POP_IN_MS = 200;
+const POP_OUT_MS = 160;
+const POP_OUT_EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 function reducedMotion(): boolean {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
@@ -58,6 +69,9 @@ function panelWidth(box: HTMLElement): number {
  *
  * Fork (L-376): `motion="fold"` folds the panel down from its top edge (clip,
  * a slight tilt and a fade) and back up, while its slot widens and narrows.
+ *
+ * Fork (L-430): `motion="pop"` fades and scales the panel in from its top-right
+ * corner and back out; the slot never animates its width.
  */
 export function SlidePanel({
   open,
@@ -71,7 +85,7 @@ export function SlidePanel({
 }: {
   open: boolean;
   appear?: boolean;
-  motion?: "width" | "slide" | "fold";
+  motion?: "width" | "slide" | "fold" | "pop";
   className?: string;
   /** Runs before the slide out starts (the Browser freezes its page). */
   beforeLeave?: () => Promise<void>;
@@ -177,6 +191,28 @@ export function SlidePanel({
       }
       timer = window.setTimeout(done, ms);
     };
+    // A fresh pop in starts small and clear; one already moving turns around
+    // from where it is (the transition retargets from the current values).
+    const popTo = (target: HTMLElement, show: boolean, done: () => void) => {
+      node.style.transition = "";
+      node.style.width = "";
+      node.style.overflow = "";
+      if (show && !target.style.transform) {
+        target.style.transition = "none";
+        target.style.transformOrigin = POP_ORIGIN;
+        target.style.transform = POPPED;
+        target.style.opacity = "0";
+        void target.offsetWidth;
+      }
+      const ms = show ? POP_IN_MS : POP_OUT_MS;
+      const ease = show ? GLIDE_EASE : POP_OUT_EASE;
+      target.style.transformOrigin = POP_ORIGIN;
+      target.style.willChange = "transform, opacity";
+      target.style.transition = `transform ${ms}ms ${ease}, opacity ${ms}ms ${ease}`;
+      target.style.transform = show ? "scale(1) translateY(0)" : POPPED;
+      target.style.opacity = show ? "1" : "0";
+      timer = window.setTimeout(done, ms);
+    };
 
     if (open) {
       if (!animate) {
@@ -189,7 +225,8 @@ export function SlidePanel({
         rest();
         latest.current.onMoving?.(false);
       };
-      if (fold && panel) {
+      if (motion === "pop" && panel) popTo(panel, true, settle);
+      else if (fold && panel) {
         const room = panelWidth(node);
         // A fresh open starts with no room made; one turning around keeps the room it has.
         const from = panel.style.position === "absolute" ? node.getBoundingClientRect().width : 0;
@@ -218,7 +255,8 @@ export function SlidePanel({
     }
     void (latest.current.beforeLeave?.() ?? Promise.resolve()).then(() => {
       if (cancelled) return;
-      if (fold && panel) {
+      if (motion === "pop" && panel) popTo(panel, false, () => latest.current.onGone());
+      else if (fold && panel) {
         const from = node.getBoundingClientRect().width;
         pin(panel);
         hold(from);
