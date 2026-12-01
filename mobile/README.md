@@ -73,6 +73,8 @@ Each day:
 1. `npx expo start --dev-client`.
 2. Open Hari Dev. Over USB run `adb reverse tcp:8081 tcp:8081`; on Wi-Fi the phone must be on the PC's network.
 
+With `just` (L-429, from the repo root): `just metro` starts Metro for Hari Dev on port 8082, and `just phone-fix` forwards it to the phone and reopens Hari Dev when it shows a blank screen. Run `just` for the full list.
+
 Rebuild with `npm run android:dev` after a change in `modules/`, `plugins/`, native dependencies or `app.config.js`. Release builds ignore all of this: without `APP_VARIANT` the config is unchanged.
 
 ## Check the project

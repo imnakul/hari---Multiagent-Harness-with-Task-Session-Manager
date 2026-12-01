@@ -1,5 +1,21 @@
 # Changelog 05 — MonoCode Windows fork
 
+## 2026-11-30 19:06 IST — Backup commands: just backup-db and backup-config (L-429)
+- Type: chore
+- What: `just backup-db <folder>` saves a safe copy of MonoCode's databases (chats, tasks, notes, activity) into a dated subfolder and keeps the newest 7; the folder can also come from `MONOCODE_BACKUP_DIR`. `just backup-config` saves MonoCode settings, skills, memory, session backups, Monos and images to the private config-backups repo with chezmoi and pushes it. Sign-in files and databases are never pushed.
+- Why: user asked to back up MonoCode config and backups to config-backups, and for a local copy script for the database.
+- Files: [justfile](../../justfile) (Backups group)
+- Commit: uncommitted
+- Verified: backup-db copied 218 MB + 5 MB while MonoCode ran ✅; a missing folder gives a clear error ✅; backup-config ran (nothing new to push) ✅
+
+## 2026-11-30 09:09 IST — One command list for the repo: justfile (L-429)
+- Type: chore
+- What: A `justfile` at the repo root gathers every day-to-day command: run and build the desktop app, checks and tests (desktop, Rust, Hari), Metro for Hari Dev, building Hari Dev, phone commands over adb (pair, connect, forward Metro, open or fix a blank Hari Dev, logs, screenshots, versions), version bump and release. Run `just` to list them. Recipes run in Windows PowerShell; the phone, PC address and Metro port can be changed with `PHONE`, `PC_IP` and `METRO_PORT`.
+- Why: user asked for all mono-clone commands, including phone and Metro ones, in one just file.
+- Files: [justfile](../../justfile), [README.md](../../mobile/README.md) (Hari Dev section), [AGENTS.md](../../AGENTS.md)
+- Commit: uncommitted
+- Verified: `just --list` ✅; ran version, metro-status, port, m-typecheck, window-args ✅; bump rejects a bad version ✅; phone recipes dry-run only (no phone connected)
+
 ## 2026-11-29 00:37 IST — Release 0.16.0-local79
 
 - Type: chore
@@ -1601,3 +1617,4 @@
   - Desktop: root tsc ✅, activity vitest 23 ✅, `cargo test` activity 38 and mobile_tools 3 ✅, rustfmt check ✅.
   - Manual: the phone and desktop checks in the spec.
 - Commit: the commit with this entry
+
