@@ -6,7 +6,7 @@
 - Why: user asked to move the CLI provider onto agy's ACP server (agy 1.5.21) so it stops missing features, without the old shared ACP runtime's slowness and disk use.
 - Files: [antigravityCli.ts](../../src/integrations/harness/providers/antigravity-cli/antigravityCli.ts) (rewritten), [antigravityCliProtocol.ts](../../src/integrations/harness/providers/antigravity-cli/antigravityCliProtocol.ts), [antigravityCliAdapter.ts](../../src/integrations/harness/providers/antigravity-cli/antigravityCliAdapter.ts), [antigravityCliHelper.ts](../../src/integrations/harness/providers/antigravity-cli/antigravityCliHelper.ts), [session.ts](../../src/features/sessions/model/session.ts) (`runtimeModesForHarness`), [SettingsView.tsx](../../src/features/settings/ui/SettingsView.tsx) (provider text), [harness.rs](../../src-tauri/src/harness.rs) (`probe_provider_binary`), tests beside each
 - Spec: [antigravity-acp-cli-plan.md](../specs/antigravity-acp-cli-plan.md)
-- Commit: uncommitted
+- Commit: 02d0813d
 - Verified: typecheck ✅; antigravity-cli tests 49/49 ✅; full vitest 8484 passed, 2 failed under load (SidebarRename swipe, iconCatalog timeout) and both pass alone ✅; cargo test harness 33/33 ✅; lint — (no desktop linter); `npm run check:rust` fails on fmt/clippy in files this change does not touch
 - Manual checks still to do on the desktop: new Antigravity CLI chat streams and tool rows show real file names; an approval card appears in Ask mode for a command and Allow/Deny work; Plan mode refuses edits; Cancel stops a turn and the next message continues the same chat; an old CLI chat reopens and continues; an image attachment is seen by the model; /compact and /usage work; context meter fills; AI helper names a chat; Settings → Providers shows "Antigravity CLI" ready after Recheck; MCP servers configured for agy still load; Hari can send to an Antigravity CLI chat and answer its approval.
 
@@ -15,7 +15,7 @@
 - What: The Share panel now fades in from its top-right corner (by its button) in 200 ms and fades out in 160 ms as soon as you close it. Only the panel moves; the chat beside it changes width once instead of re-wrapping on every frame. Shared pictures fade in instead of popping.
 - Why: a screen recording showed the close as an instant cut after a short freeze, and the open taking about a second (fold, then the chat narrowing frame by frame, then placeholders, then pictures). The fold animated the chat's width, a clip-path and a full-panel blur, which the WebView could not draw in time with a long chat.
 - Files: [SlidePanel.tsx](../../src/shared/ui/SlidePanel.tsx) (`motion="pop"`), [SharePanel.tsx](../../src/features/mobile/ui/SharePanel.tsx), [ShareBubble.tsx](../../src/features/mobile/ui/ShareBubble.tsx), [SlidePanel.test.ts](../../src/shared/ui/SlidePanel.test.ts)
-- Commit: uncommitted
+- Commit: f817afcb
 - Verified: typecheck ✅; SlidePanel tests 5/5 ✅; src/features/mobile + src/shared/ui 163 tests ✅; lint — (no desktop linter); feel on the desktop still to check
 
 ## 2026-11-30 19:06 IST — Backup commands: just backup-db and backup-config (L-429)
@@ -23,7 +23,7 @@
 - What: `just backup-db <folder>` saves a safe copy of MonoCode's databases (chats, tasks, notes, activity) into a dated subfolder and keeps the newest 7; the folder can also come from `MONOCODE_BACKUP_DIR`. `just backup-config` saves MonoCode settings, skills, memory, session backups, Monos and images to the private config-backups repo with chezmoi and pushes it. Sign-in files and databases are never pushed.
 - Why: user asked to back up MonoCode config and backups to config-backups, and for a local copy script for the database.
 - Files: [justfile](../../justfile) (Backups group)
-- Commit: uncommitted
+- Commit: c7bb5b90
 - Verified: backup-db copied 218 MB + 5 MB while MonoCode ran ✅; a missing folder gives a clear error ✅; backup-config ran (nothing new to push) ✅
 
 ## 2026-11-30 09:09 IST — One command list for the repo: justfile (L-429)
@@ -31,7 +31,7 @@
 - What: A `justfile` at the repo root gathers every day-to-day command: run and build the desktop app, checks and tests (desktop, Rust, Hari), Metro for Hari Dev, building Hari Dev, phone commands over adb (pair, connect, forward Metro, open or fix a blank Hari Dev, logs, screenshots, versions), version bump and release. Run `just` to list them. Recipes run in Windows PowerShell; the phone, PC address and Metro port can be changed with `PHONE`, `PC_IP` and `METRO_PORT`.
 - Why: user asked for all mono-clone commands, including phone and Metro ones, in one just file.
 - Files: [justfile](../../justfile), [README.md](../../mobile/README.md) (Hari Dev section), [AGENTS.md](../../AGENTS.md)
-- Commit: uncommitted
+- Commit: c7bb5b90
 - Verified: `just --list` ✅; ran version, metro-status, port, m-typecheck, window-args ✅; bump rejects a bad version ✅; phone recipes dry-run only (no phone connected)
 
 ## 2026-11-29 00:37 IST — Release 0.16.0-local79
@@ -1638,4 +1638,4 @@
 
 ---
 
-Closed 2026-12-01 10:04 IST · last commit: see the L-431 entry · continues in [CHANGELOG-06.md](CHANGELOG-06.md)
+Closed 2026-12-01 10:04 IST · last commit 02d0813d · continues in [CHANGELOG-06.md](CHANGELOG-06.md)
