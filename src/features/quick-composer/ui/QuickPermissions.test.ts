@@ -69,11 +69,11 @@ it("dismisses on Escape without changing permissions", () => {
   expect(onClose).toHaveBeenCalledOnce();
 });
 
-it("offers only actual CLI policies, and normalizes a saved interactive mode for keyboard selection", () => {
+it("offers every mode for Antigravity CLI over ACP (L-431)", () => {
   act(() =>
     root.render(
       createElement(QuickPermissions, {
-        key: "cli",
+        key: "agy",
         value: "auto",
         harness: "antigravity-cli",
         onChange,
@@ -82,8 +82,25 @@ it("offers only actual CLI policies, and normalizes a saved interactive mode for
     ),
   );
   const options = container.querySelectorAll('[role="option"]');
+  expect(options).toHaveLength(4);
+  expect(container.textContent).not.toContain("CLI policy");
+});
+
+it("offers only actual print-mode policies, and normalizes a saved interactive mode for keyboard selection", () => {
+  act(() =>
+    root.render(
+      createElement(QuickPermissions, {
+        key: "cli",
+        value: "auto",
+        harness: "command-code",
+        onChange,
+        onClose,
+      }),
+    ),
+  );
+  const options = container.querySelectorAll('[role="option"]');
   expect(options).toHaveLength(2);
-  expect(options[0].textContent).toContain("CLI policy");
+  expect(options[0].textContent).toContain("Read only");
   expect(options[1].textContent).toContain("Full access");
   act(() =>
     container

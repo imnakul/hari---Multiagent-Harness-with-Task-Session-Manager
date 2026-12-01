@@ -754,9 +754,9 @@ function McpConnections({
       </p>
       <p className="text-xs text-content/45">
         Claude Code enablement applies to a server name across its config rows
-        for this project. Codex, OpenCode and Antigravity CLI switches affect only the listed
+        for this project. Codex, OpenCode and Antigravity switches affect only the listed
         config file. Changes take effect in new chats or after the provider
-        reloads. For Antigravity CLI, start a new chat or Stop and resume to
+        reloads. For Antigravity, start a new chat or Stop and resume to
         reload its configuration.
       </p>
       {addOpen ? (

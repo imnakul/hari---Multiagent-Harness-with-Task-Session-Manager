@@ -33,7 +33,7 @@ import { UsageProviderChip } from "./UsageProviderChip";
  * It fills the space the footer leaves for usage and measures that space, so
  * the terminal controls on the right are never pushed out. A thin divider
  * separates each provider's group (fork, L-85). `trailing` (chips for
- * providers without profile accounts, like Antigravity CLI) form the last
+ * providers without profile accounts, like Antigravity) form the last
  * group, and `children` (the refresh button) trail everything.
  */
 export function AccountUsageStrip({

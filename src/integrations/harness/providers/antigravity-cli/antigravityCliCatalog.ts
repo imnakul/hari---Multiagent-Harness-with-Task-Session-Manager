@@ -39,7 +39,7 @@ export async function discoverAntigravityCliModels(): Promise<AgentModel[]> {
   const models = cliModels(output);
   if (!models.length)
     throw new Error(
-      `Antigravity CLI returned no recognizable model list. ${CLI_HELP}`,
+      `Antigravity returned no recognizable model list. ${CLI_HELP}`,
     );
   return models;
 }

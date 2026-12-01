@@ -123,6 +123,10 @@ below it; never rewrite older sections.
 
 **Specs** follow the tier table. `docs/specs/SPECS.md` lists them newest first by date.
 
+**Decisions** go to `docs/DECISIONS.md` when we weigh real alternatives (not obvious choices):
+what was chosen, why, and what was rejected. Link the entry from the changelog with a
+`Decision:` line.
+
 **Upstream merges:** conflict decisions with reasons in `docs/notes/archive/upstream-merge-*.md`.
 
 ## Communication style

@@ -686,7 +686,7 @@ export function UsageChips({
       variant={variant}
       now={now}
       remainingQuota={remainingQuota}
-      presentation={{ harness: "antigravity-cli", label: "Antigravity CLI", sourceLabel: "Quota and credits from the CLI’s saved account" }}
+      presentation={{ harness: "antigravity-cli", label: "Antigravity", sourceLabel: "Quota and credits from the CLI’s saved account" }}
       inUse={cliInUse}
       onRefresh={() => void loadRateLimits("antigravity-cli", cliAccountKey, true)}
     />
@@ -797,7 +797,7 @@ export function UsageChips({
                 void loadRateLimits(provider, accountId, true)
               }
               inUseKey={inUseKey}
-              // Antigravity CLI is its own group after the profile accounts.
+              // Antigravity is its own group after the profile accounts.
               trailing={wantCli ? cliChip : null}
               trailingCount={wantCli ? 1 : 0}
             >

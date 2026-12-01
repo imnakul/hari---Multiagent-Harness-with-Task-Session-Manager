@@ -89,7 +89,11 @@ Keep these items for the separate `antigravity-cli` provider; preserve ACP:
 - [x] Custom agents (implemented; Windows UI check pending): existing selector in chat/Quick Composer/automations; native local/global agent definitions, selection fixed after native bind and preserved across Stop/resume.
 
 Other CLI UI additions discussed in this conversation are dropped from this follow-up scope.
-Planning, fast mode, learn and teamwork remain out of scope. Latest implementation checkpoint: [usage/MCP/agents plan](specs/antigravity-cli-usage-mcp-agents-plan.md).
+Planning, fast mode, learn and teamwork remain out of scope.
+
+**2026-12-01 (L-431):** the provider now runs on `agy acp`, which brings approvals, questions, Plan mode,
+all permission modes, cancel and agy's slash commands (incl. learn, teamwork). Still open: native fork (agy lists
+no fork), steering, grouping `-xhigh` variants under Reasoning. Spec: [antigravity-acp-cli-plan.md](specs/antigravity-acp-cli-plan.md). Latest implementation checkpoint: [usage/MCP/agents plan](specs/antigravity-cli-usage-mcp-agents-plan.md).
 
 ## Where things stand — 2026-10-03
 

@@ -1,5 +1,15 @@
 # Changelog 05 — MonoCode Windows fork
 
+## 2026-12-01 09:40 IST — Antigravity CLI runs on agy acp (L-431)
+- Type: feature
+- What: Antigravity CLI chats now use agy's new Agent Client Protocol mode (`agy acp`) instead of the stream-json mode. You get approval and question cards during a turn, Plan mode, all four permission modes (Full access approves everything), Cancel that keeps the conversation running, images sent as images, the Reasoning/thinking level, tool rows that name the real command, file, output and diff, agy's slash commands (compact, goal, plan, …) and the context meter. Old Antigravity CLI chats resume as before. AI helpers (chat names, summaries, Continue, session overview, whiteboard, notes, prompt improve) still run one short agy process each and stop it after the reply.
+- Why: user asked to move the CLI provider onto agy's ACP server (agy 1.5.21) so it stops missing features, without the old shared ACP runtime's slowness and disk use.
+- Files: [antigravityCli.ts](../../src/integrations/harness/providers/antigravity-cli/antigravityCli.ts) (rewritten), [antigravityCliProtocol.ts](../../src/integrations/harness/providers/antigravity-cli/antigravityCliProtocol.ts), [antigravityCliAdapter.ts](../../src/integrations/harness/providers/antigravity-cli/antigravityCliAdapter.ts), [antigravityCliHelper.ts](../../src/integrations/harness/providers/antigravity-cli/antigravityCliHelper.ts), [session.ts](../../src/features/sessions/model/session.ts) (`runtimeModesForHarness`), [SettingsView.tsx](../../src/features/settings/ui/SettingsView.tsx) (provider text), [harness.rs](../../src-tauri/src/harness.rs) (`probe_provider_binary`), tests beside each
+- Spec: [antigravity-acp-cli-plan.md](../specs/antigravity-acp-cli-plan.md)
+- Commit: uncommitted
+- Verified: typecheck ✅; antigravity-cli tests 49/49 ✅; full vitest 8484 passed, 2 failed under load (SidebarRename swipe, iconCatalog timeout) and both pass alone ✅; cargo test harness 33/33 ✅; lint — (no desktop linter); `npm run check:rust` fails on fmt/clippy in files this change does not touch
+- Manual checks still to do on the desktop: new Antigravity CLI chat streams and tool rows show real file names; an approval card appears in Ask mode for a command and Allow/Deny work; Plan mode refuses edits; Cancel stops a turn and the next message continues the same chat; an old CLI chat reopens and continues; an image attachment is seen by the model; /compact and /usage work; context meter fills; AI helper names a chat; Settings → Providers shows "Antigravity CLI" ready after Recheck; MCP servers configured for agy still load; Hari can send to an Antigravity CLI chat and answer its approval.
+
 ## 2026-11-30 19:31 IST — Share panel opens and closes smoothly (L-430)
 - Type: fix
 - What: The Share panel now fades in from its top-right corner (by its button) in 200 ms and fades out in 160 ms as soon as you close it. Only the panel moves; the chat beside it changes width once instead of re-wrapping on every frame. Shared pictures fade in instead of popping.
@@ -1626,3 +1636,6 @@
   - Manual: the phone and desktop checks in the spec.
 - Commit: the commit with this entry
 
+---
+
+Closed 2026-12-01 10:04 IST · last commit: see the L-431 entry · continues in [CHANGELOG-06.md](CHANGELOG-06.md)

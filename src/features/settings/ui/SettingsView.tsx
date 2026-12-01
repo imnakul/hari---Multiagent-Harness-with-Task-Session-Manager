@@ -6171,8 +6171,8 @@ function ProviderRow({
             ? cliCatalog.phase === "error"
               ? `CLI model discovery failed: ${cliCatalog.error}. Sign in with agy in a terminal, then Recheck. The configured CLI model remains available.`
               : cliCatalog.phase === "loading"
-                ? "Reading Antigravity CLI models…"
-                : "Official agy CLI: text streaming and native resume. Sign in with agy in a terminal. CLI policy denies requests needing approval; Full access is explicit. Use /usage in chat for quotas."
+                ? "Reading Antigravity models…"
+                : "Official agy CLI over ACP: approvals, Plan mode, images and native resume. Sign in with agy in a terminal. Use /usage in chat for quotas."
             : available
               ? models.length + (models.length === 1 ? " model" : " models") + " available."
               : !hasHarnessEvidence(harness)

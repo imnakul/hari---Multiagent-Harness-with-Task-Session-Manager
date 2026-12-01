@@ -34,7 +34,7 @@ fn valid_agent_name(name: &str) -> bool {
 
 fn discover_agents(home: &Path, project: &Path) -> Result<Vec<CliAgent>, String> {
     if !project.is_dir() {
-        return Err("Choose an existing project to discover Antigravity CLI agents".into());
+        return Err("Choose an existing project to discover Antigravity agents".into());
     }
     let mut agents = BTreeMap::new();
     for (directory, scope) in [
@@ -46,7 +46,7 @@ fn discover_agents(home: &Path, project: &Path) -> Result<Vec<CliAgent>, String>
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
             Err(error) => {
                 return Err(format!(
-                    "Cannot read Antigravity CLI {scope} agents: {error}"
+                    "Cannot read Antigravity {scope} agents: {error}"
                 ))
             }
         };
@@ -61,7 +61,7 @@ fn discover_agents(home: &Path, project: &Path) -> Result<Vec<CliAgent>, String>
                 Ok(file) => file,
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
                 Err(error) => {
-                    return Err(format!("Cannot read Antigravity CLI agent {id}: {error}"))
+                    return Err(format!("Cannot read Antigravity agent {id}: {error}"))
                 }
             };
             // The documented identifier is the directory name. Check the required

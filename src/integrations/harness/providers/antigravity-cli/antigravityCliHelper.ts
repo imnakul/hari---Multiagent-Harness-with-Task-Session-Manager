@@ -7,9 +7,9 @@ import {
 import { forgetCliSession, sendCliTurn } from "./antigravityCli";
 
 /**
- * Fork (L-208): AI helpers on Antigravity run one short `agy` process that is
- * stopped as soon as the reply lands, so nothing stays behind. The shared ACP
- * runtime kept every helper session (and its MCP servers) until MonoCode quit.
+ * Fork (L-208, L-431): AI helpers on Antigravity run one short `agy acp`
+ * process in an empty helper folder, stopped as soon as the reply lands, so
+ * nothing stays behind. Any tool call or approval request fails the reply.
  */
 export async function runAntigravityCliHelperPrompt(
   input: HelperPromptInput,
@@ -34,13 +34,18 @@ export async function runAntigravityCliHelperPrompt(
       cwd,
       model: input.model || "default",
       ...(input.modelSettings ? { modelSettings: input.modelSettings } : {}),
-      // Never full access: agy's headless policy denies anything needing approval.
+      // Never full access: any approval request fails the reply instead.
       runtimeMode: "supervised",
       ephemeral: true,
       text: input.prompt,
       onEvent: (event) => {
         if (event.type === "message.delta") text += event.text;
-        else if (event.type === "tool.started")
+        else if (
+          event.type === "tool.started" ||
+          event.type === "tool.updated" ||
+          event.type === "approval.requested" ||
+          event.type === "question.asked"
+        )
           fail(new HelperToolAttemptError("antigravity-cli", "tool"));
       },
     });

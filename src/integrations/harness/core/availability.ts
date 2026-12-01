@@ -36,7 +36,7 @@ const CLI: Record<HarnessId, { name: string; install?: string }> = {
   pi: { name: "Pi CLI", install: "npm i -g @earendil-works/pi-coding-agent" },
   omp: { name: "omp CLI", install: "curl -fsSL https://omp.sh/install | sh" },
   fx: { name: "fx CLI", install: "curl -fsSL https://fx.sh/setup.sh | bash" },
-  "antigravity-cli": { name: "Antigravity CLI (agy)", install: "Install agy from antigravity.google/docs/cli/install/" },
+  "antigravity-cli": { name: "Antigravity (agy)", install: "Install agy from antigravity.google/docs/cli/install/" },
   cline: { name: "Cline CLI", install: "npm i -g cline" },
   // Fork (L-255): on Windows `cmd` is the system shell, so the CLI is `cmdc`.
   "command-code": {

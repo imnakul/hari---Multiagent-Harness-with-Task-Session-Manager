@@ -1,57 +1,56 @@
+import type { NativeCommandProvider } from "../../core/nativeCommands";
 import { registerHarness, type HarnessAdapter } from "../../core/registry";
 import { refreshAntigravityCliCatalog } from "./antigravityCliCatalog";
 import { runAntigravityCliHelperPrompt } from "./antigravityCliHelper";
+import { REPORT_COMMAND_LIST } from "./antigravityCliProtocol";
 import {
   bindCliSession,
+  cancelCliTurn,
+  cliSessionCommands,
+  compactCliContext,
   forgetCliSession,
+  respondCliApproval,
+  respondCliQuestion,
   sendCliTurn,
   stopCliSession,
+  subscribeCliCommands,
 } from "./antigravityCli";
+
+/** The CLI's read-only reports plus the commands the live `agy acp` session lists. */
+export const antigravityCliCommandProvider: NativeCommandProvider = {
+  async discover(context) {
+    const live = context.sessionId ? cliSessionCommands(context.sessionId) : undefined;
+    return [...REPORT_COMMAND_LIST, ...(live ?? [])];
+  },
+  subscribe(context, onCommands) {
+    const current = context.sessionId ? cliSessionCommands(context.sessionId) : undefined;
+    if (current) onCommands([...REPORT_COMMAND_LIST, ...current]);
+    return subscribeCliCommands((threadId, commands) => {
+      if (threadId === context.sessionId) onCommands([...REPORT_COMMAND_LIST, ...commands]);
+    });
+  },
+};
 
 export const antigravityCliAdapter: HarnessAdapter = {
   id: "antigravity-cli",
   live: true,
   canSteer: false,
+  commands: antigravityCliCommandProvider,
   sendTurn: sendCliTurn,
+  compactContext: compactCliContext,
   steerTurn: async (): Promise<void> => {
     throw new Error(
-      "Antigravity CLI does not support steering in headless mode; queue a follow-up instead.",
+      "Antigravity does not support steering a running turn; queue a follow-up instead.",
     );
   },
-  respondApproval: (): never => {
-    throw new Error(
-      "Antigravity CLI headless mode cannot answer interactive approvals.",
-    );
-  },
-  cancelTurn: stopCliSession,
+  respondApproval: respondCliApproval,
+  respondQuestion: respondCliQuestion,
+  cancelTurn: cancelCliTurn,
   stopSession: stopCliSession,
   forgetSession: forgetCliSession,
   bindSession: bindCliSession,
   refreshCatalog: refreshAntigravityCliCatalog,
   runHelperPrompt: runAntigravityCliHelperPrompt,
-  commands: {
-    discover: async () => [
-      {
-        name: "usage",
-        invocation: "usage",
-        description: "Read the CLI's model quota report",
-        source: "antigravity-cli",
-        aliases: ["quota"],
-      },
-      {
-        name: "models",
-        invocation: "models",
-        description: "List installed CLI models",
-        source: "antigravity-cli",
-      },
-      {
-        name: "credits",
-        invocation: "credits",
-        description: "Read the CLI's account credit report",
-        source: "antigravity-cli",
-      },
-    ],
-  },
 };
 
 let registered = false;

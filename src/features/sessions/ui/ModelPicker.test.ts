@@ -258,7 +258,7 @@ describe("model picker", () => {
       container.querySelector('[role="tab"][aria-label="Antigravity ACP"]'),
     ).toBeNull();
     expect(
-      container.querySelector('[role="tab"][aria-label="Antigravity CLI"]'),
+      container.querySelector('[role="tab"][aria-label="Antigravity"]'),
     ).not.toBeNull();
     const grokTab = container.querySelector<HTMLButtonElement>(
       '[role="tab"][aria-label="Grok Build"]',

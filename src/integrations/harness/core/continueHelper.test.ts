@@ -79,7 +79,7 @@ describe("continueHelperTargets (L-189)", () => {
     ]);
   });
 
-  it("allows Antigravity CLI when it is installed", () => {
+  it("allows Antigravity when it is installed", () => {
     expect(continueHelperAvailable({ provider: "antigravity-cli" })).toBe(true);
     mocks.isHarnessAvailable.mockReturnValueOnce(false);
     expect(continueHelperAvailable({ provider: "antigravity-cli" })).toBe(false);
@@ -120,7 +120,7 @@ describe("prepareContinueCard (L-189)", () => {
     expect(run).toHaveBeenCalledTimes(2);
     expect(run.mock.calls[0]![1]).toContain("Do not use any tools.");
     expect(result.helper).toEqual({ provider: "claude" });
-    expect(result.note).toBe("Written by Claude Code · Antigravity CLI tried a tool");
+    expect(result.note).toBe("Written by Claude Code · Antigravity tried a tool");
     expect(result.card.startsWith(CARD)).toBe(true);
     expect(result.card).toContain("## User rules (verbatim)");
   });

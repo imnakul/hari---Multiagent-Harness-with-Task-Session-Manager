@@ -31,7 +31,7 @@ export function cliAgentSetting(
     value: "default",
     description: locked
       ? "Agent is fixed for this conversation. Start a new chat to choose another agent."
-      : "Choose the Antigravity CLI agent before sending the first message.",
+      : "Choose the Antigravity agent before sending the first message.",
     options: locked
       ? options.filter((option) => option.value === selected)
       : options,
@@ -72,7 +72,7 @@ export function useAntigravityCliAgents(
               );
             })
           )
-            throw new Error("Antigravity CLI returned an invalid agent list");
+            throw new Error("Antigravity returned an invalid agent list");
           if (!disposed && sequence === request)
             setSnapshot({
               cwd,

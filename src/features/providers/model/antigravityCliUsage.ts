@@ -107,11 +107,11 @@ export function parseAntigravityCliQuotas(
       const match = cells[2].match(/^(-?\d+(?:\.\d+)?)\s*%$/);
       if (!match)
         throw new Error(
-          "Antigravity CLI returned an unrecognized quota percentage",
+          "Antigravity returned an unrecognized quota percentage",
         );
       const percentage = Number(match[1]);
       if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100)
-        throw new Error("Antigravity CLI returned an invalid quota percentage");
+        throw new Error("Antigravity returned an invalid quota percentage");
       const group = groups.get(name) ?? { name, session: null, weekly: null };
       group[kind] = {
         usedPercent: 100 - percentage,
@@ -157,7 +157,7 @@ export function parseAntigravityCliQuotas(
       }
       const percentage = Number(match[1]);
       if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100)
-        throw new Error("Antigravity CLI returned an invalid quota percentage");
+        throw new Error("Antigravity returned an invalid quota percentage");
       const weekly = /weekly|7/i.test(marker[1]);
       const window: RateLimitWindow = {
         usedPercent: remaining ? 100 - percentage : percentage,
@@ -175,7 +175,7 @@ export function parseAntigravityCliQuotas(
   );
   if (!recognized.length)
     throw new Error(
-      "Antigravity CLI quota format was not recognized. Run /usage to inspect the report.",
+      "Antigravity quota format was not recognized. Run /usage to inspect the report.",
     );
   return recognized;
 }
@@ -187,7 +187,7 @@ export function parseAntigravityCliCredits(raw: string): number {
       /\bremaining\s+(?:AI\s+)?credits\s*[:|=]?\s*([\d,]+(?:\.\d+)?)/i,
     ) ?? text.match(/\bcredits\s+remaining\s*[:|=]?\s*([\d,]+(?:\.\d+)?)/i);
   if (!match)
-    throw new Error("Antigravity CLI credit balance was not recognized");
+    throw new Error("Antigravity credit balance was not recognized");
   const balance = Number(match[1].replace(/,/g, ""));
   if (!Number.isFinite(balance) || balance < 0)
     throw new Error("Invalid CLI credit balance");

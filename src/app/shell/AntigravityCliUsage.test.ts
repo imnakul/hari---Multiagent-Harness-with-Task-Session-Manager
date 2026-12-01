@@ -75,7 +75,7 @@ afterEach(() => {
 
 function cliChip(): HTMLButtonElement | null {
   return container.querySelector(
-    '[aria-label="Antigravity CLI usage details"]',
+    '[aria-label="Antigravity usage details"]',
   );
 }
 
@@ -137,7 +137,7 @@ it("shows a single chip in an active CLI chat and preserves selected-only behavi
     ),
   );
   expect(
-    container.querySelectorAll('[aria-label="Antigravity CLI usage details"]'),
+    container.querySelectorAll('[aria-label="Antigravity usage details"]'),
   ).toHaveLength(1);
   expect(cliChip()?.textContent).toContain("17% used");
   await act(async () => saveAllAccountsUsage(false));
@@ -226,7 +226,7 @@ it("shows the selected model family's quota, all family details and zero credits
   expect(fetchUsage).toHaveBeenCalledTimes(1);
   expect(container.textContent).toContain("17% used");
   const trigger = container.querySelector<HTMLButtonElement>(
-    '[aria-label="Antigravity CLI usage details"]',
+    '[aria-label="Antigravity usage details"]',
   )!;
   await act(async () => trigger.click());
   expect(document.body.textContent).toContain("Remaining credits: 0");
@@ -271,7 +271,7 @@ it("does not borrow a model family's quota for the configured default and does n
     ),
   );
   expect(
-    container.querySelector('[aria-label="Antigravity CLI usage details"]'),
+    container.querySelector('[aria-label="Antigravity usage details"]'),
   ).toBeNull();
   expect(fetchUsage).toHaveBeenCalledTimes(1);
 });

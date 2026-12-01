@@ -500,7 +500,7 @@ export async function listAutomations(): Promise<Automation[]> {
 /**
  * Fork (L-331): Antigravity over ACP (`antigravity`) was removed in L-244, but
  * automations saved with it kept that id and failed every run with "Harness
- * is not connected". They move to Antigravity CLI, which takes the same model
+ * is not connected". They move to Antigravity, which takes the same model
  * slugs (`gemini-3.8-flash-high`).
  */
 export function fromRemovedHarness(automation: Automation): Automation {

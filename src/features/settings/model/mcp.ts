@@ -15,7 +15,7 @@ export const MCP_PROVIDER_LABELS: Record<McpConnection["provider"], string> = {
   codex: "Codex",
   cursor: "Cursor",
   opencode: "OpenCode",
-  "antigravity-cli": "Antigravity CLI",
+  "antigravity-cli": "Antigravity",
 };
 
 /** Claude's list output is for humans; keep only names and health text. */

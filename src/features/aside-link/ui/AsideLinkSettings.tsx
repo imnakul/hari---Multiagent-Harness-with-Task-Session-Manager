@@ -120,7 +120,7 @@ export function AsideLinkSettings(): ReactElement {
       {status?.enabled ? (
         harnesses.length === 0 ? (
           <div className="rounded-xl border border-dashed border-content/15 px-5 py-6 text-center text-[13px] text-content/45">
-            Install Claude Code, Command Code or Antigravity CLI to offer models to Aside.
+            Install Claude Code, Command Code or Antigravity to offer models to Aside.
           </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stroke px-4 py-4">

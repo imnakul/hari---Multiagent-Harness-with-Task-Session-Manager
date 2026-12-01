@@ -527,7 +527,7 @@ it("adds a standard mcpServers entry to the selected provider and project", asyn
   expect(invoke).toHaveBeenLastCalledWith("claude_mcp_list", { cwd: "/other" });
 });
 
-it("offers Antigravity CLI when adding a server", async () => {
+it("offers Antigravity when adding a server", async () => {
   await act(async () =>
     root.render(createElement(McpSettings, { cwd: "/repo", recents: [] })),
   );
@@ -543,7 +543,7 @@ it("offers Antigravity CLI when adding a server", async () => {
   );
   const antigravity = [
     ...document.body.querySelectorAll<HTMLButtonElement>('[role="option"]'),
-  ].find((button) => button.textContent === "Antigravity CLI");
+  ].find((button) => button.textContent === "Antigravity");
   expect(antigravity).toBeDefined();
   await act(async () => antigravity!.click());
   expect(
@@ -822,14 +822,14 @@ it("uses the shared project picker and caches each project's list", async () => 
   expect(invoke).toHaveBeenLastCalledWith("claude_mcp_list", { cwd: "/other" });
 });
 
-it("shows Antigravity CLI configured servers and uses its native switch without claiming connection", async () => {
+it("shows Antigravity configured servers and uses its native switch without claiming connection", async () => {
   invoke.mockImplementation(async (command: string) =>
     command === "mcp_discover"
       ? [{ provider: "antigravity-cli", name: "agy-docs", scope: "project", configPath: "/repo/.agents/mcp_config.json", transport: "http", enabled: true }]
       : undefined,
   );
   await act(async () => root.render(createElement(McpSettings, { cwd: "/repo" })));
-  expect(container.textContent).toContain("Antigravity CLI");
+  expect(container.textContent).toContain("Antigravity");
   expect(container.textContent).toContain("Configured");
   expect(container.textContent).not.toContain("Connected");
   expect([...container.querySelectorAll("button")].some((button) => button.textContent === "Sign in")).toBe(false);

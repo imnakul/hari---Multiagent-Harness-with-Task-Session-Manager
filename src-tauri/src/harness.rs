@@ -986,7 +986,7 @@ pub fn harness_resolve_grok(override_path: Option<String>) -> Result<CursorBinar
 pub fn harness_resolve_antigravity_cli(
     override_path: Option<String>,
 ) -> Result<CursorBinary, String> {
-    resolve_requested_binary(override_path, resolve_antigravity_cli, "Antigravity CLI not found. Install the official agy CLI and sign in with agy in a terminal.").map(cursor_binary)
+    resolve_requested_binary(override_path, resolve_antigravity_cli, "Antigravity (agy) not found. Install the official agy CLI and sign in with agy in a terminal.").map(cursor_binary)
 }
 
 /// Resolve the Cline CLI (`cline`, installed via `npm i -g cline`).
@@ -1022,7 +1022,7 @@ fn resolve_provider_binary(
         "antigravity-cli" => resolve_requested_binary(
             override_path,
             resolve_antigravity_cli,
-            "Antigravity CLI (agy) not found",
+            "Antigravity (agy) not found",
         ),
         "cline" => resolve_requested_binary(override_path, resolve_cline, "Cline CLI not found"),
         // Fork (L-255): without this the Providers pane said "not found" though chats worked.
@@ -1748,7 +1748,7 @@ pub async fn harness_exec(
     }
     let cli_report = args.first().is_some_and(|arg| arg == "--print");
     if cli_report && binary_provider.as_deref() != Some("antigravity-cli") {
-        return Err("Read-only agy reports require the Antigravity CLI provider".into());
+        return Err("Read-only agy reports require the Antigravity provider".into());
     }
     tauri::async_runtime::spawn_blocking(move || {
         if !is_resolved_harness_binary(&command, binary_provider.as_deref(), binary_path.as_deref())
@@ -1759,7 +1759,7 @@ pub async fn harness_exec(
             let output = exec_output(&command, &args, cwd.as_deref(), Duration::from_secs(35))?;
             if !output.status.success() {
                 return Err(format!(
-                    "Antigravity CLI report failed: {}",
+                    "Antigravity report failed: {}",
                     String::from_utf8_lossy(&output.stderr).trim()
                 ));
             }
@@ -1843,15 +1843,12 @@ fn probe_provider_binary(provider: &str, path: &Path) -> Result<Option<String>, 
     let version_output = probe_command_output(path, &["--version"], Duration::from_secs(8))?;
     match provider {
         "codex" => require_probe_markers(path, &["app-server", "--help"], &["app-server"])?,
+        // Fork (L-431): MonoCode drives `agy acp` (Agent Client Protocol
+        // over stdio). Verified against agy 1.5.21.
         "antigravity-cli" => require_probe_markers(
             path,
-            &["--help"],
-            &[
-                "--input-format",
-                "--output-format",
-                "stream-json",
-                "--conversation",
-            ],
+            &["acp", "--help"],
+            &["agent client protocol", "--agent"],
         )?,
         "claude" => require_probe_markers(
             path,
@@ -3611,18 +3608,19 @@ mod antigravity_cli_tests {
 
     #[cfg(unix)]
     #[test]
-    fn standalone_cli_probes_and_override_require_stream_protocol() {
+    fn standalone_cli_probes_and_override_require_acp_protocol() {
         use std::os::unix::fs::PermissionsExt;
         let root = std::env::temp_dir().join(format!("monocode-agy-cli-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         let path = root.join("agy");
-        std::fs::write(&path, "#!/bin/sh\ncase \"$1\" in\n--version) echo 'Antigravity CLI 1.2.16';;\n--help) echo '--input-format --output-format stream-json --conversation';;\nesac\n").unwrap();
+        std::fs::write(&path, "#!/bin/sh\ncase \"$1\" in\n--version) echo 'Antigravity CLI 1.5.21';;\nacp) echo 'Start the Agent Client Protocol (ACP) stdio server --agent';;\nesac\n").unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
         assert!(probe_provider_binary("antigravity-cli", &path).is_ok());
         assert!(
             resolve_harness_binary_override("antigravity-cli", &path.to_string_lossy()).is_ok()
         );
-        std::fs::write(&path, "#!/bin/sh\necho 'Antigravity CLI 1.0.0'\n").unwrap();
+        // A stream-json-only agy (no `acp` command) is rejected.
+        std::fs::write(&path, "#!/bin/sh\ncase \"$1\" in\n--version) echo 'Antigravity CLI 1.2.16';;\n--help) echo '--input-format --output-format stream-json --conversation';;\nesac\n").unwrap();
         assert!(probe_provider_binary("antigravity-cli", &path).is_err());
         std::fs::remove_dir_all(root).unwrap();
     }

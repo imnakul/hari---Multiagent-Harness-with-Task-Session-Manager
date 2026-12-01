@@ -53,6 +53,22 @@ describe("runAntigravityCliHelperPrompt", () => {
     expect(mockForget).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["tool.updated", "approval.requested", "question.asked"])(
+    "fails and stops the process on an ACP %s event (L-431)",
+    async (type) => {
+      mockSend.mockImplementation(
+        (turn: SendTurnInput) =>
+          new Promise<void>(() => {
+            turn.onEvent({ type } as never);
+          }),
+      );
+      await expect(runAntigravityCliHelperPrompt(input)).rejects.toBeInstanceOf(
+        HelperToolAttemptError,
+      );
+      expect(mockForget).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("times out a hung turn", async () => {
     vi.useFakeTimers();
     try {
