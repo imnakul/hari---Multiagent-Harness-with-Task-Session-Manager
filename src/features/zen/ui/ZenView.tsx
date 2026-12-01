@@ -11,6 +11,7 @@ import {
 } from "react";
 import { IconButton } from "../../../app/shell/TitleBar";
 import { WindowControls } from "../../../app/shell/WindowControls";
+import { useShareUnseen } from "../../mobile/ui/ShareButton";
 import { ALT, IS_MAC, MOD } from "../../../platform/tauri/platform";
 import { useTrafficLightsVisible } from "../../../platform/tauri/useTrafficLightsVisible";
 import { projectKey, projectName } from "../../../shared/lib/paths";
@@ -29,6 +30,7 @@ import {
   PinOff,
   Plus,
   Settings,
+  SmartPhone,
   Target,
   X,
   Zap,
@@ -94,6 +96,8 @@ const TOOLS: readonly {
   { id: "tasks", label: "Tasks", Icon: CheckCircle },
   { id: "notes", label: "Notes", Icon: File },
   { id: "automations", label: "Automations", Icon: Zap },
+  // Fork (L-432): Share with the phone, here instead of over the panel.
+  { id: "phone", label: "Phone", Icon: SmartPhone },
 ];
 
 /** Mono buttons shown in the top bar; the rest go under More. */
@@ -624,7 +628,7 @@ export function ZenView({
         <IconButton label="Settings (leaves Zen mode)" onClick={onOpenSettings}>
           <Settings className="size-3.5" strokeWidth={1.75} />
         </IconButton>
-        {IS_MAC ? <div className="w-1.5 shrink-0" /> : <WindowControls />}
+        {IS_MAC ? <div className="w-1.5 shrink-0" /> : <WindowControls share={false} />}
       </header>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {/* Chats stay mounted under a tool, so coming back finds them as left. */}
@@ -993,7 +997,7 @@ function ZenBackRow({
 }
 
 /**
- * Chat, Tasks, Notes and Automations as one tab group: the selected fill
+ * Chat, Tasks, Notes, Automations and Phone as one tab group: the selected fill
  * slides to the picked tab (200ms; instant with Reduce motion).
  */
 function ZenToolTabs({
@@ -1004,6 +1008,7 @@ function ZenToolTabs({
   onToolChange: (tool: ZenTool) => void;
 }): ReactNode {
   const tabs = useRef(new Map<ZenTool, HTMLButtonElement>());
+  const shareUnseen = useShareUnseen();
   const [thumb, setThumb] = useState<{
     x: number;
     width: number;
@@ -1043,6 +1048,7 @@ function ZenToolTabs({
       ) : null}
       {TOOLS.map(({ id, label, Icon }) => {
         const selected = id === tool;
+        const dot = id === "phone" && shareUnseen && !selected;
         return (
           <button
             key={id}
@@ -1053,7 +1059,7 @@ function ZenToolTabs({
             type="button"
             role="tab"
             aria-selected={selected}
-            aria-label={label}
+            aria-label={dot ? `${label}, new items` : label}
             title={label}
             data-shared-hover-item
             data-shared-hover-preserve={selected ? "" : undefined}
@@ -1064,6 +1070,9 @@ function ZenToolTabs({
             }`}
           >
             <Icon aria-hidden className="size-3.5" strokeWidth={1.75} />
+            {dot ? (
+              <span aria-hidden className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-accent" />
+            ) : null}
           </button>
         );
       })}

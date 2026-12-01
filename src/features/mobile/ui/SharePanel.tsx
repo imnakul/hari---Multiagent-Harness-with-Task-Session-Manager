@@ -691,6 +691,20 @@ export function SharePanel({ overlay = false }: { overlay?: boolean }): JSX.Elem
   );
 }
 
+/**
+ * Fork (L-432): Share as Zen's Phone tab, filling the panel below its top bar
+ * like Tasks and Notes. Zen is the whole window, so the window's width picks
+ * the narrow layout. Close goes back to the chats.
+ */
+export function ShareTab({ onClose }: { onClose: () => void }): JSX.Element {
+  const width = useWindowWidth();
+  return (
+    <section aria-label="Share" className="share-panel relative flex min-h-0 min-w-0 flex-1 flex-col text-content">
+      <ShareContent onClose={onClose} width={width} ready />
+    </section>
+  );
+}
+
 /** Fork (L-402): a few bubble shapes where the history goes, the same while sliding and while loading. */
 function ShareBubbleRows(): JSX.Element {
   return (

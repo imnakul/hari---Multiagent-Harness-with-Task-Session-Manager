@@ -5,7 +5,8 @@ import { NotificationBell } from "../../features/notifications/ui/NotificationBe
 // Fork (Hari, L-279): Share with the paired phone.
 import { ShareButton } from "../../features/mobile/ui/ShareButton";
 
-export function WindowControls() {
+/** `share`: false where Share is a tab of its own (Zen, L-432). */
+export function WindowControls({ share = true }: { share?: boolean }) {
   const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
@@ -59,7 +60,7 @@ export function WindowControls() {
       className="flex h-full shrink-0 items-stretch border-l border-stroke"
       data-tauri-drag-region="false"
     >
-      <ShareButton />
+      {share ? <ShareButton /> : null}
       <NotificationBell />
       <button
         type="button"

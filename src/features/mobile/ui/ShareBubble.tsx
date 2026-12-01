@@ -379,7 +379,12 @@ export function ShareBubble({
                 </button>
               </div>
             ) : (
-              <div key={entry.id} className={pictures.length || videos.length || files.length ? "px-2 pt-1" : ""}>
+              // Fork (L-433): the app shell turns text selection off; a message's
+              // words select (and copy with Ctrl+C or the native menu) as in chat.
+              <div
+                key={entry.id}
+                className={`select-text ${pictures.length || videos.length || files.length ? "px-2 pt-1" : ""}`}
+              >
                 <ShareText text={entry.text ?? ""} />
               </div>
             ),

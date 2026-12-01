@@ -279,10 +279,16 @@ import {
 import { resolveZoomKeybinding } from "../features/settings/model/zoomKeybinding";
 import { subscribeOpenInBrowser, subscribeShowBrowser } from "../features/browser/model/browserRequest";
 import { parseShareOpenTarget, SHARE_OPEN_EVENT } from "../features/mobile/model/mobileShare";
-import { setSharePanelOpen, setShareView, toggleSharePanel } from "../features/mobile/model/shareView";
+import {
+  readSharePanelOpen,
+  setSharePanelOpen,
+  setShareView,
+  subscribeSharePanel,
+  toggleSharePanel,
+} from "../features/mobile/model/shareView";
 import { loadSidebarInboxTab, useSidebarInboxTab } from "../features/inbox/model/sidebarInboxTab";
 import { usePhoneNotificationBanners } from "../features/mobile/hooks/usePhoneNotificationBanners";
-import { SharePanel } from "../features/mobile/ui/SharePanel";
+import { SharePanel, ShareTab } from "../features/mobile/ui/SharePanel";
 import {
   browserStore,
   requestPage,
@@ -16212,6 +16218,18 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   // Fork (L-287, L-290): Share with the paired phone, a panel on the right.
   // The title-bar phone button toggles it; a clicked arrival toast opens it.
   const onOpenShare = useCallback(() => toggleSharePanel(), []);
+  // Fork (L-432): in Zen, Share is the Phone tab. Whatever opens the panel
+  // (shortcut, arrival toast, phone banner) picks that tab instead, and the
+  // docked panel doesn't carry over into Zen.
+  useEffect(() => {
+    if (!zenMode) return;
+    setSharePanelOpen(false);
+    return subscribeSharePanel(() => {
+      if (!readSharePanelOpen()) return;
+      setSharePanelOpen(false);
+      setZenTool("phone");
+    });
+  }, [zenMode]);
   usePhoneNotificationBanners();
   useEffect(() => {
     const opens = listen(SHARE_OPEN_EVENT, (event) => {
@@ -18565,6 +18583,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
               onOpenSession={(sessionId) => onZenShow(0, sessionId)}
             />
           );
+        if (tool === "phone") return <ShareTab onClose={zenBackToChat} />;
         return (
           <ZenMonoChat
             name={(zenMonoId && findMono(zenMonoId)?.name) || "Mono"}
@@ -19451,8 +19470,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           </div>
           {focusView}
           {zenView}
-          {/* Fork (L-290): Share over Zen, focus mode and app views. */}
-          {focusMode || anyAppViewOpen ? <SharePanel overlay /> : null}
+          {/* Fork (L-290): Share over focus mode and app views. L-432: Zen has it as a tab. */}
+          {(focusMode || anyAppViewOpen) && !zenMode ? <SharePanel overlay /> : null}
 
           {filePickerOpen ? (
             <FilePicker

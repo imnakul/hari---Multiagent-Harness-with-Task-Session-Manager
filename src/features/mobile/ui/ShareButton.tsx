@@ -13,9 +13,34 @@ const BUTTON =
  * closes the Share panel; arrivals put a dot on it until Share has shown them.
  */
 export function ShareButton(): JSX.Element {
+  const unseen = useShareUnseen();
+  const open = useSyncExternalStore(subscribeSharePanel, readSharePanelOpen, () => false);
+
+  return (
+    <button
+      type="button"
+      title="Share with your phone"
+      aria-label={unseen ? "Share with your phone, new items" : "Share with your phone"}
+      data-tauri-drag-region="false"
+      aria-pressed={open}
+      onClick={toggleSharePanel}
+      className={`relative ${BUTTON} ${open ? "bg-content/10 text-content" : ""}`}
+    >
+      <SmartPhone className="size-3.5" strokeWidth={1.75} />
+      {unseen ? (
+        <span className="absolute right-[13px] top-[calc(50%-8px)] size-1.5 rounded-full bg-accent" />
+      ) : null}
+    </button>
+  );
+}
+
+/**
+ * True while the phone has sent something Share hasn't shown yet: the dot on
+ * the title-bar button, and on Zen's Phone tab (L-432).
+ */
+export function useShareUnseen(): boolean {
   const [newestIn, setNewestIn] = useState(0);
   const seenAt = useSyncExternalStore(subscribeShareSeen, readShareSeen, readShareSeen);
-  const open = useSyncExternalStore(subscribeSharePanel, readSharePanelOpen, () => false);
 
   const load = useCallback(() => {
     invoke<unknown>("mobile_share_list")
@@ -34,22 +59,5 @@ export function ShareButton(): JSX.Element {
     };
   }, [load]);
 
-  const unseen = newestIn > seenAt;
-
-  return (
-    <button
-      type="button"
-      title="Share with your phone"
-      aria-label={unseen ? "Share with your phone, new items" : "Share with your phone"}
-      data-tauri-drag-region="false"
-      aria-pressed={open}
-      onClick={toggleSharePanel}
-      className={`relative ${BUTTON} ${open ? "bg-content/10 text-content" : ""}`}
-    >
-      <SmartPhone className="size-3.5" strokeWidth={1.75} />
-      {unseen ? (
-        <span className="absolute right-[13px] top-[calc(50%-8px)] size-1.5 rounded-full bg-accent" />
-      ) : null}
-    </button>
-  );
+  return newestIn > seenAt;
 }

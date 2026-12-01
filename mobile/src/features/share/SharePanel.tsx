@@ -29,6 +29,7 @@ import { withLiftHeld } from "@/features/sessions/liftHold";
 import { Markdown } from "@/features/sessions/Markdown";
 import { fillsWidth } from "@/features/sessions/markdownParser";
 import { QuickChatScrollView } from "@/features/sessions/QuickChatScrollView";
+import { SelectTextSheet } from "@/features/sessions/SelectTextSheet";
 import { useKeyboardLift } from "@/features/sessions/SessionScreen";
 import { SettingsPage } from "@/features/settings/SettingsUI";
 import {
@@ -140,12 +141,27 @@ function runTool(label: string, run: () => Promise<unknown>) {
  * Add to notes, Add task and Pin live here only, so the row under a message
  * keeps just Copy and Save.
  */
-function messageMenu(row: ShareRow, cards: Command | null): MenuAction[] {
+/** The words of a Share message (text, links, clipboard), without its files. */
+function shareWords(row: ShareRow): string {
+  return row.items
+    .filter((item) => item.kind !== "file")
+    .map((item) => item.text ?? "")
+    .filter((text) => text.trim())
+    .join("
+
+");
+}
+
+function messageMenu(row: ShareRow, cards: Command | null, onSelectText: (text: string) => void): MenuAction[] {
   const ids = row.items.map((item) => item.id);
   const pinned = row.items.some((item) => item.pinned);
   const saved = row.items.some((item) => item.saved);
   const body = messageBody(row);
+  const words = shareWords(row);
   return [
+    // Fork (Hari, L-433): a tap copies and a hold opens this menu, so the
+    // words select on their own page, as a chat reply does (L-351).
+    ...(words ? [{ label: "Select text", icon: "selectText" as const, onPress: () => onSelectText(words) }] : []),
     ...(cards && body
       ? [
           {
@@ -204,6 +220,8 @@ export function SharePanel({ tabBarHeight }: { tabBarHeight?: number } = {}) {
   const [selected, setSelected] = useState<string | null>(null);
   // Fork (Hari, L-326): the message a hold opened the menu for.
   const [menuRow, setMenuRow] = useState<ShareRow | null>(null);
+  // Mounted on first open and kept, so the page can slide closed.
+  const [selectText, setSelectText] = useState<{ text: string; open: boolean } | null>(null);
   const [directionsSeen, setDirectionsSeen] = useState(readDirectionsSeen);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pinIndex, setPinIndex] = useState(0);
@@ -553,7 +571,7 @@ export function SharePanel({ tabBarHeight }: { tabBarHeight?: number } = {}) {
         sections={
           menuRow
             ? [
-                messageMenu(menuRow, cards),
+                messageMenu(menuRow, cards, (text) => setSelectText({ text, open: true })),
                 [{ label: "Delete", icon: "trash", destructive: true, onPress: () => remove(menuRow) }],
               ]
             : []
@@ -563,6 +581,13 @@ export function SharePanel({ tabBarHeight }: { tabBarHeight?: number } = {}) {
           setSelected(null);
         }}
       />
+      {selectText ? (
+        <SelectTextSheet
+          visible={selectText.open}
+          onClose={() => setSelectText((current) => current && { ...current, open: false })}
+          text={selectText.text}
+        />
+      ) : null}
 
       <Animated.View style={[keyboardLift, { paddingBottom: composerBottom }]} onLayout={onComposerLayout}>
         <ShareComposer
@@ -830,8 +855,8 @@ function PinBar({
 
 /**
  * Fork (Hari, L-366): a text message in Share. Its tables and code scroll
- * sideways (a tap still copies, a hold still opens the menu: the words don't
- * select here), and a long one folds behind Show more, as on the computer.
+ * sideways (a tap still copies, a hold still opens the menu: the words select
+ * from its Select text item, L-433), and a long one folds behind Show more, as on the computer.
  */
 function ShareText({ text }: { text: string }) {
   const styles = useStyles();

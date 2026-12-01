@@ -194,6 +194,30 @@ pub(crate) fn prepare_windows_window(page: &Webview) {
     let _ = window.set_decorations(false);
     let _ = window.set_shadow(false);
     set_fill(page, Color(0, 0, 0, 0));
+    round_windows_corners(&window);
+}
+
+/// Fork (L-434): Windows 11 rounds a window's corners on its own only while
+/// it has a native frame; this one is frameless, so it asks DWM for them.
+/// DWM drops them by itself while the window is maximized or snapped, and
+/// Windows 10 ignores the attribute (the call fails and nothing changes).
+#[cfg(target_os = "windows")]
+fn round_windows_corners(window: &tauri::Window) {
+    use windows_sys::Win32::Graphics::Dwm::{
+        DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+    };
+    let Ok(hwnd) = window.hwnd() else { return };
+    let preference = DWMWCP_ROUND;
+    // SAFETY: the handle belongs to this live window, and DWM only reads the
+    // 4-byte preference for the call's length.
+    let _ = unsafe {
+        DwmSetWindowAttribute(
+            hwnd.0 as _,
+            DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+            (&preference as *const i32).cast(),
+            std::mem::size_of::<i32>() as u32,
+        )
+    };
 }
 
 #[cfg(target_os = "windows")]

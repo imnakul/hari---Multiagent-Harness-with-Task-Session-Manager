@@ -35,8 +35,8 @@ export function SelectTextSheet({
   onClose: () => void;
   /** The reply's Markdown. */
   text: string;
-  /** The reply's first block, which a bookmarked quote points at. */
-  blockId: string;
+  /** The reply's first block, which a bookmarked quote points at. None (Share, L-433): no Bookmark. */
+  blockId?: string;
 }) {
   const colors = useColors();
   const styles = useStyles();
@@ -107,7 +107,7 @@ export function SelectTextSheet({
               done="Copied"
               run={() => Clipboard.setStringAsync(selected)}
             />
-            {bookmarks ? (
+            {bookmarks && blockId ? (
               <ToolButton
                 icon="bookmark"
                 label="Bookmark"
