@@ -93,7 +93,7 @@ Planning, fast mode, learn and teamwork remain out of scope.
 
 **2026-12-01 (L-431):** the provider now runs on `agy acp`, which brings approvals, questions, Plan mode,
 all permission modes, cancel and agy's slash commands (incl. learn, teamwork). Still open: native fork (agy lists
-no fork), steering, grouping `-xhigh` variants under Reasoning. Spec: [antigravity-acp-cli-plan.md](specs/antigravity-acp-cli-plan.md). Latest implementation checkpoint: [usage/MCP/agents plan](specs/antigravity-cli-usage-mcp-agents-plan.md).
+no fork) and steering (XHigh joined Reasoning on 2026-12-01). Spec: [antigravity-acp-cli-plan.md](specs/antigravity-acp-cli-plan.md). Latest implementation checkpoint: [usage/MCP/agents plan](specs/antigravity-cli-usage-mcp-agents-plan.md).
 
 ## Where things stand — 2026-10-03
 

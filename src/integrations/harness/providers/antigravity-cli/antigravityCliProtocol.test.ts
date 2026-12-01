@@ -226,6 +226,31 @@ describe("agy model catalog", () => {
     });
   });
 
+  it("folds the XHigh variant into Reasoning as Extra High (agy 1.5.21 list)", () => {
+    const models = cliModels(
+      [
+        "Fetching available models...",
+        "gemini-4-hydrogen-high\tGemini 4 Hydrogen (High)",
+        "gemini-4-hydrogen-xhigh\tGemini 4 Hydrogen (XHigh)",
+        "gemini-4-hydrogen-medium\tGemini 4 Hydrogen (Medium)",
+        "gemini-4-hydrogen-low\tGemini 4 Hydrogen (Low)",
+      ].join("\n"),
+    );
+    expect(models.map((model) => [model.id, model.name])).toEqual([
+      ["antigravity-cli:gemini-4-hydrogen-high", "Gemini 4 Hydrogen"],
+    ]);
+    expect(models[0].settings?.[0].options).toEqual([
+      { value: "low", label: "Low" },
+      { value: "medium", label: "Medium" },
+      { value: "high", label: "High" },
+      { value: "xhigh", label: "Extra High" },
+    ]);
+    expect(cliModelSlug("gemini-4-hydrogen-high", "xhigh", models)).toBe("gemini-4-hydrogen-xhigh");
+    expect(cliModelSlug("gemini-4-hydrogen-xhigh", "low", models)).toBe("gemini-4-hydrogen-low");
+    // A chat saved on the old separate XHigh entry keeps running XHigh.
+    expect(cliModelSlug("gemini-4-hydrogen-xhigh", undefined, models)).toBe("gemini-4-hydrogen-xhigh");
+  });
+
   it("skips duplicates and headers in `agy models` output", () => {
     expect(
       cliModels(

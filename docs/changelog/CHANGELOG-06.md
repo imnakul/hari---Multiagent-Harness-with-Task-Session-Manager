@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-01 13:07 IST — Antigravity: XHigh is a Reasoning level, not a second model (L-431)
+- Type: fix
+- What: The Antigravity model list showed "Gemini 4 Hydrogen" and "Gemini 4 Hydrogen (XHigh)" as two models. agy now offers only Gemini 4 Hydrogen, in four thinking levels (Low, Medium, High, XHigh); Gemini 3.8 Flash is no longer in agy's own list (`agy models` and `agy acp` both return only Hydrogen). The four levels are now one model with a Reasoning choice of Low, Medium, High or Extra High. A chat saved on the old XHigh entry keeps running XHigh.
+- Why: user saw two models where the CLI listed four and asked where the rest went.
+- Files: [antigravityCliProtocol.ts](../../src/integrations/harness/providers/antigravity-cli/antigravityCliProtocol.ts) (`EFFORTS`, `VARIANT`, `EFFORT_LABEL`), [antigravityCliProtocol.test.ts](../../src/integrations/harness/providers/antigravity-cli/antigravityCliProtocol.test.ts) (agy 1.5.21 list)
+- Commit: uncommitted
+- Verified: tsc ✅; antigravity-cli + sessions + app/shell tests 2384 ✅ | manual: the picker shows one Gemini 4 Hydrogen with Extra High under Reasoning
+
 ## 2026-12-01 10:06 IST — Release 0.16.0-local80
 - Type: chore
 - Why: user asked to release.

@@ -33,5 +33,5 @@ changelog (`Decision:` line) when a change follows from it.
     every chat, sessions never closed, MCP servers started per session; slow and filled disk.
   - Calling Antigravity's backend directly: no public API for it, and it would bypass the
     signed-in agy account and its terms.
-- Still open: steering a running turn and native fork (agy offers neither); `-xhigh` model
-  variants are separate entries instead of a Reasoning option.
+- Still open: steering a running turn and native fork (agy offers neither). The `-xhigh`
+  variant joined the Reasoning choice as "Extra High" the same day.

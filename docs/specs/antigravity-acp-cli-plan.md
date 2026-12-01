@@ -40,6 +40,8 @@ slowness and disk use.
   shows one notice. Default model + Reasoning → `thought_level` config option.
 - Per-turn usage from the prompt result; context meter from `usage_update`.
 - Images go as ACP image blocks; other files as saved paths (L-209).
+- Model variants (`-low`, `-medium`, `-high`, `-xhigh`) are one model; Reasoning picks the level
+  (XHigh shows as "Extra High").
 - Tool rows show real commands, paths (`/C:/…` → `C:/…`), output and failed exit codes.
 - Slash commands agy lists (compact, goal, plan, …) appear in the composer; `/usage`, `/credits`
   and `/models` stay read-only CLI reports.
@@ -56,7 +58,6 @@ crash, refusal, stale model) · completed. Settings row: checking · ready · mo
 
 - Steering a running turn (agy has no mid-turn input; queue as before).
 - Native fork (agy lists no fork capability).
-- Grouping `-xhigh` model variants under Reasoning (they stay separate entries).
 - Passing MonoCode MCP servers through `session/new` (agy keeps reading its own MCP config).
 
 ## Files

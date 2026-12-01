@@ -284,8 +284,9 @@ export function acpStartupError(error: unknown): Error {
   return new Error(detail ? `Antigravity could not start: ${detail}` : `Antigravity could not start. ${CLI_HELP}`);
 }
 
-const EFFORTS = ["low", "medium", "high"];
-const VARIANT = /^(.+)-(low|medium|high)$/;
+const EFFORTS = ["low", "medium", "high", "xhigh"];
+const VARIANT = /^(.+)-(low|medium|high|xhigh)$/;
+const EFFORT_LABEL: Record<string, string> = { xhigh: "Extra High" };
 
 function effortSetting(values: string[]): ModelSetting {
   return {
@@ -295,7 +296,7 @@ function effortSetting(values: string[]): ModelSetting {
     value: values.includes("high") ? "high" : values[values.length - 1],
     options: values.map((value) => ({
       value,
-      label: value[0].toUpperCase() + value.slice(1),
+      label: EFFORT_LABEL[value] ?? value[0].toUpperCase() + value.slice(1),
     })),
   };
 }
@@ -375,7 +376,7 @@ export function cliModels(output: string): AgentModel[] {
         id: `antigravity-cli:${slug}`,
         harness: "antigravity-cli",
         nativeId: slug,
-        name: name.replace(/\s*\((?:low|medium|high)\)\s*$/i, ""),
+        name: name.replace(/\s*\((?:low|medium|high|xhigh)\)\s*$/i, ""),
         settings: [setting],
       },
     ];
