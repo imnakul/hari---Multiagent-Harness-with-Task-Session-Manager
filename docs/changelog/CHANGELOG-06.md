@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-02 22:13 IST — Release 0.16.0-local86
+- Type: chore
+- Why: user asked to push and release after the Appearance move and live wallpapers.
+- What: version 0.16.0-local86, carrying L-459 and L-460 (pinned strip, Tasks status sections), L-461 (classic blur removed), L-462 (Spotlight starts on click), L-463 (look switches in Appearance, Single/Slideshow wallpaper) and L-464 (live video wallpapers).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after a9dc1097
+- Verified: desktop tsc ✅ full vitest 8605 ✅ cargo check ✅ | manual: desktop checklist in the L-463/L-464 report
+
 ## 2026-12-02 22:11 IST — Look switches move to Appearance; live wallpapers (L-463, L-464)
 - Type: feature
 - What: Settings → Appearance gets a Wallpaper group with a Single / Slideshow switch (Single: one picture or video; Slideshow: folder, interval, random order), plus Wallpaper drift and Accent from wallpaper, and a new Effects group with Working edge, Coloured prompt ticks, Grain texture, Cursor light, Spotlight while writing and Accent hover. Experimentation keeps Words ease in and Finish moments. The wallpaper can now be a video (MP4, WebM, M4V) that plays muted on a loop, pauses when the window is hidden and stays still with reduced motion.
