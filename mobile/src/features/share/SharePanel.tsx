@@ -147,9 +147,7 @@ function shareWords(row: ShareRow): string {
     .filter((item) => item.kind !== "file")
     .map((item) => item.text ?? "")
     .filter((text) => text.trim())
-    .join("
-
-");
+    .join("\n\n");
 }
 
 function messageMenu(row: ShareRow, cards: Command | null, onSelectText: (text: string) => void): MenuAction[] {
