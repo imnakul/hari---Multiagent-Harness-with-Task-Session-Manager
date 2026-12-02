@@ -9,6 +9,13 @@ import {
   type ReactNode,
 } from "react";
 import { GlassBackdrop } from "../../../app/shell/GlassBackdrop";
+import type { RecentProject } from "../../projects/model/recents";
+import { peekNotes } from "../../notes/notes";
+import { noteMatchesQuery } from "../../notes/sessionNotes";
+import { peekTasks } from "../../tasks/tasks";
+import { taskMatchesQuery } from "../../tasks/sessionTasks";
+import { SessionNotesTab } from "./SessionNotesTab";
+import { SessionTasksTab } from "./SessionTasksTab";
 import { MOD, SHIFT } from "../../../platform/tauri/platform";
 import {
   FoldVertical,
@@ -42,6 +49,7 @@ import {
   blockTimes,
   clampPanelWidth,
   editBookmark,
+  setBookmarkPinned,
   editPoint,
   EMPTY_SESSION_PANEL,
   loadSessionPanelView,
@@ -106,8 +114,16 @@ const TAB_LABEL: Record<SessionPanelTab, string> = {
   timeline: "Timeline",
   bookmarks: "Bookmarks",
   files: "Files changed",
+  tasks: "Tasks",
+  notes: "Notes",
 };
 const DOCK_MIN_CHAT = 440;
+const NO_TASK_TURNS: Readonly<Record<string, string>> = {};
+
+/** How many of a cached list match; 0 while it has not loaded. */
+function searchCount<T>(rows: readonly T[] | null, matches: (row: T) => boolean): number {
+  return rows ? rows.filter(matches).length : 0;
+}
 const DEFAULT_WIDTH = 320;
 const NOT_LOADED = { data: EMPTY_SESSION_PANEL, loaded: false };
 const ICON_BUTTON_BASE =
@@ -172,6 +188,8 @@ type DockProps = {
   /** `quote`: a bookmark's words, pulsed in the chat after the scroll (L-192). */
   onNavigate: (blockId: string, quote?: string) => Promise<boolean>;
   onOpenFile: (path: string) => void;
+  /** Recent projects, for the task and note editors' project pickers. */
+  recents: RecentProject[];
 };
 
 /** Docks the panel when there is room, otherwise a button that opens it over the chat. */
@@ -191,6 +209,9 @@ export function SessionPanelDock(props: DockProps): ReactNode {
   const folded = rowWidth > 0 && rowWidth - view.width < DOCK_MIN_CHAT;
   // Fork (L-219): the panel slides in and out, and stays mounted until it has
   // slid out. Already open when the chat mounts: no slide.
+  // Fork (L-436): it glides with transform and opacity (`motion="slide"`); the
+  // width motion laid out the whole chat on every frame, so a long chat
+  // dropped frames and the slide looked like a jump.
   const open = view.open && (!folded || overlay);
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
@@ -203,6 +224,7 @@ export function SessionPanelDock(props: DockProps): ReactNode {
       <SlidePanel
         open={open}
         appear={settled.current}
+        motion="slide"
         className={folded ? "absolute inset-y-0 right-0 z-20" : ""}
         onGone={() => setMounted(false)}
       >
@@ -554,6 +576,7 @@ function SessionPanel({
   blocks,
   title,
   view,
+  recents,
   onNavigate,
   onOpenFile,
   onClose,
@@ -602,7 +625,13 @@ function SessionPanel({
       fallback: messageLine(blocksById.get(bookmark.blockId)) || "Bookmarked message",
     }))
     .filter(({ bookmark, fallback }) =>
-      panelTextMatches(searchText, bookmark.text, bookmark.quote, bookmark.text ? "" : fallback),
+      panelTextMatches(
+        searchText,
+        bookmark.text,
+        bookmark.quote,
+        bookmark.kind === "image" ? "" : bookmark.content,
+        bookmark.text ? "" : fallback,
+      ),
     );
   const counts: Record<SessionPanelTab, number> | null = searching
     ? {
@@ -613,6 +642,8 @@ function SessionPanel({
         timeline: points.length,
         bookmarks: bookmarks.length,
         files: files.length,
+        tasks: searchCount(peekTasks(), (task) => taskMatchesQuery(task, searchText)),
+        notes: searchCount(peekNotes(), (note) => noteMatchesQuery(note, searchText)),
       }
     : null;
   const groupKeys = summary.groups.map((_, index) => summaryGroupKey(summary, index));
@@ -761,6 +792,21 @@ function SessionPanel({
         onStatus={setStatus}
       />
     );
+  else if (tab === "tasks")
+    body = (
+      <SessionTasksTab
+        key={session.id}
+        session={session}
+        blocks={blocks}
+        taskTurns={data.taskTurns ?? NO_TASK_TURNS}
+        recents={recents}
+        query={searchText}
+        onNavigate={onNavigate}
+        onOpenFile={onOpenFile}
+      />
+    );
+  else if (tab === "notes")
+    body = <SessionNotesTab key={session.id} session={session} recents={recents} query={searchText} />;
   else if (tab === "files")
     body =
       files.length === 0 ? (
@@ -843,6 +889,7 @@ function SessionPanel({
               onJump={() => jump(bookmark.blockId, bookmark.quote)}
               onEdit={(text) => change((current) => editBookmark(current, bookmark.id, text))}
               onDelete={() => change((current) => removeBookmark(current, bookmark.id))}
+              onPin={(pinned) => change((current) => setBookmarkPinned(current, bookmark.id, pinned))}
             />
           ))}
         </ul>
@@ -1051,7 +1098,11 @@ function SessionPanel({
           id={`session-panel-body-${session.id}`}
           aria-labelledby={`session-panel-tab-${session.id}-${tab}`}
           ref={bodyRef}
-          className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-3"
+          className={
+            tab === "tasks" || tab === "notes"
+              ? "flex min-h-0 flex-1 flex-col"
+              : "min-h-0 flex-1 overflow-y-auto px-1.5 pb-3"
+          }
         >
           {body}
         </div>

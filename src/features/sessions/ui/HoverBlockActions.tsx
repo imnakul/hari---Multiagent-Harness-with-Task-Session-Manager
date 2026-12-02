@@ -119,6 +119,7 @@ export function HoverBlockActions({
         <div data-hover-actions="" className="markdown-hover-actions">
           <BlockActions
             label={kind}
+            bookmarkKind={kind === "list" ? "list" : undefined}
             anchor={anchor}
             className="rounded-lg border border-content/10 bg-surface p-0.5 shadow-sm"
             content={() => {

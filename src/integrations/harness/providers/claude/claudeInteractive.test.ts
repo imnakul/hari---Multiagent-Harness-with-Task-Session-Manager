@@ -319,6 +319,63 @@ describe("interactive turn delivery", () => {
       ),
     ).toBe(false);
   });
+  describe("a send with attachments to a running Claude", () => {
+    const screenshot = {
+      id: "shot",
+      kind: "image" as const,
+      name: "screen.png",
+      mimeType: "image/png",
+      size: 1,
+      data: "AA==",
+    };
+    /** Runs `during` while the attachments are being saved. */
+    function whileSaving(during: () => void): void {
+      const original = mocks.invoke.getMockImplementation()!;
+      mocks.invoke.mockImplementation(
+        async (command: string, args: Record<string, unknown>) => {
+          if (command === "claude_interactive_attachments") during();
+          return original(command, args);
+        },
+      );
+    }
+    it("waits for a redraw still arriving after the files are saved", async () => {
+      await running();
+      whileSaving(() => {
+        mocks.ready.mockReturnValue(false);
+        setTimeout(() => mocks.ready.mockReturnValue(true), 600);
+      });
+      const turn = sendInteractiveClaude(
+        input({ text: "Look at this", attachments: [screenshot] }),
+      );
+      await waitFor(() => onAccepted.mock.calls.length === 1);
+      finish();
+      await vi.advanceTimersByTimeAsync(1000);
+      await turn;
+      expect(mocks.sends.join("")).toContain('"screen.png": "/saved/one.txt"');
+    });
+    it("still stops at once when the native terminal takes input, and records why", async () => {
+      await running();
+      whileSaving(() => {
+        mocks.owner = true;
+      });
+      const turn = sendInteractiveClaude(
+        input({ text: "Look at this", attachments: [screenshot] }),
+      );
+      const failed = expect(turn).rejects.toThrow(
+        "Claude changed state while saving attachments. No prompt was sent.",
+      );
+      await settle();
+      await failed;
+      expect(mocks.sends).toEqual([]);
+      expect(
+        events.some(
+          (event) =>
+            event.type === "diagnostic.lifecycle" &&
+            event.operation === "interactive-readiness-attachments",
+        ),
+      ).toBe(true);
+    });
+  });
   it.each(["hello", "--help me"])(
     "pastes a first message Claude could read as an option or subcommand (%s)",
     async (text) => {

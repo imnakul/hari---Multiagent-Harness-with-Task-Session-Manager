@@ -67,6 +67,7 @@ import { loadProjectImagePreviewUrl } from "../model/attachments";
 import { MarkdownTable, MarkdownTableContext } from "./MarkdownTable";
 import { MarkdownQuote } from "./MarkdownQuote";
 import { BlockActions, useBlockActionCount } from "./BlockActions";
+import type { SessionBlockKind } from "../model/sessionPanel";
 import { HoverBlockActions } from "./HoverBlockActions";
 import { DocumentImage, ImageAltText } from "./DocumentImage";
 import { isLocalMediaPath, LocalMedia } from "./LocalMedia";
@@ -429,7 +430,7 @@ function MarkdownCode({
   const incomplete = useIsCodeFenceIncomplete();
   // Before the inline/mermaid returns so hook order never changes.
   const wrap = useCodeWrap();
-  const actions = useBlockActionCount();
+  const actions = useBlockActionCount(true);
   const block = Object.prototype.hasOwnProperty.call(props, "data-block");
   if (!block) {
     const text = textContent(children);
@@ -518,7 +519,7 @@ function MarkdownCode({
       ) : isPlaintextFallback ? (
         <span className="markdown-code-fallback-label">{fence.language}</span>
       ) : null}
-      <CodeActions code={code} disabled={incomplete} />
+      <CodeActions code={code} bookmarkKind="code" disabled={incomplete} />
       <HighlightedCodeBlock
         code={code}
         isIncomplete={incomplete}
@@ -536,16 +537,19 @@ function CodeActions({
   code,
   label = "code",
   disabled = false,
+  bookmarkKind,
 }: {
   code: string;
   label?: string;
   disabled?: boolean;
+  bookmarkKind?: SessionBlockKind;
 }) {
   const anchor = useRef<HTMLDivElement>(null);
   return (
     <div ref={anchor} className="markdown-code-actions">
       <BlockActions
         label={label}
+        bookmarkKind={bookmarkKind}
         anchor={anchor}
         disabled={disabled}
         content={() => ({ text: code.replace(/\r?\n$/, "") })}
@@ -709,11 +713,24 @@ function MarkdownImage(props: MarkdownImageProps) {
   const image = <MarkdownImageContent {...props} />;
   if (documentImages || !url) return image;
   const markdown = `![${props.alt ?? ""}](${url.startsWith("data:") ? "data:…" : url})`;
+  const anchor = { current: null as HTMLElement | null };
   return (
-    <span data-overlay-actions="" className="relative inline-block max-w-full align-top">
+    <span
+      data-overlay-actions=""
+      ref={(node) => {
+        anchor.current = node;
+      }}
+      className="relative inline-block max-w-full align-top"
+    >
       {image}
       <span className="markdown-overlay-actions absolute top-1 right-1 z-[2] rounded-lg border border-content/10 bg-surface p-0.5 shadow-sm">
-        <BlockActions label="image" content={() => ({ text: markdown })} />
+        <BlockActions
+          label="image"
+          anchor={anchor}
+          // A pasted data image is too big to keep in the panel.
+          bookmarkKind={url.startsWith("data:") ? undefined : "image"}
+          content={() => ({ text: markdown })}
+        />
       </span>
     </span>
   );
@@ -997,6 +1014,7 @@ export const AgentMarkdown = memo(function AgentMarkdown({
     () => ({
       onSaveNote: onSaveNote ?? inheritedTableActions.onSaveNote,
       onAddToTask: inheritedTableActions.onAddToTask,
+      onBookmarkBlock: inheritedTableActions.onBookmarkBlock,
       streaming:
         !!streaming || !!inheritedTableActions.streaming || paced.revealing,
     }),
@@ -1004,6 +1022,7 @@ export const AgentMarkdown = memo(function AgentMarkdown({
       onSaveNote,
       inheritedTableActions.onSaveNote,
       inheritedTableActions.onAddToTask,
+      inheritedTableActions.onBookmarkBlock,
       inheritedTableActions.streaming,
       streaming,
       paced.revealing,

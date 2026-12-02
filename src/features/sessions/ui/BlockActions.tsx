@@ -12,12 +12,14 @@ import {
   Copy,
   FilePlusCorner,
   MessageMultiple,
+  Bookmark,
 } from "../../../shared/ui/icons";
 import { copyFormattedText, copyText } from "../../../platform/tauri/clipboard";
 import { SessionManagerCaptureContext } from "../../session-board/ui/SessionManagerCapture";
 import { MarkdownTableContext } from "./markdownBlockContext";
+import type { SessionBlockKind } from "../model/sessionPanel";
 
-type Action = "task" | "note" | "draft" | "copy";
+type Action = "task" | "note" | "draft" | "copy" | "bookmark";
 
 export type BlockContent = { text: string; html?: string };
 
@@ -33,6 +35,7 @@ export function BlockActions({
   anchor,
   disabled = false,
   className,
+  bookmarkKind,
 }: {
   /** What the block is, for labels: "code", "table", "quote", "diagram", "image". */
   label: string;
@@ -42,8 +45,11 @@ export function BlockActions({
   anchor?: RefObject<HTMLElement | null>;
   disabled?: boolean;
   className?: string;
+  /** Adds a Bookmark button that saves this block to the Session overview (L-442). */
+  bookmarkKind?: SessionBlockKind;
 }) {
-  const { onSaveNote, onAddToTask, streaming } = useContext(MarkdownTableContext);
+  const { onSaveNote, onAddToTask, onBookmarkBlock, streaming } = useContext(MarkdownTableContext);
+  const canBookmark = bookmarkKind !== undefined && onBookmarkBlock !== undefined;
   const compose = useContext(SessionManagerCaptureContext);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [pending, setPending] = useState<Action | null>(null);
@@ -55,6 +61,7 @@ export function BlockActions({
     task: `Task added from ${label}`,
     note: `${capitalize(label)} saved to Notes`,
     draft: `${capitalize(label)} added as a draft`,
+    bookmark: `${capitalize(label)} bookmarked`,
     copy: `${capitalize(label)} copied`,
   };
 
@@ -71,7 +78,17 @@ export function BlockActions({
         else await copyText(value.text);
       } else if (action === "note") await onSaveNote?.(value.text);
       else if (action === "draft") compose?.(value.text);
-      else {
+      else if (action === "bookmark") {
+        const response = anchor?.current?.closest<HTMLElement>(
+          "[data-selectable-agent-response]",
+        );
+        if (bookmarkKind)
+          await onBookmarkBlock?.(
+            bookmarkKind,
+            value.text,
+            response?.dataset.selectableAgentResponse || undefined,
+          );
+      } else {
         const response = anchor?.current?.closest<HTMLElement>(
           "[data-selectable-agent-response]",
         );
@@ -92,7 +109,9 @@ export function BlockActions({
               ? `save ${label} to Notes`
               : action === "draft"
                 ? `add ${label} as a draft`
-                : `add a task from ${label}`
+                : action === "bookmark"
+                  ? `bookmark ${label}`
+                  : `add a task from ${label}`
         }. ${failure instanceof Error ? failure.message : String(failure)}`,
       );
     } finally {
@@ -136,6 +155,17 @@ export function BlockActions({
           <FilePlusCorner aria-hidden className="size-3.5" strokeWidth={1.75} />
         </BlockActionButton>
       ) : null}
+      {canBookmark ? (
+        <BlockActionButton
+          label={"Bookmark"}
+          title={title("Bookmark", "bookmark")}
+          done={complete === "bookmark"}
+          disabled={off}
+          onClick={() => void run("bookmark")}
+        >
+          <Bookmark aria-hidden className="size-3.5" strokeWidth={1.75} />
+        </BlockActionButton>
+      ) : null}
       {compose ? (
         <BlockActionButton
           label={"Add Draft to Sessions"}
@@ -169,10 +199,16 @@ export function BlockActions({
 }
 
 /** How many buttons a row shows here, so a code header can leave room. */
-export function useBlockActionCount(): number {
-  const { onSaveNote, onAddToTask } = useContext(MarkdownTableContext);
+export function useBlockActionCount(bookmarkable = false): number {
+  const { onSaveNote, onAddToTask, onBookmarkBlock } = useContext(MarkdownTableContext);
   const compose = useContext(SessionManagerCaptureContext);
-  return 1 + (onSaveNote ? 1 : 0) + (onAddToTask ? 1 : 0) + (compose ? 1 : 0);
+  return (
+    1 +
+    (onSaveNote ? 1 : 0) +
+    (onAddToTask ? 1 : 0) +
+    (compose ? 1 : 0) +
+    (bookmarkable && onBookmarkBlock ? 1 : 0)
+  );
 }
 
 function BlockActionButton({

@@ -1,3 +1,4 @@
+import { LOOK_EXPERIMENTS } from "./lookExperimentFlags";
 import {
   ALT,
   IS_MAC,
@@ -854,6 +855,13 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     label: "GPU terminal rendering",
     keywords: "webgl graphics hardware acceleration performance cpu xterm",
   },
+  // Fork (L-443): look experiments, one row each.
+  ...LOOK_EXPERIMENTS.map(({ key, label }) => ({
+    id: `fx-${key}`,
+    section: "experimentation" as const,
+    label,
+    keywords: "look experiment",
+  })),
 ];
 
 export type SettingsSearchResult = {

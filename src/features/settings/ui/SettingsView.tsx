@@ -344,7 +344,18 @@ import {
   projectKey,
   projectName,
 } from "../../../shared/lib/paths";
-import { revealPath } from "../../../platform/tauri/fs";
+import { pickFolders, revealPath } from "../../../platform/tauri/fs";
+import {
+  clampSlideshowMinutes,
+  loadSlideshowFolder,
+  loadSlideshowMinutes,
+  LOOK_EXPERIMENTS,
+  saveLookExperiment,
+  saveSlideshowSettings,
+  SLIDESHOW_MINUTES_MAX,
+  SLIDESHOW_MINUTES_MIN,
+  useLookExperiment,
+} from "../model/lookExperimentFlags";
 import { IS_LINUX, IS_MAC, IS_WIN } from "../../../platform/tauri/platform";
 import {
   loadArchivedProjects,
@@ -1239,6 +1250,7 @@ function ExperimentationPage(): ReactElement {
           }}
         />
       </Row>
+      <LookExperimentRows />
     </>
   );
 }
@@ -7145,5 +7157,77 @@ export function Select({
         </Popover>
       ) : null}
     </div>
+  );
+}
+
+/** Fork (L-443): one switch per look experiment, plus the slideshow's folder and interval. */
+function LookExperimentRows(): ReactElement {
+  return (
+    <>
+      {LOOK_EXPERIMENTS.map((experiment) => (
+        <LookExperimentRow key={experiment.key} experiment={experiment} />
+      ))}
+    </>
+  );
+}
+
+function LookExperimentRow({
+  experiment,
+}: {
+  experiment: (typeof LOOK_EXPERIMENTS)[number];
+}): ReactElement {
+  const on = useLookExperiment(experiment.key);
+  return (
+    <>
+      <Row id={`fx-${experiment.key}`} label={experiment.label} description={experiment.description}>
+        <Toggle
+          label={experiment.label}
+          on={on}
+          onChange={(next) => saveLookExperiment(experiment.key, next)}
+        />
+      </Row>
+      {experiment.key === "wallpaperSlideshow" && on ? <SlideshowSettingsRow /> : null}
+    </>
+  );
+}
+
+function SlideshowSettingsRow(): ReactElement {
+  const [folder, setFolder] = useState(loadSlideshowFolder);
+  const [minutes, setMinutes] = useState(() => String(loadSlideshowMinutes()));
+  const chooseFolder = async (): Promise<void> => {
+    try {
+      const [picked] = await pickFolders("Choose a wallpaper folder");
+      if (!picked) return;
+      saveSlideshowSettings({ folder: picked });
+      setFolder(picked);
+    } catch (error) {
+      console.warn("[look] slideshow folder picker failed", error);
+    }
+  };
+  return (
+    <Row
+      id="fx-slideshow-folder"
+      label="Slideshow folder"
+      description={folder || "No folder chosen. Images in the folder (not its subfolders) are shown in name order."}
+    >
+      <div className="flex items-center gap-2">
+        <input
+          aria-label="Minutes between slideshow images"
+          type="number"
+          min={SLIDESHOW_MINUTES_MIN}
+          max={SLIDESHOW_MINUTES_MAX}
+          className="w-16 rounded border border-stroke bg-surface-1 px-2 py-1 text-sm text-content"
+          value={minutes}
+          onChange={(event) => setMinutes(event.target.value)}
+          onBlur={() => {
+            const next = clampSlideshowMinutes(Number(minutes));
+            saveSlideshowSettings({ minutes: next });
+            setMinutes(String(next));
+          }}
+        />
+        <span className="text-[12px] text-content/50">min</span>
+        <SecondaryButton onClick={() => void chooseFolder()}>Choose folder</SecondaryButton>
+      </div>
+    </Row>
   );
 }

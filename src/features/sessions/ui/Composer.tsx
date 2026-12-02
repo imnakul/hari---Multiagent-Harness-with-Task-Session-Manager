@@ -11,6 +11,7 @@ import {
   ArrowUp,
   AiIdea,
   Check,
+  CheckCircle,
   CircleDashed,
   CursorMagicSelection,
   FilePlus,
@@ -156,6 +157,8 @@ import {
   usePromptImprove,
 } from "../../prompt-improve/ui/usePromptImprove";
 import { TaskPickerMenu } from "../../tasks/ui/TaskPickerMenu";
+import { ExplorerMenu } from "../../files/ui/ExplorerMenu";
+import type { TaskChoice } from "../../tasks/sessionTasks";
 import { useTaskPickerMenu } from "../../tasks/ui/useTaskPickerMenu";
 import { pathKey, projectKey } from "../../../shared/lib/paths";
 import { consumeQuoteRequest, type QuoteRequest } from "../model/quoteDraft";
@@ -188,6 +191,8 @@ import {
   consumeOperatorCommand,
   operatorEnabledInThread,
   OPERATOR_COMMAND,
+  tasksEnabledInThread,
+  TASKS_COMMAND,
   WHITEBOARD_COMMAND,
 } from "../model/operatorCommand";
 import {
@@ -350,6 +355,24 @@ type Props = {
   onModelSettingsChange?: (settings: Record<string, string>) => void;
   onRuntimeModeChange: (mode: RuntimeMode) => void;
   onOperatorDisable?: () => void;
+  /** Fork (L-437): switches Tasks mode on or off for this chat. */
+  onTasksToggle?: (enabled: boolean) => void;
+  /**
+   * Fork (L-439): saves the draft as a task instead of sending it. Resolves
+   * true when it was saved, so the composer can clear; false keeps the draft.
+   */
+  onSendAsTask?: (input: {
+    text: string;
+    attachments: Attachment[];
+    parentTaskId?: string;
+  }) => Promise<boolean>;
+  /** Fork (L-439): this chat's tasks that can take a subtask, read when the menu opens. */
+  loadTaskChoices?: () => Promise<TaskChoice[]>;
+  /** Fork (L-440): Go on state and handlers; shown only in Tasks mode. */
+  goOnActive?: boolean;
+  goOnCap?: number;
+  onGoOnToggle?: (enabled: boolean) => void;
+  onGoOnCap?: (cap: number) => void;
   externalTurnActive?: boolean;
   onQuoteRequestConsumed?: (id: number) => void;
   onInboxCardDismiss?: () => void;
@@ -534,6 +557,13 @@ export function Composer({
   workIn,
   trailing,
   onOperatorDisable,
+  onTasksToggle,
+  onSendAsTask,
+  loadTaskChoices,
+  goOnActive = false,
+  goOnCap = 5,
+  onGoOnToggle,
+  onGoOnCap,
   externalTurnActive = false,
   children,
 }: Props) {
@@ -552,6 +582,8 @@ export function Composer({
   /** Pasted and dropped files still reading when Send is pressed. */
   const pasteFlightRef = useRef<Promise<void> | null>(null);
   const submitLockRef = useRef(false);
+  const sendAsTaskButton = useRef<HTMLButtonElement>(null);
+  const [sendTaskMenu, setSendTaskMenu] = useState<{ choices: TaskChoice[] } | null>(null);
   const positionedInitialDraft = useRef(false);
   const slashRef = useRef<SlashToken | null>(null);
   const mentionRef = useRef<MentionToken | null>(null);
@@ -710,6 +742,7 @@ export function Composer({
             SESSION_FOLDER_COMMAND,
             MCP_COMMAND,
             OPERATOR_COMMAND,
+            ...(onTasksToggle ? [TASKS_COMMAND] : []),
             WHITEBOARD_COMMAND,
             ...(hideTopBar ? [] : [ORCHESTRATOR_COMMAND]),
             PLAN_COMMAND,
@@ -718,7 +751,7 @@ export function Composer({
             ...(supportsBtwHarness(harness) ? [BTW_COMMAND] : []),
             ...skills.filter(
               (skill) =>
-                ![OPERATOR_COMMAND.name, WHITEBOARD_COMMAND.name, "mono", "monocode"].includes(
+                ![OPERATOR_COMMAND.name, TASKS_COMMAND.name, WHITEBOARD_COMMAND.name, "mono", "monocode"].includes(
                   skill.name,
                 ) &&
                 (skill.kind === "native" ||
@@ -824,6 +857,7 @@ export function Composer({
 
   // A leading mode command in the text shows the same pill as picking the mode.
   const operatorThreadEnabled = !remote && operatorEnabledInThread(blocks);
+  const tasksThreadEnabled = !remote && tasksEnabledInThread(blocks);
   const operatorActive =
     operatorThreadEnabled ||
     operatorSelected || leadingMode?.name === OPERATOR_COMMAND.name;
@@ -1352,6 +1386,19 @@ export function Composer({
         setCreatingSkill(false);
         return;
       }
+      if (skill.kind === "builtin" && skill.name === TASKS_COMMAND.name && onTasksToggle) {
+        // Fork (L-437): an immediate switch, like opening the MCP picker.
+        const next = `${el.value.slice(0, token.start)}${el.value.slice(token.end).replace(/^\s/, "")}`;
+        el.value = next;
+        resizeComposer(el);
+        el.setSelectionRange(token.start, token.start);
+        setDraft(next);
+        onDraftChange?.(next);
+        syncHasValue(next, attachmentsRef.current);
+        setSlash(null);
+        onTasksToggle(!tasksThreadEnabled);
+        return;
+      }
       if (skill.kind === "builtin" && skill.name === MCP_COMMAND.name) {
         const next = `${el.value.slice(0, token.start)}${el.value.slice(token.end).replace(/^\s/, "")}`;
         el.value = next;
@@ -1406,9 +1453,11 @@ export function Composer({
       enterBtwFromPrefix,
       onDraftChange,
       onPlaceInFolder,
+      onTasksToggle,
       openMcpPicker,
       openSessionFolderPicker,
       syncHasValue,
+      tasksThreadEnabled,
     ],
   );
 
@@ -1613,6 +1662,46 @@ export function Composer({
     [actionContext],
   );
 
+  /** Fork (L-439): saves the draft as a task or a subtask; nothing is sent to the agent. */
+  const sendAsTask = async (parentTaskId?: string): Promise<void> => {
+    if (!onSendAsTask || submitLockRef.current) return;
+    const text = ref.current?.value ?? "";
+    if (!text.trim()) return;
+    submitLockRef.current = true;
+    try {
+      const saved = await onSendAsTask({
+        text,
+        attachments: attachmentsRef.current,
+        parentTaskId,
+      });
+      if (!saved || !ref.current) return;
+      pasteGenerationRef.current += 1;
+      ref.current.value = "";
+      ref.current.style.height = "auto";
+      setDraft("");
+      onDraftChange?.("");
+      setAttachments([]);
+      setSlash(null);
+      setMention(null);
+      syncHasValue("", []);
+      ref.current.focus();
+    } finally {
+      submitLockRef.current = false;
+    }
+  };
+  const openTaskMenu = async (): Promise<void> => {
+    if (sendTaskMenu) {
+      setSendTaskMenu(null);
+      return;
+    }
+    let choices: TaskChoice[] = [];
+    try {
+      choices = (await loadTaskChoices?.()) ?? [];
+    } catch {
+      // The menu still offers New task; the subtask list is just empty.
+    }
+    setSendTaskMenu({ choices });
+  };
   const submit = (
     value: string,
     options?: { followUpBehavior?: FollowUpBehavior },
@@ -2831,6 +2920,34 @@ export function Composer({
                       ) : null}
                     </button>
                   ) : null}
+                  {!remote && onTasksToggle ? (
+                    <button
+                      type="button"
+                      aria-pressed={tasksThreadEnabled}
+                      disabled={busy || externalTurnActive}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        onTasksToggle(!tasksThreadEnabled);
+                        setPlusOpen(false);
+                        ref.current?.focus();
+                      }}
+                      data-shared-hover-item
+                      className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-content hover:bg-content/10"
+                    >
+                      <CheckCircle className="mt-0.5 size-4 shrink-0 text-emerald-300/80" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13px]">Tasks</span>
+                        <span className="block truncate whitespace-nowrap text-[11px] leading-4 text-content/45">
+                          {tasksThreadEnabled
+                            ? "On for this chat"
+                            : "A task list you and Claude both edit"}
+                        </span>
+                      </span>
+                      {tasksThreadEnabled ? (
+                        <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-300/80" />
+                      ) : null}
+                    </button>
+                  ) : null}
                   {!remote ? (
                     <button
                       type="button"
@@ -2947,6 +3064,14 @@ export function Composer({
                     clearLeadingMode(OPERATOR_COMMAND.name);
                     ref.current?.focus();
                   }}
+              />
+            ) : null}
+            {tasksThreadEnabled ? (
+              <ModeCommandPill
+                name={TASKS_COMMAND.name}
+                disabled={busy || externalTurnActive}
+                title={busy || externalTurnActive ? "Turn Tasks off after the current turn finishes" : "Turn Tasks mode off"}
+                onClear={onTasksToggle ? () => onTasksToggle(false) : undefined}
               />
             ) : null}
             {!compact && whiteboardActive ? (
@@ -3083,6 +3208,84 @@ export function Composer({
             ) : null}
             <div className="flex shrink-0 items-center gap-1">
               <ImprovePromptButton improve={promptImprove} />
+              {tasksThreadEnabled && onGoOnToggle ? (
+                <div className="flex h-6.5 shrink-0 items-center overflow-hidden rounded-md border border-current/20 text-[11px] font-medium text-emerald-700 dark:text-emerald-200/90">
+                  <button
+                    type="button"
+                    aria-pressed={goOnActive}
+                    title={
+                      goOnActive
+                        ? "Stop sending tasks"
+                        : "Send this chat's To do tasks one after another"
+                    }
+                    disabled={disabled || worktreeRemoved}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => onGoOnToggle(!goOnActive)}
+                    className={`flex h-full items-center gap-1 px-2 transition-[background-color,opacity] duration-100 hover:bg-emerald-500/15 dark:hover:bg-emerald-400/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent disabled:cursor-default disabled:opacity-40 ${goOnActive ? "bg-emerald-500/15 dark:bg-emerald-400/15" : ""}`}
+                  >
+                    <span>Go on</span>
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    inputMode="numeric"
+                    aria-label="Most tasks to send in one run"
+                    title="Most tasks to send in one run"
+                    value={goOnCap}
+                    disabled={goOnActive}
+                    onChange={(event) => onGoOnCap?.(Number(event.target.value))}
+                    className="h-full w-9 border-l border-current/20 bg-transparent text-center tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent disabled:opacity-50"
+                  />
+                </div>
+              ) : null}
+              {tasksThreadEnabled && onSendAsTask ? (
+                <>
+                  <button
+                    ref={sendAsTaskButton}
+                    type="button"
+                    title="Send as task"
+                    aria-label="Send as task"
+                    aria-haspopup="menu"
+                    aria-expanded={sendTaskMenu !== null}
+                    disabled={!hasValue || disabled || worktreeRemoved}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => void openTaskMenu()}
+                    className="flex h-6.5 shrink-0 items-center gap-1 rounded-md border border-current/20 px-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-200/90 transition-[background-color,border-color,opacity] duration-100 hover:border-current/35 hover:bg-emerald-500/15 dark:hover:bg-emerald-400/10 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-default disabled:opacity-40 disabled:hover:border-current/20 disabled:hover:bg-transparent"
+                  >
+                    <CheckCircle className="size-3" strokeWidth={1.8} />
+                    <span>Send as task</span>
+                  </button>
+                  {sendTaskMenu && sendAsTaskButton.current ? (
+                    <ExplorerMenu
+                      anchor={sendAsTaskButton.current}
+                      ariaLabel="Send as task"
+                      ignore="send-as-task"
+                      items={[
+                        { kind: "item", id: "new", label: "New task" },
+                        { kind: "sep" },
+                        {
+                          kind: "item",
+                          id: "subtask",
+                          label: "Subtask of…",
+                          disabled: sendTaskMenu.choices.length === 0,
+                          submenu: sendTaskMenu.choices.map((choice) => ({
+                            kind: "item" as const,
+                            id: `parent:${choice.id}`,
+                            label: choice.title || "Untitled",
+                          })),
+                        },
+                      ]}
+                      onPick={(id) => {
+                        setSendTaskMenu(null);
+                        if (id === "new") void sendAsTask();
+                        else if (id.startsWith("parent:")) void sendAsTask(id.slice(7));
+                      }}
+                      onClose={() => setSendTaskMenu(null)}
+                    />
+                  ) : null}
+                </>
+              ) : null}
               <ComposerAction
                 busy={busy}
                 disabled={disabled || (cloudLaunch?.active === true && !cloudLaunch.canLaunch)}

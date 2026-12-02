@@ -684,6 +684,7 @@ import {
   type Session,
   type UsageLimit,
   type WorkspaceMode,
+  hasPendingApproval,
 } from "../features/sessions/model/session";
 
 import {
@@ -785,7 +786,31 @@ import { preparePrompt } from "../features/sessions/model/promptPreparation";
 import {
   consumeOperatorCommand,
   operatorEnabledInThread,
+  tasksEnabledInThread,
 } from "../features/sessions/model/operatorCommand";
+import { linkTaskTurn, updateSessionPanel } from "../features/sessions/model/sessionPanel";
+import {
+  forgetTasksContext,
+  latestUserTurnId,
+  recordTasksContext,
+  tasksContextDue,
+  tasksContextReceipt,
+  tasksModeContext,
+} from "../features/tasks/sessionTasks";
+import { planSendAsTask, sendAsTask } from "../features/tasks/sendAsTask";
+import {
+  GO_ON_DEFAULT_CAP,
+  GO_ON_IDLE,
+  clampGoOnCap,
+  endGoOn,
+  goOnImageAssets,
+  goOnMessage,
+  goOnStep,
+  goOnSummary,
+  startGoOn,
+  type GoOnEndReason,
+  type GoOnRun,
+} from "../features/tasks/goOn";
 import {
   createMono,
   findMono,
@@ -7963,6 +7988,86 @@ function Workspace({
     [flushHarnessEvents, routeRemoteControlEvent],
   );
 
+  /** Fork (L-437): switches Tasks mode on or off for a chat; later messages see the new state. */
+  const onToggleTasks = useCallback(
+    (sessionId: string, enabled: boolean): void => {
+      const current = sessionsRef.current.find(
+        (session) => session.id === sessionId,
+      );
+      if (
+        !current ||
+        current.busy ||
+        current.externalTurnId ||
+        tasksEnabledInThread(current.blocks) === enabled
+      )
+        return;
+      const refusal =
+        enabled &&
+        current.harness === "claude" &&
+        current.modelSettings?.claudeExecution === "interactive"
+          ? "Tasks mode needs Claude in Structured mode, because Interactive Claude cannot use the MonoCode app CLI. Switch this chat to Structured, then turn Tasks on."
+          : enabled && current.worktreeRemoved
+            ? "This chat's worktree was removed, so Tasks mode cannot start."
+            : null;
+      if (refusal) {
+        enqueueHarnessEvent(sessionId, { type: "status", text: refusal });
+        flushHarnessEvents();
+        return;
+      }
+      // Switching on makes the next turn carry the instructions.
+      if (enabled) forgetTasksContext(sessionId);
+      const block: Block = {
+        id: crypto.randomUUID(),
+        role: "system",
+        text: enabled
+          ? "Tasks mode on. This chat has a task list you and Claude both edit."
+          : "Tasks mode off.",
+        tasksAccess: enabled,
+      };
+      const update = (sessions: Session[]): Session[] =>
+        sessions.map((session) =>
+          session.id === sessionId
+            ? { ...session, blocks: [...session.blocks, block] }
+            : session,
+        );
+      // A send arriving before React's next render must already see the switch.
+      sessionsRef.current = update(sessionsRef.current);
+      setSessions(update);
+    },
+    [enqueueHarnessEvent, flushHarnessEvents],
+  );
+
+  /** Fork (L-439): the composer's Send as task. Creates the task; nothing goes to the agent. */
+  const onSendAsTask = useCallback(
+    async (
+      sessionId: string,
+      input: { text: string; attachments: Attachment[]; parentTaskId?: string },
+    ): Promise<boolean> => {
+      const current = sessionsRef.current.find((session) => session.id === sessionId);
+      if (!current) return false;
+      const say = (text: string): void => {
+        enqueueHarnessEvent(sessionId, { type: "status", text });
+        flushHarnessEvents();
+      };
+      const plan = planSendAsTask(input.text, input.attachments, input.parentTaskId);
+      if (plan.kind === "refused") {
+        say(plan.reason);
+        return false;
+      }
+      const result = await sendAsTask(plan, {
+        sessionId,
+        projectCwd: current.cwd || undefined,
+      });
+      if (!result.ok) {
+        say(result.reason);
+        return false;
+      }
+      if (result.note) say(result.note);
+      return true;
+    },
+    [enqueueHarnessEvent, flushHarnessEvents],
+  );
+
   const onDisableOperator = useCallback(
     (sessionId: string): void => {
       const current = sessionsRef.current.find(
@@ -9780,6 +9885,12 @@ function Workspace({
         activityAsk ||
         whiteboardSheet !== null ||
         operatorEnabledInThread(current.blocks);
+      // Fork (L-437): Tasks mode lends the app CLI for tasks.* only.
+      const tasksMode =
+        !mono &&
+        !activityAsk &&
+        whiteboardSheet === null &&
+        tasksEnabledInThread(current.blocks);
       const monoFirstTurn =
         mono &&
         !current.blocks.some((block) => block.role === "user" && !block.draft);
@@ -10844,7 +10955,7 @@ function Workspace({
                 controlsAgents:
                   operatorAccess ||
                   orchestrator.run(sessionId)?.status === "active",
-                appAccess: operatorAccess,
+                appAccess: operatorAccess || tasksMode,
                 text,
                 attachments: turnAttachments,
                 ...(editedResend ? { onAccepted: acceptEditedResend } : {}),
@@ -11005,6 +11116,19 @@ function Workspace({
             // Fork (L-394): the composer's Whiteboard item asks for a drawing.
             if (operatorCommand.whiteboard) appContext.push(whiteboardToolContext(cli));
           }
+          // Fork (L-437): the task-list instructions go out once, then again after
+          // a compaction or a new native session.
+          const handTasks =
+            tasksMode &&
+            !rawCommand &&
+            tasksContextDue(
+              tasksContextReceipt(sessionId),
+              current.providerSessionId,
+            );
+          if (handTasks) {
+            const cli = `${shellPath(await invoke<string>("app_cli_path"))} app`;
+            appContext.push(tasksModeContext(cli));
+          }
           // A Mono reads who it is ahead of the message, so it never takes it
           // for something the user pasted. A command must stay first.
           if (mono && !rawCommand) sendText = monoTurn(sendText, appContext);
@@ -11048,6 +11172,13 @@ function Workspace({
               sessionsRef.current.find((session) => session.id === sessionId)
                 ?.providerSessionId ?? current.providerSessionId,
               handedFiles ?? agentFiles,
+            );
+          }
+          if (handTasks && !providerFailureSeen) {
+            recordTasksContext(
+              sessionId,
+              sessionsRef.current.find((session) => session.id === sessionId)
+                ?.providerSessionId ?? current.providerSessionId,
             );
           }
           acceptEditedResend();
@@ -11178,6 +11309,7 @@ function Workspace({
             text: controlText.trim(),
             ...(providerFailureSeen ? { error: controlOutcome.error } : {}),
           };
+          if (providerFailureSeen) finishGoOnRef.current(sessionId, "error");
           await flushSessionCheckpoint(sessionId);
           // A worktree removed outside the app fails every turn. Detach the
           // session as an in-app removal would, so it can pick a new checkout.
@@ -11745,6 +11877,116 @@ function Workspace({
   saveDraftRef.current = onSaveDraft;
   const ensureOpenSessionRef = useRef(ensureOpenSession);
   ensureOpenSessionRef.current = ensureOpenSession;
+
+  // Fork (L-440): Go on. One run per chat; the driver effect below sends the
+  // next To do task after each turn ends.
+  const [goOnRuns, setGoOnRuns] = useState<Record<string, GoOnRun>>({});
+  const [goOnCaps, setGoOnCaps] = useState<Record<string, number>>({});
+  const goOnRunsRef = useRef(goOnRuns);
+  const goOnChecking = useRef(new Set<string>());
+  const storeGoOnRun = useCallback((sessionId: string, run: GoOnRun): void => {
+    const next = { ...goOnRunsRef.current };
+    if (run.status === "idle") delete next[sessionId];
+    else next[sessionId] = run;
+    goOnRunsRef.current = next;
+    setGoOnRuns(next);
+  }, []);
+  /** Ends a chat's run, writes the summary line from the tasks' statuses, and clears it. */
+  const finishGoOn = useCallback(
+    (sessionId: string, reason: GoOnEndReason): void => {
+      const run = goOnRunsRef.current[sessionId];
+      if (!run || run.status === "idle") return;
+      const ended = endGoOn(run, reason);
+      storeGoOnRun(sessionId, GO_ON_IDLE);
+      void loadTasks()
+        .then((tasks) => goOnSummary(ended, tasks))
+        .catch(() => goOnSummary(ended, []))
+        .then((line) => {
+          if (!line) return;
+          enqueueHarnessEvent(sessionId, { type: "status", text: line });
+          flushHarnessEvents();
+        });
+    },
+    [enqueueHarnessEvent, flushHarnessEvents, storeGoOnRun],
+  );
+  const finishGoOnRef = useRef(finishGoOn);
+  finishGoOnRef.current = finishGoOn;
+  const onGoOnToggle = useCallback(
+    (sessionId: string, enabled: boolean): void => {
+      if (!enabled) {
+        finishGoOn(sessionId, "off");
+        return;
+      }
+      const current = sessionsRef.current.find((session) => session.id === sessionId);
+      if (!current || goOnRunsRef.current[sessionId]) return;
+      storeGoOnRun(
+        sessionId,
+        startGoOn(goOnCaps[sessionId] ?? GO_ON_DEFAULT_CAP, !!current.busy),
+      );
+    },
+    [finishGoOn, goOnCaps, storeGoOnRun],
+  );
+  const onGoOnCap = useCallback((sessionId: string, cap: number): void => {
+    setGoOnCaps((caps) => ({ ...caps, [sessionId]: clampGoOnCap(cap) }));
+  }, []);
+  useEffect(() => {
+    for (const [sessionId, run] of Object.entries(goOnRuns)) {
+      if (run.status !== "running" || goOnChecking.current.has(sessionId)) continue;
+      const session = sessions.find((entry) => entry.id === sessionId);
+      if (!session || !tasksEnabledInThread(session.blocks)) {
+        finishGoOnRef.current(sessionId, "off");
+        continue;
+      }
+      goOnChecking.current.add(sessionId);
+      void (async () => {
+        try {
+          const tasks = await loadTasks();
+          const latest = sessionsRef.current.find((entry) => entry.id === sessionId);
+          const live = goOnRunsRef.current[sessionId];
+          if (!latest || !live || live.status !== "running") return;
+          const step = goOnStep(
+            live,
+            {
+              busy: latest.busy || !!latest.externalTurnId,
+              queued: latest.queuedMessages?.length ?? 0,
+              approvalPending: hasPendingApproval(latest.blocks),
+              usageLimited: !!latest.usageLimit,
+            },
+            tasks,
+            sessionId,
+          );
+          if (step.run.status === "finished") {
+            goOnRunsRef.current = { ...goOnRunsRef.current, [sessionId]: step.run };
+            finishGoOnRef.current(sessionId, step.run.reason);
+            return;
+          }
+          if (step.run !== live && JSON.stringify(step.run) !== JSON.stringify(live)) {
+            storeGoOnRun(sessionId, step.run);
+          }
+          if (!step.send || step.run.status !== "running") return;
+          const paths: string[] = [];
+          for (const asset of goOnImageAssets(step.send.body)) {
+            try {
+              paths.push(await invoke<string>("notes_image_path", { asset }));
+            } catch {
+              // An image that cannot be found is left out; the task text still goes.
+            }
+          }
+          const attachments = paths.length ? await attachmentsFromPaths(paths) : [];
+          const accepted = await submitSessionRef.current(
+            sessionId,
+            goOnMessage(step.send, step.run.cap),
+            attachments,
+          );
+          if (!accepted) finishGoOnRef.current(sessionId, "error");
+        } catch {
+          finishGoOnRef.current(sessionId, "error");
+        } finally {
+          goOnChecking.current.delete(sessionId);
+        }
+      })();
+    }
+  }, [goOnRuns, sessions, storeGoOnRun]);
 
   const todoHostRef = useRef<SessionTodoHost>(null!);
   todoHostRef.current = {
@@ -13831,6 +14073,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
             type: "status",
             text: "Compacted context",
           });
+          // Fork (L-437): the summary may drop the task-list instructions.
+          forgetTasksContext(sessionId);
         } catch (error: unknown) {
           if (turnGen.current.get(sessionId) !== gen) return;
           enqueueHarnessEvent(sessionId, {
@@ -13858,6 +14102,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
 
   const onStop = useCallback(
     (sessionId: string, managed = false) => {
+      if (!managed) finishGoOnRef.current(sessionId, "stopped");
       const remote = sessionsRef.current.find((s) => s.id === sessionId);
       if (remote && remote.queueStatus !== "steering") {
         boardStopRequests.current.set(sessionId, boardRunId(remote));
@@ -14733,7 +14978,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
         if (
           !source ||
           (!isMonoSession(source.id) &&
-            !operatorEnabledInThread(source.blocks)) ||
+            !operatorEnabledInThread(source.blocks) &&
+            !tasksEnabledInThread(source.blocks)) ||
           operatorRevocations.current.has(source.id) ||
           source.inboxAsk ||
           source.orchestrationLeadId ||
@@ -14901,6 +15147,26 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
               }
             },
             isActivityAsk: (id) => isActivityAskSession(id),
+            isTasksOnly: (id) => {
+              const chat = sessionsRef.current.find((session) => session.id === id);
+              return (
+                !!chat &&
+                !isMonoSession(id) &&
+                !operatorEnabledInThread(chat.blocks) &&
+                tasksEnabledInThread(chat.blocks)
+              );
+            },
+            taskWritten: (chat, task) => {
+              // Reply link: the user turn this write belongs to (no schema change).
+              const turnId = latestUserTurnId(
+                sessionsRef.current.find((session) => session.id === chat.id)
+                  ?.blocks ?? chat.blocks,
+              );
+              if (!turnId) return;
+              void updateSessionPanel(chat.id, (data) =>
+                linkTaskTurn(data, task.id, turnId),
+              ).catch(() => undefined);
+            },
             activity: {
               tzOffsetMin: () => tzOffsetMinutes(),
               read: async (request) => {
@@ -17679,6 +17945,12 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     onRemoteControlChange: onChangeRemoteControl,
     onEditDraft: onEditOpenDraft,
     onOperatorDisable: onDisableOperator,
+    onTasksToggle: onToggleTasks,
+    onSendAsTask,
+    goOnRuns,
+    goOnCaps,
+    onGoOnToggle,
+    onGoOnCap,
     onCloudLaunchOutcome,
     onReviewFix,
     onBranch,

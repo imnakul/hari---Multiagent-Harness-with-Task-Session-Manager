@@ -370,6 +370,8 @@ export type Block = {
   monocode?: boolean;
   /** Ordered system marker overriding historical Operator activation. */
   operatorAccess?: boolean;
+  /** Ordered system marker: Tasks mode switched on or off for this chat (L-437). */
+  tasksAccess?: boolean;
   /** Native phone-turn identity, also kept on its assistant/tool blocks. */
   externalTurnId?: string;
   /** Claude message UUID used to avoid replaying a saved phone prompt as history. */

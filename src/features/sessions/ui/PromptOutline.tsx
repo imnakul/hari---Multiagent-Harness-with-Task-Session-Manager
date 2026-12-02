@@ -23,6 +23,8 @@ import {
 import type { Block } from "../model/session";
 import { Popover } from "../../../shared/ui/Popover";
 import { revealMeasuredTurn } from "./useMeasuredHistory";
+import { turnMarks } from "../model/turnMood";
+import { useLookExperiment } from "../../settings/model/lookExperimentFlags";
 
 const OPEN_DELAY_MS = 25;
 const SCROLL_INSET_PX = 8;
@@ -33,6 +35,8 @@ const BAR_WIDTH_PX = 11;
 const BAR_WIDTH_LIFTED_PX = 24;
 const BAR_OPACITY_IDLE = 0.15;
 const BAR_OPACITY_LIT = 0.85;
+/** A coloured tick (L-443 experiment) stays readable when not lit. */
+const BAR_OPACITY_MARKED = 0.6;
 const RIPPLE_STEP_MS = 18;
 const BAR_GAP_PX = 10;
 const BAR_GAP_MIN_PX = 1;
@@ -201,6 +205,11 @@ export function PromptOutline({
     () => (hoverId ? promptPreview(blocks, hoverId) : null),
     [blocks, hoverId],
   );
+  const outlineColoursOn = useLookExperiment("outlineColours");
+  const marks = useMemo(
+    () => (outlineColoursOn ? turnMarks(blocks) : null),
+    [blocks, outlineColoursOn],
+  );
 
   const jumpTo = (id: string) => {
     const scroller = scope.current?.querySelector<HTMLElement>(SCROLLER);
@@ -292,6 +301,7 @@ export function PromptOutline({
           // fill goes back to marking the scroll position.
           const lit =
             hoverIndex >= 0 ? index === hoverIndex : prompt.id === activeId;
+          const mark = marks?.get(prompt.id);
           return (
             <button
               key={prompt.id}
@@ -315,11 +325,16 @@ export function PromptOutline({
             >
               <span
                 aria-hidden="true"
+                data-turn-mark={mark}
                 style={{
                   height: BAR_HEIGHT_PX,
                   width:
                     BAR_WIDTH_PX + (BAR_WIDTH_LIFTED_PX - BAR_WIDTH_PX) * lift,
-                  opacity: lit ? BAR_OPACITY_LIT : BAR_OPACITY_IDLE,
+                  opacity: lit
+                    ? BAR_OPACITY_LIT
+                    : mark
+                      ? BAR_OPACITY_MARKED
+                      : BAR_OPACITY_IDLE,
                   // The wave reaches the outer bars a beat after the hovered one.
                   transitionDelay: `${Math.min(distance, RIPPLE_SPAN) * RIPPLE_STEP_MS}ms`,
                 }}

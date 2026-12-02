@@ -23,7 +23,7 @@ export const COMPOSER_AUTOCORRECT_CHANGE_EVENT =
 /** Fired on `window` whenever Monos are pinned to or unpinned from the icon rail (detail: boolean). */
 export const RAIL_MONOS_PINNED_CHANGE_EVENT = "monocode:railmonospinnedchange";
 
-function flagStore(key: string, fallback: boolean, event: string) {
+export function flagStore(key: string, fallback: boolean, event: string) {
   // Holds a saved value only while storage failed to keep it, so the switch
   // still flips for this window when localStorage is unavailable.
   let unsaved: boolean | null = null;

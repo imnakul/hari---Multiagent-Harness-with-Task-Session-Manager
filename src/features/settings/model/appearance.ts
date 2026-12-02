@@ -5,6 +5,7 @@ import {
 } from "../../../platform/tauri/fs";
 import { HAS_NATIVE_GLASS, IS_LINUX, IS_MAC, IS_WINDOWS } from "../../../platform/tauri/platform";
 import { hslToRgb, isHexColor, type Rgb } from "../../../shared/lib/colorUtils";
+import { loadLookExperiment } from "./lookExperimentFlags";
 import { readFlag, writeFlag } from "./storageFlags";
 import { applyUiScale, loadUiScale } from "./uiScale";
 import {
@@ -1466,6 +1467,10 @@ export function syncNativeGlass(scheme: ColorScheme) {
       enabled,
       background: opaqueWindowBackground(),
       ...(IS_MAC ? { opacity: nativeWindowOpacity() } : {}),
+      // Fork (L-443): older accent-policy blur on Windows, an experiment.
+      // Sent only when on, so the default call stays as it was. Only the
+      // Windows host reads it.
+      ...(loadLookExperiment("classicBlur") ? { classicBlur: true } : {}),
     }).catch(() => {});
 
   if (glassFadeTimer !== undefined) {

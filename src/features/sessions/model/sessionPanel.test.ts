@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  addBlockBookmark,
   addBookmark,
+  linkTaskTurn,
+  pinnedBookmarks,
+  setBookmarkPinned,
   applyPointsReply,
   blockTimes,
   buildPointsPrompt,
@@ -46,7 +50,7 @@ function edit(id: string, path: string, status = "completed"): Block {
 const withQuote: SessionPanelData = {
   version: 1,
   points: [{ id: "p1", kind: "found", text: "Race in save", blockId: "a1", at: 1, source: "ai" }],
-  bookmarks: [{ id: "k1", blockId: "a1", text: "Why", at: 1, quote: "Use SQLite" }],
+  bookmarks: [{ id: "k1", blockId: "a1", text: "Why", at: 1, quote: "Use SQLite", kind: "quote" }],
 };
 
 describe("panel data", () => {
@@ -61,8 +65,8 @@ describe("panel data", () => {
       }),
     );
     expect(data.bookmarks).toEqual([
-      { id: "k1", blockId: "b2", text: "Here", at: 2 },
-      { id: "k3", blockId: "b3", text: "", at: 3, quote: "the quote" },
+      { id: "k1", blockId: "b2", text: "Here", at: 2, kind: "reply" },
+      { id: "k3", blockId: "b3", text: "", at: 3, quote: "the quote", kind: "quote" },
     ]);
   });
 
@@ -80,7 +84,7 @@ describe("panel data", () => {
     expect(data).toEqual({
       version: 1,
       points: [{ id: "p1", kind: "decision", text: "Use SQLite", blockId: "u1", at: 1, source: "ai" }],
-      bookmarks: [{ id: "k1", blockId: "b2", text: "Here", at: 2 }],
+      bookmarks: [{ id: "k1", blockId: "b2", text: "Here", at: 2, kind: "reply" }],
       after: "b9",
     });
   });
@@ -93,6 +97,77 @@ describe("panel data", () => {
   it("stores nothing for an empty panel and round-trips the rest", () => {
     expect(serializeSessionPanelData(EMPTY_SESSION_PANEL)).toBe("");
     expect(parseSessionPanelData(serializeSessionPanelData(withQuote))).toEqual(withQuote);
+  });
+});
+
+describe("bookmark kinds and pins (L-442)", () => {
+  const table = "| a | b |\n| - | - |\n| 1 | 2 |";
+
+  it("reads a block bookmark with its content and pin, and drops one without content", () => {
+    const data = parseSessionPanelData({
+      bookmarks: [
+        { id: "t", blockId: "a1", text: "Table", at: 1, kind: "table", content: table, pinned: true },
+        { id: "i", blockId: "a1", text: "", at: 2, kind: "image", content: "C:/img/a.png" },
+        { id: "bad", blockId: "a1", text: "", at: 3, kind: "code" },
+        { id: "odd", blockId: "a1", text: "x", at: 4, kind: "nonsense" },
+      ],
+    });
+    expect(data.bookmarks.map((bookmark) => [bookmark.id, bookmark.kind])).toEqual([
+      ["t", "table"],
+      ["i", "image"],
+      ["odd", "reply"],
+    ]);
+    expect(pinnedBookmarks(data).map((bookmark) => bookmark.id)).toEqual(["t"]);
+  });
+
+  it("keeps the line breaks of saved markdown and bounds its size", () => {
+    const data = addBlockBookmark(EMPTY_SESSION_PANEL, "a1", "table", table, "T", 5);
+    expect(data.bookmarks[0]).toMatchObject({ kind: "table", content: table });
+    const huge = addBlockBookmark(EMPTY_SESSION_PANEL, "a1", "code", "x".repeat(50_000), "", 5);
+    expect(huge.bookmarks[0]?.content).toHaveLength(20_000);
+    expect(addBlockBookmark(EMPTY_SESSION_PANEL, "a1", "list", "  ", "", 5)).toBe(EMPTY_SESSION_PANEL);
+  });
+
+  it("saves the same block once, moves it to the end and keeps its pin", () => {
+    let data = addBlockBookmark(EMPTY_SESSION_PANEL, "a1", "table", table, "T", 1);
+    data = setBookmarkPinned(data, data.bookmarks[0]!.id, true);
+    data = addBlockBookmark(data, "a1", "code", "let x = 1", "", 2);
+    data = addBlockBookmark(data, "a1", "table", table, "T", 3);
+    expect(data.bookmarks.map((bookmark) => bookmark.kind)).toEqual(["code", "table"]);
+    expect(data.bookmarks[1]?.pinned).toBe(true);
+  });
+
+  it("pins and unpins by id, and an unchanged pin returns the same data", () => {
+    const data = addBlockBookmark(EMPTY_SESSION_PANEL, "a1", "list", "- a\n- b", "", 1);
+    const id = data.bookmarks[0]!.id;
+    const pinned = setBookmarkPinned(data, id, true);
+    expect(pinnedBookmarks(pinned)).toHaveLength(1);
+    expect(setBookmarkPinned(pinned, id, true)).toBe(pinned);
+    expect(setBookmarkPinned(pinned, "missing", false)).toBe(pinned);
+    expect(pinnedBookmarks(setBookmarkPinned(pinned, id, false))).toEqual([]);
+  });
+
+  it("round-trips kinds, content and pins", () => {
+    let data = addBlockBookmark(EMPTY_SESSION_PANEL, "a1", "table", table, "T", 1);
+    data = setBookmarkPinned(data, data.bookmarks[0]!.id, true);
+    expect(parseSessionPanelData(serializeSessionPanelData(data))).toEqual(data);
+  });
+});
+
+describe("task turn links (L-437)", () => {
+  it("links a task to a turn, keeps one link per task and round-trips", () => {
+    let data = linkTaskTurn(EMPTY_SESSION_PANEL, "t1", "u1");
+    expect(linkTaskTurn(data, "t1", "u1")).toBe(data);
+    data = linkTaskTurn(data, "t1", "u2");
+    expect(data.taskTurns).toEqual({ t1: "u2" });
+    expect(parseSessionPanelData(serializeSessionPanelData(data))).toEqual(data);
+  });
+
+  it("a panel with only links is still stored, and bad links are dropped", () => {
+    const data = linkTaskTurn(EMPTY_SESSION_PANEL, "t1", "u1");
+    expect(serializeSessionPanelData(data)).not.toBe("");
+    expect(parseSessionPanelData({ taskTurns: { a: "", "": "x", b: 3, c: "u" } }).taskTurns).toEqual({ c: "u" });
+    expect(linkTaskTurn(EMPTY_SESSION_PANEL, "", "u1")).toBe(EMPTY_SESSION_PANEL);
   });
 });
 

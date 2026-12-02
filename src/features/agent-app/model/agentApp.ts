@@ -184,6 +184,14 @@ export type AgentAppHost = {
    * a chat may use `whiteboard.*` actions only, and only on its own sheet.
    */
   whiteboardSheetOf?(id: string): string | null;
+  /**
+   * Fork (L-437): true for a chat with Tasks mode but not Operator access. Such a
+   * chat may use `tasks.*` only, inside its own project, and may delete only
+   * tasks linked to itself.
+   */
+  isTasksOnly?(id: string): boolean;
+  /** Fork (L-437): called after `tasks.write` saves, so the host can link the task to the turn. */
+  taskWritten?(source: Session, task: Task): void;
   notes(): Promise<Note[]>;
   note(id: string): Promise<Note | null>;
   saveNote(note: NoteUpsert): Promise<Note>;
@@ -508,6 +516,18 @@ export function canAccessAgentAppProject(
   return (monoProjects ?? [source.cwd]).some(
     (project) => pathKey(project) === pathKey(cwd),
   );
+}
+
+/** Fork (L-437): the one project a Tasks-only chat may use: its own. */
+function tasksOnlyProject(source: Session): string {
+  if (!looksLikeProject(source.cwd))
+    throw new Error("Choose a project folder in this session first");
+  return source.cwd;
+}
+
+function assertTasksOnlyProject(source: Session, task: Task): void {
+  if (!task.projectCwd || pathKey(task.projectCwd) !== pathKey(tasksOnlyProject(source)))
+    throw new Error("This chat can use tasks of its own project only.");
 }
 
 function assertMonoProjectAccess(
@@ -1165,6 +1185,10 @@ export async function handleAgentApp(
   if (ownSheet && !action.startsWith("whiteboard.")) {
     throw new Error("This Whiteboard chat can only read and draw on its sheet.");
   }
+  const tasksOnly = host.isTasksOnly?.(source.id) === true;
+  if (tasksOnly && !action.startsWith("tasks.")) {
+    throw new Error("This chat can only use the task list (tasks.*).");
+  }
   if (action.startsWith("artifacts."))
     return handleArtifacts(source, requestId, action, input, host);
   if (action.startsWith("soul."))
@@ -1669,6 +1693,7 @@ export async function handleAgentApp(
         if (projectCwd) assertMonoProjectAccess(source, projectCwd, host);
         filters.projectCwd = projectCwd;
       }
+      if (tasksOnly) filters.projectCwd = tasksOnlyProject(source);
       if (input.query !== undefined) {
         if (typeof input.query !== "string" || input.query.length > 1000)
           throw new Error("query must be a string under 1000 characters");
@@ -1760,6 +1785,7 @@ export async function handleAgentApp(
       const task = await host.task(taskId(input.id));
       if (!task) throw new Error("Task was not found");
       assertMonoProjectAccess(source, task.projectCwd, host);
+      if (tasksOnly) assertTasksOnlyProject(source, task);
       return task;
     }
     case "tasks.delete": {
@@ -1769,6 +1795,11 @@ export async function handleAgentApp(
       const task = await host.task(id);
       if (!task) throw new Error("Task was not found");
       assertMonoProjectAccess(source, task.projectCwd, host);
+      if (tasksOnly) {
+        assertTasksOnlyProject(source, task);
+        if (task.sourceSessionId !== source.id)
+          throw new Error("This chat can delete only tasks it created.");
+      }
       await host.deleteTask(id);
       return { id, deleted: true };
     }
@@ -1779,6 +1810,7 @@ export async function handleAgentApp(
       const existing = id ? await host.task(id) : undefined;
       if (id && !existing) throw new Error("Task was not found");
       if (existing) assertMonoProjectAccess(source, existing.projectCwd, host);
+      if (tasksOnly && existing) assertTasksOnlyProject(source, existing);
       const changes: TaskChanges = {};
       if (input.title !== undefined)
         changes.title = requiredString(input.title, "title", 200);
@@ -1816,6 +1848,13 @@ export async function handleAgentApp(
         changes.projectCwd = taskProject(input.projectCwd);
         assertMonoProjectAccess(source, changes.projectCwd, host);
       }
+      if (
+        tasksOnly &&
+        changes.projectCwd !== undefined &&
+        (changes.projectCwd === null ||
+          pathKey(changes.projectCwd) !== pathKey(tasksOnlyProject(source)))
+      )
+        throw new Error("This chat can use tasks of its own project only.");
       if (input.sourceSessionId !== undefined)
         changes.sourceSessionId =
           input.sourceSessionId === null ? null : taskId(input.sourceSessionId);
@@ -1829,10 +1868,13 @@ export async function handleAgentApp(
           throw new Error("Invalid sourceBlockId");
         changes.sourceBlockId = block;
       }
+      if (tasksOnly && !id) tasksOnlyProject(source);
       if (id) {
         if (!Object.keys(changes).length)
           throw new Error("Supply fields to update a task");
-        return host.updateTask(id, changes);
+        const updated = await host.updateTask(id, changes);
+        host.taskWritten?.(source, updated);
+        return updated;
       }
       if (changes.title === undefined && changes.body === undefined)
         throw new Error("Supply title or body to create a task");
@@ -1877,7 +1919,9 @@ export async function handleAgentApp(
           throw new Error("Request ID was already used for another task");
         return createdExisting;
       }
-      return host.saveTask(created);
+      const saved = await host.saveTask(created);
+      host.taskWritten?.(source, saved);
+      return saved;
     }
     case "notes.list": {
       const limit = input.limit ?? 30;

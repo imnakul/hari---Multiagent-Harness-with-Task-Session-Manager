@@ -24,6 +24,19 @@ export const WHITEBOARD_COMMAND: BuiltinSkill = {
   source: "monocode",
 };
 
+/**
+ * Fork (L-437): the composer's Tasks item. It switches Tasks mode on or off for
+ * the chat; the chat then reads and writes the task list and nothing else.
+ */
+export const TASKS_COMMAND: BuiltinSkill = {
+  kind: "builtin",
+  name: "tasks",
+  invocation: "tasks",
+  description: "Give this chat a task list that you and Claude both edit.",
+  scope: "builtin",
+  source: "monocode",
+};
+
 /** Activate app access with a leading composer command. */
 export function consumeOperatorCommand(text: string): {
   text: string;
@@ -62,6 +75,15 @@ export function operatorUserPrompt(block: Block): string {
     block.text.slice(legacy[0].length).trim() ||
     "Explain what you can do in MonoCode with the app CLI."
   );
+}
+
+/** Fork (L-437): whether the latest `tasksAccess` marker of the chat switched Tasks mode on. */
+export function tasksEnabledInThread(blocks: Block[]): boolean {
+  let enabled = false;
+  for (const block of blocks)
+    if (block.role === "system" && typeof block.tasksAccess === "boolean")
+      enabled = block.tasksAccess;
+  return enabled;
 }
 
 export function operatorEnabledInThread(blocks: Block[]): boolean {

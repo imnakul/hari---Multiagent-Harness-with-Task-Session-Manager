@@ -5,8 +5,35 @@ import {
   operatorEnabledInThread,
   operatorUserPrompt,
   OPERATOR_COMMAND,
+  tasksEnabledInThread,
+  TASKS_COMMAND,
   WHITEBOARD_COMMAND,
 } from "./operatorCommand";
+
+describe("Tasks mode switch (L-437)", () => {
+  it("follows the latest system marker and ignores markers on other roles", () => {
+    const on = { id: "on", role: "system" as const, text: "on", tasksAccess: true };
+    const off = { id: "off", role: "system" as const, text: "off", tasksAccess: false };
+    expect(tasksEnabledInThread([])).toBe(false);
+    expect(tasksEnabledInThread([on])).toBe(true);
+    expect(tasksEnabledInThread([on, off])).toBe(false);
+    expect(tasksEnabledInThread([on, off, { ...on, id: "again" }])).toBe(true);
+    expect(
+      tasksEnabledInThread([{ id: "spoof", role: "user", text: "x", tasksAccess: true }]),
+    ).toBe(false);
+  });
+
+  it("is independent of Operator access", () => {
+    const operatorTurn = { id: "o", role: "user" as const, text: "go", monocode: true };
+    expect(operatorEnabledInThread([operatorTurn])).toBe(true);
+    expect(tasksEnabledInThread([operatorTurn])).toBe(false);
+  });
+
+  it("exposes a local slash command", () => {
+    expect(TASKS_COMMAND.invocation).toBe("tasks");
+    expect(TASKS_COMMAND.kind).toBe("builtin");
+  });
+});
 
 describe("Operator composer command", () => {
   it("disables subsequent turns without deleting history and permits explicit reactivation", () => {

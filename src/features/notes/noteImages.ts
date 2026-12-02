@@ -32,7 +32,7 @@ export async function saveNoteImagesFromPaths(
   return saveNoteImageAttachments(noteId, await attachmentsFromPaths(paths));
 }
 
-async function saveNoteImageAttachments(
+export async function saveNoteImageAttachments(
   noteId: string,
   attachments: Attachment[],
 ): Promise<NoteImageAsset[]> {

@@ -8,6 +8,7 @@ import {
   activateWindowAppearance,
   initAppearance,
 } from "./features/settings/model/appearance";
+import { initLookExperiments } from "./features/settings/model/lookExperiments";
 import { initSounds } from "./features/settings/model/sounds";
 import {
   abortQuit,
@@ -31,6 +32,7 @@ performance.mark("monocode:bootstrap");
 const appLoaded = import("./app/App");
 
 initAppearance();
+initLookExperiments();
 initSounds();
 installNativeContextMenuGuard();
 // Prime the real home directory before the first render so every `~/` file

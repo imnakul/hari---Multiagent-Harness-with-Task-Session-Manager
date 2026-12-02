@@ -60,6 +60,7 @@ import {
   isSubagentMessage,
   isTerminalAgentTaskStatus,
   isTodoTool,
+  CLAUDE_TASKS_KEY,
   applyClaudeTaskTool,
   isUsageLimitResult,
   normalizeClaudeCliEffort,
@@ -315,8 +316,6 @@ const tasksByThread = new Map<
   string,
   { providerSessionId: string; tasks: Map<string, TaskListItem> }
 >();
-/** Task-list block key for TaskCreate/TaskUpdate items. */
-const CLAUDE_TASKS_KEY = "claude-tasks";
 const cancelledThreads = new Set<string>();
 let nextClaudeGeneration = 0;
 // Keep control IDs unique across child generations so late lines cannot match

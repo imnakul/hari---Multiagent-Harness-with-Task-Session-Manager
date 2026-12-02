@@ -319,6 +319,13 @@ export function FileRow({
   );
 }
 
+const BOOKMARK_KIND_LABEL: Record<string, string> = {
+  table: "Table",
+  list: "List",
+  code: "Code",
+  image: "Image",
+};
+
 export function BookmarkRow({
   bookmark,
   fallback,
@@ -326,6 +333,7 @@ export function BookmarkRow({
   onJump,
   onEdit,
   onDelete,
+  onPin,
 }: {
   bookmark: SessionBookmark;
   /** The message's own first line, when a whole-reply bookmark has no text. */
@@ -334,17 +342,40 @@ export function BookmarkRow({
   onJump: () => void;
   onEdit: (text: string) => void;
   onDelete: () => void;
+  /** Pins or unpins it in the strip at the top of the chat (L-442). */
+  onPin: (pinned: boolean) => void;
 }): ReactNode {
   const quoted = !!bookmark.quote;
+  const kindLabel = BOOKMARK_KIND_LABEL[bookmark.kind];
+  const date = new Date(bookmark.at).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const pinned = bookmark.pinned === true;
   return (
     <PanelRow
-      icon={<BookmarkIcon />}
+      icon={
+        pinned ? (
+          <Pin className="size-3.5 text-accent" strokeWidth={1.75} />
+        ) : (
+          <BookmarkIcon />
+        )
+      }
+      trailing={
+        <button
+          type="button"
+          aria-pressed={pinned}
+          aria-label={pinned ? "Unpin from the top of the chat" : "Pin to the top of the chat"}
+          title={pinned ? "Unpin" : "Pin to the top of the chat"}
+          onClick={() => onPin(!pinned)}
+          className={`${ACTION} ${pinned ? "text-accent" : ""}`}
+        >
+          <Pin className="size-3.5" strokeWidth={1.75} />
+        </button>
+      }
       text={quoted ? bookmark.text : bookmark.text || fallback}
       quote={bookmark.quote}
-      meta={new Date(bookmark.at).toLocaleString(undefined, {
-        dateStyle: "medium",
-        timeStyle: "short",
-      })}
+      meta={kindLabel ? `${kindLabel} · ${date}` : date}
       link={link}
       editLabel={quoted ? "Edit note" : "Edit bookmark"}
       editPlaceholder={quoted ? "Add a note" : undefined}

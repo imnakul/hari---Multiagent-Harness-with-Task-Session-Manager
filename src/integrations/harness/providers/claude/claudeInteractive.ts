@@ -118,6 +118,8 @@ type Live = {
 };
 const bindings = new Map<string, Binding>();
 const RECLAIM_AFTER_INPUT_MS = 1500;
+/** How long a send with attachments waits for a redraw to settle after saving them. */
+const ATTACHMENT_SETTLE_MS = 4000;
 const lives = new Map<string, Live>();
 // Metadata only, bounded per window. Explicit Forget clears the session's report.
 const stoppedDiagnostics = new Map<string, InteractiveDiagnostics>();
@@ -230,6 +232,43 @@ export function hasInteractiveClaude(id: string): boolean {
 /** The turn Claude is working on that MonoCode did not send, if any (L-186). */
 export function interactiveClaudeExternalTurn(id: string): string | undefined {
   return lives.get(id)?.external;
+}
+
+/** Screen states that clear on their own once Claude's terminal output settles. */
+const TRANSIENT_READINESS = new Set(["settling", "parsing", "prompt-mismatch"]);
+
+/**
+ * Polls until Claude shows its empty, idle prompt or `deadline` passes,
+ * repainting a stale screen that does not match. Returns early if Claude
+ * stops, faults, leaves the ready phase or the native terminal takes input;
+ * with `transientOnly`, also on a non-transient state such as a native dialog,
+ * so a real change is reported at once instead of after the deadline.
+ */
+async function waitForIdlePrompt(
+  live: Live,
+  deadline: number,
+  transientOnly = false,
+): Promise<void> {
+  while (
+    !live.stopped &&
+    !live.fault &&
+    !live.terminal.stopped &&
+    live.phase === "ready" &&
+    !live.terminal.ready() &&
+    !live.terminal.owner &&
+    Date.now() < deadline
+  ) {
+    const screen = live.terminal.inspect();
+    if (transientOnly && !TRANSIENT_READINESS.has(screen.reason)) return;
+    if (
+      screen.reason === "prompt-mismatch" &&
+      screen.outputAgeMs != null &&
+      screen.outputAgeMs >= 750 &&
+      !screen.pendingParses
+    )
+      await live.terminal.repaint?.().catch(() => undefined);
+    await new Promise<void>((resolve) => setTimeout(resolve, 100));
+  }
 }
 
 function readinessSnapshot(live: Live): ReadinessSnapshot {
@@ -1076,25 +1115,7 @@ export async function sendInteractiveClaude(
     await new Promise<void>((resolve) => setTimeout(resolve, 100));
   }
   // SessionStart alone is insufficient: trust/model dialogs can still own input.
-  while (
-    !live.stopped &&
-    !live.fault &&
-    !live.terminal.stopped &&
-    live.phase === "ready" &&
-    !live.terminal.ready() &&
-    !live.terminal.owner &&
-    Date.now() < deadline
-  ) {
-    const screen = live.terminal.inspect();
-    if (
-      screen.reason === "prompt-mismatch" &&
-      screen.outputAgeMs != null &&
-      screen.outputAgeMs >= 750 &&
-      !screen.pendingParses
-    )
-      await live.terminal.repaint?.().catch(() => undefined);
-    await new Promise<void>((resolve) => setTimeout(resolve, 100));
-  }
+  await waitForIdlePrompt(live, deadline);
   if (live.fault) throw faultError(live);
   checkEpoch(input.sessionId, epoch);
   // Answering a native dialog (such as folder trust) leaves the terminal owning
@@ -1170,6 +1191,11 @@ export async function sendInteractiveClaude(
     const readable = attachmentReads.get(input.sessionId);
     if (readable) for (const path of paths) readable.add(readKey(path));
     checkEpoch(input.sessionId, epoch);
+    // A redraw (often the repaint above, after a long idle) can still be
+    // arriving once the files are saved; wait for it instead of failing.
+    if (!live.pending && !live.external)
+      await waitForIdlePrompt(live, Date.now() + ATTACHMENT_SETTLE_MS, true);
+    checkEpoch(input.sessionId, epoch);
     if (
       live.pending ||
       live.external ||
@@ -1177,10 +1203,19 @@ export async function sendInteractiveClaude(
       live.phase !== "ready" ||
       live.terminal.owner ||
       !live.terminal.ready()
-    )
+    ) {
+      const snapshot = readinessSnapshot(live);
+      live.lastBlocked = snapshot;
+      emit(live, {
+        type: "diagnostic.lifecycle",
+        operation: "interactive-readiness-attachments",
+        identity: live.binding.nativeId,
+        state: JSON.stringify(snapshot),
+      });
       throw new HarnessNeedsAttentionError(
         "Claude changed state while saving attachments. No prompt was sent.",
       );
+    }
     text +=
       INTERACTIVE_ATTACHMENTS_HEADER +
       paths

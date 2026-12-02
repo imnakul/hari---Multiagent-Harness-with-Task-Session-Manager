@@ -23,6 +23,7 @@ export function MarkdownTable({
       <div className="flex justify-end px-1.5 py-1">
         <BlockActions
           label="table"
+          bookmarkKind="table"
           anchor={table}
           content={() => {
             if (!table.current) return null;

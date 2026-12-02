@@ -1,10 +1,15 @@
 import type { HarnessEvent } from "../../core/types";
 import { claudeMeasurement } from "../../../../features/debug-inspector/model/trace";
+import type { TaskListItem } from "../../../../features/sessions/model/session";
 import {
+  CLAUDE_TASKS_KEY,
+  applyClaudeTaskTool,
   asRecord,
   contextUsedFromAssistant,
+  isTodoTool,
   parseJsonLine,
   previewFromTool,
+  taskListFromTodos,
   toolKindFromName,
   toolTitle,
 } from "./claudeProtocol";
@@ -112,6 +117,10 @@ export type TranscriptState = {
   tools: Set<string>;
   results: Set<string>;
   usage: Map<string, ProcessedUsage>;
+  /** TaskCreate/TaskUpdate calls waiting for their result (TaskCreate's id is in it). */
+  taskCalls: Map<string, { name: string; input: Record<string, unknown> }>;
+  /** Live checklist built from TaskCreate/TaskUpdate, as the structured run keeps it. */
+  claudeTasks: Map<string, TaskListItem>;
   lastMessage?: string;
 };
 
@@ -121,6 +130,8 @@ export function newTranscriptState(): TranscriptState {
     tools: new Set(),
     results: new Set(),
     usage: new Map(),
+    taskCalls: new Map(),
+    claudeTasks: new Map(),
   };
 }
 
@@ -181,6 +192,13 @@ export function interactiveTranscriptEvents(
     ) {
       state.tools.add(block.id);
       const input = asRecord(block.input) ?? {};
+      if (isTodoTool(block.name)) {
+        // L-441: the same live checklist the structured run shows.
+        const items = taskListFromTodos(input);
+        if (items) events.push({ type: "tasks.updated", items });
+      } else if (block.name === "TaskCreate" || block.name === "TaskUpdate") {
+        state.taskCalls.set(block.id, { name: block.name, input });
+      }
       events.push(
         { type: "message.completed" },
         { type: "reasoning.completed" },
@@ -217,6 +235,23 @@ export function interactiveTranscriptEvents(
         status: block.is_error ? "failed" : "completed",
         detail: text,
       });
+      const taskCall = state.taskCalls.get(block.tool_use_id);
+      if (
+        taskCall &&
+        !block.is_error &&
+        applyClaudeTaskTool(
+          state.claudeTasks,
+          taskCall.name,
+          taskCall.input,
+          text,
+        )
+      )
+        events.push({
+          type: "tasks.updated",
+          key: CLAUDE_TASKS_KEY,
+          authoritative: true,
+          items: [...state.claudeTasks.values()],
+        });
     }
   });
   if (row.type === "assistant" && typeof message.model === "string") {

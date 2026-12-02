@@ -147,7 +147,14 @@ import { isAstraModel } from "../model/astraWelcome";
 import { isOpus55Model } from "../model/opusWelcome";
 import { AstraWelcome } from "./AstraWelcome";
 import { OpusWelcome } from "./OpusWelcome";
-import { projectKey } from "../../../shared/lib/paths";
+import { projectKey, projectName } from "../../../shared/lib/paths";
+import {
+  loadTabGroupColors,
+  loadTabGroupCustomColors,
+  resolveTabGroupColor,
+} from "../../workspace/model/tabGroups";
+import { useLookExperiment } from "../../settings/model/lookExperimentFlags";
+import { useTurnMood } from "./useTurnMood";
 import { canEditLastTurn, lastTurnRecall } from "../model/editLastTurn";
 import {
   loadProjectChatBackgroundSettings,
@@ -173,9 +180,17 @@ import { sessionOverviewReturnMs } from "../../settings/model/settings";
 import { loadSessionMetadataFor } from "../model/sessionMetadata";
 import { recordSessionSeen, sessionLastSeen } from "../model/sessionLastSeen";
 import { useSessionOverviewReturn } from "./useSessionMetadata";
+import { loadTasks } from "../../tasks/tasks";
+import { openTaskChoices } from "../../tasks/sessionTasks";
+import { PinnedStrip } from "./PinnedStrip";
+import { GO_ON_DEFAULT_CAP, type GoOnRun } from "../../tasks/goOn";
 import { messageLine, SessionPanelDock, useSessionPanelView } from "./SessionPanel";
 import {
   addBookmark,
+  addBlockBookmark,
+  pinnedBookmarks,
+  setBookmarkPinned,
+  type SessionBlockKind,
   openSessionOverview,
   removeBookmark,
   saveSessionPanelView,
@@ -359,6 +374,18 @@ export type SessionPaneProps = {
   remoteControlDesired?: ReadonlySet<string>;
   onRemoteControlChange?: (sessionId: string, enabled: boolean) => void;
   onOperatorDisable?: (sessionId: string) => void;
+  /** Fork (L-437): switches Tasks mode for a chat. */
+  onTasksToggle?: (sessionId: string, enabled: boolean) => void;
+  /** Fork (L-439): saves a draft as a task of this chat; true when it was saved. */
+  onSendAsTask?: (
+    sessionId: string,
+    input: { text: string; attachments: Attachment[]; parentTaskId?: string },
+  ) => Promise<boolean>;
+  /** Fork (L-440): Go on runs and caps per chat, and their handlers. */
+  goOnRuns?: Readonly<Record<string, GoOnRun>>;
+  goOnCaps?: Readonly<Record<string, number>>;
+  onGoOnToggle?: (sessionId: string, enabled: boolean) => void;
+  onGoOnCap?: (sessionId: string, cap: number) => void;
   /** A Cloud launch from this session's composer started a task (or could not save its record). */
   onCloudLaunchOutcome?: (outcome: CloudLaunchOutcome) => void;
 
@@ -487,6 +514,12 @@ const LocalSessionPane = memo(function LocalSessionPane({
   remoteControlDesired,
   onRemoteControlChange,
   onOperatorDisable,
+  onTasksToggle,
+  onSendAsTask,
+  goOnRuns,
+  goOnCaps,
+  onGoOnToggle,
+  onGoOnCap,
   onCloudLaunchOutcome,
   onPaneDragStart,
   transcriptPool,
@@ -676,6 +709,28 @@ const LocalSessionPane = memo(function LocalSessionPane({
     },
     [panelData.bookmarks, session.id],
   );
+  const pinnedItems = useMemo(() => pinnedBookmarks(panelData), [panelData]);
+  const unpinBookmark = useCallback(
+    (id: string) => {
+      updateSessionPanel(session.id, (current) => setBookmarkPinned(current, id, false)).catch(
+        (error: unknown) => console.warn("Couldn't unpin the bookmark", error),
+      );
+    },
+    [session.id],
+  );
+  const bookmarkBlock = useCallback(
+    async (kind: SessionBlockKind, content: string, blockId?: string) => {
+      const title =
+        kind === "image" ? "Image" : (content.trim().split(/\r?\n/, 1)[0] ?? "").slice(0, 80);
+      const stored =
+        kind === "image" ? (/\]\((.+)\)\s*$/.exec(content.trim())?.[1] ?? content) : content;
+      await updateSessionPanel(session.id, (current) =>
+        addBlockBookmark(current, blockId ?? "", kind, stored, title, Date.now()),
+      );
+      saveSessionPanelView({ open: true, tab: "bookmarks" });
+    },
+    [session.id],
+  );
   const bookmarkQuote = useCallback(
     async (quote: string, blockId?: string) => {
       await updateSessionPanel(session.id, (current) =>
@@ -707,6 +762,30 @@ const LocalSessionPane = memo(function LocalSessionPane({
         ),
       } as CSSProperties)
     : undefined;
+  // Fork (L-443): look experiments. The mood drives the glow, the working
+  // edge and the finish ripple; the project colour tints the pane.
+  const chatMoodOn = useLookExperiment("chatMood");
+  const workingEdgeOn = useLookExperiment("workingEdge");
+  const finishMomentsOn = useLookExperiment("finishMoments");
+  const projectColourOn = useLookExperiment("projectColour");
+  const turnMood = useTurnMood(
+    !!session.busy,
+    session.blocks,
+    chatMoodOn || workingEdgeOn || finishMomentsOn,
+  );
+  const projectAccent =
+    projectColourOn || workingEdgeOn
+      ? resolveTabGroupColor(
+          projectKey(session.cwd),
+          loadTabGroupColors(),
+          loadTabGroupCustomColors(),
+          projectName(session.cwd),
+        )
+      : null;
+  const paneStyle = projectAccent
+    ? // A custom property; CSSProperties has no index for `--` names.
+      ({ ...projectBackgroundStyle, "--project-accent": projectAccent } as CSSProperties)
+    : projectBackgroundStyle;
   const estimateContinue = useCallback(
     (choice: ContinueChoice) =>
       continueEstimate(session.blocks, session.worktreeCwd || session.cwd, choice),
@@ -1074,6 +1153,19 @@ const LocalSessionPane = memo(function LocalSessionPane({
         onModelSettingsChange(session.id, settings)
       }
       onRuntimeModeChange={(mode) => onRuntimeModeChange(session.id, mode)}
+      onTasksToggle={
+        onTasksToggle ? (enabled) => onTasksToggle(session.id, enabled) : undefined
+      }
+      onSendAsTask={
+        onSendAsTask ? (input) => onSendAsTask(session.id, input) : undefined
+      }
+      goOnActive={goOnRuns?.[session.id]?.status === "running"}
+      goOnCap={goOnCaps?.[session.id] ?? GO_ON_DEFAULT_CAP}
+      onGoOnToggle={
+        onGoOnToggle ? (enabled) => onGoOnToggle(session.id, enabled) : undefined
+      }
+      onGoOnCap={onGoOnCap ? (cap) => onGoOnCap(session.id, cap) : undefined}
+      loadTaskChoices={() => loadTasks().then((rows) => openTaskChoices(rows, session.id))}
       onOperatorDisable={
         onOperatorDisable ? () => onOperatorDisable(session.id) : undefined
       }
@@ -1195,12 +1287,16 @@ const LocalSessionPane = memo(function LocalSessionPane({
       data-project-chat-background={!!projectBackground}
       data-project-background-effect={projectBackground?.effect}
       data-project-background-scope={projectBackground?.scope}
-      style={projectBackgroundStyle}
+      data-turn-mood={turnMood === "idle" ? undefined : turnMood}
+      data-project-accent={projectAccent ? "" : undefined}
+      style={paneStyle}
       className={`${
         agent && !projectBackground ? "" : "chat-pane-background "
       }relative isolate flex h-full min-h-0 min-w-0 flex-1 flex-col`}
       onMouseDown={() => onFocus(session.id)}
     >
+      {chatMoodOn ? <div aria-hidden className="fx-mood-glow" /> : null}
+      {projectColourOn ? <div aria-hidden className="fx-project-wash" /> : null}
       {projectBackground?.effect === "gradient-blur" ||
       (!agent &&
         !projectBackground &&
@@ -1483,6 +1579,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
                     onSidechat={onSidechat ? askSidechat : undefined}
                     onBookmarkTurn={panelEnabled ? bookmarkTurn : undefined}
                     onBookmarkQuote={panelEnabled ? bookmarkQuote : undefined}
+                    onBookmarkBlock={panelEnabled ? bookmarkBlock : undefined}
                     bookmarkedBlockIds={panelEnabled ? bookmarkedBlockIds : undefined}
                     onBranch={onBranch ? branchTurn : undefined}
                     onSaveSelectionTask={saveSelectionTask}
@@ -1606,6 +1703,9 @@ const LocalSessionPane = memo(function LocalSessionPane({
                     }
                   />
                 </PooledTranscript>
+                {panelEnabled && pinnedItems.length > 0 ? (
+                  <PinnedStrip pins={pinnedItems} onUnpin={unpinBookmark} />
+                ) : null}
                 {!session.inboxAsk ? (
                   <TranscriptFind
                     blocks={session.blocks}
@@ -1802,6 +1902,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
             row={paneRow}
             onNavigate={(blockId, quote) => navigateBlock(blockId, undefined, quote)}
             onOpenFile={onOpenFile}
+            recents={recents}
           />
         ) : null}
       </div>

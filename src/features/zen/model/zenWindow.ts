@@ -96,7 +96,14 @@ export function saveZenPinned(on: boolean): void {
  * Splits that keep their own size: Zen's two rows, the chats side by side in
  * each row, or a tool's list and item.
  */
-export type ZenSplitName = "chats" | "chats-top" | "chats-bottom" | "tool";
+export type ZenSplitName =
+  | "chats"
+  | "chats-top"
+  | "chats-bottom"
+  | "tool"
+  /** Fork (L-438): the Session overview's Tasks and Notes tabs. */
+  | "session-tasks"
+  | "session-notes";
 
 /** The top half's share of a Zen split. */
 export function loadZenSplit(name: ZenSplitName): number {

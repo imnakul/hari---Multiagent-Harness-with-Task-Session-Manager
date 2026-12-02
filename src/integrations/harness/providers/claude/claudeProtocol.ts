@@ -1350,6 +1350,9 @@ export function isClaudeTaskTool(toolName: string): boolean {
  * Returns true when the visible list changed. TaskCreate only learns its id
  * from the result text ("Task #3 created successfully: ...").
  */
+/** Key of the Claude Task* checklist in `tasks.updated` events. */
+export const CLAUDE_TASKS_KEY = "claude-tasks";
+
 export function applyClaudeTaskTool(
   tasks: Map<string, TaskListItem>,
   toolName: string,

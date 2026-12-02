@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   AiIdea,
+  CheckCircle,
   CircleDashed,
   CursorMagicSelection,
   MessageSquare,
@@ -10,7 +11,7 @@ import {
 } from "../../../shared/ui/icons";
 import { BTW_COMMAND } from "../model/btw";
 import { DRAFT_COMMAND } from "../model/draftCommand";
-import { OPERATOR_COMMAND, WHITEBOARD_COMMAND } from "../model/operatorCommand";
+import { OPERATOR_COMMAND, TASKS_COMMAND, WHITEBOARD_COMMAND } from "../model/operatorCommand";
 import { ORCHESTRATOR_COMMAND } from "../model/orchestratorCommand";
 import { PLAN_COMMAND } from "../model/plan";
 
@@ -69,6 +70,22 @@ export const MODE_COMMAND_STYLES: Record<string, ModeCommandStyle> = {
       label: "Whiteboard",
       description: "Draw the answer on a new Whiteboard sheet",
       iconClassName: "text-teal-300/80",
+    },
+  },
+  // Fork (L-437).
+  [TASKS_COMMAND.name]: {
+    Icon: CheckCircle,
+    className: "text-emerald-700 dark:text-emerald-200/90",
+    pill: {
+      label: "Tasks",
+      title: "Tasks mode",
+      className:
+        "bg-emerald-500/15 font-medium text-emerald-700 hover:bg-emerald-500/20 dark:bg-emerald-400/10 dark:text-emerald-200/90 dark:hover:bg-emerald-400/15",
+    },
+    menu: {
+      label: "Tasks",
+      description: "A task list for this chat that you and Claude both edit",
+      iconClassName: "text-emerald-300/80",
     },
   },
   [ORCHESTRATOR_COMMAND.name]: {

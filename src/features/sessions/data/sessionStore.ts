@@ -1133,6 +1133,8 @@ function sanitizeBlock(
   if (block.role === "user" && block.monocode) next.monocode = true;
   if (block.role === "system" && typeof block.operatorAccess === "boolean")
     next.operatorAccess = block.operatorAccess;
+  if (block.role === "system" && typeof block.tasksAccess === "boolean")
+    next.tasksAccess = block.tasksAccess;
   if (
     typeof block.externalTurnId === "string" &&
     isPersistableId(block.externalTurnId)

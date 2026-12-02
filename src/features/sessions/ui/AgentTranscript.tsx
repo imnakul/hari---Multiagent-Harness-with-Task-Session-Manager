@@ -69,6 +69,7 @@ import { TaskListPreview } from "./TaskListPreview";
 import { HandoffButton, SecondOpinionButton } from "./SecondOpinionButton";
 import { ContinueButton } from "./ContinueButton";
 import type { ContinueChoice, ContinueEstimate } from "../model/continueCard";
+import type { SessionBlockKind } from "../model/sessionPanel";
 import { useContinueMode } from "../../settings/model/displayPrefs";
 import { SecondOpinionCard } from "./SecondOpinionCard";
 import { NoteMiniCard } from "../../notes/ui/NoteMiniCard";
@@ -319,6 +320,12 @@ type Props = {
   onBookmarkTurn?: (turn: Block[]) => void;
   /** Bookmarks the selected text (L-192); `blockId` is the reply it came from. */
   onBookmarkQuote?: (text: string, blockId?: string) => void | Promise<void>;
+  /** Bookmarks one table, list, code block or image of a reply (L-442). */
+  onBookmarkBlock?: (
+    kind: SessionBlockKind,
+    content: string,
+    blockId?: string,
+  ) => void | Promise<void>;
   /** Block ids that carry a bookmark, so the turn's button shows as set. */
   bookmarkedBlockIds?: ReadonlySet<string>;
   onEditLastTurn?: () => void;
@@ -404,6 +411,7 @@ function AgentTranscriptComponent({
   onBranch,
   onBookmarkTurn,
   onBookmarkQuote,
+  onBookmarkBlock,
   bookmarkedBlockIds,
   onEditLastTurn,
   editingLastTurn = false,
@@ -1260,8 +1268,8 @@ function AgentTranscriptComponent({
   );
 
   const tableActions = useMemo(
-    () => ({ onSaveNote, onAddToTask: onSaveSelectionTask }),
-    [onSaveNote, onSaveSelectionTask],
+    () => ({ onSaveNote, onAddToTask: onSaveSelectionTask, onBookmarkBlock }),
+    [onSaveNote, onSaveSelectionTask, onBookmarkBlock],
   );
   return (
     <SessionManagerCaptureContext.Provider value={onAddToSessionManager}>
@@ -2830,7 +2838,10 @@ const TranscriptBlock = memo(function TranscriptBlock({
       return <InterjectionDivider block={block} />;
     }
     return (
-      <div className={`${embedded ? "" : "px-4"} py-2 text-content/50`}>
+      <div
+        data-go-on-summary={isGoOnSummary(block.text) ? "" : undefined}
+        className={`${embedded ? "" : "px-4"} py-2 text-content/50`}
+      >
         <pre className="min-w-0 whitespace-pre-wrap break-words">
           {block.text}
         </pre>
@@ -4748,9 +4759,17 @@ function ActivityRow({
 }
 
 /** A status row folded into the trail: one muted line, nothing to open. */
+/** Fork (L-443, Finish moments): the line Go on adds when a run ends. */
+function isGoOnSummary(text: string): boolean {
+  return /^Go on (finished|stopped)/.test(text.trim());
+}
+
 function ActivityStatusRow({ block }: { block: Block }) {
   return (
-    <div className="flex min-w-0 items-center gap-1.5 py-1">
+    <div
+      data-go-on-summary={isGoOnSummary(block.text) ? "" : undefined}
+      className="flex min-w-0 items-center gap-1.5 py-1"
+    >
       <span
         title={block.text}
         className="min-w-0 flex-1 truncate font-sans text-sm text-content/50"

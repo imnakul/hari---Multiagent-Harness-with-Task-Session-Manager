@@ -185,6 +185,104 @@ describe("native JSONL rendering", () => {
   });
 });
 
+describe("interactive live checklist (L-441)", () => {
+  const toolUse = (uuid: string, id: string, name: string, input: unknown) =>
+    JSON.stringify({
+      type: "assistant",
+      uuid,
+      message: { content: [{ type: "tool_use", id, name, input }] },
+    });
+  const toolResult = (uuid: string, id: string, content: string) =>
+    JSON.stringify({
+      type: "user",
+      uuid,
+      message: {
+        content: [{ type: "tool_result", tool_use_id: id, content }],
+      },
+    });
+  const taskEvents = (events: ReturnType<typeof interactiveTranscriptEvents>) =>
+    events.filter((event) => event.type === "tasks.updated");
+
+  it("emits the TodoWrite list when the call starts", () => {
+    const state = newTranscriptState();
+    const events = interactiveTranscriptEvents(
+      toolUse("a", "t1", "TodoWrite", {
+        todos: [
+          { content: "Plan", status: "completed" },
+          { content: "Build", status: "in_progress" },
+        ],
+      }),
+      state,
+    );
+    expect(taskEvents(events)).toEqual([
+      {
+        type: "tasks.updated",
+        items: [
+          { text: "Plan", status: "completed" },
+          { text: "Build", status: "in_progress" },
+        ],
+      },
+    ]);
+  });
+
+  it("builds the list from TaskCreate results and TaskUpdate calls", () => {
+    const state = newTranscriptState();
+    expect(
+      taskEvents(
+        interactiveTranscriptEvents(
+          toolUse("a", "c1", "TaskCreate", { subject: "Write tests" }),
+          state,
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      taskEvents(
+        interactiveTranscriptEvents(
+          toolResult("b", "c1", "Task #1 created successfully: Write tests"),
+          state,
+        ),
+      ),
+    ).toEqual([
+      {
+        type: "tasks.updated",
+        key: "claude-tasks",
+        authoritative: true,
+        items: [{ id: "1", text: "Write tests", status: "pending" }],
+      },
+    ]);
+    interactiveTranscriptEvents(
+      toolUse("c", "u1", "TaskUpdate", { taskId: "1", status: "in_progress" }),
+      state,
+    );
+    const updated = taskEvents(
+      interactiveTranscriptEvents(toolResult("d", "u1", "Updated task #1"), state),
+    );
+    expect(updated).toHaveLength(1);
+    expect(updated[0]).toMatchObject({
+      items: [{ id: "1", status: "in_progress" }],
+    });
+  });
+
+  it("ignores a failed TaskCreate and a repeated result", () => {
+    const state = newTranscriptState();
+    interactiveTranscriptEvents(
+      toolUse("a", "c1", "TaskCreate", { subject: "X" }),
+      state,
+    );
+    const failed = JSON.stringify({
+      type: "user",
+      uuid: "b",
+      message: {
+        content: [
+          { type: "tool_result", tool_use_id: "c1", is_error: true, content: "no" },
+        ],
+      },
+    });
+    expect(taskEvents(interactiveTranscriptEvents(failed, state))).toEqual([]);
+    expect(state.claudeTasks.size).toBe(0);
+  });
+});
+
 describe("composerShowsPaste", () => {
   it("accepts any drawn paste but not the lone typed letter or a hint", () => {
     const text = "Reply with just OK";

@@ -26,6 +26,19 @@ export type SessionPoint = {
   edited?: boolean;
 };
 
+/** What a bookmark holds (L-442). Old bookmarks read as `quote` or `reply`. */
+export type SessionBookmarkKind = "quote" | "reply" | "table" | "list" | "code" | "image";
+export const SESSION_BOOKMARK_KINDS: readonly SessionBookmarkKind[] = [
+  "quote",
+  "reply",
+  "table",
+  "list",
+  "code",
+  "image",
+];
+/** Kinds saved from a block of a reply, with their markdown (or image path) in `content`. */
+export type SessionBlockKind = Extract<SessionBookmarkKind, "table" | "list" | "code" | "image">;
+
 export type SessionBookmark = {
   id: string;
   blockId: string;
@@ -33,6 +46,11 @@ export type SessionBookmark = {
   at: number;
   /** Selected text saved from the reply; missing for a whole-reply bookmark. */
   quote?: string;
+  kind: SessionBookmarkKind;
+  /** Markdown of a table, list or code block, or the path of an image (L-442). */
+  content?: string;
+  /** Shown in the pinned strip at the top of the chat (L-442). */
+  pinned?: boolean;
 };
 
 export type SessionPanelData = {
@@ -41,6 +59,11 @@ export type SessionPanelData = {
   bookmarks: SessionBookmark[];
   /** The last block the Timeline AI already read; later runs read only what follows. */
   after?: string;
+  /**
+   * Tasks mode (L-437): task id → id of the user turn in which this chat wrote
+   * it. "Jump to reply" goes to that turn's last assistant text.
+   */
+  taskTurns?: Record<string, string>;
 };
 
 export const SESSION_PANEL_CHANGED_EVENT = "monocode:session-panel-changed";
@@ -51,6 +74,9 @@ const TEXT_MAX = 400;
 const QUOTE_MAX = 2_000;
 const POINTS_MAX = 800;
 const BOOKMARKS_MAX = 300;
+const TASK_TURNS_MAX = 500;
+/** Longest saved table, list or code block (UTF-16 units). */
+export const BOOKMARK_CONTENT_MAX = 20_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -87,15 +113,40 @@ function parseBookmark(value: unknown): SessionBookmark | null {
   const id = optionalId(value.id);
   const blockId = optionalId(value.blockId);
   if (!id || !blockId) return null;
+  const quote = cleanText(value.quote, QUOTE_MAX);
+  const kind = SESSION_BOOKMARK_KINDS.includes(value.kind as SessionBookmarkKind)
+    ? (value.kind as SessionBookmarkKind)
+    : quote
+      ? "quote"
+      : "reply";
   const bookmark: SessionBookmark = {
     id,
     blockId,
     text: cleanText(value.text),
     at: typeof value.at === "number" ? value.at : 0,
+    kind,
   };
-  const quote = cleanText(value.quote, QUOTE_MAX);
   if (quote) bookmark.quote = quote;
+  const content = cleanContent(value.content);
+  // A block bookmark without its content has nothing to show.
+  if (kind === "table" || kind === "list" || kind === "code" || kind === "image") {
+    if (!content) return null;
+  }
+  if (content) bookmark.content = content;
+  if (value.pinned === true) bookmark.pinned = true;
   return bookmark;
+}
+
+function cleanContent(value: unknown): string {
+  return typeof value === "string" ? value.trim().slice(0, BOOKMARK_CONTENT_MAX) : "";
+}
+
+function parseTaskTurns(value: unknown): Record<string, string> | undefined {
+  if (!isRecord(value)) return undefined;
+  const entries = Object.entries(value).flatMap(([task, turn]) =>
+    task && typeof turn === "string" && turn ? [[task, turn] as const] : [],
+  );
+  return entries.length ? Object.fromEntries(entries.slice(-TASK_TURNS_MAX)) : undefined;
 }
 
 /** Stored JSON (or its parsed value) to panel data; anything unreadable becomes empty. */
@@ -118,17 +169,21 @@ export function parseSessionPanelData(raw: unknown): SessionPanelData {
   const data: SessionPanelData = { version: 1, points, bookmarks };
   const after = optionalId(value.after);
   if (after) data.after = after;
+  const taskTurns = parseTaskTurns(value.taskTurns);
+  if (taskTurns) data.taskTurns = taskTurns;
   return data;
 }
 
 /** The JSON to store; empty panels store nothing. */
 export function serializeSessionPanelData(data: SessionPanelData): string {
-  if (!data.points.length && !data.bookmarks.length && !data.after) return "";
+  const taskTurns = parseTaskTurns(data.taskTurns);
+  if (!data.points.length && !data.bookmarks.length && !data.after && !taskTurns) return "";
   return JSON.stringify({
     version: 1,
     points: data.points.slice(-POINTS_MAX),
     bookmarks: data.bookmarks.slice(-BOOKMARKS_MAX),
     ...(data.after ? { after: data.after } : {}),
+    ...(taskTurns ? { taskTurns } : {}),
   });
 }
 
@@ -173,9 +228,80 @@ export function addBookmark(
   const others = data.bookmarks.filter(
     (bookmark) => bookmark.blockId !== blockId || (bookmark.quote ?? "") !== cleanQuote,
   );
-  const added: SessionBookmark = { id: newPanelId("b", now), blockId, text: cleanText(text), at: now };
+  const added: SessionBookmark = {
+    id: newPanelId("b", now),
+    blockId,
+    text: cleanText(text),
+    at: now,
+    kind: cleanQuote ? "quote" : "reply",
+  };
   if (cleanQuote) added.quote = cleanQuote;
   return { ...data, bookmarks: [...others, added] };
+}
+
+/**
+ * Bookmarks one table, list, code block or image of a reply (L-442). The same
+ * content of the same reply is saved once; saving it again moves it to the end
+ * and keeps its pin. Empty content changes nothing.
+ */
+export function addBlockBookmark(
+  data: SessionPanelData,
+  blockId: string,
+  kind: SessionBlockKind,
+  content: string,
+  title: string,
+  now: number = Date.now(),
+): SessionPanelData {
+  const clean = cleanContent(content);
+  if (!clean) return data;
+  const same = data.bookmarks.find(
+    (bookmark) => bookmark.blockId === blockId && bookmark.kind === kind && bookmark.content === clean,
+  );
+  const others = data.bookmarks.filter((bookmark) => bookmark !== same);
+  const added: SessionBookmark = {
+    id: newPanelId("b", now),
+    blockId,
+    text: cleanText(title),
+    at: now,
+    kind,
+    content: clean,
+    ...(same?.pinned ? { pinned: true } : {}),
+  };
+  return { ...data, bookmarks: [...others, added] };
+}
+
+/** Pins or unpins a bookmark; an unknown id changes nothing. */
+export function setBookmarkPinned(
+  data: SessionPanelData,
+  id: string,
+  pinned: boolean,
+): SessionPanelData {
+  if (!data.bookmarks.some((bookmark) => bookmark.id === id && Boolean(bookmark.pinned) !== pinned))
+    return data;
+  return {
+    ...data,
+    bookmarks: data.bookmarks.map((bookmark) => {
+      if (bookmark.id !== id) return bookmark;
+      const { pinned: _was, ...rest } = bookmark;
+      return pinned ? { ...rest, pinned: true } : rest;
+    }),
+  };
+}
+
+/** The bookmarks shown in the pinned strip, oldest pin first. */
+export function pinnedBookmarks(data: SessionPanelData): SessionBookmark[] {
+  return data.bookmarks.filter((bookmark) => bookmark.pinned === true);
+}
+
+/** Records that `taskId` was written in the user turn `turnBlockId` (L-437). */
+export function linkTaskTurn(
+  data: SessionPanelData,
+  taskId: string,
+  turnBlockId: string,
+): SessionPanelData {
+  if (!taskId || !turnBlockId || data.taskTurns?.[taskId] === turnBlockId) return data;
+  const turns = Object.entries({ ...data.taskTurns, [taskId]: turnBlockId }).slice(-TASK_TURNS_MAX);
+  return { ...data, taskTurns: Object.fromEntries(turns) };
 }
 
 export function editBookmark(data: SessionPanelData, id: string, text: string): SessionPanelData {
@@ -587,7 +713,7 @@ export function resetSessionPanelStoreForTests(): void {
 // Per-device view settings: open or closed, and width.
 
 export type SessionPanelView = { open: boolean; width: number; tab: SessionPanelTab };
-export type SessionPanelTab = "summary" | "timeline" | "bookmarks" | "files";
+export type SessionPanelTab = "summary" | "timeline" | "bookmarks" | "tasks" | "notes" | "files";
 /**
  * Session overview search (L-192): true when `query` appears in any of
  * `texts`, ignoring case. An empty query matches everything.
@@ -598,7 +724,14 @@ export function panelTextMatches(query: string, ...texts: (string | undefined)[]
   return texts.some((text) => !!text && text.toLocaleLowerCase().includes(needle));
 }
 
-export const SESSION_PANEL_TABS: readonly SessionPanelTab[] = ["summary", "timeline", "bookmarks", "files"];
+export const SESSION_PANEL_TABS: readonly SessionPanelTab[] = [
+  "summary",
+  "timeline",
+  "bookmarks",
+  "tasks",
+  "notes",
+  "files",
+];
 export const SESSION_PANEL_MIN_WIDTH = 260;
 export const SESSION_PANEL_MAX_WIDTH = 520;
 const VIEW_KEY = "monocode.sessionPanel";

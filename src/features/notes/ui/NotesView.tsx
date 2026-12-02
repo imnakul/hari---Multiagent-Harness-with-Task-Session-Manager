@@ -617,7 +617,7 @@ function NoteCard({
   );
 }
 
-function NoteDetail({
+export function NoteDetail({
   note,
   compact = false,
   recents = [],
