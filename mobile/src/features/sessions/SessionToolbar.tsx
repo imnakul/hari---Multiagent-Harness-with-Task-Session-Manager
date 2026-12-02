@@ -138,6 +138,10 @@ export function SessionToolbar({
       },
     });
 
+  // Fork (Hari, L-452): the desktop's Session overview, read-only.
+  const openOverview = () =>
+    router.push({ pathname: "/session-overview", params: { conversationId: sessionId } });
+
   const copyId = async () => {
     await Clipboard.setStringAsync(sessionId);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -201,6 +205,7 @@ export function SessionToolbar({
             title="Session"
             sections={[
               [
+                { label: "Overview", icon: "list", onPress: openOverview },
                 {
                   label: "Rename",
                   icon: "edit",
@@ -314,6 +319,9 @@ export function SessionToolbar({
         ) : null}
       </Stack.Toolbar.Button>
       <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="Session actions">
+        <Stack.Toolbar.MenuAction icon="list.bullet.rectangle" onPress={openOverview}>
+          Overview
+        </Stack.Toolbar.MenuAction>
         <Stack.Toolbar.MenuAction
           icon="pencil"
           disabled={!session}

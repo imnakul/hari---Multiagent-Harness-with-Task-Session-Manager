@@ -14,6 +14,7 @@ import Animated, {
 
 import { relativeTime } from "@/features/workspace/relativeTime";
 import type { SessionSummary } from "@/features/workspace/types";
+import { sessionCardTitle } from "./sessionTitle";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { Icon } from "@/ui/Icon";
 import {
@@ -291,8 +292,14 @@ function Card({
                   <Icon name="check" size={9} color={colors.inverse} strokeWidth={3} />
                 </View>
               </View>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {session.title}
+              <Text
+                style={[
+                  styles.cardTitle,
+                  sessionCardTitle(session).labelled && { color: colors.accent },
+                ]}
+                numberOfLines={1}
+              >
+                {sessionCardTitle(session).text}
               </Text>
               {!open && count > 1 ? (
                 <View style={styles.more}>

@@ -828,6 +828,8 @@ async fn handle(
             "conversation.older",
             // Fork (Hari, L-268): a sent image, sized for the phone.
             "conversation.attachment",
+            // Fork (Hari, L-452): the read-only Session overview.
+            "session.overview",
             "models.list",
             "accounts.usage",
             // Fork (Hari, L-296): Settings → Usage on the phone.
@@ -877,7 +879,7 @@ async fn handle(
         // project, and goes to the window that owns whichever it named.
         let route = match method {
             "models.list" if params["conversationId"].is_string() => "conversation.read",
-            "conversation.attachment" => "conversation.read",
+            "conversation.attachment" | "session.overview" => "conversation.read",
             "models.list"
             | "accounts.usage"
             | "usage.all"

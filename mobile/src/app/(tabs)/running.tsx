@@ -11,7 +11,7 @@ import { TabScreen } from "@/features/tabs/TabScreen";
 import { relativeTime } from "@/features/workspace/relativeTime";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { LiquidView } from "@/ui/LiquidView";
-import { themedStyles, withAlpha } from "@/ui/theme";
+import { themedStyles, useColors, withAlpha } from "@/ui/theme";
 
 const FACE = 36;
 const DOT = 8;
@@ -97,7 +97,10 @@ function RecentRow({
   onPress: () => void;
 }) {
   const styles = useStyles();
-  const title = row.kind === "mono" ? row.mono.name : row.session.title || "New session";
+  const colors = useColors();
+  const labelled = row.kind === "session" && !!row.session.label;
+  const title =
+    row.kind === "mono" ? row.mono.name : row.session.label || row.session.title || "New session";
   const state = row.needsYou ? "needs you" : row.live ? "working" : "stopped";
   return (
     <View>
@@ -110,7 +113,7 @@ function RecentRow({
       >
         <View style={styles.face}>{face}</View>
         <View style={styles.rowText}>
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={[styles.title, labelled && { color: colors.accent }]} numberOfLines={1}>
             {title}
           </Text>
           <Text style={[styles.detail, row.needsYou && styles.needs]} numberOfLines={1}>

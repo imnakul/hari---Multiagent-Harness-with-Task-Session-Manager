@@ -266,6 +266,8 @@ function LinkedWorkspace() {
                 <Stack.Screen name="notes" options={pushed} />
                 {/* Fork (Hari, L-327): a task's editor, as a sheet over Tasks. */}
                 <Stack.Screen name="task-edit" options={screens.sheet} />
+                {/* Fork (Hari, L-452): a chat's Session overview, read-only. */}
+                <Stack.Screen name="session-overview" options={screens.sheet} />
                 {/* Fork (Hari, L-275): the desktop bell's history. */}
                 <Stack.Screen name="notifications" options={pushed} />
                 <Stack.Screen name="share" />

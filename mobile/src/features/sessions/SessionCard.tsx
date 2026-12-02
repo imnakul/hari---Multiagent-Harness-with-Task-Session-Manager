@@ -8,6 +8,7 @@ import { radii, withAlpha, themedStyles, useColors } from "@/ui/theme";
 
 import { ProviderLogo } from "./ProviderLogo";
 import { sessionModelLabel } from "./sessionModelLabel";
+import { sessionCardTitle } from "./sessionTitle";
 import { TerminalSpinner } from "./TerminalSpinner";
 
 /**
@@ -45,11 +46,12 @@ export function SessionCard({
 }) {
   const colors = useColors();
   const styles = useStyles();
+  const title = sessionCardTitle(session);
   const row = (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: active, busy: !!session.busy }}
-      accessibilityLabel={session.busy ? `${session.title}, working` : session.title}
+      accessibilityLabel={session.busy ? `${title.text}, working` : title.text}
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityActions={onLongPress ? [{ name: "longpress", label: pinned ? "Unpin" : "Pin" }] : undefined}
@@ -73,8 +75,8 @@ export function SessionCard({
               <ProviderLogo harness={session.harness} size={20} color={colors.content} />
             )}
           </View>
-          <Text style={styles.title} numberOfLines={1}>
-            {session.title}
+          <Text style={[styles.title, title.labelled && { color: colors.accent }]} numberOfLines={1}>
+            {title.text}
           </Text>
           {pinned ? <Icon name="pin" size={14} color={colors.faint} /> : null}
         </>
@@ -99,12 +101,16 @@ function SessionDetails({ session, pinned }: { session: SessionSummary; pinned: 
   const colors = useColors();
   const styles = useStyles();
   const model = sessionModelLabel(session);
+  const title = sessionCardTitle(session);
   return (
     <>
       <View style={styles.line}>
         {pinned ? <Icon name="pin" size={13} color={colors.faint} /> : null}
-        <Text style={styles.cardTitle} numberOfLines={1}>
-          {session.title}
+        <Text
+          style={[styles.cardTitle, title.labelled && { color: colors.accent }]}
+          numberOfLines={1}
+        >
+          {title.text}
         </Text>
         {session.busy ? (
           <View style={styles.status}>

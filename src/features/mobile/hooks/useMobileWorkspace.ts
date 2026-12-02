@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
 import {
   mobileCatalog,
+  conversationSession,
   mobileConversation,
   mobileConversationAttachment,
   mobileProjectLogoImage,
@@ -16,6 +17,7 @@ import {
   mobileProjectSearch,
   mobileFileHighlight,
 } from "../model/mobileWorkspace";
+import { mobileSessionOverview } from "../model/mobileSessionOverview";
 import {
   turnsBefore,
   watchUpdate,
@@ -245,6 +247,16 @@ export function useMobileWorkspace(options: Options) {
                 String(payload.params.conversationId ?? ""),
                 current.current.sessions,
               );
+            } else if (payload.method === "session.overview") {
+              // Fork (Hari, L-452): the read-only Session overview.
+              const conversationId = String(payload.params.conversationId ?? "");
+              const { session } = await conversationSession(
+                conversationId,
+                current.current.sessions,
+                savedFor.current(conversationId),
+              );
+              if (!session) throw new Error("Session is no longer available");
+              result = await mobileSessionOverview(session);
             } else if (payload.method === "conversation.older") {
               const conversationId = String(payload.params.conversationId ?? "");
               // A watch on it has the session at hand already.

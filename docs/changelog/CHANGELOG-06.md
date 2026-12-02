@@ -1,5 +1,21 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-02 13:44 IST — Hari: read-only Session overview and pinned strip (L-452, L-453)
+- Type: feature
+- What: On the phone, a chat's menu has Overview. It opens a sheet with the desktop overview's Summary, Timeline, Bookmarks, Files, Tasks and Notes, read-only, with pull to refresh. Bookmarks pinned on the desktop show as a strip above the composer; tapping it opens Bookmarks.
+- Why: user request to see the Session overview and pinned items on the phone (phase 1, read-only).
+- Files: [mobileSessionOverview.ts](../../src/features/mobile/model/mobileSessionOverview.ts), [useMobileWorkspace.ts](../../src/features/mobile/hooks/useMobileWorkspace.ts), [mobile_access.rs](../../src-tauri/src/mobile_access.rs), [SessionOverviewScreen.tsx](../../mobile/src/features/sessions/SessionOverviewScreen.tsx), [sessionOverview.ts](../../mobile/src/features/sessions/sessionOverview.ts), [PinnedStrip.tsx](../../mobile/src/features/sessions/PinnedStrip.tsx), [session-overview/](../../mobile/src/app/session-overview/_layout.tsx), [SessionToolbar.tsx](../../mobile/src/features/sessions/SessionToolbar.tsx), [ProjectScreen.tsx](../../mobile/src/features/workspace/ProjectScreen.tsx); spec [hari-session-overview.md](../specs/hari-session-overview.md)
+- Commit: uncommitted
+- Verified: desktop tsc ✅ cargo check ✅ vitest (mobile, windowArgs: 124) ✅ Hari tsc ✅ Hari lint ✅ | manual: phone checks pending
+
+## 2026-12-02 13:29 IST — Tasks in split panes (L-451); chat labels on Hari (L-450)
+- Type: fix, feature
+- What: Chats in a workspace pane layout had no Tasks item in the + menu (so no Go on either), because the pane layout did not pass the Tasks and Go on handlers to its chats; it does now. Hari now shows a chat's desktop label in place of its title, in the accent colour, on session cards, the running list, finished cards and the live pill.
+- Why: user report: Tasks missing from the + menu; labels showed only on desktop.
+- Files: [PaneTree.tsx](../../src/features/workspace/ui/PaneTree.tsx), [mobileWorkspace.ts](../../src/features/mobile/model/mobileWorkspace.ts) (`mobileSessionLabel`), [types.ts](../../mobile/src/features/workspace/types.ts), [sessionTitle.ts](../../mobile/src/features/sessions/sessionTitle.ts), [SessionCard.tsx](../../mobile/src/features/sessions/SessionCard.tsx), [FinishedSessions.tsx](../../mobile/src/features/sessions/FinishedSessions.tsx), [LiveSessions.tsx](../../mobile/src/features/sessions/LiveSessions.tsx), [running.tsx](../../mobile/src/app/(tabs)/running.tsx); tests `PaneTree.sessionProps.test.ts`, `mobileSessionLabel.test.ts`
+- Commit: uncommitted
+- Verified: desktop tsc ✅ Hari tsc ✅ Hari lint ✅ vitest (mobile, workspace, windowArgs: 482) ✅ | manual: Tasks in + menu of a pane chat; label in accent on Hari
+
 ## 2026-12-02 13:08 IST — Release 0.16.0-local83
 - Type: chore
 - Why: user asked to push and release once the Aside link work was done.

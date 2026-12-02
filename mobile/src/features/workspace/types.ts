@@ -128,6 +128,8 @@ export type SessionSummary = {
   projectId: string;
   monoId?: string;
   title: string;
+  /** Fork (L-450): the label the user gave it on the desktop, shown in the accent; absent when none or from an older desktop. */
+  label?: string;
   harness: Harness;
   model: string;
   /** The model as the desktop names it, e.g. "Opus 4.1" for "claude:opus". */

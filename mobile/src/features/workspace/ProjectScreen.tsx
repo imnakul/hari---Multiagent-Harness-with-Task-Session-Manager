@@ -1,5 +1,6 @@
 import { UsageLimitCard } from "@/features/sessions/UsageLimitCard";
 import { QueueStrip } from "@/features/sessions/QueueStrip";
+import { PinnedStrip } from "@/features/sessions/PinnedStrip";
 import { router, Stack, useIsFocused } from "expo-router";
 import {
   ConnectionNotice,
@@ -381,6 +382,8 @@ export function ProjectScreen({
       dockStyle={sessionId ? undefined : pages.slide}
       composer={
         <>
+          {/* Fork (Hari, L-453): the desktop's pinned bookmarks. */}
+          {sessionId ? <PinnedStrip key={`pins:${sessionId}`} conversationId={sessionId} /> : null}
           {sessionId && conversation.question ? (
             <QuestionCard conversationId={sessionId} prompt={conversation.question} />
           ) : null}

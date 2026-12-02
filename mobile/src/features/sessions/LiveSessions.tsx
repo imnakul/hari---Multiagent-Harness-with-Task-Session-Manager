@@ -32,6 +32,7 @@ import {
 import { GLASS_MIN_OPACITY } from "@/ui/SceneFade";
 import { Ticker } from "@/ui/Ticker";
 import { radii, themedStyles, useColors, withAlpha } from "@/ui/theme";
+import { sessionCardTitle } from "./sessionTitle";
 
 import { FinishedSessions } from "./FinishedSessions";
 import { ProviderLogo } from "./ProviderLogo";
@@ -159,6 +160,7 @@ function NowWorking({
   swiping?: SharedValue<boolean>;
 }) {
   const styles = useStyles();
+  const colors = useColors();
   const { stop, rememberSession } = useWorkspace();
   // Keep the entire presentation, including titles, count and arrival subtitle,
   // until the outgoing pill has cleared. An empty ticker flashes mid-exit.
@@ -212,7 +214,7 @@ function NowWorking({
 
   const session = displayed[0] as SessionSummary | undefined;
   const items = useMemo(
-    () => (session ? [{ key: session.id, text: session.title }] : []),
+    () => (session ? [{ key: session.id, text: sessionCardTitle(session).text }] : []),
     [session],
   );
 
@@ -260,7 +262,10 @@ function NowWorking({
                   <Ticker
                     held={swiping}
                     items={items}
-                    style={styles.title}
+                    style={[
+                      styles.title,
+                      session && sessionCardTitle(session).labelled && { color: colors.accent },
+                    ]}
                     onActiveChange={noop}
                   />
                   <Subtitle
@@ -420,8 +425,11 @@ function MiniPill({
           />
         </View>
         <View style={styles.text}>
-          <Text style={styles.miniTitle} numberOfLines={1}>
-            {session.title}
+          <Text
+            style={[styles.miniTitle, sessionCardTitle(session).labelled && { color: colors.accent }]}
+            numberOfLines={1}
+          >
+            {sessionCardTitle(session).text}
           </Text>
           <Text
             style={[styles.miniMeta, waiting && { color: colors.caution }]}

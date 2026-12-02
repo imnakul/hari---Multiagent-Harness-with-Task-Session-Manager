@@ -1,6 +1,11 @@
 import { mobileUsageLimit } from "../../sessions/model/usageLimit";
 import { mobileQueue } from "./mobileQueue";
 import {
+  getSessionMetadata,
+  loadSessionMetadataFor,
+} from "../../sessions/model/sessionMetadata";
+import { loadSessionLabels } from "../../settings/model/settings";
+import {
   isAttachmentPreviewSize,
   mobileAttachmentImage,
 } from "./mobileAttachmentPreview";
@@ -143,6 +148,8 @@ export async function mobileCatalog(
   runtimeMode?: RuntimeMode,
 ) {
   const roster = listMonos();
+  // Labels load once per window; a failed load just leaves titles plain.
+  await loadSessionMetadataFor("").catch(() => null);
   const paths = [
     ...new Set([
       ...loadRecents().map((project) => project.path),
@@ -198,6 +205,7 @@ export async function mobileCatalog(
         id: session.id,
         projectId: mobileProjectId(session.cwd),
         title: sessionDisplayTitle(session.title, session.harness),
+        ...mobileSessionLabel(session.id),
         harness: session.harness,
         model: session.model,
         modelName: resolveModel(session.harness, session.model).name,
@@ -265,11 +273,22 @@ function mobileSessionWorktree(session: {
     ? { worktreePath: session.worktreeCwd }
     : {};
 }
+/**
+ * Fork (L-450): the chat's label from Session metadata, which the phone shows
+ * in the accent in place of the title, as the desktop's cards do. Only while
+ * Settings → General → "Show label where available" is on.
+ */
+export function mobileSessionLabel(sessionId: string): { label?: string } {
+  if (!loadSessionLabels()) return {};
+  const label = getSessionMetadata(sessionId)?.label;
+  return label ? { label } : {};
+}
 function mobileSummary(session: SessionSummary) {
   return {
     id: session.id,
     projectId: mobileProjectId(session.cwd),
     title: sessionDisplayTitle(session.title, session.harness),
+    ...mobileSessionLabel(session.id),
     harness: session.harness,
     model: session.model,
     modelName: resolveModel(session.harness, session.model).name,
@@ -314,7 +333,7 @@ function mobileLaunch(launch: MonoSpawnedSession, live: readonly Session[]) {
  * change until it opens, and then the live copy wins.
  */
 /** The session behind a phone conversation ID: a session's own, or `mono:<id>`. */
-async function conversationSession(
+export async function conversationSession(
   id: string,
   live: readonly Session[],
   saved?: Map<string, Session>,

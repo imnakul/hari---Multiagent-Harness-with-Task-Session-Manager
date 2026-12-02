@@ -71,7 +71,18 @@ import { type ReviewIssue } from "../../inbox/model/githubTasks";
 
 type Shared = Pick<
   ComponentProps<typeof SessionPane>,
-  "remoteControlDesired" | "onRemoteControlChange" | "onCloudLaunchOutcome" | "onOperatorDisable" | "onEditDraft"
+  | "remoteControlDesired"
+  | "onRemoteControlChange"
+  | "onCloudLaunchOutcome"
+  | "onOperatorDisable"
+  | "onEditDraft"
+  // Fork (L-437/L-440): split panes need Tasks mode and Go on too.
+  | "onTasksToggle"
+  | "onSendAsTask"
+  | "goOnRuns"
+  | "goOnCaps"
+  | "onGoOnToggle"
+  | "onGoOnCap"
 > & {
   workspaceSwitchingSessionId?: string;
   visible: boolean;
@@ -318,6 +329,12 @@ function PaneTreeComponent({
   onRemoteControlChange,
   onEditDraft,
   onOperatorDisable,
+  onTasksToggle,
+  onSendAsTask,
+  goOnRuns,
+  goOnCaps,
+  onGoOnToggle,
+  onGoOnCap,
   onCloudLaunchOutcome,
   onTerminalMetaChange,
   transcriptPool,
@@ -907,6 +924,12 @@ function PaneTreeComponent({
                   onRemoteControlChange={onRemoteControlChange}
                   onEditDraft={onEditDraft}
                   onOperatorDisable={onOperatorDisable}
+                  onTasksToggle={onTasksToggle}
+                  onSendAsTask={onSendAsTask}
+                  goOnRuns={goOnRuns}
+                  goOnCaps={goOnCaps}
+                  onGoOnToggle={onGoOnToggle}
+                  onGoOnCap={onGoOnCap}
                   onCloudLaunchOutcome={onCloudLaunchOutcome}
                   onPaneDragStart={onPaneDragStart}
                   transcriptPool={transcriptPool}
