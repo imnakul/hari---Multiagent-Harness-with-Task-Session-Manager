@@ -109,7 +109,11 @@ import {
 import { MonoHeader } from "../../monos/ui/MonoHeader";
 import { MonoComposer } from "../../monos/ui/MonoComposer";
 import type { LaunchedSessionView } from "../../monos/model/monoSpawnedSessions";
-import { ModelControlPills, ModelPicker } from "./ModelPicker";
+import {
+  ModelControlPills,
+  ModelPicker,
+  type ModelSwitchChoice,
+} from "./ModelPicker";
 import { ContextMeter } from "./ContextMeter";
 import { UsageChips } from "../../../app/shell/UsageFooter";
 import type { RateLimitProvider } from "../../providers/model/rateLimits";
@@ -258,7 +262,12 @@ export type SessionPaneProps = {
   onManageWorktrees?: () => void;
   /** Fork (L-385): opens the sidebar's Changes tab. */
   onShowChanges?: () => void;
-  onModelChange: (sessionId: string, harness: HarnessId, model: string) => void;
+  onModelChange: (
+    sessionId: string,
+    harness: HarnessId,
+    model: string,
+    switchChoice?: ModelSwitchChoice,
+  ) => void;
   onModelSettingsChange: (
     sessionId: string,
     settings: Record<string, string>,
@@ -1127,14 +1136,17 @@ const LocalSessionPane = memo(function LocalSessionPane({
               accountId:
                 session.providerAccountId ??
                 selectedProviderAccountId(session.harness, session.cwd),
-              opensNewChat: session.blocks.length > 0 || !!session.busy,
+              // L-455: a provider switch not sent yet starts fresh anyway.
+              opensNewChat:
+                !session.pendingSwitch &&
+                (session.blocks.length > 0 || !!session.busy),
               onSelect: (accountId) =>
                 onProviderAccountChange(session.id, accountId),
             }
           : undefined
       }
-      onModelChange={(harness, model) => {
-        onModelChange(session.id, harness, model);
+      onModelChange={(harness, model, switchChoice) => {
+        onModelChange(session.id, harness, model, switchChoice);
         const selected = resolveModel(harness, model);
         // A new key restarts the animation and its cleanup timer on every pick.
         const kind = isAstraModel(selected)

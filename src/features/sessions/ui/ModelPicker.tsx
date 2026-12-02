@@ -51,6 +51,7 @@ import {
 import { refreshHarnessCatalogs } from "../../../integrations/harness/core/registry";
 import {
   providerAccounts,
+  selectedProviderAccountId,
   subscribeProviderAccounts,
   supportsProviderAccounts,
 } from "../../providers/model/providerAccounts";
@@ -65,6 +66,18 @@ import { MOD } from "../../../platform/tauri/platform";
 import { keybindingPressed } from "../../settings/model/settings";
 import { composerPillClass } from "./composerControls";
 import "./ModelPicker.css";
+
+/**
+ * Fork (L-455): choices made on another provider's tab before picking one of
+ * its models. A provider switch starts that provider fresh, so its account and
+ * Claude's execution mode apply with the model, in one click.
+ */
+export type ModelSwitchChoice = {
+  accountId?: string;
+  claudeExecution?: "structured" | "interactive";
+};
+
+type StagedSwitch = ModelSwitchChoice & { harness: HarnessId };
 
 /**
  * Account choice shown inside the picker (fork, L-96). Only rendered when the
@@ -104,7 +117,11 @@ type Props = {
    * just the icon; the button's label still names the choice.
    */
   labelClassName?: string;
-  onChange: (harness: HarnessId, model: string) => void;
+  onChange: (
+    harness: HarnessId,
+    model: string,
+    switchChoice?: ModelSwitchChoice,
+  ) => void;
   onSettingsChange: (settings: Record<string, string>) => void;
   onClose?: () => void;
   /** Local chat only: execution choices belong inside this existing picker. */
@@ -420,6 +437,7 @@ export function ModelPicker({
   const [activeRow, setActiveRow] = useState<HTMLButtonElement | null>(null);
   const [query, setQuery] = useState("");
   const [favorites, setFavorites] = useState(loadFavoriteModels);
+  const [staged, setStaged] = useState<StagedSwitch | null>(null);
   const recentMenuId = useId();
   const button = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -576,6 +594,7 @@ export function ModelPicker({
     setSubmenu(hideSettings ? { kind: "models" } : null);
     setQuery("");
     setFavorites(loadFavoriteModels());
+    setStaged(null);
   }, [open, current.harness, hideSettings]);
 
   useEffect(() => {
@@ -665,7 +684,14 @@ export function ModelPicker({
 
   const pickModel = (item: AgentModel) => {
     if (!source.available(item.harness) || item.locked) return;
-    onChange(item.harness, item.id);
+    if (item.harness !== harness && staged?.harness === item.harness) {
+      onChange(item.harness, item.id, {
+        accountId: staged.accountId,
+        claudeExecution: staged.claudeExecution,
+      });
+    } else {
+      onChange(item.harness, item.id);
+    }
     dismiss(true);
   };
 
@@ -934,6 +960,94 @@ export function ModelPicker({
       </>
     ) : null;
 
+  // Fork (L-455): on another provider's tab, its account and Claude's mode
+  // are chosen here and applied with the model; nothing changes until then.
+  const switchTab: HarnessId | null =
+    visibleTab !== "favorites" && visibleTab !== harness ? visibleTab : null;
+  const switchAccounts =
+    open && switchTab && providerAccount && supportsProviderAccounts(switchTab)
+      ? providerAccounts(switchTab)
+      : [];
+  const stagedFor = staged && staged.harness === switchTab ? staged : null;
+  const stage = (patch: ModelSwitchChoice) => {
+    if (!switchTab) return;
+    setStaged({ ...(stagedFor ?? {}), ...patch, harness: switchTab });
+  };
+  const switchAccountId =
+    switchTab && supportsProviderAccounts(switchTab)
+      ? (stagedFor?.accountId ?? selectedProviderAccountId(switchTab, project))
+      : undefined;
+  const switchAccountControls =
+    switchTab && switchAccounts.length > 1 ? (
+      <div className="px-2 pt-1">
+        <div className="px-2 pb-1 text-[11px] text-content/50">Account</div>
+        <div
+          role="group"
+          aria-label={`${HARNESS_TITLE[switchTab]} account`}
+          className="flex flex-col gap-0.5"
+        >
+          {switchAccounts.map((account) => {
+            const selected = account.id === switchAccountId;
+            return (
+              <button
+                key={account.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => stage({ accountId: account.id })}
+                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] ${selected ? "bg-selection text-content" : "text-content/70 hover:bg-content/5"}`}
+              >
+                <span className="min-w-0 flex-1 truncate">{account.label}</span>
+                {selected ? (
+                  <Check className="size-3.5 shrink-0" strokeWidth={2} />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    ) : null;
+  const switchExecution =
+    stagedFor?.claudeExecution ??
+    (values.claudeExecution === "interactive" ? "interactive" : "structured");
+  const switchExecutionControls =
+    switchTab === "claude" && claudeExecution ? (
+      <div className="px-2 pt-1">
+        <div
+          role="group"
+          aria-label="Claude Code execution"
+          className="flex gap-1"
+        >
+          {(["structured", "interactive"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              disabled={claudeExecution.disabled}
+              aria-pressed={switchExecution === mode}
+              onClick={() => stage({ claudeExecution: mode })}
+              className={`flex-1 rounded-md px-2 py-1.5 text-[12px] disabled:opacity-50 ${switchExecution === mode ? "bg-selection text-content" : "text-content/60 hover:bg-content/5"}`}
+            >
+              {mode === "interactive" ? "Interactive" : "Structured"}
+            </button>
+          ))}
+        </div>
+      </div>
+    ) : null;
+  const switchHeader =
+    switchAccountControls || switchExecutionControls ? (
+      <div
+        className="shrink-0 border-b border-stroke pb-2"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") event.stopPropagation();
+        }}
+      >
+        {switchExecutionControls}
+        {switchAccountControls}
+        <p className="px-4 pt-1.5 text-[11px] text-content/45">
+          Pick a model to switch with these.
+        </p>
+      </div>
+    ) : null;
+
   return (
     <>
       <button
@@ -1006,7 +1120,7 @@ export function ModelPicker({
           anchor={button}
           side={side}
           autoFocusSearch
-          executionControls={menuHeader}
+          executionControls={switchTab ? switchHeader : menuHeader}
           onDismiss={(reason) => dismiss(reason === "escape")}
           harnesses={pickerHarnesses}
           tab={visibleTab}
@@ -1205,6 +1319,7 @@ export function ModelPicker({
             <ModelFlyout
               anchor={activeRow}
               autoFocusSearch
+              executionControls={switchHeader}
               harnesses={pickerHarnesses}
               tab={visibleTab}
               models={visibleModels}

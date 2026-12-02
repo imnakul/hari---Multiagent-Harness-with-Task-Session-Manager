@@ -62,6 +62,7 @@ import {
   type WorkspaceMode,
   type ComposerTurnOptions,
 } from "../../sessions/model/session";
+import type { ModelSwitchChoice } from "../../sessions/ui/ModelPicker";
 import { FilePane } from "../../files/ui/FilePane";
 import { SessionPane } from "../../sessions/ui/SessionPane";
 import type { TranscriptPool } from "../../sessions/ui/TranscriptPool";
@@ -117,7 +118,12 @@ type Shared = Pick<
   onWorktreeBaseChange: (sessionId: string, base: string) => void;
   onManageWorktrees?: () => void;
   onShowChanges?: () => void;
-  onModelChange: (sessionId: string, harness: HarnessId, model: string) => void;
+  onModelChange: (
+    sessionId: string,
+    harness: HarnessId,
+    model: string,
+    switchChoice?: ModelSwitchChoice,
+  ) => void;
   onModelSettingsChange: (
     sessionId: string,
     settings: Record<string, string>,

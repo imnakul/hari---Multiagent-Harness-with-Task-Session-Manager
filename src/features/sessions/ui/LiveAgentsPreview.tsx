@@ -15,6 +15,7 @@ import { Check, ChevronDown, ChevronUp, CircleAlert, X } from "../../../shared/u
 import { HarnessIcon } from "./HarnessIcon";
 import { ProjectMascot } from "../../projects/ui/ProjectMascot";
 import { TerminalSpinner } from "./TerminalSpinner";
+import { useSessionLabel } from "./useSessionMetadata";
 
 const LIVE_AGENT_MIN = 2;
 const LIVE_AGENT_CAP = 4;
@@ -154,6 +155,10 @@ function LiveAgentCard({
   groupCustomColors: Record<string, string>;
   groupMascots: Record<string, string>;
 }) {
+  // Fork (L-454): a saved label stands in for the title, in accent, as in the chat list.
+  const label = useSessionLabel(agent.id);
+  const name = label ?? agent.title;
+  const nameTone = label ? " session-label-text" : "";
   const seed = projectName(agent.cwd);
   const key = projectKey(agent.cwd);
   const project = resolveTabGroupLabel(key, groupLabels, seed);
@@ -174,7 +179,7 @@ function LiveAgentCard({
   const finished =
     agent.done && agent.finishedAt != null ? formatFinishedAt(agent.finishedAt, now) : "";
   const finishedLabel = finished ? `Finished ${finished}` : "";
-  const title = [agent.title, project, activity, finishedLabel, elapsed]
+  const title = [name, project, activity, finishedLabel, elapsed]
     .filter(Boolean)
     .join("\n");
 
@@ -185,7 +190,7 @@ function LiveAgentCard({
       <button
         type="button"
         title={title}
-        aria-label={[agent.title, project, activity, finishedLabel, elapsed]
+        aria-label={[name, project, activity, finishedLabel, elapsed]
           .filter(Boolean)
           .join(", ")}
         aria-current={selected ? "true" : undefined}
@@ -206,12 +211,12 @@ function LiveAgentCard({
             active={live}
           />
           {live ? (
-            <p className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-snug">
-              {agent.title}
+            <p className={`min-w-0 flex-1 truncate text-[13px] font-semibold leading-snug${nameTone}`}>
+              {name}
             </p>
           ) : (
-            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-snug">
-              {agent.title}
+            <span className={`min-w-0 flex-1 truncate text-[13px] font-semibold leading-snug${nameTone}`}>
+              {name}
             </span>
           )}
         </span>
@@ -252,7 +257,7 @@ function LiveAgentCard({
       {onDismiss ? (
         <button
           type="button"
-          aria-label={`Dismiss ${agent.title} from Working`}
+          aria-label={`Dismiss ${name} from Working`}
           title="Dismiss"
           onClick={() => onDismiss(agent)}
           className="absolute right-1 top-1 grid size-5 place-items-center rounded-md text-content/45 opacity-0 transition-[opacity,background-color,color,scale] duration-100 hover:bg-content/10 hover:text-content focus-visible:opacity-100 group-hover:opacity-100 active:scale-96 motion-reduce:active:scale-100"

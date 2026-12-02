@@ -82,6 +82,7 @@ import {
 import { SavePromptDialogHost } from "../features/prompts/ui/SavePromptDialog";
 import { LinkContextMenu } from "../features/browser/ui/LinkContextMenu";
 import { SessionMetadataAutoWriter } from "../features/sessions/ui/SessionMetadataAutoWriter";
+import type { ModelSwitchChoice } from "../features/sessions/ui/ModelPicker";
 import type { CiRepairRequest } from "../features/inbox/model/ciRepair";
 import { ciRepairSessions } from "../features/inbox/model/ciRepairSessions";
 import {
@@ -3735,7 +3736,12 @@ function Workspace({
         selectedProviderAccountId(source.harness, source.cwd);
       if (currentId === accountId) return;
 
-      if (source.blocks.length === 0 && !source.busy) {
+      // L-455: a provider switch not sent yet starts the new provider fresh
+      // on the next send, so its account changes in place, no Continue card.
+      if (
+        source.pendingSwitch ||
+        (source.blocks.length === 0 && !source.busy)
+      ) {
         setSessions((current) =>
           current.map((session) =>
             session.id === source.id
@@ -9433,7 +9439,12 @@ function Workspace({
   }, []);
 
   const onModelChange = useCallback(
-    (sessionId: string, harness: HarnessId, model: string) => {
+    (
+      sessionId: string,
+      harness: HarnessId,
+      model: string,
+      switchChoice?: ModelSwitchChoice,
+    ) => {
       const current = sessionsRef.current.find((s) => s.id === sessionId);
       if (!current) return;
       if (isPreparingHandoff(current)) return;
@@ -9442,10 +9453,25 @@ function Workspace({
       if (current.modelSettings) {
         saveLastModelSettings(current.modelSettings, "fill");
       }
-      const modelSettings = preferredModelSettings(
+      const preferredSettings = preferredModelSettings(
         resolved,
         current.modelSettings,
       );
+      // Fork (L-455): a provider switch starts that provider fresh, so the
+      // account and Claude mode chosen in the picker apply with the model.
+      const switching = current.harness !== harness;
+      const switchExecution =
+        switching && harness === "claude" ? switchChoice?.claudeExecution : undefined;
+      const modelSettings = switchExecution
+        ? { ...preferredSettings, claudeExecution: switchExecution }
+        : preferredSettings;
+      const switchAccountId =
+        switching &&
+        switchChoice?.accountId &&
+        supportsProviderAccounts(harness) &&
+        providerAccountExists(harness, switchChoice.accountId)
+          ? switchChoice.accountId
+          : undefined;
       const plan = planComposerSwitch(current, harness);
       const recoverLimit =
         !current.busy &&
@@ -9458,6 +9484,9 @@ function Workspace({
         prev.map((s) => {
           if (s.id !== sessionId) return s;
           let next = withHarnessChoice(s, harness, resolved.id, modelSettings);
+          if (switchAccountId) {
+            next = { ...next, providerAccountId: switchAccountId };
+          }
           if (plan.kind === "arm") {
             next = { ...next, pendingSwitch: plan.pending };
           } else if (plan.kind === "revert") {
@@ -18213,8 +18242,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
             : undefined
         }
         busy={!!monoViewSession.busy}
-        onModelChange={(harness, model) =>
-          onModelChange(monoViewSession.id, harness, model)
+        onModelChange={(harness, model, switchChoice) =>
+          onModelChange(monoViewSession.id, harness, model, switchChoice)
         }
         onModelSettingsChange={(settings) =>
           onModelSettingsChange(monoViewSession.id, settings)

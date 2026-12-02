@@ -17,6 +17,7 @@ import {
   ModelPicker,
   ModelSettingRows,
   type ModelPickerAccount,
+  type ModelSwitchChoice,
 } from "../../sessions/ui/ModelPicker";
 import { PixelMascot } from "../../projects/ui/PixelMascot";
 import {
@@ -61,7 +62,11 @@ type Props = {
   providerAccount?: ModelPickerAccount;
   busy?: boolean;
   initialSection?: MonoSettingsSection;
-  onModelChange: (harness: HarnessId, model: string) => void;
+  onModelChange: (
+    harness: HarnessId,
+    model: string,
+    switchChoice?: ModelSwitchChoice,
+  ) => void;
   onModelSettingsChange: (settings: Record<string, string>) => void;
   onRuntimeModeChange: (mode: RuntimeMode) => void;
   onReset?: () => Promise<void>;

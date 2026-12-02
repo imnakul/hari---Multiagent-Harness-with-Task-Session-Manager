@@ -207,6 +207,46 @@ describe("model picker", () => {
     localStorage.clear();
   });
 
+  it.each([true, false])("switches provider with its account and Claude mode in one pick (L-455, beside=%s)", (hideSettings) => {
+    localStorage.clear();
+    saveProviderAccount({ id: "account-work", provider: "claude", label: "Work" });
+    const onChange = vi.fn();
+    const onSelect = vi.fn();
+    const onSettingsChange = vi.fn();
+    act(() => root.render(createElement(ModelPicker, {
+      harness: "grok", model: "grok:grok-4.6", values: {},
+      hideSettings, onChange, onSettingsChange,
+      claudeExecution: { disabled: false },
+      providerAccount: { accountId: "default", opensNewChat: true, onSelect },
+    })));
+    act(() => container.querySelector<HTMLButtonElement>("button[aria-haspopup]")!.click());
+    if (!hideSettings) {
+      hover([...container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.startsWith("Model"))!);
+    }
+    expect(container.querySelector('[aria-label="Claude Code account"]')).toBeNull();
+    hover(container.querySelector('[role="tab"][aria-label="Claude Code"]')!);
+
+    const execution = container.querySelector('[aria-label="Claude Code execution"]')!;
+    expect(execution).not.toBeNull();
+    act(() => execution.querySelectorAll<HTMLButtonElement>("button")[1].click());
+    const accounts = container.querySelector('[aria-label="Claude Code account"]')!;
+    const rows = [...accounts.querySelectorAll<HTMLButtonElement>("button")];
+    expect(rows[0].getAttribute("aria-pressed")).toBe("true");
+    act(() => rows[1].click());
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onSettingsChange).not.toHaveBeenCalled();
+    expect(container.textContent).not.toContain("Switching opens a new chat");
+
+    const sonnet = [...container.querySelectorAll<HTMLButtonElement>('[role="option"], button')]
+      .find((button) => /Sonnet/.test(button.textContent ?? ""))!;
+    act(() => sonnet.click());
+    expect(onChange).toHaveBeenCalledWith("claude", expect.stringMatching(/^claude:/), {
+      accountId: "account-work",
+      claudeExecution: "interactive",
+    });
+    localStorage.clear();
+  });
+
   it("shows the model name and effort in the combined picker", () => {
     const onChange = vi.fn();
     const onSettingsChange = vi.fn();

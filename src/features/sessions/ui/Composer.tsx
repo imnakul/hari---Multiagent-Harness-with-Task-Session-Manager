@@ -139,6 +139,7 @@ import {
   ModelControlPills,
   ModelPicker,
   type ModelPickerAccount,
+  type ModelSwitchChoice,
 } from "./ModelPicker";
 import { QuestionForm } from "./QuestionForm";
 import { McpForm } from "./McpForm";
@@ -349,7 +350,11 @@ type Props = {
   /** Fork (L-385): opens the sidebar's Changes tab, from the repos chip. */
   onShowChanges?: () => void;
   onNewTerminal?: () => void;
-  onModelChange: (harness: HarnessId, model: string) => void;
+  onModelChange: (
+    harness: HarnessId,
+    model: string,
+    switchChoice?: ModelSwitchChoice,
+  ) => void;
   /** Account choice for the model picker (fork, L-96). */
   providerAccount?: ModelPickerAccount;
   onModelSettingsChange?: (settings: Record<string, string>) => void;
@@ -3138,7 +3143,7 @@ export function Composer({
                   harness={harness}
                   model={model}
                   values={modelSettings}
-                  claudeExecution={harness === "claude" && !remoteSession && sessionId ? {
+                  claudeExecution={!remoteSession && sessionId ? {
                     disabled: busy,
                     onOpenTerminal: liveInteractiveTerminal ? () => setInteractiveTerminalOpen(true) : undefined,
                     onOpenDiagnostics: interactiveDiagnosticsAvailable ? () => setInteractiveTerminalOpen(true) : undefined,

@@ -5,6 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LiveAgent } from "../model/liveAgents";
 import { LiveAgentsPreview } from "./LiveAgentsPreview";
 
+const labels = vi.hoisted(() => new Map<string, string>());
+vi.mock("./useSessionMetadata", () => ({
+  useSessionLabel: (id: string | null | undefined) => (id ? (labels.get(id) ?? null) : null),
+}));
+
 let container: HTMLDivElement;
 let root: Root;
 
@@ -45,12 +50,25 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  labels.clear();
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
 });
 
 describe("LiveAgentsPreview", () => {
+  it("shows a chat's saved label in accent in place of its title (L-454)", () => {
+    labels.set("a-1", "Scoring policy");
+    render({ agents: [agent("a-1", "/repo/a"), agent("a-2", "/repo/a")] });
+    const first = container.querySelector('[data-live-agent-card="a-1"]');
+    const second = container.querySelector('[data-live-agent-card="a-2"]');
+    expect(first?.textContent).toContain("Scoring policy");
+    expect(first?.textContent).not.toContain("Agent a-1");
+    expect(first?.querySelector(".session-label-text")).not.toBeNull();
+    expect(second?.textContent).toContain("Agent a-2");
+    expect(second?.querySelector(".session-label-text")).toBeNull();
+  });
+
   it("keeps the incoming activity order and the global four-agent cap", () => {
     render({
       agents: [
