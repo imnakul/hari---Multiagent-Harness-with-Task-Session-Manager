@@ -9,7 +9,9 @@ const ACTION =
  * Fork (L-438): one row of the Session overview's Tasks and Notes tabs. The
  * actions slide in from the right (transform and opacity only) on hover or
  * keyboard focus, and the row's text fades out under them. Reduced motion
- * shows them without the slide.
+ * shows them without the slide. The hover fill is the list's gliding
+ * highlight (L-457): the list renders `SharedHoverHighlight` and each row is a
+ * `data-shared-hover-item`; an open row keeps its own fill.
  */
 export function OverviewItemRow({
   leading,
@@ -41,8 +43,10 @@ export function OverviewItemRow({
   return (
     <li
       data-just-completed={justCompleted ? "" : undefined}
-      className={`group relative overflow-hidden rounded-lg transition-colors duration-100 hover:bg-content/5 focus-within:bg-content/5 ${
-        selected ? "bg-content/10" : ""
+      data-shared-hover-item
+      data-shared-hover-preserve={selected ? "" : undefined}
+      className={`group relative overflow-hidden rounded-lg ${
+        selected ? "bg-selection" : ""
       }`}
     >
       <div className="flex items-start gap-1.5 px-1.5 py-1">

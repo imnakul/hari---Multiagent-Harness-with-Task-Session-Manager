@@ -1,5 +1,21 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-02 14:40 IST — Tasks tab Status filter and By status; gliding overview lists; Accent hover experiment (L-456, L-457, L-458)
+- Type: feature
+- What: The Session overview's Tasks tab has a Status checklist (all ticked at first; untick Completed to hide finished tasks) and a By status button that splits This chat and Project by status. Both are remembered. The Tasks and Notes lists now use the gliding hover. A new experiment, Accent hover, tints hover and selected fills with the accent colour.
+- Why: A long list of finished tasks buried the open ones, the overview rows flashed instead of gliding like other lists, and the grey hover was wanted in the accent.
+- Files: [sessionTasksView.ts](src/features/sessions/model/sessionTasksView.ts), [SessionTasksViewControls.tsx](src/features/sessions/ui/SessionTasksViewControls.tsx), [SessionTasksTab.tsx](src/features/sessions/ui/SessionTasksTab.tsx), [SessionNotesTab.tsx](src/features/sessions/ui/SessionNotesTab.tsx), [OverviewItemRow.tsx](src/features/sessions/ui/OverviewItemRow.tsx), [lookExperimentFlags.ts](src/features/settings/model/lookExperimentFlags.ts), [index.css](src/styles/index.css)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint — (desktop ESLint config needs migrating) tests ✅ (sessions, settings, tasks: 2788 passed; unhandled Tauri-mock errors in TasksView/SettingsView tests also on HEAD) build —
+
+## 2026-12-02 14:23 IST — Working dock labels; one-click provider switch in the model picker (L-454, L-455)
+- Type: feature
+- What: The sidebar's Working dock now shows a chat's saved label, in the accent, like the chat list. In the model picker, another provider's tab now offers its account and, for Claude, Structured or Interactive; they apply with the model you pick. Changing the account of a provider switch not sent yet applies at once instead of opening the Continue card.
+- Why: Switching a Gemini chat to Claude landed on the default account in the last mode, and fixing the account then asked to continue the chat, though the new provider starts fresh anyway.
+- Files: [LiveAgentsPreview.tsx](src/features/sessions/ui/LiveAgentsPreview.tsx), [ModelPicker.tsx](src/features/sessions/ui/ModelPicker.tsx), [App.tsx](src/app/App.tsx), [SessionPane.tsx](src/features/sessions/ui/SessionPane.tsx), [Composer.tsx](src/features/sessions/ui/Composer.tsx), [PaneTree.tsx](src/features/workspace/ui/PaneTree.tsx), [MonoSettingsDialog.tsx](src/features/monos/ui/MonoSettingsDialog.tsx); tests in LiveAgentsPreview.test.ts and ModelPicker.test.ts
+- Commit: uncommitted
+- Verified: typecheck ✅ lint — (desktop ESLint config needs migrating) tests ✅ (sessions, monos, app, workspace: 3172 passed) build —
+
 ## 2026-12-02 14:08 IST — Release 0.16.0-local84
 - Type: chore
 - Why: user asked to push and release after the Hari overview work.

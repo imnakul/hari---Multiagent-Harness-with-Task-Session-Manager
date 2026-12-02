@@ -16,6 +16,7 @@ import type { Session } from "../model/session";
 import { panelPlace, rememberPanelPlace } from "../model/sessionPanelPlace";
 import { File } from "../../../shared/ui/icons";
 import { OpenItemBar, OverviewGroupLabel, OverviewItemRow } from "./OverviewItemRow";
+import { SharedHoverHighlight } from "./SharedHoverHighlight";
 import { useLiveList } from "./useLiveList";
 
 /**
@@ -102,8 +103,9 @@ export function SessionNotesTab({
           scrollTop: event.currentTarget.scrollTop,
         })
       }
-      className="min-h-0 flex-1 overflow-y-auto px-1 pb-3"
+      className="relative min-h-0 flex-1 overflow-y-auto px-1 pb-3"
     >
+      <SharedHoverHighlight />
       {error ? (
         <p role="alert" className="px-2 py-2 text-[12px] text-red-400/90">
           {error}

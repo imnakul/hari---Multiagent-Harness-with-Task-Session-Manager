@@ -65,6 +65,12 @@ export const LOOK_EXPERIMENTS = [
       "Clicking into the composer plays a soft switch click (with Sounds on). While you type a long prompt, the sidebars dim; they come back when you send or leave the composer.",
   },
   {
+    key: "accentHover",
+    label: "Accent hover",
+    description:
+      "Hover and selected fills (chats, projects, the Working dock, lists and menus) take a soft tint of the accent colour instead of grey.",
+  },
+  {
     key: "classicBlur",
     label: "Classic Windows blur",
     description:

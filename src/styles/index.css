@@ -5261,6 +5261,21 @@ html.fx-spotlight.fx-spotlight-on aside[data-debug-surface], html.fx-spotlight.f
 html.fx-finishMoments [data-just-completed]::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background: color-mix(in srgb, var(--color-diff-add) 18%, transparent); animation: fx-task-done 1.4s ease-out forwards; }
 
+/* L-458: hover and selected fills tinted with the accent instead of grey ink. */
+html.fx-accentHover {
+  --color-selection-subtle: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --color-selection: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  --color-selection-strong: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  --color-selection-hover: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --color-selection-emphasis: color-mix(in srgb, var(--color-accent) 26%, transparent);
+}
+html.fx-accentHover [data-shared-hover-highlight][data-shared-hover-highlight-tone="default"] {
+  background: color-mix(in srgb, var(--color-accent) 11%, transparent) !important;
+}
+html.fx-accentHover [data-live-agent-card]:not([aria-current="true"]):hover {
+  background-color: color-mix(in srgb, var(--color-accent) 11%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[class*="fx-"] .app-shell::after, [data-composer-box]::after, [data-composer]::after { animation: none !important; }
   .fx-cursor-light { display: none; }

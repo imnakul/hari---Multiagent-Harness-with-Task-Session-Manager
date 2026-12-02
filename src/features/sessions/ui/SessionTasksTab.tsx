@@ -3,6 +3,7 @@ import type { RecentProject } from "../../projects/model/recents";
 import {
   TASKS_CHANGED_EVENT,
   TASKS_CHANGED_TAURI_EVENT,
+  TASK_STATUS_LABELS,
   deleteTask,
   loadTasks,
   peekTasks,
@@ -25,6 +26,16 @@ import { panelPlace, rememberPanelPlace } from "../model/sessionPanelPlace";
 import { OpenItemBar, OverviewGroupLabel, OverviewItemRow } from "./OverviewItemRow";
 import { useLiveList } from "./useLiveList";
 import { useLookExperiment } from "../../settings/model/lookExperimentFlags";
+import {
+  DEFAULT_SESSION_TASKS_VIEW,
+  loadSessionTasksView,
+  saveSessionTasksView,
+  tasksByStatus,
+  toggleHiddenStatus,
+  type SessionTasksView,
+} from "../model/sessionTasksView";
+import { SessionTasksViewControls } from "./SessionTasksViewControls";
+import { SharedHoverHighlight } from "./SharedHoverHighlight";
 
 const ABSOLUTE = /^(?:[A-Za-z]:[\\/]|[\\/])/;
 
@@ -38,7 +49,8 @@ function noop(): void {}
 /**
  * Fork (L-438): the Session overview's Tasks tab. This chat's tasks, a
  * divider, then the project's other tasks; the editor opens in the bottom half
- * and the scroll position and open task are kept per chat.
+ * and the scroll position and open task are kept per chat. L-456: a Status
+ * checklist hides statuses and "By status" splits each group by status.
  */
 export function SessionTasksTab({
   session,
@@ -68,14 +80,38 @@ export function SessionTasksTab({
   const [actionError, setActionError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const justCompleted = useJustCompleted(items);
+  const [view, setView] = useState<SessionTasksView>(loadSessionTasksView);
+  const changeView = (next: SessionTasksView): void => {
+    setView(next);
+    saveSessionTasksView(next);
+  };
 
-  const groups = useMemo(() => {
+  // Matching the search, before the Status filter (for its counts).
+  const matched = useMemo(() => {
     const found = sessionTaskGroups(items, session.id, session.cwd);
     return {
       thisChat: found.thisChat.filter((task) => taskMatchesQuery(task, query)),
       project: found.project.filter((task) => taskMatchesQuery(task, query)),
     };
   }, [items, session.id, session.cwd, query]);
+  const groups = useMemo(() => {
+    const shown = (task: Task): boolean => !view.hidden.includes(task.status);
+    return {
+      thisChat: matched.thisChat.filter(shown),
+      project: matched.project.filter(shown),
+    };
+  }, [matched, view.hidden]);
+  const counts = useMemo(() => {
+    const result: Record<TaskStatus, number> = {
+      todo: 0,
+      in_progress: 0,
+      blocked: 0,
+      review: 0,
+      completed: 0,
+    };
+    for (const task of [...matched.thisChat, ...matched.project]) result[task.status] += 1;
+    return result;
+  }, [matched]);
   const selected = openId ? (items.find((task) => task.id === openId) ?? null) : null;
 
   // Back to where the user was: scroll once the list has its rows.
@@ -118,8 +154,8 @@ export function SessionTasksTab({
     return turn ? replyBlockForTurn(blocks, turn) : null;
   };
 
-  const renderGroup = (rows: Task[]): ReactNode => (
-    <ul className="px-0.5">
+  const renderRows = (rows: Task[]): ReactNode => (
+    <ul data-shared-hover-continuity className="px-0.5">
       {rows.map((task) => {
         const reply = replyOf(task);
         return (
@@ -146,57 +182,99 @@ export function SessionTasksTab({
       })}
     </ul>
   );
+  const renderGroup = (rows: Task[]): ReactNode =>
+    view.groupByStatus
+      ? tasksByStatus(rows).map((section) => (
+          <section key={section.status} aria-label={TASK_STATUS_LABELS[section.status]}>
+            <h4 className="flex items-center gap-1.5 px-2 pb-0.5 pt-1.5 text-[11px] text-content/45">
+              <TaskStatusIcon status={section.status} className="size-3" />
+              <span>{TASK_STATUS_LABELS[section.status]}</span>
+              <span className="tabular-nums text-content/30">{section.tasks.length}</span>
+            </h4>
+            {renderRows(section.tasks)}
+          </section>
+        ))
+      : renderRows(rows);
+  const emptyGroup = (matchedCount: number, none: string): ReactNode => (
+    <p className="px-2 py-1 text-[12px] text-content/40">
+      {matchedCount > 0 ? "Hidden by the Status filter." : none}
+    </p>
+  );
 
+  const nothingMatched = matched.thisChat.length === 0 && matched.project.length === 0;
   const nothing = groups.thisChat.length === 0 && groups.project.length === 0;
   const spec = selected ? specPathFromBody(selected.body) : null;
   const list = (
-    <div
-      ref={listRef}
-      onScroll={(event) =>
-        rememberPanelPlace(session.id, "tasks", { scrollTop: event.currentTarget.scrollTop })
-      }
-      className="min-h-0 flex-1 overflow-y-auto px-1 pb-3"
-    >
-      {error ? (
-        <p role="alert" className="px-2 py-2 text-[12px] text-red-400/90">
-          {error}
-        </p>
+    <div className="flex min-h-0 flex-1 flex-col">
+      {!loading && items.length > 0 ? (
+        <SessionTasksViewControls
+          view={view}
+          counts={counts}
+          onToggleStatus={(status) => changeView(toggleHiddenStatus(view, status))}
+          onShowAll={() => changeView({ ...view, hidden: DEFAULT_SESSION_TASKS_VIEW.hidden })}
+          onToggleGrouping={() => changeView({ ...view, groupByStatus: !view.groupByStatus })}
+        />
       ) : null}
-      {actionError ? (
-        <p role="alert" className="px-2 py-1 text-[12px] text-red-400/90">
-          {actionError}
-        </p>
-      ) : null}
-      {loading ? (
-        <p className="px-2 py-3 text-[12px] text-content/45">Loading tasks…</p>
-      ) : nothing ? (
-        <p className="px-2 py-3 text-[12px] leading-[18px] text-content/50">
-          {query
-            ? "No tasks match."
-            : "No tasks yet. Turn on Tasks in the composer, or use Send as task."}
-        </p>
-      ) : (
-        <>
-          <OverviewGroupLabel count={groups.thisChat.length}>This chat</OverviewGroupLabel>
-          {groups.thisChat.length ? (
-            renderGroup(groups.thisChat)
-          ) : (
-            <p className="px-2 py-1 text-[12px] text-content/40">None in this chat.</p>
-          )}
-          {session.cwd ? (
-            <>
-              <OverviewGroupLabel divided count={groups.project.length}>
-                Project
-              </OverviewGroupLabel>
-              {groups.project.length ? (
-                renderGroup(groups.project)
-              ) : (
-                <p className="px-2 py-1 text-[12px] text-content/40">None from other chats.</p>
-              )}
-            </>
-          ) : null}
-        </>
-      )}
+      <div
+        ref={listRef}
+        onScroll={(event) =>
+          rememberPanelPlace(session.id, "tasks", { scrollTop: event.currentTarget.scrollTop })
+        }
+        className="relative min-h-0 flex-1 overflow-y-auto px-1 pb-3"
+      >
+        <SharedHoverHighlight />
+        {error ? (
+          <p role="alert" className="px-2 py-2 text-[12px] text-red-400/90">
+            {error}
+          </p>
+        ) : null}
+        {actionError ? (
+          <p role="alert" className="px-2 py-1 text-[12px] text-red-400/90">
+            {actionError}
+          </p>
+        ) : null}
+        {loading ? (
+          <p className="px-2 py-3 text-[12px] text-content/45">Loading tasks…</p>
+        ) : nothingMatched ? (
+          <p className="px-2 py-3 text-[12px] leading-[18px] text-content/50">
+            {query
+              ? "No tasks match."
+              : "No tasks yet. Turn on Tasks in the composer, or use Send as task."}
+          </p>
+        ) : nothing ? (
+          <p className="px-2 py-3 text-[12px] leading-[18px] text-content/50">
+            The Status filter hides every task here.{" "}
+            <button
+              type="button"
+              onClick={() => changeView({ ...view, hidden: DEFAULT_SESSION_TASKS_VIEW.hidden })}
+              className="rounded text-accent hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+            >
+              Show all
+            </button>
+          </p>
+        ) : (
+          <>
+            <OverviewGroupLabel count={groups.thisChat.length}>This chat</OverviewGroupLabel>
+            {groups.thisChat.length ? (
+              renderGroup(groups.thisChat)
+            ) : (
+              emptyGroup(matched.thisChat.length, "None in this chat.")
+            )}
+            {session.cwd ? (
+              <>
+                <OverviewGroupLabel divided count={groups.project.length}>
+                  Project
+                </OverviewGroupLabel>
+                {groups.project.length ? (
+                  renderGroup(groups.project)
+                ) : (
+                  emptyGroup(matched.project.length, "None from other chats.")
+                )}
+              </>
+            ) : null}
+          </>
+        )}
+      </div>
     </div>
   );
 
