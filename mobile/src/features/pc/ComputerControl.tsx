@@ -28,6 +28,7 @@ import {
 import { wakeComputer } from "@/features/pc/wake";
 import { SettingsPage } from "@/features/settings/SettingsUI";
 import * as Haptics from "@/ui/haptics";
+import { DitherLoading } from "@/ui/DitherLoading";
 import { Icon } from "@/ui/Icon";
 import { radii, themedStyles, useColors } from "@/ui/theme";
 
@@ -90,6 +91,12 @@ export function ComputerControl({ onOpenShare, active }: { onOpenShare: () => vo
   const [appsOpen, setAppsOpen] = useState(false);
   const [runningOpen, setRunningOpen] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
+  // Fork (Hari, L-444): the feather covers the page until the first check
+  // answers, so the tiles never show before Wake computer replaces them.
+  const checking = reachable === null;
+  const [coverShown, setCoverShown] = useState(checking);
+  if (checking && !coverShown) setCoverShown(true);
+  const coverGone = useCallback(() => setCoverShown(false), []);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The monitor as last switched from here, trusted over stats for a moment:
   // the computer acts half a second after it answers.
@@ -307,236 +314,239 @@ export function ComputerControl({ onOpenShare, active }: { onOpenShare: () => vo
   const sortedApps = apps ? sortPcApps(apps, sort) : null;
 
   return (
-    <SettingsPage>
-      {note ? (
-        <View
-          style={[styles.note, note.failed && styles.noteFailed]}
-          accessibilityRole={note.failed ? "alert" : "text"}
-          accessibilityLiveRegion="polite"
-        >
-          <Icon name={note.failed ? "info" : "check"} size={16} color={note.failed ? colors.deletions : colors.additions} />
-          <Text style={[styles.noteText, note.failed && styles.noteTextFailed]}>{note.text}</Text>
-        </View>
-      ) : null}
+    <View style={styles.page}>
+      <SettingsPage>
+        {note ? (
+          <View
+            style={[styles.note, note.failed && styles.noteFailed]}
+            accessibilityRole={note.failed ? "alert" : "text"}
+            accessibilityLiveRegion="polite"
+          >
+            <Icon name={note.failed ? "info" : "check"} size={16} color={note.failed ? colors.deletions : colors.additions} />
+            <Text style={[styles.noteText, note.failed && styles.noteTextFailed]}>{note.text}</Text>
+          </View>
+        ) : null}
 
-      {reachable === false ? (
-        <View style={styles.offline}>
-          <Icon name="computerOff" size={28} color={colors.faint} />
-          <Text style={styles.offlineTitle}>Your computer isn’t reachable</Text>
-          <Text style={styles.offlineText}>{failure ?? "It may be asleep, off or on another network."}</Text>
-          {canWake ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy === "wake", busy: busy === "wake" }}
-              disabled={busy === "wake"}
-              onPress={() => void wake()}
-              style={({ pressed }) => [styles.wake, busy === "wake" && styles.disabled, pressed && styles.pressedScale]}
-            >
-              <Icon name="power" size={18} color={colors.onAccent} />
-              <Text style={styles.wakeLabel}>Wake computer</Text>
-            </Pressable>
-          ) : null}
-          {canWake ? <Text style={styles.offlineHint}>Works on the same Wi-Fi as the computer.</Text> : null}
-        </View>
-      ) : null}
-
-      {reachable !== false ? (
-        <DeviceControls
-          say={say}
-          active={active}
-          power={
-            <>
-              <Tile
-                icon={stats?.monitorOff ? "computerOff" : "monitor"}
-                label="Monitor"
-                state={stats ? (stats.monitorOff ? "Off" : "On") : "…"}
-                on={stats ? !stats.monitorOff : false}
-                disabled={!stats}
-                busy={busy === "power.monitorOn" || busy === "power.monitorOff"}
-                onPress={() => void monitor(!stats?.monitorOff)}
-              />
-              <Tile icon="moon" label="Hibernate" state="Asks first" busy={busy === "power.hibernate"} onPress={hibernate} />
-              <Tile icon="image" label="Screenshot" state="To Share" busy={busy === "screenshot"} onPress={() => void screenshot()} />
-            </>
-          }
-          system={
-            <>
-              <Tile
-                icon="leaf"
-                label="Minimal"
-                state={stats ? (stats.minimal ? "On" : "Off") : "…"}
-                on={stats ? stats.minimal === true : false}
-                disabled={!stats}
-                busy={busy === "minimal"}
-                onPress={() => void minimal()}
-              />
-              <Tile icon="restart" label="Restart" state="Asks first" busy={busy === "power.restart"} onPress={restart} />
-              <Tile icon="power" label="Shut down" state="Asks first" busy={busy === "power.shutdown"} onPress={shutDown} />
-            </>
-          }
-          files={<Tile icon="drive" label="Files" state="Browse" onPress={() => router.push("/computer/files")} />}
-          after={
-            busy === null && note?.text === "Screenshot on its way to Share" ? (
-              <Pressable accessibilityRole="link" onPress={onOpenShare} hitSlop={8} style={styles.shareLink}>
-                <Text style={styles.link}>Open Share</Text>
+        {reachable === false ? (
+          <View style={styles.offline}>
+            <Icon name="computerOff" size={28} color={colors.faint} />
+            <Text style={styles.offlineTitle}>Your computer isn’t reachable</Text>
+            <Text style={styles.offlineText}>{failure ?? "It may be asleep, off or on another network."}</Text>
+            {canWake ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: busy === "wake", busy: busy === "wake" }}
+                disabled={busy === "wake"}
+                onPress={() => void wake()}
+                style={({ pressed }) => [styles.wake, busy === "wake" && styles.disabled, pressed && styles.pressedScale]}
+              >
+                <Icon name="power" size={18} color={colors.onAccent} />
+                <Text style={styles.wakeLabel}>Wake computer</Text>
               </Pressable>
-            ) : null
-          }
-        />
-      ) : null}
+            ) : null}
+            {canWake ? <Text style={styles.offlineHint}>Works on the same Wi-Fi as the computer.</Text> : null}
+          </View>
+        ) : null}
 
-      {reachable !== false ? (
-        <Section title="Stats" right={stats?.uptime !== undefined ? <Text style={styles.aside}>Up {formatUptime(stats.uptime)}</Text> : null}>
-          {stats ? (
-            <View style={styles.stats}>
-              <View style={styles.meters}>
-                <Meter label="CPU" percent={stats.cpu} />
-                <Meter label="GPU" percent={stats.gpu} />
-              </View>
-              <View style={styles.meters}>
-                <Meter
-                  label="Memory"
-                  percent={memory ? (memory.used / memory.total) * 100 : undefined}
-                  detail={memory ? `${formatBytes(memory.used)} of ${formatBytes(memory.total)}` : undefined}
+        {reachable === true ? (
+          <DeviceControls
+            say={say}
+            active={active}
+            power={
+              <>
+                <Tile
+                  icon={stats?.monitorOff ? "computerOff" : "monitor"}
+                  label="Monitor"
+                  state={stats ? (stats.monitorOff ? "Off" : "On") : "…"}
+                  on={stats ? !stats.monitorOff : false}
+                  disabled={!stats}
+                  busy={busy === "power.monitorOn" || busy === "power.monitorOff"}
+                  onPress={() => void monitor(!stats?.monitorOff)}
                 />
-                <View style={styles.network} accessible accessibilityLabel={`Network down ${formatRate(stats.network?.down)}, up ${formatRate(stats.network?.up)}`}>
-                  <Text style={styles.networkLabel}>Network</Text>
-                  <Text style={styles.networkValue} numberOfLines={1}>
-                    ↓ {formatRate(stats.network?.down)}   ↑ {formatRate(stats.network?.up)}
-                  </Text>
-                </View>
-              </View>
-              {breakdown ? (
-                <Text
-                  style={[styles.memoryLine, breakdown.high && styles.memoryHigh]}
-                  accessibilityLabel={`Windows itself holds ${formatBytes(breakdown.windows)}, ${breakdown.handles} open handles${breakdown.high ? ", higher than normal, a driver may be leaking" : ""}`}
-                >
-                  Windows itself {formatBytes(breakdown.windows)} · {breakdown.handles.toLocaleString()} handles
-                  {breakdown.high ? " · high: a driver may be leaking, restart clears it" : ""}
-                </Text>
-              ) : null}
-              {stats.disks.length ? (
-                <View style={styles.disks}>
-                  {stats.disks.map((disk) => (
-                    <Meter
-                      key={disk.name}
-                      label={`Drive ${disk.name}`}
-                      percent={((disk.total - disk.free) / disk.total) * 100}
-                      detail={`${formatBytes(disk.free)} free of ${formatBytes(disk.total)}`}
-                    />
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          ) : (
-            <View style={styles.skeleton} accessibilityLabel="Loading stats" />
-          )}
-        </Section>
-      ) : null}
+                <Tile icon="moon" label="Hibernate" state="Asks first" busy={busy === "power.hibernate"} onPress={hibernate} />
+                <Tile icon="image" label="Screenshot" state="To Share" busy={busy === "screenshot"} onPress={() => void screenshot()} />
+              </>
+            }
+            system={
+              <>
+                <Tile
+                  icon="leaf"
+                  label="Minimal"
+                  state={stats ? (stats.minimal ? "On" : "Off") : "…"}
+                  on={stats ? stats.minimal === true : false}
+                  disabled={!stats}
+                  busy={busy === "minimal"}
+                  onPress={() => void minimal()}
+                />
+                <Tile icon="restart" label="Restart" state="Asks first" busy={busy === "power.restart"} onPress={restart} />
+                <Tile icon="power" label="Shut down" state="Asks first" busy={busy === "power.shutdown"} onPress={shutDown} />
+              </>
+            }
+            files={<Tile icon="drive" label="Files" state="Browse" onPress={() => router.push("/computer/files")} />}
+            after={
+              busy === null && note?.text === "Screenshot on its way to Share" ? (
+                <Pressable accessibilityRole="link" onPress={onOpenShare} hitSlop={8} style={styles.shareLink}>
+                  <Text style={styles.link}>Open Share</Text>
+                </Pressable>
+              ) : null
+            }
+          />
+        ) : null}
 
-      {reachable !== false ? (
-        <Section
-          title="Running apps"
-          fold={{ open: runningOpen, onToggle: () => setRunningOpen(!runningOpen), count: sortedApps?.length }}
-          right={<Segments label="Sort running apps" value={sort} options={SORTS} onChange={setSort} />}
-        >
-          {sortedApps === null ? (
-            <View style={styles.skeleton} accessibilityLabel="Loading running apps" />
-          ) : sortedApps.length === 0 ? (
-            <Text style={styles.empty}>No apps with a window open.</Text>
-          ) : (
-            sortedApps.map((app, index) => {
-              const key = `${app.pid}`;
-              const expanded = openApp === app.identity;
-              const working = busy === `app.${key}`;
-              const meta = [app.name, app.cpu === undefined ? null : `${Math.round(app.cpu)}% CPU`, formatBytes(app.memory)]
-                .filter(Boolean)
-                .join(" · ");
+        {reachable === true ? (
+          <Section title="Stats" right={stats?.uptime !== undefined ? <Text style={styles.aside}>Up {formatUptime(stats.uptime)}</Text> : null}>
+            {stats ? (
+              <View style={styles.stats}>
+                <View style={styles.meters}>
+                  <Meter label="CPU" percent={stats.cpu} />
+                  <Meter label="GPU" percent={stats.gpu} />
+                </View>
+                <View style={styles.meters}>
+                  <Meter
+                    label="Memory"
+                    percent={memory ? (memory.used / memory.total) * 100 : undefined}
+                    detail={memory ? `${formatBytes(memory.used)} of ${formatBytes(memory.total)}` : undefined}
+                  />
+                  <View style={styles.network} accessible accessibilityLabel={`Network down ${formatRate(stats.network?.down)}, up ${formatRate(stats.network?.up)}`}>
+                    <Text style={styles.networkLabel}>Network</Text>
+                    <Text style={styles.networkValue} numberOfLines={1}>
+                      ↓ {formatRate(stats.network?.down)}   ↑ {formatRate(stats.network?.up)}
+                    </Text>
+                  </View>
+                </View>
+                {breakdown ? (
+                  <Text
+                    style={[styles.memoryLine, breakdown.high && styles.memoryHigh]}
+                    accessibilityLabel={`Windows itself holds ${formatBytes(breakdown.windows)}, ${breakdown.handles} open handles${breakdown.high ? ", higher than normal, a driver may be leaking" : ""}`}
+                  >
+                    Windows itself {formatBytes(breakdown.windows)} · {breakdown.handles.toLocaleString()} handles
+                    {breakdown.high ? " · high: a driver may be leaking, restart clears it" : ""}
+                  </Text>
+                ) : null}
+                {stats.disks.length ? (
+                  <View style={styles.disks}>
+                    {stats.disks.map((disk) => (
+                      <Meter
+                        key={disk.name}
+                        label={`Drive ${disk.name}`}
+                        percent={((disk.total - disk.free) / disk.total) * 100}
+                        detail={`${formatBytes(disk.free)} free of ${formatBytes(disk.total)}`}
+                      />
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <View style={styles.skeleton} accessibilityLabel="Loading stats" />
+            )}
+          </Section>
+        ) : null}
+
+        {reachable === true ? (
+          <Section
+            title="Running apps"
+            fold={{ open: runningOpen, onToggle: () => setRunningOpen(!runningOpen), count: sortedApps?.length }}
+            right={<Segments label="Sort running apps" value={sort} options={SORTS} onChange={setSort} />}
+          >
+            {sortedApps === null ? (
+              <View style={styles.skeleton} accessibilityLabel="Loading running apps" />
+            ) : sortedApps.length === 0 ? (
+              <Text style={styles.empty}>No apps with a window open.</Text>
+            ) : (
+              sortedApps.map((app, index) => {
+                const key = `${app.pid}`;
+                const expanded = openApp === app.identity;
+                const working = busy === `app.${key}`;
+                const meta = [app.name, app.cpu === undefined ? null : `${Math.round(app.cpu)}% CPU`, formatBytes(app.memory)]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <View key={app.identity}>
+                    {index > 0 ? <View style={styles.divider} /> : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded }}
+                      accessibilityLabel={`${app.title || app.name}. ${meta}`}
+                      onPress={() => setOpenApp(expanded ? null : app.identity)}
+                      style={({ pressed }) => [styles.appRow, pressed && styles.pressed]}
+                    >
+                      <View style={styles.appText}>
+                        <Text style={styles.rowTitle} numberOfLines={1}>
+                          {app.title || app.name}
+                        </Text>
+                        <Text style={styles.appMeta} numberOfLines={1}>
+                          {meta}
+                        </Text>
+                      </View>
+                      {working ? <ActivityIndicator size="small" color={colors.muted} accessibilityLabel="Working" /> : null}
+                    </Pressable>
+                    {expanded ? (
+                      <View style={styles.chips}>
+                        <Chip label="Minimize" disabled={working} onPress={() => void appAction(app, "minimize", "Minimized")} />
+                        <Chip label="Maximize" disabled={working} onPress={() => void appAction(app, "maximize", "Maximized")} />
+                        {app.self ? null : (
+                          <Chip label="Close" disabled={working} onPress={() => void appAction(app, "close", "Asked to close")} />
+                        )}
+                        {app.self || app.protected ? null : (
+                          <Chip label="End" danger disabled={working} onPress={() => endApp(app)} />
+                        )}
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })
+            )}
+          </Section>
+        ) : null}
+
+        {reachable === true && shortcuts?.length ? (
+          <Section title="Apps" fold={{ open: appsOpen, onToggle: () => setAppsOpen(!appsOpen), count: shortcuts.length }}>
+            {shortcuts.map((shortcut, index) => {
+              const expanded = openShortcut === shortcut.id;
+              const working = busy === `shortcut.${shortcut.id}`;
               return (
-                <View key={app.identity}>
+                <View key={shortcut.id}>
                   {index > 0 ? <View style={styles.divider} /> : null}
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded }}
-                    accessibilityLabel={`${app.title || app.name}. ${meta}`}
-                    onPress={() => setOpenApp(expanded ? null : app.identity)}
-                    style={({ pressed }) => [styles.appRow, pressed && styles.pressed]}
+                    accessibilityLabel={`${shortcut.name}, ${shortcut.running ? "running" : shortcut.found ? "not running" : "not found on the computer"}`}
+                    onPress={() => setOpenShortcut(expanded ? null : shortcut.id)}
+                    style={({ pressed }) => [styles.row, pressed && styles.pressed]}
                   >
-                    <View style={styles.appText}>
-                      <Text style={styles.rowTitle} numberOfLines={1}>
-                        {app.title || app.name}
-                      </Text>
-                      <Text style={styles.appMeta} numberOfLines={1}>
-                        {meta}
-                      </Text>
-                    </View>
+                    <View style={[styles.dot, shortcut.running && styles.dotOn]} />
+                    <Text style={styles.rowTitle} numberOfLines={1}>
+                      {shortcut.name}
+                    </Text>
+                    <Text style={styles.rowMeta}>{shortcut.running ? "Running" : shortcut.found ? "" : "Not found"}</Text>
                     {working ? <ActivityIndicator size="small" color={colors.muted} accessibilityLabel="Working" /> : null}
                   </Pressable>
                   {expanded ? (
                     <View style={styles.chips}>
-                      <Chip label="Minimize" disabled={working} onPress={() => void appAction(app, "minimize", "Minimized")} />
-                      <Chip label="Maximize" disabled={working} onPress={() => void appAction(app, "maximize", "Maximized")} />
-                      {app.self ? null : (
-                        <Chip label="Close" disabled={working} onPress={() => void appAction(app, "close", "Asked to close")} />
-                      )}
-                      {app.self || app.protected ? null : (
-                        <Chip label="End" danger disabled={working} onPress={() => endApp(app)} />
+                      {shortcut.running ? (
+                        <>
+                          <Chip label="Show" disabled={working} onPress={() => void shortcutAction(shortcut, "open", "Shown")} />
+                          <Chip label="Minimize" disabled={working} onPress={() => void shortcutAction(shortcut, "minimize", "Minimized")} />
+                          <Chip label="Maximize" disabled={working} onPress={() => void shortcutAction(shortcut, "maximize", "Maximized")} />
+                          <Chip label="Restart" disabled={working} onPress={() => void shortcutAction(shortcut, "restart", "Restarting")} />
+                          {shortcut.self ? null : (
+                            <Chip label="Close" danger disabled={working} onPress={() => void shortcutAction(shortcut, "close", "Closed")} />
+                          )}
+                        </>
+                      ) : (
+                        <Chip label="Open" disabled={working || !shortcut.found} onPress={() => void shortcutAction(shortcut, "open", "Opening")} />
                       )}
                     </View>
                   ) : null}
                 </View>
               );
-            })
-          )}
-        </Section>
-      ) : null}
+            })}
+          </Section>
+        ) : null}
 
-      {reachable !== false && shortcuts?.length ? (
-        <Section title="Apps" fold={{ open: appsOpen, onToggle: () => setAppsOpen(!appsOpen), count: shortcuts.length }}>
-          {shortcuts.map((shortcut, index) => {
-            const expanded = openShortcut === shortcut.id;
-            const working = busy === `shortcut.${shortcut.id}`;
-            return (
-              <View key={shortcut.id}>
-                {index > 0 ? <View style={styles.divider} /> : null}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded }}
-                  accessibilityLabel={`${shortcut.name}, ${shortcut.running ? "running" : shortcut.found ? "not running" : "not found on the computer"}`}
-                  onPress={() => setOpenShortcut(expanded ? null : shortcut.id)}
-                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-                >
-                  <View style={[styles.dot, shortcut.running && styles.dotOn]} />
-                  <Text style={styles.rowTitle} numberOfLines={1}>
-                    {shortcut.name}
-                  </Text>
-                  <Text style={styles.rowMeta}>{shortcut.running ? "Running" : shortcut.found ? "" : "Not found"}</Text>
-                  {working ? <ActivityIndicator size="small" color={colors.muted} accessibilityLabel="Working" /> : null}
-                </Pressable>
-                {expanded ? (
-                  <View style={styles.chips}>
-                    {shortcut.running ? (
-                      <>
-                        <Chip label="Show" disabled={working} onPress={() => void shortcutAction(shortcut, "open", "Shown")} />
-                        <Chip label="Minimize" disabled={working} onPress={() => void shortcutAction(shortcut, "minimize", "Minimized")} />
-                        <Chip label="Maximize" disabled={working} onPress={() => void shortcutAction(shortcut, "maximize", "Maximized")} />
-                        <Chip label="Restart" disabled={working} onPress={() => void shortcutAction(shortcut, "restart", "Restarting")} />
-                        {shortcut.self ? null : (
-                          <Chip label="Close" danger disabled={working} onPress={() => void shortcutAction(shortcut, "close", "Closed")} />
-                        )}
-                      </>
-                    ) : (
-                      <Chip label="Open" disabled={working || !shortcut.found} onPress={() => void shortcutAction(shortcut, "open", "Opening")} />
-                    )}
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
-        </Section>
-      ) : null}
-
-    </SettingsPage>
+      </SettingsPage>
+      {coverShown ? <DitherLoading leaving={!checking} onGone={coverGone} /> : null}
+    </View>
   );
 }
 
@@ -553,6 +563,7 @@ function Notice({ title, text }: { title: string; text: string }) {
 }
 
 const useStyles = themedStyles((colors) => ({
+  page: { flex: 1 },
   note: {
     flexDirection: "row",
     alignItems: "center",
