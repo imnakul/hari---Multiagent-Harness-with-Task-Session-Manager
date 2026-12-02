@@ -221,20 +221,14 @@ fn round_windows_corners(window: &tauri::Window) {
 }
 
 #[cfg(target_os = "windows")]
-/// `classic_blur` (fork, L-443, an experiment) uses the older accent-policy
-/// blur-behind. The Windows 11 system backdrop that Acrylic uses stopped
-/// drawing on some PCs, while the accent policy still blurs.
-pub(crate) fn apply_windows_glass(page: &Webview, classic_blur: bool) {
+/// Fork (L-461): Acrylic only. The classic accent-policy blur (L-443) was
+/// removed: Tauri's `Effect::Blur` draws solid black on current Windows 11,
+/// and a classic blur left on also kept Acrylic from showing.
+pub(crate) fn apply_windows_glass(page: &Webview) {
     prepare_windows_window(page);
-    let _ = page.window().set_effects(
-        EffectsBuilder::new()
-            .effect(if classic_blur {
-                Effect::Blur
-            } else {
-                Effect::Acrylic
-            })
-            .build(),
-    );
+    let _ = page
+        .window()
+        .set_effects(EffectsBuilder::new().effect(Effect::Acrylic).build());
 }
 
 /// Desktop blur goes on after the first UI paint and only in dark mode.
@@ -244,7 +238,6 @@ pub fn set_window_glass_enabled(
     enabled: bool,
     background: Rgb,
     opacity: Option<f64>,
-    classic_blur: Option<bool>,
 ) -> bool {
     #[cfg(target_os = "macos")]
     if let Some(window) = page.get_webview_window(page.label()) {
@@ -265,7 +258,7 @@ pub fn set_window_glass_enabled(
     #[cfg(target_os = "windows")]
     {
         if enabled {
-            apply_windows_glass(&page, classic_blur.unwrap_or(false));
+            apply_windows_glass(&page);
         } else {
             let _ = page.window().set_effects(None);
             set_fill(&page, background.fill());
@@ -290,8 +283,6 @@ pub fn set_window_glass_enabled(
     }
     #[cfg(not(target_os = "macos"))]
     let _ = opacity;
-    #[cfg(not(target_os = "windows"))]
-    let _ = classic_blur;
     // Only macOS paints the shared glass tint natively. Other platforms and
     // callers without an opacity keep their existing CSS backgrounds.
     false

@@ -10,7 +10,6 @@ vi.mock("./appearance", () => ({
   loadAccentColor: () => null,
   loadWallpaperEffect: () => null,
   loadWallpaperPath: () => null,
-  syncNativeGlass: vi.fn(),
 }));
 vi.mock("../../../platform/tauri/fs", () => ({ listDir: vi.fn(async () => []) }));
 
@@ -58,6 +57,70 @@ describe("Spotlight while writing: composer click sound (L-447)", () => {
   });
 });
 
+describe("Spotlight while writing: when the sidebars dim (L-462)", () => {
+  let field: HTMLTextAreaElement;
+  const isOn = () => document.documentElement.classList.contains("fx-spotlight-on");
+
+  function type(text: string, key = "a"): void {
+    field.value = text;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    field.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, key }));
+  }
+
+  beforeAll(() => {
+    initLookExperiments();
+    saveLookExperiment("spotlight", true);
+  });
+
+  beforeEach(() => {
+    document.documentElement.classList.remove("fx-spotlight-on");
+    document.body.innerHTML = `<div data-composer><textarea></textarea></div><button id="away">x</button>`;
+    const found = document.querySelector("[data-composer] textarea");
+    if (!(found instanceof HTMLTextAreaElement)) throw new Error("no composer field");
+    field = found;
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("dims on the click into an empty composer, before any typing", () => {
+    press(field);
+    expect(isOn()).toBe(true);
+  });
+
+  it("dims on the first typed character when the composer was focused for you", () => {
+    field.focus();
+    expect(isOn()).toBe(false);
+    type("h");
+    expect(isOn()).toBe(true);
+  });
+
+  it("comes back when the prompt is sent (field cleared from script)", () => {
+    press(field);
+    field.focus();
+    type("hello");
+    field.value = "";
+    field.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, key: "Enter" }));
+    expect(isOn()).toBe(false);
+  });
+
+  it("comes back when focus leaves the composer", () => {
+    press(field);
+    field.focus();
+    document.getElementById("away")?.focus();
+    expect(isOn()).toBe(false);
+  });
+
+  it("ignores right clicks and clicks elsewhere", () => {
+    press(field, 2);
+    const away = document.getElementById("away");
+    if (!away) throw new Error("no button");
+    press(away);
+    expect(isOn()).toBe(false);
+  });
+});
+
 describe("slideshow order (L-448)", () => {
   it("never repeats the current picture in random order", async () => {
     const { nextSlideIndex } = await import("./lookExperiments");
@@ -66,5 +129,17 @@ describe("slideshow order (L-448)", () => {
     }
     expect(nextSlideIndex(2, 3, false)).toBe(0);
     expect(nextSlideIndex(-1, 1, true)).toBe(0);
+  });
+});
+
+describe("where each look switch lives (L-463)", () => {
+  it("keeps only Words ease in and Finish moments in Experimentation", async () => {
+    const { lookExperimentsIn } = await import("./lookExperimentFlags");
+    expect(lookExperimentsIn("experiment").map(({ key }) => key)).toEqual(["wordBlur", "finishMoments"]);
+    expect(lookExperimentsIn("wallpaper").map(({ key }) => key)).toEqual([
+      "wallpaperDrift",
+      "wallpaperSlideshow",
+      "wallpaperAccent",
+    ]);
   });
 });

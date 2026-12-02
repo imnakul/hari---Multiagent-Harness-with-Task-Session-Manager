@@ -16,6 +16,9 @@ use crate::dirs_home;
 pub(crate) const MAX_TEXT_FILE_BYTES: u64 = 8 * 1024 * 1024;
 pub(crate) const MAX_ATTACHMENT_EMBED_BYTES: u64 = 20 * 1024 * 1024;
 const MAX_WALLPAPER_BYTES: u64 = 64 * 1024 * 1024;
+/// Fork (L-464): live wallpapers stream from disk, so they may be larger.
+const MAX_WALLPAPER_VIDEO_BYTES: u64 = 1024 * 1024 * 1024;
+const WALLPAPER_VIDEO_EXTENSIONS: &[&str] = &["mp4", "webm", "m4v"];
 pub(crate) const MAX_PREVIEW_BYTES: u64 = 25 * 1024 * 1024;
 static WALLPAPER_FILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 const MAX_DOCUMENT_IMAGE_BYTES: u64 = 20 * 1024 * 1024;
@@ -6029,6 +6032,12 @@ fn wallpaper_source(path: &str) -> Result<(PathBuf, String), String> {
         .and_then(|value| value.to_str())
         .unwrap_or_default()
         .to_ascii_lowercase();
+    if WALLPAPER_VIDEO_EXTENSIONS.contains(&ext.as_str()) {
+        if meta.len() > MAX_WALLPAPER_VIDEO_BYTES {
+            return Err("Wallpaper video is too large (maximum 1 GB).".into());
+        }
+        return Ok((path, ext));
+    }
     if !matches!(
         ext.as_str(),
         "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp" | "avif"
@@ -6042,7 +6051,10 @@ fn wallpaper_source(path: &str) -> Result<(PathBuf, String), String> {
 }
 
 fn read_wallpaper_base64_sync(path: &str) -> Result<String, String> {
-    let (path, _) = wallpaper_source(path)?;
+    let (path, ext) = wallpaper_source(path)?;
+    if WALLPAPER_VIDEO_EXTENSIONS.contains(&ext.as_str()) {
+        return Err("Wallpaper videos stream through the asset protocol".into());
+    }
     let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(base64::Engine::encode(
         &base64::engine::general_purpose::STANDARD,

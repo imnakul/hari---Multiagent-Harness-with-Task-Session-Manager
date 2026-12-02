@@ -1,5 +1,29 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-02 22:11 IST — Look switches move to Appearance; live wallpapers (L-463, L-464)
+- Type: feature
+- What: Settings → Appearance gets a Wallpaper group with a Single / Slideshow switch (Single: one picture or video; Slideshow: folder, interval, random order), plus Wallpaper drift and Accent from wallpaper, and a new Effects group with Working edge, Coloured prompt ticks, Grain texture, Cursor light, Spotlight while writing and Accent hover. Experimentation keeps Words ease in and Finish moments. The wallpaper can now be a video (MP4, WebM, M4V) that plays muted on a loop, pauses when the window is hidden and stays still with reduced motion.
+- Why: the look switches that proved useful belong in Appearance, and the slideshow needed to be a clear choice next to a single wallpaper; videos were requested as live wallpapers.
+- Files: [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [lookExperimentFlags.ts](src/features/settings/model/lookExperimentFlags.ts), [settings.ts](src/features/settings/model/settings.ts), [appearance.ts](src/features/settings/model/appearance.ts), [WallpaperVideo.tsx](src/app/shell/WallpaperVideo.tsx), [App.tsx](src/app/App.tsx), [index.css](src/styles/index.css), [fs.rs](src-tauri/src/fs.rs), [fs.ts](src/platform/tauri/fs.ts)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint — (desktop ESLint config needs migrating) tests ✅ (settings, styles, windowArgs, shell, sessions) cargo check ✅ build —
+
+## 2026-12-02 22:05 IST — Classic Windows blur removed; Spotlight starts on click (L-461, L-462)
+- Type: fix
+- What: The Classic Windows blur switch is gone; the window always uses the normal glass. Spotlight while writing now dims the sidebars as soon as you click into the composer or start typing, instead of after a long prompt, and they come back when you send or leave the composer.
+- Why: With Classic blur on, the installed app showed solid black instead of glass, and turning the switch off didn't bring the glass back until a restart (Tauri's blur sets an accent flag that current Windows 11 paints black). Spotlight looked like it missed clicks because it waited for 160 characters.
+- Files: [window.rs (lines 223–231, 236–262)](src-tauri/src/window.rs:223), [appearance.ts (syncNativeGlass)](src/features/settings/model/appearance.ts), [lookExperimentFlags.ts](src/features/settings/model/lookExperimentFlags.ts), [lookExperiments.ts (startSpotlight)](src/features/settings/model/lookExperiments.ts), [lookExperiments.spotlight.test.ts](src/features/settings/model/lookExperiments.spotlight.test.ts)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint — (desktop ESLint config needs migrating) tests ✅ (settings: 534 passed) cargo check ✅ rustfmt ✅ | manual: glass after install; spotlight on click, on typing, off on send and on leaving the composer
+
+## 2026-12-02 19:23 IST — Pinned strip collapses; clearer Tasks status sections (L-459, L-460)
+- Type: fix
+- What: A closed pinned item is one line again; opening it shows the pin in its own glass panel below. In the Tasks tab, By status headings are tinted pills that fold their section, with the tasks indented under them.
+- Why: The closed pin still took the open pin's height, showing a large empty blurred block; status headings looked like task rows.
+- Files: [PinnedStrip.tsx](src/features/sessions/ui/PinnedStrip.tsx), [SessionTasksTab.tsx](src/features/sessions/ui/SessionTasksTab.tsx), [sessionTasksView.ts](src/features/sessions/model/sessionTasksView.ts)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint — (desktop ESLint config needs migrating) tests ✅ (sessions: 2086 passed) build —
+
 ## 2026-12-02 14:42 IST — Release 0.16.0-local85
 - Type: chore
 - Why: user asked to push and release after the Tasks tab and model picker work.

@@ -5,7 +5,6 @@ import {
 } from "../../../platform/tauri/fs";
 import { HAS_NATIVE_GLASS, IS_LINUX, IS_MAC, IS_WINDOWS } from "../../../platform/tauri/platform";
 import { hslToRgb, isHexColor, type Rgb } from "../../../shared/lib/colorUtils";
-import { loadLookExperiment } from "./lookExperimentFlags";
 import { readFlag, writeFlag } from "./storageFlags";
 import { applyUiScale, loadUiScale } from "./uiScale";
 import {
@@ -872,7 +871,37 @@ function publishWallpaperEffectError(
   }
 }
 
+/** Video containers WebView2 plays as a live wallpaper (Fork L-464). */
+export const WALLPAPER_VIDEO_EXTENSIONS = ["mp4", "webm", "m4v"] as const;
+
+export function isWallpaperVideo(path: string): boolean {
+  const ext = path.toLowerCase().split(".").pop() ?? "";
+  return (WALLPAPER_VIDEO_EXTENSIONS as readonly string[]).includes(ext);
+}
+
+// Fork (L-464): the live wallpaper's asset URL. The `WallpaperVideo` layer in
+// the app shell subscribes; images keep using `--app-wallpaper-image`.
+let wallpaperVideoSrc: string | null = null;
+const wallpaperVideoListeners = new Set<() => void>();
+
+export function getWallpaperVideoSrc(): string | null {
+  return wallpaperVideoSrc;
+}
+
+export function subscribeWallpaperVideo(listener: () => void): () => void {
+  wallpaperVideoListeners.add(listener);
+  return () => wallpaperVideoListeners.delete(listener);
+}
+
+function setWallpaperVideoSrc(src: string | null): void {
+  document.documentElement.classList.toggle("has-wallpaper-video", src !== null);
+  if (src === wallpaperVideoSrc) return;
+  wallpaperVideoSrc = src;
+  for (const listener of wallpaperVideoListeners) listener();
+}
+
 function setWallpaperImage(url: string) {
+  setWallpaperVideoSrc(null);
   const root = document.documentElement;
   root.style.setProperty(
     "--app-wallpaper-image",
@@ -997,11 +1026,15 @@ export async function applyWallpaperPath(
     root.classList.remove("has-app-wallpaper");
     root.style.removeProperty("--app-wallpaper-image");
     releaseWallpaperUrls();
+    setWallpaperVideoSrc(null);
     const result = { success: !path };
     if (commitOptions?.publishError !== false) {
       publishWallpaperEffectError(result);
     }
     return result;
+  }
+  if (isWallpaperVideo(path)) {
+    return applyWallpaperVideo(path, pathRevision, commitOptions);
   }
   let sourceUrl: string | null = null;
   try {
@@ -1113,6 +1146,57 @@ export async function applyWallpaperPath(
           : "Unable to load the wallpaper image.",
     };
   }
+}
+
+/**
+ * Fork (L-464): a live wallpaper streams from disk through the asset protocol
+ * (range requests), so a large video is never read into memory. Effects are
+ * image-only and are skipped for video.
+ */
+async function applyWallpaperVideo(
+  path: string,
+  pathRevision: number,
+  commitOptions?: WallpaperPathCommitOptions,
+): Promise<WallpaperApplyResult> {
+  const isCandidate = commitOptions !== undefined;
+  const isStale = () =>
+    (!isCandidate && pathRevision !== wallpaperPathRevision) ||
+    (commitOptions !== undefined && !commitOptions.canCommit());
+  let src: string;
+  try {
+    src = convertFileSrc(await invoke<string>("allow_video_stream", { path }));
+  } catch (error) {
+    if (isStale()) return { success: true, stale: true };
+    return {
+      success: false,
+      failure: "read",
+      effectError:
+        error instanceof Error ? error.message : "Unable to load the wallpaper video.",
+    };
+  }
+  if (isStale()) return { success: true, stale: true };
+  if (commitOptions?.commit) {
+    try {
+      if (!commitOptions.commit()) return { success: true, stale: true };
+    } catch (error) {
+      return {
+        success: false,
+        failure: "persistence",
+        effectError:
+          error instanceof Error ? error.message : "Unable to save the wallpaper choice.",
+      };
+    }
+  }
+  wallpaperPathRevision += 1;
+  wallpaperRevision += 1;
+  const root = document.documentElement;
+  releaseWallpaperUrls();
+  root.style.removeProperty("--app-wallpaper-image");
+  root.classList.add("has-app-wallpaper");
+  setWallpaperVideoSrc(src);
+  const result: WallpaperApplyResult = { success: true };
+  if (commitOptions?.publishError !== false) publishWallpaperEffectError(result);
+  return result;
 }
 
 /**
@@ -1467,10 +1551,6 @@ export function syncNativeGlass(scheme: ColorScheme) {
       enabled,
       background: opaqueWindowBackground(),
       ...(IS_MAC ? { opacity: nativeWindowOpacity() } : {}),
-      // Fork (L-443): older accent-policy blur on Windows, an experiment.
-      // Sent only when on, so the default call stays as it was. Only the
-      // Windows host reads it.
-      ...(loadLookExperiment("classicBlur") ? { classicBlur: true } : {}),
     }).catch(() => {});
 
   if (glassFadeTimer !== undefined) {

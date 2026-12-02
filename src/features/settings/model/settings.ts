@@ -535,7 +535,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     id: "windows-wallpaper",
     section: "appearance",
     label: "Windows wallpaper",
-    keywords: "wallpaper image background picture desktop",
+    keywords: "wallpaper image background picture desktop video live mp4 webm",
   },
   {
     id: "wallpaper-opacity",
@@ -855,13 +855,25 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     label: "GPU terminal rendering",
     keywords: "webgl graphics hardware acceleration performance cpu xterm",
   },
-  // Fork (L-443): look experiments, one row each.
-  ...LOOK_EXPERIMENTS.map(({ key, label }) => ({
+  // Fork (L-443, L-463): look switches, one row each, in the section that shows them.
+  // The slideshow switch is the Wallpaper mode row's "Slideshow" option.
+  ...LOOK_EXPERIMENTS.filter(({ key }) => key !== "wallpaperSlideshow").map(({ key, label, placement }) => ({
     id: `fx-${key}`,
-    section: "experimentation" as const,
+    section: placement === "experiment" ? ("experimentation" as const) : ("appearance" as const),
     label,
-    keywords: "look experiment",
+    keywords:
+      placement === "wallpaper"
+        ? "wallpaper slideshow folder look"
+        : placement === "effects"
+          ? "effect look light motion"
+          : "look experiment",
   })),
+  {
+    id: "wallpaper-mode",
+    section: "appearance",
+    label: "Wallpaper mode",
+    keywords: "wallpaper single slideshow folder video live",
+  },
 ];
 
 export type SettingsSearchResult = {

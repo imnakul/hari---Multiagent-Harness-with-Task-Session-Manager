@@ -3,11 +3,9 @@ import { IS_WINDOWS } from "../../../platform/tauri/platform";
 import {
   applyAccentColor,
   applyWallpaperPath,
-  isLightScheme,
   loadAccentColor,
   loadWallpaperEffect,
   loadWallpaperPath,
-  syncNativeGlass,
 } from "./appearance";
 import { playCue } from "./sounds";
 import {
@@ -25,8 +23,6 @@ import {
 } from "./lookExperimentFlags";
 import { dominantAccent } from "./wallpaperColour";
 
-/** A prompt longer than this dims the sidebars while it is being written. */
-const SPOTLIGHT_MIN_CHARS = 160;
 /** Matches `--fx-slide-fade` in index.css. */
 const SLIDESHOW_FADE_MS = 1200;
 const SLIDESHOW_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"]);
@@ -38,7 +34,7 @@ const running = new Map<LookExperimentKey, Stop>();
  * Fork (L-443): applies the look experiments to this window and keeps them in
  * step with Settings (this window and others, through `storage`). Each switch
  * is an `fx-<key>` class on `<html>`; switches that need script (cursor light,
- * grain, spotlight, slideshow, wallpaper accent, classic blur) start and stop
+ * grain, spotlight, slideshow, wallpaper accent) start and stop
  * their own listeners, so an off switch costs nothing.
  */
 export function initLookExperiments(): void {
@@ -47,7 +43,7 @@ export function initLookExperiments(): void {
     if (!(event instanceof CustomEvent)) return;
     const detail: unknown = event.detail;
     const key = LOOK_EXPERIMENTS.find((entry) => entry.key === detail)?.key;
-    if (key) changed(key);
+    if (key) sync(key);
   });
   window.addEventListener("storage", (event) => {
     if (event.key === null) {
@@ -55,16 +51,8 @@ export function initLookExperiments(): void {
       return;
     }
     const key = isLookExperimentStorageKey(event.key);
-    if (key) changed(key);
+    if (key) sync(key);
   });
-}
-
-/** A switch flipped after start-up. Classic blur is read by the native glass
- *  sync, which runs on its own once the window is ready, so it is only
- *  re-run on a change, never at start-up. */
-function changed(key: LookExperimentKey): void {
-  sync(key);
-  if (key === "classicBlur") syncNativeGlass(isLightScheme() ? "light" : "dark");
 }
 
 function sync(key: LookExperimentKey): void {
@@ -140,39 +128,54 @@ function composerText(target: EventTarget | null): HTMLTextAreaElement | null {
   return target.closest("[data-composer]") ? target : null;
 }
 
+/**
+ * Fork (L-462): the sidebars dim as soon as you click into the composer or
+ * start typing in it, and come back when you send or leave it. Focus alone
+ * (the composer is focused for you after a send or on opening a chat) does
+ * not dim, so the shell only dims when you choose to write.
+ */
 function startSpotlight(): Stop {
   const root = document.documentElement;
-  const update = (target: EventTarget | null) => {
-    const field = composerText(target);
-    root.classList.toggle(
-      "fx-spotlight-on",
-      !!field && document.activeElement === field && field.value.length > SPOTLIGHT_MIN_CHARS,
-    );
-  };
-  const onType = (event: Event) => update(event.target);
-  // Sending clears the field from script, which fires no `input`; the key
-  // that sent it still releases, so `keyup` catches the cleared field.
-  const onBlur = () => root.classList.remove("fx-spotlight-on");
+  const setOn = (on: boolean) => root.classList.toggle("fx-spotlight-on", on);
+  // Whether the field had text at the last key, so the release of the key
+  // that sent the prompt (the field cleared from script, no `input`) ends it.
+  let hadText = false;
   // Fork (L-447): clicking into the composer plays Settings' toggle click,
   // like switching the spotlight on. Clicks inside an already focused field
   // (moving the caret) stay quiet.
   const onPress = (event: PointerEvent) => {
     if (event.button !== 0) return;
     const field = composerText(event.target);
-    if (field && document.activeElement !== field) playCue("switch");
+    if (!field) return;
+    if (document.activeElement !== field) playCue("switch");
+    hadText = field.value.length > 0;
+    setOn(true);
+  };
+  const onInput = (event: Event) => {
+    const field = composerText(event.target);
+    if (!field || field.value.length === 0) return;
+    hadText = true;
+    setOn(true);
+  };
+  const onKeyUp = (event: Event) => {
+    const field = composerText(event.target);
+    if (!field) return;
+    if (hadText && field.value.length === 0) setOn(false);
+    hadText = field.value.length > 0;
+  };
+  const onLeave = (event: FocusEvent) => {
+    if (composerText(event.target)) setOn(false);
   };
   document.addEventListener("pointerdown", onPress, true);
-  document.addEventListener("input", onType, true);
-  document.addEventListener("keyup", onType, true);
-  document.addEventListener("focusin", onType, true);
-  document.addEventListener("focusout", onBlur, true);
+  document.addEventListener("input", onInput, true);
+  document.addEventListener("keyup", onKeyUp, true);
+  document.addEventListener("focusout", onLeave, true);
   return () => {
     document.removeEventListener("pointerdown", onPress, true);
-    document.removeEventListener("input", onType, true);
-    document.removeEventListener("keyup", onType, true);
-    document.removeEventListener("focusin", onType, true);
-    document.removeEventListener("focusout", onBlur, true);
-    root.classList.remove("fx-spotlight-on");
+    document.removeEventListener("input", onInput, true);
+    document.removeEventListener("keyup", onKeyUp, true);
+    document.removeEventListener("focusout", onLeave, true);
+    setOn(false);
   };
 }
 

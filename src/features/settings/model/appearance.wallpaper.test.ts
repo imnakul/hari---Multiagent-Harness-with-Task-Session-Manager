@@ -209,3 +209,44 @@ describe("wallpaper Halftone", () => {
     ).toBe('url("blob:chat-background")');
   });
 });
+
+describe("live wallpaper (L-464)", () => {
+  it("streams a video through the asset protocol instead of reading it", async () => {
+    const { getWallpaperVideoSrc } = await import("./appearance");
+    vi.mocked(invoke).mockResolvedValue("C:/Videos/rain.mp4");
+    const result = await applyWallpaperPath("C:/Videos/rain.mp4", "halftone");
+
+    expect(result).toEqual({ success: true });
+    expect(invoke).toHaveBeenCalledWith("allow_video_stream", { path: "C:/Videos/rain.mp4" });
+    expect(invoke).not.toHaveBeenCalledWith("read_wallpaper_base64", expect.anything());
+    expect(prepareNewThreadBackgroundEffect).not.toHaveBeenCalled();
+    expect(getWallpaperVideoSrc()).toBe("C:/Videos/rain.mp4");
+    const root = document.documentElement;
+    expect(root.classList.contains("has-app-wallpaper")).toBe(true);
+    expect(root.classList.contains("has-wallpaper-video")).toBe(true);
+    expect(root.style.getPropertyValue("--app-wallpaper-image")).toBe("");
+  });
+
+  it("drops the video when a picture or nothing replaces it", async () => {
+    const { getWallpaperVideoSrc } = await import("./appearance");
+    vi.mocked(invoke).mockResolvedValue("C:/Videos/rain.webm");
+    await applyWallpaperPath("C:/Videos/rain.webm", "none");
+    vi.mocked(invoke).mockResolvedValue("AQID");
+    await applyWallpaperPath("C:/Pictures/wallpaper.png", "none");
+    expect(getWallpaperVideoSrc()).toBeNull();
+    expect(document.documentElement.classList.contains("has-wallpaper-video")).toBe(false);
+
+    vi.mocked(invoke).mockResolvedValue("C:/Videos/rain.webm");
+    await applyWallpaperPath("C:/Videos/rain.webm", "none");
+    await applyWallpaperPath("");
+    expect(getWallpaperVideoSrc()).toBeNull();
+  });
+
+  it("recognises video wallpapers by extension", async () => {
+    const { isWallpaperVideo } = await import("./appearance");
+    expect(isWallpaperVideo("C:/a/B.MP4")).toBe(true);
+    expect(isWallpaperVideo("C:/a/b.webm")).toBe(true);
+    expect(isWallpaperVideo("C:/a/b.png")).toBe(false);
+    expect(isWallpaperVideo("")).toBe(false);
+  });
+});

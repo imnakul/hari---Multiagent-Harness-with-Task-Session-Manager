@@ -1,82 +1,101 @@
 import { flagStore } from "./displayPrefs";
 
 /**
- * Fork (L-443): look-and-feel experiments. Each one is a switch in Settings →
- * Experimentation, off by default, mirrored as an `fx-<key>` class on `<html>`
- * so the styling stays in CSS. Keepers move to their proper settings later;
- * the rest are deleted. This module is a leaf so `appearance.ts` can read
- * `classicBlur` without an import cycle.
+ * Fork (L-443): look-and-feel switches, off by default, each mirrored as an
+ * `fx-<key>` class on `<html>` so the styling stays in CSS. `placement` says
+ * where Settings shows it (L-463): Appearance → Wallpaper, Appearance →
+ * Effects, or Experimentation for those still on trial. Keys (and their
+ * `monocode.fx.<key>` storage) stay as they were, so saved choices carry over. This module is a leaf so `appearance.ts` and others
+ * can read the switches without an import cycle.
  */
 export const LOOK_EXPERIMENTS = [
   {
     key: "wallpaperDrift",
+    placement: "wallpaper",
     label: "Wallpaper drift",
-    description: "The wallpaper pans and zooms very slowly. Needs a wallpaper.",
+    description: "The wallpaper pans and zooms very slowly.",
   },
   {
     key: "wallpaperSlideshow",
+    placement: "wallpaper",
     label: "Wallpaper slideshow",
     description:
-      "Shows the images in a folder in turn, cross-fading from one to the next. Replaces the chosen wallpaper while on.",
+      "Shows the images in a folder in turn, cross-fading from one to the next.",
   },
   {
     key: "workingEdge",
+    placement: "effects",
     label: "Working edge",
     description:
       "While the agent runs, a slow light travels round the composer's border.",
   },
   {
     key: "outlineColours",
+    placement: "effects",
     label: "Coloured prompt ticks",
     description:
       "The prompt ticks on the chat's right edge take the colour of what each turn did: red failed, green changed files, accent ran commands, amber made a plan. Hovering a tick names it in the card.",
   },
   {
     key: "glassGrain",
+    placement: "effects",
     label: "Grain texture",
     description: "A noise texture over the app, so flat surfaces read as a material. Set its strength below.",
   },
   {
     key: "cursorLight",
+    placement: "effects",
     label: "Cursor light",
     description: "A small, focused light follows the pointer over the glass.",
   },
   {
     key: "wordBlur",
+    placement: "experiment",
     label: "Words ease in",
     description: "Streamed words fade in from a slight blur instead of opacity only.",
   },
   {
     key: "finishMoments",
+    placement: "experiment",
     label: "Finish moments",
     description:
       "A ring ripples from the composer when a turn ends, a task glows when it turns Completed, and the Go on summary shows as a card.",
   },
   {
     key: "wallpaperAccent",
+    placement: "wallpaper",
     label: "Accent from wallpaper",
     description:
       "The app's accent colour comes from the wallpaper. Turn off to return to your chosen accent.",
   },
   {
     key: "spotlight",
+    placement: "effects",
     label: "Spotlight while writing",
     description:
-      "Clicking into the composer plays a soft switch click (with Sounds on). While you type a long prompt, the sidebars dim; they come back when you send or leave the composer.",
+      "Clicking into the composer, or starting to type in it, dims the sidebars and plays a soft switch click (with Sounds on). They come back when you send or leave the composer.",
   },
   {
     key: "accentHover",
+    placement: "effects",
     label: "Accent hover",
     description:
       "Hover and selected fills (chats, projects, the Working dock, lists and menus) take a soft tint of the accent colour instead of grey.",
   },
-  {
-    key: "classicBlur",
-    label: "Classic Windows blur",
-    description:
-      "Windows only. The glass uses the older blur-behind instead of the Windows 11 system backdrop, and stays blurred when the window is not focused.",
-  },
-] as const;
+] as const satisfies readonly {
+  key: string;
+  placement: LookPlacement;
+  label: string;
+  description: string;
+}[];
+
+export type LookPlacement = "wallpaper" | "effects" | "experiment";
+
+export type LookExperiment = (typeof LOOK_EXPERIMENTS)[number];
+
+export function lookExperimentsIn(placement: LookPlacement): LookExperiment[] {
+  return LOOK_EXPERIMENTS.filter((experiment) => experiment.placement === placement);
+}
 
 export type LookExperimentKey = (typeof LOOK_EXPERIMENTS)[number]["key"];
 

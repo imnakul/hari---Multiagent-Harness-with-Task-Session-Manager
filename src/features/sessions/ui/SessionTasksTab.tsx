@@ -20,7 +20,8 @@ import {
 import { TaskPeekPane } from "../../tasks/ui/TaskPeekPane";
 import { TaskStatusIcon, TaskStatusMenu } from "../../tasks/ui/TaskStatusIcon";
 import { ZenSplit } from "../../zen/ui/ZenSplit";
-import { File } from "../../../shared/ui/icons";
+import { ChevronDown, File } from "../../../shared/ui/icons";
+import { RevealHeight } from "../../../shared/ui/RevealHeight";
 import type { Block, Session } from "../model/session";
 import { panelPlace, rememberPanelPlace } from "../model/sessionPanelPlace";
 import { OpenItemBar, OverviewGroupLabel, OverviewItemRow } from "./OverviewItemRow";
@@ -31,6 +32,7 @@ import {
   loadSessionTasksView,
   saveSessionTasksView,
   tasksByStatus,
+  toggleCollapsedStatus,
   toggleHiddenStatus,
   type SessionTasksView,
 } from "../model/sessionTasksView";
@@ -45,6 +47,15 @@ function resolveSpecPath(path: string, cwd: string): string {
 }
 
 function noop(): void {}
+
+/** L-459: a status section's heading is a tinted pill, so it never reads as a task row. */
+const STATUS_PILL: Record<TaskStatus, string> = {
+  todo: "bg-content/[0.08] hover:bg-content/[0.12]",
+  in_progress: "bg-sky-400/[0.14] hover:bg-sky-400/20",
+  blocked: "bg-red-400/[0.14] hover:bg-red-400/20",
+  review: "bg-amber-400/[0.14] hover:bg-amber-400/20",
+  completed: "bg-emerald-400/[0.14] hover:bg-emerald-400/20",
+};
 
 /**
  * Fork (L-438): the Session overview's Tasks tab. This chat's tasks, a
@@ -184,16 +195,43 @@ export function SessionTasksTab({
   );
   const renderGroup = (rows: Task[]): ReactNode =>
     view.groupByStatus
-      ? tasksByStatus(rows).map((section) => (
-          <section key={section.status} aria-label={TASK_STATUS_LABELS[section.status]}>
-            <h4 className="flex items-center gap-1.5 px-2 pb-0.5 pt-1.5 text-[11px] text-content/45">
-              <TaskStatusIcon status={section.status} className="size-3" />
-              <span>{TASK_STATUS_LABELS[section.status]}</span>
-              <span className="tabular-nums text-content/30">{section.tasks.length}</span>
-            </h4>
-            {renderRows(section.tasks)}
-          </section>
-        ))
+      ? tasksByStatus(rows).map((section) => {
+          const folded = view.collapsed.includes(section.status);
+          return (
+            <section
+              key={section.status}
+              aria-label={TASK_STATUS_LABELS[section.status]}
+              className="pt-1.5"
+            >
+              <h4 className="px-1">
+                <button
+                  type="button"
+                  aria-expanded={!folded}
+                  title={folded ? "Show these tasks" : "Fold these tasks"}
+                  onClick={() => changeView(toggleCollapsedStatus(view, section.status))}
+                  className={`inline-flex h-6 items-center gap-1.5 rounded-full pl-1.5 pr-2.5 text-[11px] font-semibold text-content/90 transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent ${STATUS_PILL[section.status]}`}
+                >
+                  <ChevronDown
+                    aria-hidden
+                    className={`size-3 shrink-0 text-content/50 transition-transform duration-150 motion-reduce:transition-none ${
+                      folded ? "-rotate-90" : ""
+                    }`}
+                  />
+                  <TaskStatusIcon status={section.status} />
+                  <span>{TASK_STATUS_LABELS[section.status]}</span>
+                  <span className="font-normal tabular-nums text-content/55">
+                    {section.tasks.length}
+                  </span>
+                </button>
+              </h4>
+              <RevealHeight open={!folded}>
+                <div className="ml-3.5 mt-0.5 border-l border-content/10 pl-1">
+                  {renderRows(section.tasks)}
+                </div>
+              </RevealHeight>
+            </section>
+          );
+        })
       : renderRows(rows);
   const emptyGroup = (matchedCount: number, none: string): ReactNode => (
     <p className="px-2 py-1 text-[12px] text-content/40">

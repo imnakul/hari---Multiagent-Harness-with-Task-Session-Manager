@@ -4,6 +4,7 @@ import {
   DEFAULT_SESSION_TASKS_VIEW,
   parseSessionTasksView,
   tasksByStatus,
+  toggleCollapsedStatus,
   toggleHiddenStatus,
 } from "./sessionTasksView";
 
@@ -22,7 +23,7 @@ describe("session tasks view (L-456)", () => {
           groupByStatus: true,
         }),
       ),
-    ).toEqual({ hidden: ["todo", "completed"], groupByStatus: true });
+    ).toEqual({ hidden: ["todo", "completed"], groupByStatus: true, collapsed: [] });
   });
 
   it("never hides every status", () => {
@@ -39,6 +40,13 @@ describe("session tasks view (L-456)", () => {
       "blocked",
       "review",
     ]);
+  });
+
+  it("folds and unfolds status sections, kept in board order (L-459)", () => {
+    const view = toggleCollapsedStatus(toggleCollapsedStatus(DEFAULT_SESSION_TASKS_VIEW, "completed"), "todo");
+    expect(view.collapsed).toEqual(["todo", "completed"]);
+    expect(toggleCollapsedStatus(view, "todo").collapsed).toEqual(["completed"]);
+    expect(parseSessionTasksView(JSON.stringify({ collapsed: ["review", 3] })).collapsed).toEqual(["review"]);
   });
 
   it("groups tasks by status in board order, skipping empty ones", () => {

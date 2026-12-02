@@ -10,6 +10,10 @@ const HOVER_OPEN_MS = 300;
 
 type OpenBy = "hover" | "click";
 
+/** Open: whole and visible. Closed: clipped up to its top edge and faded. */
+const PANEL_STATE = (open: boolean): string =>
+  open ? "opacity-100 [clip-path:inset(0_0_0_0)]" : "opacity-0 [clip-path:inset(0_0_100%_0)]";
+
 /** The markdown a pin shows when expanded. */
 function pinMarkdown(pin: SessionBookmark): string {
   const content = pin.content ?? "";
@@ -31,7 +35,10 @@ function pinTitle(pin: SessionBookmark): string {
  * the pointer leaves; a click-opened one closes on an outside click, the
  * collapse button or Esc. Copy is always in the strip.
  *
- * Opening animates `clip-path` and `opacity` only.
+ * Opening animates `clip-path` and `opacity` only. The open pin is its own
+ * glass panel hanging below the strip (L-460): kept inside the strip's box,
+ * the hidden body still took its height, so the closed strip showed as a tall
+ * empty blurred block.
  */
 export function PinnedStrip({
   pins,
@@ -196,17 +203,20 @@ export function PinnedStrip({
             </button>
           ) : null}
         </div>
+        {/* The top padding bridges the gap, so moving onto the panel keeps a hover-opened pin open. */}
         <div
           aria-hidden={!open}
           inert={!open}
-          style={{ clipPath: open ? "inset(0 0 0 0)" : "inset(0 0 100% 0)" }}
-          className={`relative z-[1] overflow-hidden transition-[clip-path,opacity] duration-200 ease-out motion-reduce:transition-none ${
-            open ? "opacity-100" : "opacity-0"
-          }`}
+          className={`absolute inset-x-0 top-full z-[1] rounded-xl pt-1 ${open ? "pointer-events-auto" : "pointer-events-none"}`}
         >
+          {/* The backdrop and the content fade and unclip side by side: an
+              ancestor with opacity or clip-path would stop the blur. */}
+          <GlassBackdrop
+            className={`popover-backdrop !top-1 transition-[clip-path,opacity] duration-200 ease-out motion-reduce:transition-none ${PANEL_STATE(open)}`}
+          />
           <div
             data-pin-body=""
-            className="max-h-[40vh] overflow-y-auto border-t border-content/10 px-3 py-2 text-[13px]"
+            className={`relative max-h-[40vh] overflow-y-auto rounded-xl border border-content/10 px-3 py-2 text-[13px] shadow-lg transition-[clip-path,opacity] duration-200 ease-out motion-reduce:transition-none ${PANEL_STATE(open)}`}
           >
             <AgentMarkdown text={pinMarkdown(current)} />
             <div className="mt-2 flex items-center justify-between text-[11px] text-content/45">

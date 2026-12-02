@@ -589,8 +589,9 @@ export async function pickImage(
     title,
     filters: [
       {
-        name: "Images",
-        extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"],
+        // Fork (L-464): live wallpapers (mp4, webm, m4v) sit beside images.
+        name: "Images and videos",
+        extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif", "mp4", "webm", "m4v"],
       },
     ],
   });

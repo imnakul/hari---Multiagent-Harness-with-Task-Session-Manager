@@ -278,6 +278,7 @@ import {
   NEW_THREAD_BACKGROUND_EFFECT_DEFAULT,
   type NewThreadBackgroundEffect,
   type TranscriptLayout,
+  isWallpaperVideo,
 } from "../model/appearance";
 import {
   pickAndSaveChatBackground,
@@ -350,7 +351,8 @@ import {
   loadSlideshowFolder,
   loadSlideshowSeconds,
   loadSlideshowShuffle,
-  LOOK_EXPERIMENTS,
+  type LookExperiment,
+  lookExperimentsIn,
   saveGrainStrength,
   saveLookExperiment,
   saveSlideshowSettings,
@@ -3906,6 +3908,10 @@ function AppearancePage({ appearance }: { appearance: AppearanceSettings }) {
   const activePaneStyle = useActivePaneStyle();
   const inactivePaneDim = useInactivePaneDim();
   const glassDisabled = useColorScheme() === "light";
+  // Fork (L-463): Single shows the chosen picture or video; Slideshow cycles a folder.
+  const slideshowOn = useLookExperiment("wallpaperSlideshow");
+  const wallpaperIsVideo = !slideshowOn && isWallpaperVideo(appearance.wallpaperPath);
+  const hasWallpaper = slideshowOn || Boolean(appearance.wallpaperPath);
   // The inset workspace takes its colours from the workspace theme and has a
   // fixed tint and blur, so the tint and translucency groups only belong to
   // the classic layout. Its one glass switch lives with the theme instead.
@@ -4169,9 +4175,131 @@ function AppearancePage({ appearance }: { appearance: AppearanceSettings }) {
       </Group>
       )}
 
+      {IS_WINDOWS ? (
       <Group
-        title="Wallpaper & menus"
-        description="Windows wallpaper plus the translucent surfaces of menus and popovers."
+        title="Wallpaper"
+        description="A picture, a live video, or a slideshow from a folder, behind the app glass."
+      >
+        <Row
+          id="wallpaper-mode"
+          label="Wallpaper mode"
+          description={
+            slideshowOn
+              ? "Shows the pictures in a folder in turn."
+              : "One picture, or a live wallpaper (an MP4, WebM or M4V video that plays muted on a loop)."
+          }
+        >
+          <Segmented
+            label="Wallpaper mode"
+            value={slideshowOn ? "slideshow" : "single"}
+            options={[
+              { value: "single", label: "Single" },
+              { value: "slideshow", label: "Slideshow" },
+            ]}
+            onChange={(mode) => saveLookExperiment("wallpaperSlideshow", mode === "slideshow")}
+            optionIdPrefix="wallpaper-mode"
+          />
+        </Row>
+        {slideshowOn ? (
+          <SlideshowSettingsRows />
+        ) : (
+        <Row
+          id="windows-wallpaper"
+          label="Windows wallpaper"
+          description={
+            wallpaperIsVideo
+              ? "A live wallpaper. It pauses while MonoCode is hidden and holds still when Windows asks for less motion."
+              : "An image or a video, placed inside MonoCode behind the translucent window surfaces."
+          }
+        >
+          <SecondaryButton
+            onClick={() => void appearance.onChooseWallpaper()}
+          >
+            {appearance.wallpaperPath ? "Change..." : "Choose..."}
+          </SecondaryButton>
+          {appearance.wallpaperPath ? (
+            <SecondaryButton onClick={appearance.onRemoveWallpaper}>
+              Remove
+            </SecondaryButton>
+          ) : null}
+        </Row>
+        )}
+        <Row
+          id="wallpaper-opacity"
+          label="Wallpaper opacity"
+          description="Controls how strongly the custom wallpaper shows behind the app glass."
+        >
+          <Slider
+            label="Wallpaper opacity"
+            value={appearance.wallpaperOpacity}
+            display={`${appearance.wallpaperOpacity}%`}
+            min={WALLPAPER_OPACITY_MIN}
+            max={WALLPAPER_OPACITY_MAX}
+            onChange={appearance.onWallpaperOpacity}
+            disabled={!hasWallpaper}
+          />
+        </Row>
+        <Row
+          id="wallpaper-effect"
+          label="Wallpaper effect"
+          description={
+            wallpaperIsVideo
+              ? "Effects apply to pictures only; a live wallpaper plays as it is."
+              : `${NEW_THREAD_BACKGROUND_EFFECT_DESCRIPTIONS[appearance.wallpaperEffect]} The chat background keeps its own effect setting.`
+          }
+        >
+          <div className="flex flex-col items-end gap-1">
+            <Segmented
+              label="Wallpaper effect"
+              value={appearance.wallpaperEffect}
+              options={NEW_THREAD_BACKGROUND_EFFECTS.map((effect) => ({
+                value: effect,
+                label: NEW_THREAD_BACKGROUND_EFFECT_LABELS[effect],
+              }))}
+              onChange={(effect) =>
+                void appearance.onWallpaperEffect(effect)
+              }
+              optionIdPrefix="wallpaper-effect"
+              disabled={!hasWallpaper || wallpaperIsVideo}
+            />
+            {appearance.wallpaperEffectBusy ? (
+              <span role="status" className="text-[11px] text-content/45">
+                Applying effect...
+              </span>
+            ) : null}
+            {appearance.wallpaperEffectError ? (
+              <span
+                role="alert"
+                className="max-w-48 text-right text-[11px] text-red-400"
+              >
+                {appearance.wallpaperEffectError}
+                {appearance.wallpaperEffectError.includes("effect")
+                  ? " Showing the original wallpaper."
+                  : null}
+              </span>
+            ) : null}
+          </div>
+        </Row>
+        {lookExperimentsIn("wallpaper")
+          .filter((experiment) => experiment.key !== "wallpaperSlideshow")
+          .map((experiment) => (
+            <LookExperimentRow key={experiment.key} experiment={experiment} />
+          ))}
+      </Group>
+      ) : null}
+
+      <Group
+        title="Effects"
+        description="Small touches of light and motion around the app."
+      >
+        {lookExperimentsIn("effects").map((experiment) => (
+          <LookExperimentRow key={experiment.key} experiment={experiment} />
+        ))}
+      </Group>
+
+      <Group
+        title="Glass & menus"
+        description="The app glass and the translucent surfaces of menus and popovers."
       >
         <Row
           id="glass-strength"
@@ -4191,78 +4319,6 @@ function AppearancePage({ appearance }: { appearance: AppearanceSettings }) {
             onChange={appearance.onWindowGlassStrength}
           />
         </Row>
-        {IS_WINDOWS ? (
-          <>
-            <Row
-              id="windows-wallpaper"
-              label="Windows wallpaper"
-              description="Place an image inside MonoCode behind the translucent window surfaces. The selected file is re-read from its original location when MonoCode starts."
-            >
-              <SecondaryButton
-                onClick={() => void appearance.onChooseWallpaper()}
-              >
-                {appearance.wallpaperPath ? "Change..." : "Choose..."}
-              </SecondaryButton>
-              {appearance.wallpaperPath ? (
-                <SecondaryButton onClick={appearance.onRemoveWallpaper}>
-                  Remove
-                </SecondaryButton>
-              ) : null}
-            </Row>
-            <Row
-              id="wallpaper-opacity"
-              label="Wallpaper opacity"
-              description="Controls how strongly the custom wallpaper shows behind the app glass."
-            >
-              <Slider
-                label="Wallpaper opacity"
-                value={appearance.wallpaperOpacity}
-                display={`${appearance.wallpaperOpacity}%`}
-                min={WALLPAPER_OPACITY_MIN}
-                max={WALLPAPER_OPACITY_MAX}
-                onChange={appearance.onWallpaperOpacity}
-                disabled={!appearance.wallpaperPath}
-              />
-            </Row>
-            <Row
-              id="wallpaper-effect"
-              label="Wallpaper effect"
-              description={`${NEW_THREAD_BACKGROUND_EFFECT_DESCRIPTIONS[appearance.wallpaperEffect]} The chat background keeps its own effect setting.`}
-            >
-              <div className="flex flex-col items-end gap-1">
-                <Segmented
-                  label="Wallpaper effect"
-                  value={appearance.wallpaperEffect}
-                  options={NEW_THREAD_BACKGROUND_EFFECTS.map((effect) => ({
-                    value: effect,
-                    label: NEW_THREAD_BACKGROUND_EFFECT_LABELS[effect],
-                  }))}
-                  onChange={(effect) =>
-                    void appearance.onWallpaperEffect(effect)
-                  }
-                  optionIdPrefix="wallpaper-effect"
-                  disabled={!appearance.wallpaperPath}
-                />
-                {appearance.wallpaperEffectBusy ? (
-                  <span role="status" className="text-[11px] text-content/45">
-                    Applying effect...
-                  </span>
-                ) : null}
-                {appearance.wallpaperEffectError ? (
-                  <span
-                    role="alert"
-                    className="max-w-48 text-right text-[11px] text-red-400"
-                  >
-                    {appearance.wallpaperEffectError}
-                    {appearance.wallpaperEffectError.includes("effect")
-                      ? " Showing the original wallpaper."
-                      : null}
-                  </span>
-                ) : null}
-              </div>
-            </Row>
-          </>
-        ) : null}
         <Row
           id="menu-surface-tint"
           label="Menu surface tint"
@@ -7161,11 +7217,11 @@ export function Select({
   );
 }
 
-/** Fork (L-443): one switch per look experiment, plus the slideshow's folder and interval. */
+/** Fork (L-443): the look switches still on trial; the rest live in Appearance (L-463). */
 function LookExperimentRows(): ReactElement {
   return (
     <>
-      {LOOK_EXPERIMENTS.map((experiment) => (
+      {lookExperimentsIn("experiment").map((experiment) => (
         <LookExperimentRow key={experiment.key} experiment={experiment} />
       ))}
     </>
@@ -7175,7 +7231,7 @@ function LookExperimentRows(): ReactElement {
 function LookExperimentRow({
   experiment,
 }: {
-  experiment: (typeof LOOK_EXPERIMENTS)[number];
+  experiment: LookExperiment;
 }): ReactElement {
   const on = useLookExperiment(experiment.key);
   return (
@@ -7187,7 +7243,6 @@ function LookExperimentRow({
           onChange={(next) => saveLookExperiment(experiment.key, next)}
         />
       </Row>
-      {experiment.key === "wallpaperSlideshow" && on ? <SlideshowSettingsRows /> : null}
       {experiment.key === "glassGrain" && on ? <GrainStrengthRow /> : null}
     </>
   );

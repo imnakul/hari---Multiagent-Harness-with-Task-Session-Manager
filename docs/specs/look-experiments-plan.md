@@ -24,7 +24,7 @@ proper place (Appearance, Chat, …) or delete them.
 | `finishMoments` | Finish moments | A ring ripples from the composer when a turn ends; a task row glows when it turns Completed; the Go on summary line shows as a small card. |
 | `wallpaperAccent` | Accent from wallpaper | The app accent is taken from the wallpaper's main colour (or the slideshow's frame). Off returns to the chosen accent. |
 | `spotlight` | Spotlight while writing | While you type a long prompt (over 160 characters), the sidebars dim; they come back when you send or leave the composer. |
-| `classicBlur` | Classic Windows blur | Windows only. The glass uses the older blur-behind (accent policy) instead of the Windows 11 system backdrop, which stopped drawing on this PC after the 27 Nov updates. |
+| `classicBlur` | Classic Windows blur (removed, L-461) | Windows only. The glass uses the older blur-behind (accent policy) instead of the Windows 11 system backdrop, which stopped drawing on this PC after the 27 Nov updates. |
 
 All motion stops under reduced motion. Nothing animates width, height or position.
 
@@ -40,7 +40,7 @@ All motion stops under reduced motion. Nothing animates width, height or positio
 - Small hooks in `SessionPane.tsx` (mood, project colour), `Composer.tsx` (`data-composer-busy`),
   `PromptOutline.tsx` (tick colour), `AgentTranscript.tsx` (Go on card marker),
   `SessionTasksTab.tsx` / `OverviewItemRow.tsx` (completed glow), `SettingsView.tsx` (switches).
-- Rust: `set_window_glass_enabled` takes an optional `classicBlur`; Windows uses `Effect::Blur` then.
+- Rust: `set_window_glass_enabled` took an optional `classicBlur` (`Effect::Blur`); removed in L-461 because it drew black on current Windows 11.
 
 ## Risks
 
@@ -67,3 +67,7 @@ All 13 switches built (2026-12-02). Notes from the build:
 - Classic blur is sent to the native side only when on, so the default glass call is unchanged.
 - The mood, working edge and ripple share one `data-turn-mood` on the chat pane; Composer.tsx is untouched.
 - Tests: `turnMood.test.ts`, `wallpaperColour.test.ts`.
+
+## Update 2026-12-02 (L-463, L-464)
+
+Keepers moved to Settings → Appearance: Wallpaper group (Single / Slideshow mode, drift, accent from wallpaper) and Effects group (working edge, prompt ticks, grain, cursor light, spotlight, accent hover). Experimentation keeps Words ease in and Finish moments. Live (video) wallpapers added.
