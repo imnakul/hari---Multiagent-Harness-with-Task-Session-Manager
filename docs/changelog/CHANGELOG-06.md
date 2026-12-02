@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-02 14:42 IST — Release 0.16.0-local85
+- Type: chore
+- Why: user asked to push and release after the Tasks tab and model picker work.
+- What: version 0.16.0-local85, carrying L-454 (Working dock labels), L-455 (one-click provider switch), L-456 (Tasks tab Status filter and By status), L-457 (gliding overview lists) and L-458 (Accent hover experiment).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 80527e83
+- Verified: desktop tsc ✅ full vitest 8595 ✅ cargo check ✅ | manual: desktop checklist in the L-456–L-458 report
+
 ## 2026-12-02 14:40 IST — Tasks tab Status filter and By status; gliding overview lists; Accent hover experiment (L-456, L-457, L-458)
 - Type: feature
 - What: The Session overview's Tasks tab has a Status checklist (all ticked at first; untick Completed to hide finished tasks) and a By status button that splits This chat and Project by status. Both are remembered. The Tasks and Notes lists now use the gliding hover. A new experiment, Accent hover, tints hover and selected fills with the accent colour.
