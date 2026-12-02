@@ -285,8 +285,9 @@ html.popover-highlight-invert
 }
 
 /* A custom wallpaper is an in-app background mode, not another translucent
-   layer over Desktop Acrylic. The opaque base prevents the Windows desktop
-   from bleeding through when wallpaper opacity is below 100%. */
+   layer over Desktop Acrylic. The base stops the Windows desktop from
+   bleeding through when wallpaper opacity is below 100%; over the dark glass
+   it follows Sidebar opacity instead (L-445, below). */
 html.is-windows.has-app-wallpaper .app-shell {
   isolation: isolate;
   overflow: hidden;
@@ -879,6 +880,26 @@ html.is-mac.has-native-glass:not(.theme-light) .inset-card {
    and dark mode instead of the fixed panel fill hiding it. */
 html.is-windows.has-app-wallpaper.layout-inset .app-shell::before {
   background: var(--inset-surface);
+}
+
+/* Fork (L-445): over the dark window glass the wallpaper's base follows
+   Sidebar opacity instead of staying solid, so the desktop blur shows through
+   a wallpaper below full opacity (and between slideshow pictures). Light mode
+   keeps the solid base: the window itself is opaque there. */
+html.is-windows.has-app-wallpaper.has-native-glass:not(.theme-light) .app-shell::before {
+  background: color-mix(
+    in srgb,
+    var(--color-background-base) calc(var(--sidebar-opacity) * 100%),
+    transparent
+  );
+}
+
+html.is-windows.has-app-wallpaper.layout-inset.has-native-glass:not(.theme-light) .app-shell::before {
+  background: color-mix(
+    in srgb,
+    var(--inset-surface) calc(var(--sidebar-opacity) * 100%),
+    transparent
+  );
 }
 
 html.is-windows.has-app-wallpaper .inset-card {
@@ -5184,17 +5205,19 @@ html.layout-inset.theme-light .dialog-scrim {
 /* ── Fork (L-443): look experiments, each behind html.fx-<key> ── */
 @keyframes fx-drift { from { transform: scale(calc(var(--window-wallpaper-scale) * 1.04)) translate3d(-1%, -1%, 0); } to { transform: scale(calc(var(--window-wallpaper-scale) * 1.1)) translate3d(1%, 1%, 0); } }
 html.fx-wallpaperDrift.is-windows.has-app-wallpaper .app-shell::after { animation: fx-drift 90s ease-in-out infinite alternate; will-change: transform; }
-html.is-windows.has-app-wallpaper .app-shell::after { transition: opacity 0.7s ease; }
-html.fx-slide-fading.is-windows.has-app-wallpaper .app-shell::after { opacity: 0; }
-
-.fx-mood-glow, .fx-project-wash { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
-.fx-mood-glow { background: radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--mood-colour, var(--color-accent)) 14%, transparent), transparent 70%); --mood-colour: var(--project-accent, var(--color-accent)); }
-[data-turn-mood="working"] > .fx-mood-glow { opacity: 1; animation: fx-breathe 3.2s ease-in-out infinite; }
-[data-turn-mood="done"] > .fx-mood-glow { opacity: 1; --mood-colour: var(--color-diff-add); }
-[data-turn-mood="error"] > .fx-mood-glow { opacity: 1; --mood-colour: var(--color-diff-del); }
-@keyframes fx-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-.fx-project-wash { opacity: 1; background: linear-gradient(to bottom, color-mix(in srgb, var(--project-accent) 10%, transparent), transparent 22%); }
-html.fx-projectColour [data-project-accent] [data-composer-box] { border-color: color-mix(in srgb, var(--project-accent) 45%, transparent); }
+/* Slideshow cross-fade (L-448): the outgoing picture is copied into a layer
+   just under ::after (same z-index, earlier in the tree), ::after hides at
+   once behind it, takes the new picture, then both fade at the same time. No
+   frame shows the bare base between pictures. */
+html.is-windows.has-app-wallpaper .app-shell::after { transition: opacity var(--fx-slide-fade, 1.2s) ease; }
+html.fx-slide-swapping.is-windows.has-app-wallpaper .app-shell::after { opacity: 0; transition: none; }
+html.is-windows.has-app-wallpaper .app-shell > .fx-slide-previous {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  opacity: var(--app-wallpaper-opacity); filter: blur(var(--window-wallpaper-blur));
+  transform: scale(var(--window-wallpaper-scale)); transform-origin: center;
+  transition: opacity var(--fx-slide-fade, 1.2s) ease; }
+html.is-windows.has-app-wallpaper .app-shell > .fx-slide-previous[data-leaving] { opacity: 0; }
 
 @property --fx-edge-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes fx-edge { to { --fx-edge-angle: 360deg; } }
@@ -5207,11 +5230,18 @@ html.fx-workingEdge [data-turn-mood="working"] [data-composer-box]::after {
 
 html.fx-outlineColours [data-turn-mark="error"] { background: var(--color-diff-del); }
 html.fx-outlineColours [data-turn-mark="edit"] { background: var(--color-diff-add); }
+html.fx-outlineColours [data-turn-mark="run"] { background: var(--color-accent); }
+html.fx-outlineColours [data-turn-mark="plan"] { background: var(--color-amber-400, #fbbf24); }
 
-.fx-grain { position: fixed; inset: 0; z-index: 9998; pointer-events: none; opacity: 0.035; mix-blend-mode: overlay;
+/* Strength 0–100 maps to 0–35% (L-448); the old fixed 3.5% was invisible. */
+.fx-grain { position: fixed; inset: 0; z-index: 9998; pointer-events: none; opacity: calc(var(--fx-grain-strength, 0.4) * 0.35); mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-.fx-cursor-light { position: fixed; left: -300px; top: -300px; width: 600px; height: 600px; z-index: 9997; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--color-content) 6%, transparent), transparent 60%); mix-blend-mode: soft-light; opacity: 0; transition: opacity 0.3s ease; will-change: transform; }
+/* Small and focused (L-448): a bright core that falls off within ~60px. */
+.fx-cursor-light { position: fixed; left: -60px; top: -60px; width: 120px; height: 120px; z-index: 9997; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-content) 22%, transparent) 0%, color-mix(in srgb, var(--color-content) 9%, transparent) 28%, transparent 70%);
+  mix-blend-mode: screen; opacity: 0; transition: opacity 0.3s ease; will-change: transform; }
+html.theme-light .fx-cursor-light { mix-blend-mode: normal;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-accent) 22%, transparent) 0%, color-mix(in srgb, var(--color-accent) 8%, transparent) 28%, transparent 70%); }
 .fx-cursor-light[data-visible] { opacity: 1; }
 
 html.fx-wordBlur .agent-markdown.word-fading [data-word-fade]:not([data-word-settled]) { animation-name: fx-word-blur-in; }
@@ -5232,6 +5262,6 @@ html.fx-finishMoments [data-just-completed]::after { content: ""; position: abso
   background: color-mix(in srgb, var(--color-diff-add) 18%, transparent); animation: fx-task-done 1.4s ease-out forwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  html[class*="fx-"] .app-shell::after, .fx-mood-glow, [data-composer-box]::after, [data-composer]::after { animation: none !important; }
+  html[class*="fx-"] .app-shell::after, [data-composer-box]::after, [data-composer]::after { animation: none !important; }
   .fx-cursor-light { display: none; }
 }

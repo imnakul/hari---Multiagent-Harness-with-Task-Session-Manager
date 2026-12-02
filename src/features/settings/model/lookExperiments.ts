@@ -9,13 +9,17 @@ import {
   loadWallpaperPath,
   syncNativeGlass,
 } from "./appearance";
+import { playCue } from "./sounds";
 import {
   isLookExperimentStorageKey,
   LOOK_EXPERIMENT_CHANGE_EVENT,
   LOOK_EXPERIMENTS,
   loadLookExperiment,
+  GRAIN_STRENGTH_EVENT,
+  loadGrainStrength,
   loadSlideshowFolder,
-  loadSlideshowMinutes,
+  loadSlideshowSeconds,
+  loadSlideshowShuffle,
   type LookExperimentKey,
   SLIDESHOW_SETTINGS_EVENT,
 } from "./lookExperimentFlags";
@@ -23,7 +27,8 @@ import { dominantAccent } from "./wallpaperColour";
 
 /** A prompt longer than this dims the sidebars while it is being written. */
 const SPOTLIGHT_MIN_CHARS = 160;
-const SLIDESHOW_FADE_MS = 700;
+/** Matches `--fx-slide-fade` in index.css. */
+const SLIDESHOW_FADE_MS = 1200;
 const SLIDESHOW_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"]);
 
 type Stop = () => void;
@@ -121,7 +126,13 @@ function startCursorLight(): Stop {
 
 function startGrain(): Stop {
   const grain = overlay("fx-grain");
-  return () => grain.remove();
+  const apply = () => grain.style.setProperty("--fx-grain-strength", String(loadGrainStrength() / 100));
+  apply();
+  window.addEventListener(GRAIN_STRENGTH_EVENT, apply);
+  return () => {
+    window.removeEventListener(GRAIN_STRENGTH_EVENT, apply);
+    grain.remove();
+  };
 }
 
 function composerText(target: EventTarget | null): HTMLTextAreaElement | null {
@@ -142,11 +153,21 @@ function startSpotlight(): Stop {
   // Sending clears the field from script, which fires no `input`; the key
   // that sent it still releases, so `keyup` catches the cleared field.
   const onBlur = () => root.classList.remove("fx-spotlight-on");
+  // Fork (L-447): clicking into the composer plays Settings' toggle click,
+  // like switching the spotlight on. Clicks inside an already focused field
+  // (moving the caret) stay quiet.
+  const onPress = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    const field = composerText(event.target);
+    if (field && document.activeElement !== field) playCue("switch");
+  };
+  document.addEventListener("pointerdown", onPress, true);
   document.addEventListener("input", onType, true);
   document.addEventListener("keyup", onType, true);
   document.addEventListener("focusin", onType, true);
   document.addEventListener("focusout", onBlur, true);
   return () => {
+    document.removeEventListener("pointerdown", onPress, true);
     document.removeEventListener("input", onType, true);
     document.removeEventListener("keyup", onType, true);
     document.removeEventListener("focusin", onType, true);
@@ -163,25 +184,81 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+/**
+ * The next picture: in shuffle mode a random one other than the current
+ * (`random` is injectable for tests), else the next in name order.
+ */
+export function nextSlideIndex(
+  current: number,
+  count: number,
+  shuffle: boolean,
+  random: () => number = Math.random,
+): number {
+  if (count <= 1) return 0;
+  if (!shuffle) return (current + 1) % count;
+  const pick = Math.floor(random() * (count - 1));
+  // Skip over the current picture so the same one never shows twice in a row.
+  return current >= 0 && pick >= current ? pick + 1 : pick;
+}
+
+/** Fork (L-448): copies the shown wallpaper into a layer under `::after` for the cross-fade. */
+function holdPreviousWallpaper(): HTMLElement[] {
+  const image = document.documentElement.style.getPropertyValue("--app-wallpaper-image").trim();
+  if (!image) return [];
+  return [...document.querySelectorAll<HTMLElement>(".app-shell")].map((shell) => {
+    const layer = document.createElement("div");
+    layer.className = "fx-slide-previous";
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.backgroundImage = image;
+    shell.prepend(layer);
+    return layer;
+  });
+}
+
+async function decoded(url: string | null): Promise<void> {
+  if (!url) return;
+  const image = new Image();
+  image.src = url;
+  try {
+    await image.decode();
+  } catch {
+    // A picture that fails to decode just fades in when it paints.
+  }
+}
+
 function startSlideshow(): Stop {
   const root = document.documentElement;
   let stopped = false;
   let timer: number | undefined;
   let images: string[] = [];
   let index = -1;
+  let leaving: HTMLElement[] = [];
+
+  const clearLeaving = () => {
+    for (const layer of leaving) layer.remove();
+    leaving = [];
+  };
 
   const showNext = async () => {
     if (stopped || images.length === 0) return;
-    index = (index + 1) % images.length;
-    root.classList.add("fx-slide-fading");
-    await wait(SLIDESHOW_FADE_MS);
-    if (stopped) return;
+    index = nextSlideIndex(index, images.length, loadSlideshowShuffle());
+    clearLeaving();
+    const held = holdPreviousWallpaper();
+    leaving = held;
+    root.classList.add("fx-slide-swapping");
     try {
       await applyWallpaperPath(images[index], loadWallpaperEffect());
+      await decoded(wallpaperUrl());
     } catch (error) {
       console.warn("[look] slideshow image failed", images[index], error);
     }
-    if (!stopped) root.classList.remove("fx-slide-fading");
+    if (stopped) return;
+    // Let the hidden ::after paint the new picture before the fade starts.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    root.classList.remove("fx-slide-swapping");
+    for (const layer of held) layer.dataset.leaving = "";
+    await wait(SLIDESHOW_FADE_MS);
+    if (leaving === held) clearLeaving();
   };
 
   const restart = async () => {
@@ -201,7 +278,7 @@ function startSlideshow(): Stop {
     if (stopped || images.length === 0) return;
     index = -1;
     void showNext();
-    timer = window.setInterval(() => void showNext(), loadSlideshowMinutes() * 60_000);
+    timer = window.setInterval(() => void showNext(), loadSlideshowSeconds() * 1000);
   };
 
   const onSettings = () => void restart();
@@ -211,7 +288,8 @@ function startSlideshow(): Stop {
     stopped = true;
     window.clearInterval(timer);
     window.removeEventListener(SLIDESHOW_SETTINGS_EVENT, onSettings);
-    root.classList.remove("fx-slide-fading");
+    root.classList.remove("fx-slide-swapping");
+    clearLeaving();
     void applyWallpaperPath(loadWallpaperPath(), loadWallpaperEffect());
   };
 }

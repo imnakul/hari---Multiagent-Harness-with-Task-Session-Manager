@@ -3,7 +3,12 @@
  * in. Each call returns only what is new since the last one, so the reply
  * streams to Aside as the session fills in.
  */
-import { toolCallLabel } from "../../sessions/model/transcriptActivity";
+import {
+  isHiddenTool,
+  isIncompleteTool,
+  toolCallLabel,
+  toolCallState,
+} from "../../sessions/model/transcriptActivity";
 import type { Block, Session } from "../../sessions/model/session";
 
 export type ReplyCursor = {
@@ -13,6 +18,8 @@ export type ReplyCursor = {
   reported: string[];
   /** Some answer text has gone out, so the next block starts a paragraph. */
   wroteText: boolean;
+  /** The last thing sent was this step line, so a repeat of it is skipped (L-449). */
+  lastStep?: string;
   /** The session was busy with this turn at some point. */
   sawBusy: boolean;
 };
@@ -23,6 +30,8 @@ export type ReplyStep = {
   cursor: ReplyCursor;
   done: boolean;
 };
+
+const MAX_STEP = 140;
 
 export const NEW_CURSOR: ReplyCursor = { sent: {}, reported: [], wroteText: false, sawBusy: false };
 
@@ -47,35 +56,50 @@ export function replyProgress(session: Session, requestId: string, cursor: Reply
   };
   let content = "";
   let reasoning = "";
-  for (const block of blocks ?? []) {
-    if (block.internal || block.draft) continue;
+  // Steps are list lines in the answer: Aside shows reasoning only as a
+  // "Thinking…" row that opens to nothing for these models (L-449).
+  const step = (label: string) => {
+    if (next.lastStep === label) return;
+    content += `${next.lastStep !== undefined ? "\n" : next.wroteText ? "\n\n" : ""}- ${label}`;
+    next.lastStep = label;
+    next.wroteText = true;
+  };
+  const text = (fresh: string, first: boolean) => {
+    content += first && next.wroteText ? `\n\n${fresh}` : fresh;
+    next.lastStep = undefined;
+    next.wroteText = true;
+  };
+  const list = (blocks ?? []).filter((block) => !block.internal && !block.draft);
+  list.forEach((block, index) => {
     if (block.role === "assistant" || block.role === "reasoning") {
       const sent = next.sent[block.id] ?? 0;
-      if (block.text.length <= sent) continue;
+      if (block.text.length <= sent) return;
       const fresh = block.text.slice(sent);
       next.sent[block.id] = block.text.length;
       if (block.role === "reasoning") reasoning += fresh;
-      else {
-        content += sent === 0 && next.wroteText ? `\n\n${fresh}` : fresh;
-        next.wroteText = true;
-      }
-      continue;
+      else text(fresh, sent === 0);
+      return;
     }
-    if (next.reported.includes(block.id)) continue;
+    if (next.reported.includes(block.id)) return;
     if (block.role === "tool") {
-      const label = toolCallLabel(block, session.cwd).trim();
-      if (!label) continue;
+      if (isHiddenTool(block)) return;
+      const label = toolCallLabel(block, session.cwd).replace(/\s+/g, " ").trim();
+      // Wait for a running tool's full label while it is still the newest block.
+      const settling =
+        index === list.length - 1 &&
+        !!session.busy &&
+        isIncompleteTool(block, label, toolCallState(block));
+      if (!label || settling) return;
       next.reported.push(block.id);
-      reasoning += `\n• ${label}\n`;
+      step(label.length > MAX_STEP ? `${label.slice(0, MAX_STEP - 1)}…` : label);
     } else if (block.role === "approval" && !block.approval?.decided) {
       next.reported.push(block.id);
-      reasoning += "\n• Waiting for your approval in MonoCode\n";
+      step("Waiting for your approval in MonoCode");
     } else if (block.role === "system" && block.notice === "error" && block.text.trim()) {
       next.reported.push(block.id);
-      content += `${next.wroteText ? "\n\n" : ""}⚠ ${block.text.trim()}`;
-      next.wroteText = true;
+      text(`⚠ ${block.text.trim()}`, true);
     }
-  }
+  });
   // A turn is over once its message is in and the session went quiet after it.
   const done =
     !!blocks && !session.busy && (next.sawBusy || blocks.some((block) => block.role === "assistant"));

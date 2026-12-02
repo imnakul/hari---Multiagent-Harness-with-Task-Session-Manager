@@ -14,7 +14,8 @@ import { NoteDetail } from "../../notes/ui/NotesView";
 import { ZenSplit } from "../../zen/ui/ZenSplit";
 import type { Session } from "../model/session";
 import { panelPlace, rememberPanelPlace } from "../model/sessionPanelPlace";
-import { OverviewGroupLabel, OverviewItemRow } from "./OverviewItemRow";
+import { File } from "../../../shared/ui/icons";
+import { OpenItemBar, OverviewGroupLabel, OverviewItemRow } from "./OverviewItemRow";
 import { useLiveList } from "./useLiveList";
 
 /**
@@ -97,7 +98,9 @@ export function SessionNotesTab({
     <div
       ref={listRef}
       onScroll={(event) =>
-        rememberPanelPlace(session.id, "notes", { scrollTop: event.currentTarget.scrollTop })
+        rememberPanelPlace(session.id, "notes", {
+          scrollTop: event.currentTarget.scrollTop,
+        })
       }
       className="min-h-0 flex-1 overflow-y-auto px-1 pb-3"
     >
@@ -149,15 +152,23 @@ export function SessionNotesTab({
       top={list}
       bottom={
         selected ? (
-          <NoteDetail
-            note={selected}
-            compact
-            recents={recents}
-            activeCwd={session.cwd}
-            onSaved={(note) => patch(note, (other) => other.id === note.id)}
-            onDelete={remove}
-            onAddToChat={requestAddNoteToChat}
-          />
+          <>
+            <OpenItemBar
+              icon={<File className="size-3.5 shrink-0" strokeWidth={1.75} />}
+              title={selected.title || "Untitled"}
+              noun="note"
+              onCollapse={() => open(null)}
+            />
+            <NoteDetail
+              note={selected}
+              compact
+              recents={recents}
+              activeCwd={session.cwd}
+              onSaved={(note) => patch(note, (other) => other.id === note.id)}
+              onDelete={remove}
+              onAddToChat={requestAddNoteToChat}
+            />
+          </>
         ) : null
       }
     />

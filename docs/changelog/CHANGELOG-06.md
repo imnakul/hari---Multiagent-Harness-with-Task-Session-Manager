@@ -1,5 +1,29 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-02 13:07 IST — Aside link: one conversation, visible steps, lighter prompts (L-449)
+- Type: feature
+- What: Hari replies in Aside list the agent's steps as lines instead of an empty "Thinking…" row. Messages typed in MonoCode for an Aside chat go through `aside session resume`, so Aside shows them; when Aside can't take one, the chat shows "Open Aside to continue this chat" with Open Aside and Retry. The page note is sent only when it changes and the side-panel guide once per session (the bubble shows a Page chip). Sessions are found by Aside's chat ID; pictures and files attached in Aside become real attachments.
+- Why: user reported the empty Thinking row and that Hari-side messages never appeared in Aside; chose the six stable improvements over a relay.
+- Files: [asideReply.ts](../../src/features/aside-link/model/asideReply.ts), [asideRequest.ts](../../src/features/aside-link/model/asideRequest.ts), [asideConversations.ts](../../src/features/aside-link/model/asideConversations.ts), [asideResume.ts](../../src/features/aside-link/model/asideResume.ts), [asideSendState.ts](../../src/features/aside-link/model/asideSendState.ts), [AsideLinkBar.tsx](../../src/features/aside-link/ui/AsideLinkBar.tsx), [useAsideLink.ts](../../src/features/aside-link/hooks/useAsideLink.ts), [App.tsx](../../src/app/App.tsx), [SessionPane.tsx](../../src/features/sessions/ui/SessionPane.tsx), [AgentTranscript.tsx](../../src/features/sessions/ui/AgentTranscript.tsx), [aside_link.rs](../../src-tauri/src/aside_link.rs), spec [aside-link-sync-plan.md](../specs/aside-link-sync-plan.md)
+- Commit: uncommitted
+- Verified: desktop tsc ✅ vitest full (8575 passed; iconCatalog timed out under load, passes alone) ✅ windowArgs ✅ cargo fmt/check ✅ cargo test aside_link (11) ✅ | manual: see spec checklist
+
+## 2026-12-02 12:46 IST — Look experiments round two (L-448)
+- Type: feature
+- What: Slideshow cross-fades between pictures instead of fading through a dark frame, picks pictures in random order by default (Random order switch), and offers 15 s, 30 s, 45 s, 1, 2, 5, 10, 15, 30 min and 1 h. Cursor light is a small focused glow (screen blend in dark, accent in light). Grain texture gets a strength slider (default 40%; the old fixed strength was invisible). Coloured prompt ticks now colour by what the turn did (red failed, green changed files, amber made a plan, accent ran commands) and the hover card shows a line like "Changed 3 files · Ran 2 commands". Chat mood glow and Project colour experiments removed.
+- Why: user feedback after trying the experiments.
+- Files: [lookExperiments.ts](../../src/features/settings/model/lookExperiments.ts), [lookExperimentFlags.ts](../../src/features/settings/model/lookExperimentFlags.ts), [turnMood.ts](../../src/features/sessions/model/turnMood.ts), [PromptOutline.tsx](../../src/features/sessions/ui/PromptOutline.tsx), [SessionPane.tsx](../../src/features/sessions/ui/SessionPane.tsx), [SettingsView.tsx](../../src/features/settings/ui/SettingsView.tsx) (`SlideshowSettingsRows`, `GrainStrengthRow`), [index.css](../../src/styles/index.css) (look experiments block); tests `turnMood.test.ts`, `lookExperimentFlags.slideshow.test.ts`, `lookExperiments.spotlight.test.ts`
+- Commit: uncommitted
+- Verified: desktop tsc ✅ vitest (settings, sessions/ui, turnMood, styles: 1351) ✅ | manual: slideshow fade with no dark frame, random order, 15 s interval; cursor light; grain slider; tick colours and card line
+
+## 2026-12-02 12:32 IST — Blur behind the wallpaper; collapse opened notes and tasks; Spotlight click (L-445, L-446, L-447)
+- Type: fix
+- What: (1) With a wallpaper or slideshow on the dark glass, the solid fill under the wallpaper now follows Sidebar opacity, so the window blur shows through (it was hidden behind that fill). (2) An opened note or task in the Session overview gets a bar with a faint fill and clearer line, and a Collapse chevron at its right end; collapsing slides the half back down. Task rows centre the status icon on the title. (3) Spotlight while writing plays the Settings toggle click when you click into the composer.
+- Why: user reported no background blur in local-82 even with Classic blur on, no way to close an opened note or task, a faint separator, misaligned task icons, and asked for the Spotlight click.
+- Files: [index.css](../../src/styles/index.css) (wallpaper base, L-445), [insetWallpaper.test.ts](../../src/styles/insetWallpaper.test.ts), [OverviewItemRow.tsx](../../src/features/sessions/ui/OverviewItemRow.tsx), [ZenItemBar.tsx](../../src/features/zen/ui/ZenItemBar.tsx), [TaskPeekPane.tsx](../../src/features/tasks/ui/TaskPeekPane.tsx), [SessionNotesTab.tsx](../../src/features/sessions/ui/SessionNotesTab.tsx), [SessionTasksTab.tsx](../../src/features/sessions/ui/SessionTasksTab.tsx), [lookExperiments.ts](../../src/features/settings/model/lookExperiments.ts), [lookExperimentFlags.ts](../../src/features/settings/model/lookExperimentFlags.ts), [lookExperiments.spotlight.test.ts](../../src/features/settings/model/lookExperiments.spotlight.test.ts)
+- Commit: uncommitted
+- Verified: desktop tsc ✅ vitest (styles, settings, sessions/ui, zen, tasks, windowArgs: 1554) ✅ (280 unhandled Tauri-invoke errors in SettingsView/TasksView tests are the same on the untouched baseline) | manual: blur with Classic blur on and wallpaper below 100%; collapse animation; icon alignment; composer click sound
+
 ## 2026-12-02 10:58 IST — Release 0.16.0-local82
 - Type: chore
 - Why: user asked to fix the failed local-81 release and release all new changes.

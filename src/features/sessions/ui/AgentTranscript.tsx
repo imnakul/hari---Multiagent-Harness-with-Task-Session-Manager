@@ -108,6 +108,7 @@ import {
 import { copyMessage } from "../../../platform/tauri/clipboard";
 import type { Attachment } from "../model/session";
 import { visibleUserPrompt } from "../../orchestration/model/orchestration";
+import { splitAsidePrompt } from "../../aside-link/model/asideRequest";
 import { playCue } from "../../settings/model/sounds";
 import { legacyTaskListFromText } from "../model/taskList";
 import { resolveModel } from "../model/models";
@@ -2933,6 +2934,15 @@ function MonoReactionBadge({ emoji, live }: { emoji: string; live: boolean }) {
   );
 }
 
+function pageHost(url: string | undefined): string {
+  if (!url) return "";
+  try {
+    return new URL(url).host.replace(/^www./, "");
+  } catch {
+    return "";
+  }
+}
+
 function UserMessageBlock({
   block,
   layout,
@@ -2981,10 +2991,16 @@ function UserMessageBlock({
   const card = block.secondOpinion;
   const note = block.noteCard;
   const monocode = isOperatorUserTurn(block);
+  // Fork (L-449): an Aside turn shows its page and earlier chat as chips.
+  const aside = block.appRequestId?.startsWith("aside:")
+    ? splitAsidePrompt(block.text)
+    : undefined;
   const text =
     card && card.kind !== "handoff"
       ? ""
-      : visibleUserPrompt(monocode ? operatorUserPrompt(block) : block.text);
+      : aside
+        ? aside.text
+        : visibleUserPrompt(monocode ? operatorUserPrompt(block) : block.text);
   const messageLink = text ? parseUserMessageLink(text) : null;
   const displayText = messageLink
     ? `${messageLink.beforeText}${messageLink.afterText}`
@@ -3220,6 +3236,22 @@ function UserMessageBlock({
               {card ? (
                 <div className={text ? "mb-1.5" : undefined}>
                   <SecondOpinionCard card={card} />
+                </div>
+              ) : null}
+              {aside?.page || aside?.history ? (
+                <div className="mb-1 flex flex-wrap gap-1 text-[11px] text-content/55">
+                  {aside.history ? (
+                    <span className="rounded-md bg-content/8 px-1.5 py-0.5">Earlier Aside chat</span>
+                  ) : null}
+                  {aside.page ? (
+                    <span
+                      className="max-w-full truncate rounded-md bg-content/8 px-1.5 py-0.5"
+                      title={aside.page.url ?? aside.page.title}
+                    >
+                      Page: {aside.page.title}
+                      {pageHost(aside.page.url) ? ` · ${pageHost(aside.page.url)}` : ""}
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
               {messageLink ? (

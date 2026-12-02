@@ -17,12 +17,12 @@ import {
   taskMatchesQuery,
 } from "../../tasks/sessionTasks";
 import { TaskPeekPane } from "../../tasks/ui/TaskPeekPane";
-import { TaskStatusMenu } from "../../tasks/ui/TaskStatusIcon";
+import { TaskStatusIcon, TaskStatusMenu } from "../../tasks/ui/TaskStatusIcon";
 import { ZenSplit } from "../../zen/ui/ZenSplit";
 import { File } from "../../../shared/ui/icons";
 import type { Block, Session } from "../model/session";
 import { panelPlace, rememberPanelPlace } from "../model/sessionPanelPlace";
-import { OverviewGroupLabel, OverviewItemRow } from "./OverviewItemRow";
+import { OpenItemBar, OverviewGroupLabel, OverviewItemRow } from "./OverviewItemRow";
 import { useLiveList } from "./useLiveList";
 import { useLookExperiment } from "../../settings/model/lookExperimentFlags";
 
@@ -208,6 +208,12 @@ export function SessionTasksTab({
       bottom={
         selected ? (
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <OpenItemBar
+              icon={<TaskStatusIcon status={selected.status} />}
+              title={selected.title || "Untitled"}
+              noun="task"
+              onCollapse={() => open(null)}
+            />
             {spec ? (
               <button
                 type="button"
@@ -222,6 +228,7 @@ export function SessionTasksTab({
             <TaskPeekPane
               task={selected}
               placement="below"
+              showBar={false}
               recents={recents}
               cwd={session.cwd}
               onClose={() => open(null)}

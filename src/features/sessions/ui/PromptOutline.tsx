@@ -23,7 +23,7 @@ import {
 import type { Block } from "../model/session";
 import { Popover } from "../../../shared/ui/Popover";
 import { revealMeasuredTurn } from "./useMeasuredHistory";
-import { turnMarks } from "../model/turnMood";
+import { turnSummaries, turnSummaryText } from "../model/turnMood";
 import { useLookExperiment } from "../../settings/model/lookExperimentFlags";
 
 const OPEN_DELAY_MS = 25;
@@ -206,10 +206,12 @@ export function PromptOutline({
     [blocks, hoverId],
   );
   const outlineColoursOn = useLookExperiment("outlineColours");
-  const marks = useMemo(
-    () => (outlineColoursOn ? turnMarks(blocks) : null),
+  const summaries = useMemo(
+    () => (outlineColoursOn ? turnSummaries(blocks) : null),
     [blocks, outlineColoursOn],
   );
+  const hoverSummary = hoverId ? (summaries?.get(hoverId) ?? null) : null;
+  const hoverSummaryText = hoverSummary ? turnSummaryText(hoverSummary) : null;
 
   const jumpTo = (id: string) => {
     const scroller = scope.current?.querySelector<HTMLElement>(SCROLLER);
@@ -301,7 +303,7 @@ export function PromptOutline({
           // fill goes back to marking the scroll position.
           const lit =
             hoverIndex >= 0 ? index === hoverIndex : prompt.id === activeId;
-          const mark = marks?.get(prompt.id);
+          const mark = summaries?.get(prompt.id)?.mark ?? undefined;
           return (
             <button
               key={prompt.id}
@@ -354,6 +356,16 @@ export function PromptOutline({
             aria-label="Prompt preview"
             className="pointer-events-none flex flex-col gap-1.5 p-3 font-sans"
           >
+            {hoverSummary?.mark && hoverSummaryText ? (
+              <p className="flex items-center gap-1.5 text-[11px] font-medium leading-4 text-content/60">
+                <span
+                  aria-hidden="true"
+                  data-turn-mark={hoverSummary.mark}
+                  className="size-1.5 shrink-0 rounded-full bg-content"
+                />
+                {hoverSummaryText}
+              </p>
+            ) : null}
             <p className="line-clamp-2 text-sm leading-snug text-content">
               {preview.title}
             </p>

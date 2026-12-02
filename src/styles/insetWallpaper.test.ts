@@ -34,6 +34,25 @@ describe("inset layout over a Windows wallpaper (L-126)", () => {
   });
 });
 
+describe("window glass behind a wallpaper (L-445)", () => {
+  it("lets the dark glass through the wallpaper's base by Sidebar opacity", () => {
+    const classic = ruleBody(
+      "html.is-windows.has-app-wallpaper.has-native-glass:not(.theme-light) .app-shell::before",
+    );
+    expect(classic.body).toContain("calc(var(--sidebar-opacity) * 100%)");
+    expect(classic.body).toContain("transparent");
+    // Equal-or-higher specificity than the solid base, and later, so it wins.
+    expect(classic.index).toBeGreaterThan(
+      CSS.indexOf("html.is-windows.has-app-wallpaper .app-shell::before {"),
+    );
+    const inset = ruleBody(
+      "html.is-windows.has-app-wallpaper.layout-inset.has-native-glass:not(.theme-light) .app-shell::before",
+    );
+    expect(inset.body).toContain("var(--inset-surface)");
+    expect(inset.body).toContain("calc(var(--sidebar-opacity) * 100%)");
+  });
+});
+
 describe("light-mode lightness (L-139)", () => {
   it("takes the light theme's base brightness from the Lightness slider", () => {
     expect(ruleBody("html.theme-light").body).toContain(

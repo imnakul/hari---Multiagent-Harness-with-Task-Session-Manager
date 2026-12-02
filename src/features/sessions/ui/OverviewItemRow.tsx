@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CornerDownRight, Pencil, Trash2 } from "../../../shared/ui/icons";
+import { ZenItemBar } from "../../zen/ui/ZenItemBar";
 
 const ACTION =
   "grid size-6 shrink-0 place-items-center rounded-md text-content/55 transition-colors duration-100 hover:bg-content/10 hover:text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent";
@@ -45,7 +46,9 @@ export function OverviewItemRow({
       }`}
     >
       <div className="flex items-start gap-1.5 px-1.5 py-1">
-        {leading ? <span className="mt-px shrink-0">{leading}</span> : null}
+        {/* As tall as the title's first line (18px plus the button's 2px padding
+            each side), so the icon centres on it. */}
+        {leading ? <span className="flex h-[22px] shrink-0 items-center">{leading}</span> : null}
         <button
           type="button"
           onClick={onOpen}
@@ -100,6 +103,40 @@ export function OverviewGroupLabel({
     >
       <span>{children}</span>
       <span className="tabular-nums text-content/30">{count}</span>
+    </div>
+  );
+}
+
+/**
+ * Fork (L-446): the bar over a task or note opened in the tab's bottom half.
+ * A faint fill marks where the list ends and the open item begins; Collapse
+ * folds the half back down (ZenSplit slides it away, the reverse of opening).
+ */
+export function OpenItemBar({
+  icon,
+  title,
+  noun,
+  onCollapse,
+}: {
+  icon: ReactNode;
+  title: string;
+  /** "task" or "note". */
+  noun: string;
+  onCollapse: () => void;
+}): ReactNode {
+  return (
+    <div className="border-t border-content/10 bg-content/[0.05]">
+      <ZenItemBar
+        collapse
+        onClose={onCollapse}
+        label={
+          <>
+            {icon}
+            <span className="shrink-0 capitalize">{noun}</span>
+            <span className="min-w-0 truncate text-content/80">{title}</span>
+          </>
+        }
+      />
     </div>
   );
 }

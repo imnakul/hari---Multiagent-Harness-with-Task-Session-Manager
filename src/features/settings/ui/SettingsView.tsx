@@ -346,14 +346,15 @@ import {
 } from "../../../shared/lib/paths";
 import { pickFolders, revealPath } from "../../../platform/tauri/fs";
 import {
-  clampSlideshowMinutes,
+  loadGrainStrength,
   loadSlideshowFolder,
-  loadSlideshowMinutes,
+  loadSlideshowSeconds,
+  loadSlideshowShuffle,
   LOOK_EXPERIMENTS,
+  saveGrainStrength,
   saveLookExperiment,
   saveSlideshowSettings,
-  SLIDESHOW_MINUTES_MAX,
-  SLIDESHOW_MINUTES_MIN,
+  SLIDESHOW_INTERVALS,
   useLookExperiment,
 } from "../model/lookExperimentFlags";
 import { IS_LINUX, IS_MAC, IS_WIN } from "../../../platform/tauri/platform";
@@ -7186,14 +7187,29 @@ function LookExperimentRow({
           onChange={(next) => saveLookExperiment(experiment.key, next)}
         />
       </Row>
-      {experiment.key === "wallpaperSlideshow" && on ? <SlideshowSettingsRow /> : null}
+      {experiment.key === "wallpaperSlideshow" && on ? <SlideshowSettingsRows /> : null}
+      {experiment.key === "glassGrain" && on ? <GrainStrengthRow /> : null}
     </>
   );
 }
 
-function SlideshowSettingsRow(): ReactElement {
+/** "15 s", "1 min", "1 h": the slideshow interval choices. */
+function slideshowIntervalLabel(seconds: number): string {
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${seconds / 60} min`;
+  return `${seconds / 3600} h`;
+}
+
+const SLIDESHOW_INTERVAL_OPTIONS = SLIDESHOW_INTERVALS.map((seconds) => ({
+  value: String(seconds),
+  label: slideshowIntervalLabel(seconds),
+}));
+
+/** Fork (L-448): the slideshow's folder, interval presets and shuffle. */
+function SlideshowSettingsRows(): ReactElement {
   const [folder, setFolder] = useState(loadSlideshowFolder);
-  const [minutes, setMinutes] = useState(() => String(loadSlideshowMinutes()));
+  const [seconds, setSeconds] = useState(loadSlideshowSeconds);
+  const [shuffle, setShuffle] = useState(loadSlideshowShuffle);
   const chooseFolder = async (): Promise<void> => {
     try {
       const [picked] = await pickFolders("Choose a wallpaper folder");
@@ -7205,29 +7221,62 @@ function SlideshowSettingsRow(): ReactElement {
     }
   };
   return (
-    <Row
-      id="fx-slideshow-folder"
-      label="Slideshow folder"
-      description={folder || "No folder chosen. Images in the folder (not its subfolders) are shown in name order."}
-    >
-      <div className="flex items-center gap-2">
-        <input
-          aria-label="Minutes between slideshow images"
-          type="number"
-          min={SLIDESHOW_MINUTES_MIN}
-          max={SLIDESHOW_MINUTES_MAX}
-          className="w-16 rounded border border-stroke bg-surface-1 px-2 py-1 text-sm text-content"
-          value={minutes}
-          onChange={(event) => setMinutes(event.target.value)}
-          onBlur={() => {
-            const next = clampSlideshowMinutes(Number(minutes));
-            saveSlideshowSettings({ minutes: next });
-            setMinutes(String(next));
+    <>
+      <Row
+        id="fx-slideshow-folder"
+        label="Slideshow folder"
+        description={folder || "No folder chosen. Images in the folder (not its subfolders) are shown."}
+      >
+        <SecondaryButton onClick={() => void chooseFolder()}>Choose folder</SecondaryButton>
+      </Row>
+      <Row id="fx-slideshow-interval" label="Change picture every">
+        <SelectMenu
+          label="Change picture every"
+          value={String(seconds)}
+          options={SLIDESHOW_INTERVAL_OPTIONS}
+          onChange={(value) => {
+            const next = Number(value);
+            saveSlideshowSettings({ seconds: next });
+            setSeconds(next);
+          }}
+          className="w-28"
+          menuWidth={140}
+        />
+      </Row>
+      <Row
+        id="fx-slideshow-shuffle"
+        label="Random order"
+        description="Off shows the pictures in name order."
+      >
+        <Toggle
+          label="Random order"
+          on={shuffle}
+          onChange={(next) => {
+            saveSlideshowSettings({ shuffle: next });
+            setShuffle(next);
           }}
         />
-        <span className="text-[12px] text-content/50">min</span>
-        <SecondaryButton onClick={() => void chooseFolder()}>Choose folder</SecondaryButton>
-      </div>
+      </Row>
+    </>
+  );
+}
+
+/** Fork (L-448): how strong the grain texture is. */
+function GrainStrengthRow(): ReactElement {
+  const [strength, setStrength] = useState(loadGrainStrength);
+  return (
+    <Row id="fx-grain-strength" label="Grain strength">
+      <Slider
+        label="Grain strength"
+        value={strength}
+        display={`${strength}%`}
+        min={0}
+        max={100}
+        onChange={(next) => {
+          saveGrainStrength(next);
+          setStrength(next);
+        }}
+      />
     </Row>
   );
 }

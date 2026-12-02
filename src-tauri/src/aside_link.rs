@@ -625,9 +625,212 @@ pub fn aside_link_write_models(
     Ok(json!({ "accounts": files.len() }))
 }
 
+/// Longest message passed to the Aside CLI; Windows caps a command line near 32K.
+const MAX_RESUME_TEXT: usize = 30_000;
+const MAX_ATTACHMENT: u64 = 20 * 1024 * 1024;
+const MAX_CLI_ERROR: usize = 4_000;
+
+/// Aside's CLI: its installed copy, else whatever `aside` the PATH finds.
+fn aside_cli() -> PathBuf {
+    #[cfg(windows)]
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let exe = Path::new(&local)
+            .join("Aside")
+            .join("CLI")
+            .join("current")
+            .join("aside.exe");
+        if exe.is_file() {
+            return exe;
+        }
+    }
+    PathBuf::from("aside")
+}
+
+/// The CLI arguments that send `text` to Aside chat `chat`: `queue` waits for
+/// the running step, `resume` starts a turn. A text that looks like an option
+/// follows `--`.
+fn resume_args(chat: &str, text: &str, queue: bool) -> Vec<String> {
+    let mut args = vec![
+        "session".to_string(),
+        if queue { "queue" } else { "resume" }.to_string(),
+        chat.to_string(),
+        "--host".to_string(),
+        "local".to_string(),
+    ];
+    if text.starts_with('-') {
+        args.push("--".into());
+    }
+    args.push(text.to_string());
+    args
+}
+
+/// Fork (L-449): sends a message typed in MonoCode to the Aside chat it
+/// belongs to, so Aside shows it and runs the turn through this link. Returns
+/// once the CLI started; `monocode-aside-resume-exit` reports how it ended.
+#[tauri::command]
+pub fn aside_link_resume(
+    app: AppHandle,
+    window: Window,
+    link: State<'_, AsideLink>,
+    chat: String,
+    text: String,
+    queue: bool,
+) -> Result<(), String> {
+    if !plain_session_id(&chat) || chat.starts_with("aside:") {
+        return Err("Not an Aside chat".into());
+    }
+    if text.trim().is_empty() {
+        return Err("Type a message first".into());
+    }
+    if text.len() > MAX_RESUME_TEXT {
+        return Err(
+            "This message is too long to send through Aside. Send it from Aside instead.".into(),
+        );
+    }
+    if link
+        .inner
+        .lock()
+        .map_err(|_| "Aside link unavailable")?
+        .server
+        .is_none()
+    {
+        return Err("The Aside link is off. Turn it on in Settings → Aside.".into());
+    }
+    let mut cmd = std::process::Command::new(aside_cli());
+    cmd.args(resume_args(&chat, &text, queue))
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = cmd.spawn().map_err(|error| {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            "Aside's command-line tool isn't installed. Open Aside to set it up.".to_string()
+        } else {
+            format!("Couldn't run Aside: {error}")
+        }
+    })?;
+    let label = window.label().to_string();
+    std::thread::spawn(move || {
+        let mut error = Vec::new();
+        if let Some(mut stderr) = child.stderr.take() {
+            let _ = stderr.read_to_end(&mut error);
+        }
+        let error = String::from_utf8_lossy(&error);
+        let error: String = error.trim().chars().take(MAX_CLI_ERROR).collect();
+        let code = child.wait().ok().and_then(|status| status.code());
+        let _ = app.emit_to(
+            label.as_str(),
+            "monocode-aside-resume-exit",
+            json!({
+                "chat": chat,
+                "code": code,
+                "error": error,
+            }),
+        );
+    });
+    Ok(())
+}
+
+/// A relative `./attachments/…` path with plain parts only.
+fn attachment_parts(path: &str) -> Option<Vec<&str>> {
+    let parts: Vec<&str> = path
+        .split(['/', '\\'])
+        .filter(|part| !part.is_empty() && *part != ".")
+        .collect();
+    (parts.len() >= 2
+        && parts[0] == "attachments"
+        && parts
+            .iter()
+            .all(|part| *part != ".." && !part.contains(':')))
+    .then_some(parts)
+}
+
+fn attachment_mime(name: &str) -> &'static str {
+    let lower = name.to_ascii_lowercase();
+    match lower.rsplit('.').next().unwrap_or("") {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "pdf" => "application/pdf",
+        "txt" | "md" | "log" => "text/plain",
+        _ => "application/octet-stream",
+    }
+}
+
+/// Aside keeps a chat's files in `~/.aside/u/<n>/sessions/<date>_<chat>/`.
+fn aside_session_dir(home: &Path, chat: &str) -> Option<PathBuf> {
+    let suffix = format!("_{chat}");
+    let accounts = std::fs::read_dir(home.join(".aside").join("u")).ok()?;
+    accounts.flatten().find_map(|account| {
+        std::fs::read_dir(account.path().join("sessions"))
+            .ok()?
+            .flatten()
+            .map(|entry| entry.path())
+            .find(|path| {
+                path.is_dir()
+                    && path
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .is_some_and(|name| name.ends_with(&suffix))
+            })
+    })
+}
+
+/// Fork (L-449): a file the user attached in Aside, read from that chat's
+/// `attachments` folder, as `{ name, mimeType, data }` in base64.
+#[tauri::command]
+pub fn aside_link_attachment(chat: String, path: String) -> Result<Value, String> {
+    use base64::Engine as _;
+    if !plain_session_id(&chat) {
+        return Err("Not an Aside chat".into());
+    }
+    let parts = attachment_parts(&path).ok_or("Not an Aside attachment")?;
+    let home = crate::dirs_home().ok_or("No home folder")?;
+    let dir = aside_session_dir(Path::new(&home), &chat).ok_or("Aside's chat folder is missing")?;
+    let root = dir
+        .join("attachments")
+        .canonicalize()
+        .map_err(|_| "The chat has no attachments")?;
+    let file = parts
+        .iter()
+        .fold(dir.clone(), |acc, part| acc.join(part))
+        .canonicalize()
+        .map_err(|_| "The attachment is missing")?;
+    if !file.starts_with(&root) || !file.is_file() {
+        return Err("Not an Aside attachment".into());
+    }
+    let size = file.metadata().map_err(|e| e.to_string())?.len();
+    if size > MAX_ATTACHMENT {
+        return Err("The attachment is larger than 20 MB".into());
+    }
+    let bytes = std::fs::read(&file).map_err(|e| e.to_string())?;
+    let name = file
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("attachment")
+        .to_string();
+    Ok(json!({
+        "mimeType": attachment_mime(&name),
+        "name": name,
+        "data": base64::engine::general_purpose::STANDARD.encode(bytes),
+    }))
+}
+
+/// Opens (or brings up) the Aside app through its `aside:` link.
+#[tauri::command]
+pub fn aside_link_open_app() -> Result<(), String> {
+    open::that_detached("aside://").map_err(|error| format!("Couldn't open Aside: {error}"))
+}
+
 const PROJECT_GUIDE: &str = "# Aside chats\n\n\
 This folder holds chats started from the Ask Aside panel in the user's Aside browser.\n\
-Each message names the page the user has open.\n\n\
+A message names the page the user has open when it changes.\n\n\
 - To read or act on that page, use the `aside` MCP server's `repl` tool.\n\
 - To operate other apps on this computer, use the `aside-cu` MCP server's `repl` tool when it is available.\n\
 - Never use the `aside` MCP server's `exec` tool: it would ask this same chat to answer itself.\n\
@@ -732,6 +935,31 @@ mod tests {
         ));
         assert!(!needs_write(Some("# My own notes\n"), PROJECT_GUIDE));
         assert!(!needs_write(Some("{}"), "@AGENTS.md\n"));
+    }
+
+    #[test]
+    fn resume_sends_the_text_as_one_argument() {
+        assert_eq!(
+            resume_args("abc", "hi there", false),
+            ["session", "resume", "abc", "--host", "local", "hi there"]
+        );
+        assert_eq!(
+            resume_args("abc", "-x", true),
+            ["session", "queue", "abc", "--host", "local", "--", "-x"]
+        );
+    }
+
+    #[test]
+    fn attachments_stay_in_the_attachments_folder() {
+        assert_eq!(
+            attachment_parts("./attachments/image.png"),
+            Some(vec!["attachments", "image.png"])
+        );
+        assert!(attachment_parts("./attachments/../messages.jsonl").is_none());
+        assert!(attachment_parts("../x/attachments/a.png").is_none());
+        assert!(attachment_parts("attachments/C:/a.png").is_none());
+        assert!(attachment_parts("attachments").is_none());
+        assert_eq!(attachment_mime("A.PNG"), "image/png");
     }
 
     #[test]

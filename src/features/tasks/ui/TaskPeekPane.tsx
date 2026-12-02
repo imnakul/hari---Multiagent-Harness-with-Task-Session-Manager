@@ -19,6 +19,7 @@ export function TaskPeekPane({
   shown = true,
   closing = false,
   placement = "side",
+  showBar = true,
   onClose,
   onOpenBeside,
   ...editor
@@ -34,6 +35,8 @@ export function TaskPeekPane({
    * workspace is hidden in Zen).
    */
   placement?: "side" | "below";
+  /** Fork (L-446): false when the caller draws its own bar over the pane. */
+  showBar?: boolean;
   onClose: () => void;
   onOpenBeside: (task: Task) => void;
 }) {
@@ -72,28 +75,30 @@ export function TaskPeekPane({
           onDoubleClick={resize.onDoubleClick}
         />
       )}
-      <div className="flex h-9 shrink-0 items-center justify-end gap-1 border-b border-stroke px-2">
-        {below ? null : (
+      {showBar ? (
+        <div className="flex h-9 shrink-0 items-center justify-end gap-1 border-b border-stroke px-2">
+          {below ? null : (
+            <button
+              type="button"
+              title="Open beside session"
+              aria-label="Open beside session"
+              onClick={() => onOpenBeside(task)}
+              className={iconButton}
+            >
+              <PanelRight className="size-3.5" strokeWidth={1.75} />
+            </button>
+          )}
           <button
             type="button"
-            title="Open beside session"
-            aria-label="Open beside session"
-            onClick={() => onOpenBeside(task)}
+            title="Close task panel"
+            aria-label="Close task panel"
+            onClick={onClose}
             className={iconButton}
           >
-            <PanelRight className="size-3.5" strokeWidth={1.75} />
+            <X className="size-3.5" strokeWidth={1.75} />
           </button>
-        )}
-        <button
-          type="button"
-          title="Close task panel"
-          aria-label="Close task panel"
-          onClick={onClose}
-          className={iconButton}
-        >
-          <X className="size-3.5" strokeWidth={1.75} />
-        </button>
-      </div>
+        </div>
+      ) : null}
       <TaskEditor
         key={task.id}
         task={task}

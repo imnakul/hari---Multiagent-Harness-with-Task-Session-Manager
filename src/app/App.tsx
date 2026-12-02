@@ -28,6 +28,9 @@ import { sessionConversationPage } from "../features/agent-app/model/sessionConv
 import { useMobileWorkspace } from "../features/mobile/hooks/useMobileWorkspace";
 import { useAsideLink } from "../features/aside-link/hooks/useAsideLink";
 import { ASIDE_HARNESSES } from "../features/aside-link/model/asideModels";
+import { asideChatFor } from "../features/aside-link/model/asideConversations";
+import { resumeInAside } from "../features/aside-link/model/asideResume";
+import { setAsideSendProblem } from "../features/aside-link/model/asideSendState";
 import { mobileAccountChoice } from "../features/mobile/model/mobileProviderAccounts";
 import { hasMobileAttachments, mobileAttachments } from "../features/mobile/model/mobileAttachments";
 import {
@@ -1321,6 +1324,9 @@ type SubmitOptions = ComposerTurnOptions & {
     sourceContext?: string;
   };
 };
+
+/** Submit options a plain typed message may carry; anything else stays in MonoCode (L-449). */
+const ASIDE_PLAIN_SEND = new Set(["appRequestId", "followsUp", "intent", "followUpBehavior", "queuedMessageId"]);
 
 type Submit = (
   sessionId: string,
@@ -9612,6 +9618,24 @@ function Workspace({
           options,
         );
       if (editedResends.isActive(sessionId)) return false;
+      // Fork (L-449): a chat Aside runs takes messages typed here through
+      // Aside, so both apps show one conversation; Aside's own turns pass.
+      const asideChat =
+        !options?.appRequestId?.startsWith("aside:") &&
+        Object.keys(options ?? {}).every((key) => ASIDE_PLAIN_SEND.has(key))
+          ? asideChatFor(window.localStorage, sessionId)
+          : undefined;
+      if (asideChat) {
+        if (attachments.length) {
+          setAsideSendProblem(sessionId, {
+            message: "Attach pictures and files in Aside for this chat; only text goes through from here.",
+            text,
+          });
+          return false;
+        }
+        if (!text.trim()) return false;
+        return resumeInAside(sessionId, asideChat.chat, text, !!remote?.busy);
+      }
       // Output already received belongs before the submitted user message.
       // Flush before reading the session too, since pending errors can settle it.
       flushHarnessEvents();
@@ -12362,14 +12386,16 @@ function Workspace({
       // A placeholder title, so the first send seeds and generates one as the composer does.
       session.title = HARNESS_LABEL[session.harness];
       updateSessionState(sessionsRef, setSessions, (current) => [...current, session]);
-      if (!submitSessionRef.current(session.id, choice.text, [], { appRequestId: choice.requestId }))
+      const files = choice.files.length ? await mobileAttachments(choice.files) : [];
+      if (!(await submitSessionRef.current(session.id, choice.text, files, { appRequestId: choice.requestId })))
         throw new Error("MonoCode could not start this chat");
       await upsertSession(sessionsRef.current.find((current) => current.id === session.id) ?? session);
     },
-    send: async (sessionId, text, requestId) => {
+    send: async (sessionId, text, requestId, files) => {
       const session = await ensureOpenSessionRef.current(sessionId);
       if (!session || session.worktreeRemoved) throw new Error("Session is no longer available");
-      if (!submitSessionRef.current(session.id, text, [], { appRequestId: requestId, followsUp: true }))
+      const staged = files.length ? await mobileAttachments(files) : [];
+      if (!(await submitSessionRef.current(session.id, text, staged, { appRequestId: requestId, followsUp: true })))
         throw new Error("Session could not take the message");
       await upsertSession(sessionsRef.current.find((current) => current.id === session.id) ?? session);
     },

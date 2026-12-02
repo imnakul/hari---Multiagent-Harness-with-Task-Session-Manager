@@ -12,9 +12,13 @@ import {
   supportsAccountProfiles,
 } from "../../providers/model/providerAccounts";
 import {
+  asideHistory,
+  asidePrompt,
   classifyAsideRequest,
   parseAsideRequest,
   promptWithHistory,
+  unseenExchanges,
+  type AsideExchange,
   type AsideRequest,
   type AsideWork,
 } from "../model/asideRequest";
@@ -27,11 +31,17 @@ import {
 } from "../model/asideModels";
 import {
   conversationKey,
+  findAsideChat,
   findConversation,
+  rememberAsideChat,
   rememberConversation,
 } from "../model/asideConversations";
+import { asideResumeExited, asideTurnArrived, type ResumeExit } from "../model/asideResume";
 import { NEW_CURSOR, replyProgress, type ReplyCursor } from "../model/asideReply";
 import { asideChunk, asideCompletion } from "../model/asideStream";
+
+/** A file the user attached in Aside, in base64, as the phone sends them. */
+export type AsideFile = { name: string; mimeType: string; data: string };
 
 /** A new session for an Aside chat, in the CLI project. */
 export type AsideStart = {
@@ -42,6 +52,7 @@ export type AsideStart = {
   /** The account the Aside model names; otherwise the project's selected one. */
   providerAccountId?: string;
   text: string;
+  files: AsideFile[];
   requestId: string;
 };
 
@@ -51,7 +62,7 @@ type Options = {
   harnesses: readonly AsideHarness[];
   start: (start: AsideStart) => Promise<void>;
   /** Sends to an existing session; throws when it is gone or cannot take it. */
-  send: (sessionId: string, text: string, requestId: string) => Promise<void>;
+  send: (sessionId: string, text: string, requestId: string, files: AsideFile[]) => Promise<void>;
   stop: (sessionId: string) => void;
 };
 
@@ -142,6 +153,36 @@ function catalogModel(harness: AsideHarness, modelId: string): AgentModel | unde
   return modelsFor(harness).find((model) => model.id === modelId && !model.locked);
 }
 
+/** An inline image as an attachment; undefined when it isn't base64 data. */
+function dataUrlFile(url: string, index: number): AsideFile | undefined {
+  const match = /^data:(image\/[\w.+-]+);base64,(.+)$/s.exec(url);
+  if (!match) return undefined;
+  const extension = match[1].split("/")[1].replace("jpeg", "jpg").replace(/\+.*/, "");
+  return { name: `image-${index + 1}.${extension}`, mimeType: match[1], data: match[2] };
+}
+
+/** The files a turn attached: Aside's named files, then inline images. */
+async function turnFiles(
+  work: Extract<AsideWork, { kind: "turn" }>,
+  chat: string | undefined,
+): Promise<{ files: AsideFile[]; missing: string[] }> {
+  const files: AsideFile[] = [];
+  const missing: string[] = [];
+  for (const path of work.files) {
+    try {
+      if (!chat) throw new Error("No chat");
+      files.push(await invoke<AsideFile>("aside_link_attachment", { chat, path }));
+    } catch {
+      missing.push(path);
+    }
+  }
+  work.images.forEach((url, index) => {
+    const file = dataUrlFile(url, index);
+    if (file) files.push(file);
+  });
+  return { files, missing };
+}
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -211,14 +252,32 @@ export function useAsideLink(options: Options): void {
       // Aside's chat ID, when sent, keeps two chats that open alike apart.
       const scope = session ? `${request.model}
 ${session}` : request.model;
-      const known = work.priorTexts.length
+      let known = work.priorTexts.length
         ? findConversation(store, await conversationKey(scope, work.priorTexts))
         : undefined;
+      // The texts no longer match (a turn MonoCode never saw): find the session
+      // by Aside's chat ID and send only what it missed (L-449).
+      let missed: AsideExchange[] = [];
+      const chat = session ? findAsideChat(store, session, request.model) : undefined;
+      if (!known && chat && work.priorTexts.length >= chat.seen) {
+        known = chat.sessionId;
+        missed = unseenExchanges(work.exchanges, chat.seen);
+      }
+      const { files, missing } = await turnFiles(work, session);
+      const unread = missing.length
+        ? `\n\n(Aside attached ${missing.join(", ")}, but MonoCode couldn't open it. Ask the user to attach it again.)`
+        : "";
       const requestId = `aside:${id}`;
       let sessionId = known;
+      const said = { ...work, text: work.text + unread };
       if (sessionId) {
         try {
-          await current.current.send(sessionId, work.prompt, requestId);
+          await current.current.send(
+            sessionId,
+            promptWithHistory(asidePrompt(said, false), asideHistory(missed)),
+            requestId,
+            files,
+          );
         } catch (error) {
           console.info("[aside-link] starting a new session:", errorText(error));
           sessionId = undefined;
@@ -237,13 +296,23 @@ ${session}` : request.model;
             ...(choice.harness === "claude" ? { claudeExecution: "interactive" } : {}),
           },
           ...(choice.accountId ? { providerAccountId: choice.accountId } : {}),
-          text: promptWithHistory(work.prompt, work.priorTexts.length ? work.history : ""),
+          text:
+            promptWithHistory(
+              asidePrompt(said, true),
+              work.priorTexts.length ? asideHistory(work.exchanges) : "",
+            ),
+          files,
           requestId,
         });
       }
       rememberConversation(store, await conversationKey(scope, work.texts), sessionId);
-      if (work.droppedImages)
-        reply.say("", "• Images aren't sent to MonoCode yet; answering from the text.\n");
+      if (session)
+        rememberAsideChat(store, {
+          chat: session,
+          model: request.model,
+          sessionId,
+          seen: work.texts.length,
+        });
       if (disposed || reply.gone) return;
       live.set(id, { sessionId, requestId, cursor: NEW_CURSOR, startedAt: Date.now(), reply });
       pump.current();
@@ -263,7 +332,10 @@ ${session}` : request.model;
       try {
         const request = parseAsideRequest(body);
         const work = classifyAsideRequest(request, session);
-        if (work.kind === "turn") return await runTurn(id, request, work, reply, session);
+        if (work.kind === "turn") {
+          if (session) asideTurnArrived(session);
+          return await runTurn(id, request, work, reply, session);
+        }
         reply.say(
           work.kind === "title"
             ? work.title
@@ -282,6 +354,9 @@ ${session}` : request.model;
     const unlistenRequest = listen<RequestEvent>("monocode-aside-request", (event) => {
       void handle(event.payload);
     });
+    const unlistenResume = listen<ResumeExit>("monocode-aside-resume-exit", (event) =>
+      asideResumeExited(event.payload),
+    );
     const unlistenCancel = listen<{ id: string }>("monocode-aside-cancel", (event) => {
       const turn = live.get(event.payload.id);
       if (!turn) return;
@@ -303,6 +378,7 @@ ${session}` : request.model;
       window.clearInterval(timer);
       void unlistenRequest.then((unlisten) => unlisten());
       void unlistenCancel.then((unlisten) => unlisten());
+      void unlistenResume.then((unlisten) => unlisten());
       for (const turn of live.values()) turn.reply.finish();
       live.clear();
       void invoke("aside_link_detach").catch(() => undefined);

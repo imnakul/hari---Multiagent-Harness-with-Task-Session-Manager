@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  asideHistory,
+  asidePrompt,
   asideTitle,
   classifyAsideRequest,
   parseAsideRequest,
@@ -95,10 +97,20 @@ describe("classifyAsideRequest", () => {
       kind: "turn",
       texts: ["hello", "summarise it"],
       priorTexts: ["hello"],
-      prompt: "summarise it\n\n<aside_page>\nPage: Example Domain — https://example.com\n</aside_page>",
-      history: "User: hello\n\nAssistant: Hi there",
-      droppedImages: false,
+      text: "summarise it",
+      page: "Page: Example Domain — https://example.com",
+      pageChanged: false,
+      exchanges: [
+        { role: "user", text: "hello" },
+        { role: "assistant", text: "Hi there" },
+      ],
     });
+    if (work.kind !== "turn") throw new Error("not a turn");
+    expect(asidePrompt(work, false)).toBe("summarise it");
+    expect(asidePrompt(work, true)).toBe(
+      "summarise it\n\n<aside_page>\nPage: Example Domain — https://example.com\n</aside_page>",
+    );
+    expect(asideHistory(work.exchanges)).toBe("User: hello\n\nAssistant: Hi there");
   });
 
   it("answers Aside's memory dreaming pass locally, by its chat ID or its prompt", () => {

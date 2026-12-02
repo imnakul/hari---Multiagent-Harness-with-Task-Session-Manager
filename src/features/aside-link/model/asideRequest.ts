@@ -13,8 +13,10 @@ export type AsideRole = "system" | "developer" | "user" | "assistant" | "tool";
 export type AsideMessage = {
   role: AsideRole;
   text: string;
-  /** The message carried an image, which the CLIs are not sent yet. */
+  /** The message carried an image. */
   hasImage: boolean;
+  /** Inline images as data URLs (`data:image/png;base64,…`). */
+  images: string[];
 };
 
 export type AsideRequest = {
@@ -27,6 +29,8 @@ export type AsideRequest = {
   maxTokens?: number;
 };
 
+export type AsideExchange = { role: "user" | "assistant"; text: string };
+
 export type AsideWork =
   | { kind: "title"; title: string }
   | { kind: "memory" }
@@ -38,11 +42,20 @@ export type AsideWork =
       texts: string[];
       /** The user texts before this turn; keys the session it continues. */
       priorTexts: string[];
-      /** What the CLI is sent: the newest text and the page Aside has open. */
-      prompt: string;
-      /** Earlier exchanges, for a chat MonoCode has no session for. */
-      history: string;
-      droppedImages: boolean;
+      /** The newest user text. */
+      text: string;
+      /** The page Aside has open (its newest note), without the side-panel guide. */
+      page: string;
+      /** Aside's side-panel instructions; a new session needs them once. */
+      guide: string;
+      /** This turn brought a page note that differs from the one before it. */
+      pageChanged: boolean;
+      /** Files this turn attached, as Aside names them (`./attachments/…`). */
+      files: string[];
+      /** Inline images this turn carried, as data URLs. */
+      images: string[];
+      /** Earlier user and assistant texts, oldest first. */
+      exchanges: AsideExchange[];
       /**
        * Sent from Aside's side panel with the open tab. A chat started by
        * `aside exec` (an agent delegating to Aside) has no such note.
@@ -64,6 +77,12 @@ const PANEL_NOTE = "You're being opened as a sidepanel";
 const TITLE_MAX_TOKENS = 256;
 const MAX_PROMPT = 100_000;
 const MAX_HISTORY = 20_000;
+const MAX_IMAGES = 10;
+const FILES_NOTE = "User attached the following files:";
+const GUIDE_BLOCK = /<sidepanel_instructions>[\s\S]*?<\/sidepanel_instructions>/g;
+const PAGE_PART = /<aside_page>\n?([\s\S]*?)\n?<\/aside_page>\s*$/;
+const HISTORY_PART = /^Earlier in this Aside chat:\s*<aside_history>[\s\S]*?<\/aside_history>\s*/;
+const PAGE_TAB = /title="([^"]*)"\s+url="([^"]*)"/;
 const MAX_NOTE = 2_000;
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -73,18 +92,33 @@ function record(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
-function readContent(content: unknown): { text: string; hasImage: boolean } {
-  if (typeof content === "string") return { text: content, hasImage: false };
-  if (!Array.isArray(content)) return { text: "", hasImage: false };
+/** An inline image's data URL, from OpenAI's `image_url` or a bare `image` part. */
+function imageData(entry: Record<string, unknown>): string | undefined {
+  const url =
+    typeof entry.image_url === "string" ? entry.image_url : record(entry.image_url)?.url;
+  if (typeof url === "string" && /^data:image\/[\w.+-]+;base64,/.test(url)) return url;
+  if (typeof entry.data === "string" && typeof entry.mimeType === "string")
+    return `data:${entry.mimeType};base64,${entry.data}`;
+  return undefined;
+}
+
+function readContent(content: unknown): Omit<AsideMessage, "role"> {
+  if (typeof content === "string") return { text: content, hasImage: false, images: [] };
+  if (!Array.isArray(content)) return { text: "", hasImage: false, images: [] };
   let hasImage = false;
   const parts: string[] = [];
+  const images: string[] = [];
   for (const part of content) {
     const entry = record(part);
     if (!entry) continue;
     if (entry.type === "text" && typeof entry.text === "string") parts.push(entry.text);
-    else if (entry.type === "image_url" || entry.type === "image") hasImage = true;
+    else if (entry.type === "image_url" || entry.type === "image") {
+      hasImage = true;
+      const data = imageData(entry);
+      if (data && images.length < MAX_IMAGES) images.push(data);
+    }
   }
-  return { text: parts.join("\n"), hasImage };
+  return { text: parts.join("\n"), hasImage, images };
 }
 
 /**
@@ -128,10 +162,32 @@ const isUserText = (message: AsideMessage): boolean =>
   message.role === "user" && !isNote(message) && !isMemories(message);
 
 function stripNote(text: string): string {
-  return text
-    .replace(/<\/?system_message>/g, "")
-    .trim()
-    .slice(0, MAX_NOTE);
+  return text.replace(/<\/?system_message>/g, "").trim();
+}
+
+const isFilesNote = (message: AsideMessage): boolean =>
+  isNote(message) && stripNote(message.text).startsWith(FILES_NOTE);
+const isPageNote = (message: AsideMessage): boolean => isNote(message) && !isFilesNote(message);
+
+/** A page note split into the page itself and Aside's side-panel instructions. */
+function splitPage(note: string): { page: string; guide: string } {
+  const text = stripNote(note);
+  const guide = (text.match(GUIDE_BLOCK) ?? []).join("\n");
+  const page = text
+    .replace(GUIDE_BLOCK, "")
+    .split("\n")
+    .filter((line) => !line.includes(PANEL_NOTE))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return { page: page.slice(0, MAX_NOTE), guide: guide.slice(0, MAX_NOTE) };
+}
+
+/** The `./attachments/…` paths a files note lists. */
+function notedFiles(note: string): string[] {
+  return [...stripNote(note).matchAll(/^\s*\d+\.\s*File:\s*"([^"\n]+)"/gm)]
+    .map((match) => match[1])
+    .slice(0, MAX_IMAGES);
 }
 
 /** A short title from the user's first words, as Aside's titler would give. */
@@ -185,26 +241,15 @@ export function classifyAsideRequest(request: AsideRequest, session?: string): A
   while (start > 0 && messages[start - 1].role === "user") start -= 1;
   const turn = messages.slice(start);
   const texts = turn.filter(isUserText);
-  if (texts.length === 0 || !texts.some((message) => message.text.trim()))
-    return { kind: "unsupported", message: "Type a message for Hari to answer." };
-  const note = [...messages].reverse().find(isNote);
+  const files = turn.filter(isFilesNote).flatMap((message) => notedFiles(message.text));
+  const images = turn.flatMap((message) => message.images).slice(0, MAX_IMAGES);
   const text = texts.map((message) => message.text.trim()).filter(Boolean).join("\n\n");
-  const page = note ? stripNote(note.text) : "";
-  const prompt = (page ? `${text}\n\n<aside_page>\n${page}\n</aside_page>` : text).slice(
-    0,
-    MAX_PROMPT,
-  );
-  const history = messages
-    .slice(0, start)
-    .filter(
-      (message) =>
-        (isUserText(message) || message.role === "assistant") && message.text.trim(),
-    )
-    .map(
-      (message) =>
-        `${message.role === "assistant" ? "Assistant" : "User"}: ${message.text.trim()}`,
-    )
-    .join("\n\n");
+  if (!text && !files.length && !images.length)
+    return { kind: "unsupported", message: "Type a message for Hari to answer." };
+  const pageBefore = messages.slice(0, start).reverse().find(isPageNote);
+  const pageNow = [...turn].reverse().find(isPageNote);
+  const current = splitPage((pageNow ?? pageBefore)?.text ?? "");
+  const previous = pageBefore ? splitPage(pageBefore.text).page : "";
   return {
     kind: "turn",
     texts: users.map((message) => message.text.trim()),
@@ -212,12 +257,88 @@ export function classifyAsideRequest(request: AsideRequest, session?: string): A
       .slice(0, start)
       .filter(isUserText)
       .map((message) => message.text.trim()),
-    prompt,
-    history: keepEnd(history, MAX_HISTORY),
-    droppedImages: turn.some((message) => message.hasImage),
+    text: text.slice(0, MAX_PROMPT),
+    page: current.page,
+    guide: current.guide,
+    pageChanged: !!pageNow && current.page !== previous,
+    files,
+    images,
+    exchanges: messages
+      .slice(0, start)
+      .filter(
+        (message) =>
+          (isUserText(message) || message.role === "assistant") && message.text.trim(),
+      )
+      .map((message) => ({
+        role: message.role === "assistant" ? "assistant" : "user",
+        text: message.text.trim(),
+      })),
     fromPanel: messages.some(
       (message) => message.role === "user" && message.text.includes(PANEL_NOTE),
     ),
+  };
+}
+
+/**
+ * What the CLI is sent for a turn. A new session gets the page and Aside's
+ * side-panel instructions; a continuing one only a page that changed.
+ */
+export function asidePrompt(
+  work: Pick<Extract<AsideWork, { kind: "turn" }>, "text" | "page" | "guide" | "pageChanged">,
+  newSession: boolean,
+): string {
+  const page = newSession
+    ? [work.page, work.guide].filter(Boolean).join("\n\n")
+    : work.pageChanged
+      ? work.page
+      : "";
+  return (page ? `${work.text}\n\n<aside_page>\n${page}\n</aside_page>` : work.text).slice(
+    0,
+    MAX_PROMPT,
+  );
+}
+
+/** Earlier exchanges as one block of text, keeping the newest when it is long. */
+export function asideHistory(exchanges: readonly AsideExchange[]): string {
+  return keepEnd(
+    exchanges
+      .map((entry) => `${entry.role === "assistant" ? "Assistant" : "User"}: ${entry.text}`)
+      .join("\n\n"),
+    MAX_HISTORY,
+  );
+}
+
+/** The exchanges after the first `seen` user texts: what a session has not had yet. */
+export function unseenExchanges(
+  exchanges: readonly AsideExchange[],
+  seen: number,
+): AsideExchange[] {
+  let users = 0;
+  const index = exchanges.findIndex((entry) => entry.role === "user" && users++ === seen);
+  return index < 0 ? [] : exchanges.slice(index);
+}
+
+export type AsidePromptParts = {
+  text: string;
+  /** The page's tab, when the note names one; otherwise its first line. */
+  page?: { title: string; url?: string };
+  /** The message carried earlier Aside chat for a new session. */
+  history: boolean;
+};
+
+/** A sent prompt without the parts MonoCode added, for the user's bubble. */
+export function splitAsidePrompt(prompt: string): AsidePromptParts {
+  const history = HISTORY_PART.test(prompt);
+  const text = history ? prompt.replace(HISTORY_PART, "") : prompt;
+  const open = text.lastIndexOf("<aside_page>");
+  const note = open < 0 ? undefined : text.slice(open).match(PAGE_PART)?.[1];
+  if (note === undefined) return { text, history };
+  const tab = note.match(PAGE_TAB);
+  const first = note.split("\n").find((line) => line.trim())?.trim() ?? "Page";
+  return {
+    text: text.slice(0, open).trimEnd(),
+    history,
+    page: tab ? { title: tab[1] || tab[2], url: tab[2] } : { title: first.slice(0, 80) },
   };
 }
 

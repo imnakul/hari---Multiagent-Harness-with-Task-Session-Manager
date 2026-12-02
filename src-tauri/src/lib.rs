@@ -15,6 +15,7 @@ mod chat_background;
 mod checkpoint;
 mod claude_folder_trust;
 mod claude_interactive;
+mod clickup;
 mod codex_mono_store;
 mod command_code;
 mod command_code_usage;
@@ -34,7 +35,6 @@ mod inbox_media;
 mod interactive_delivery;
 mod jira;
 mod jsonc;
-mod clickup;
 mod linear;
 mod link_preview;
 #[cfg(target_os = "macos")]
@@ -44,8 +44,8 @@ mod macos_background;
 mod mcp;
 mod menu;
 mod mobile_access;
-mod mobile_router;
 mod mobile_bookmarks;
+mod mobile_router;
 mod mobile_tools;
 // Fork (Hari, L-277): the always-open event stream to the phone.
 mod mobile_events;
@@ -540,6 +540,9 @@ pub fn run() {
             aside_link::aside_link_finish,
             aside_link::aside_link_write_models,
             aside_link::aside_link_project,
+            aside_link::aside_link_resume,
+            aside_link::aside_link_attachment,
+            aside_link::aside_link_open_app,
             mobile_access::mobile_status,
             mobile_access::mobile_configure,
             mobile_access::mobile_invite,

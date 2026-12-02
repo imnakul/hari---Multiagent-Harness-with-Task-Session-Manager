@@ -184,6 +184,7 @@ import { loadTasks } from "../../tasks/tasks";
 import { openTaskChoices } from "../../tasks/sessionTasks";
 import { PinnedStrip } from "./PinnedStrip";
 import { GO_ON_DEFAULT_CAP, type GoOnRun } from "../../tasks/goOn";
+import { AsideLinkBar } from "../../aside-link/ui/AsideLinkBar";
 import { messageLine, SessionPanelDock, useSessionPanelView } from "./SessionPanel";
 import {
   addBookmark,
@@ -762,19 +763,13 @@ const LocalSessionPane = memo(function LocalSessionPane({
         ),
       } as CSSProperties)
     : undefined;
-  // Fork (L-443): look experiments. The mood drives the glow, the working
-  // edge and the finish ripple; the project colour tints the pane.
-  const chatMoodOn = useLookExperiment("chatMood");
+  // Fork (L-443): look experiments. The mood drives the working edge and the
+  // finish ripple; the working edge takes the project's colour.
   const workingEdgeOn = useLookExperiment("workingEdge");
   const finishMomentsOn = useLookExperiment("finishMoments");
-  const projectColourOn = useLookExperiment("projectColour");
-  const turnMood = useTurnMood(
-    !!session.busy,
-    session.blocks,
-    chatMoodOn || workingEdgeOn || finishMomentsOn,
-  );
+  const turnMood = useTurnMood(!!session.busy, session.blocks, workingEdgeOn || finishMomentsOn);
   const projectAccent =
-    projectColourOn || workingEdgeOn
+    workingEdgeOn
       ? resolveTabGroupColor(
           projectKey(session.cwd),
           loadTabGroupColors(),
@@ -1295,8 +1290,6 @@ const LocalSessionPane = memo(function LocalSessionPane({
       }relative isolate flex h-full min-h-0 min-w-0 flex-1 flex-col`}
       onMouseDown={() => onFocus(session.id)}
     >
-      {chatMoodOn ? <div aria-hidden className="fx-mood-glow" /> : null}
-      {projectColourOn ? <div aria-hidden className="fx-project-wash" /> : null}
       {projectBackground?.effect === "gradient-blur" ||
       (!agent &&
         !projectBackground &&
@@ -1876,7 +1869,10 @@ const LocalSessionPane = memo(function LocalSessionPane({
                   />
                 </>
               ) : (
-                composer
+                <>
+                  <AsideLinkBar sessionId={session.id} busy={!!session.busy} />
+                  {composer}
+                </>
               )}
             </div>
           ) : null}
