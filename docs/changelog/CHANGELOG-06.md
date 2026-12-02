@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-02 14:08 IST — Release 0.16.0-local84
+- Type: chore
+- Why: user asked to push and release after the Hari overview work.
+- What: version 0.16.0-local84, carrying L-452 (Hari read-only Session overview), L-453 (Hari pinned strip), L-450 (Hari chat labels in the accent) and L-451 (Tasks and Go on in split panes).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after c81b262f
+- Verified: desktop tsc ✅ full vitest 8590 ✅ (one flaky failure on the first run, passed on rerun) cargo check ✅ Hari tsc ✅ Hari lint ✅ | manual: phone checklist in the L-452 spec
+
 ## 2026-12-02 13:44 IST — Hari: read-only Session overview and pinned strip (L-452, L-453)
 - Type: feature
 - What: On the phone, a chat's menu has Overview. It opens a sheet with the desktop overview's Summary, Timeline, Bookmarks, Files, Tasks and Notes, read-only, with pull to refresh. Bookmarks pinned on the desktop show as a strip above the composer; tapping it opens Bookmarks.
