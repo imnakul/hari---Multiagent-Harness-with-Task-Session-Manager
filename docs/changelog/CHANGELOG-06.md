@@ -1,11 +1,19 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-02 13:08 IST — Release 0.16.0-local83
+- Type: chore
+- Why: user asked to push and release once the Aside link work was done.
+- What: version 0.16.0-local83, carrying L-449 (Aside link: one conversation, steps in the reply, lighter prompts, attachments) and L-445–L-448 (wallpaper blur, collapse opened notes and tasks, Spotlight click, look experiments round two).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after d9be7092
+- Verified: desktop tsc ✅ full vitest 8575 ✅ cargo check ✅ cargo test aside_link ✅ | manual: checklist in the L-449 spec
+
 ## 2026-12-02 13:07 IST — Aside link: one conversation, visible steps, lighter prompts (L-449)
 - Type: feature
 - What: Hari replies in Aside list the agent's steps as lines instead of an empty "Thinking…" row. Messages typed in MonoCode for an Aside chat go through `aside session resume`, so Aside shows them; when Aside can't take one, the chat shows "Open Aside to continue this chat" with Open Aside and Retry. The page note is sent only when it changes and the side-panel guide once per session (the bubble shows a Page chip). Sessions are found by Aside's chat ID; pictures and files attached in Aside become real attachments.
 - Why: user reported the empty Thinking row and that Hari-side messages never appeared in Aside; chose the six stable improvements over a relay.
 - Files: [asideReply.ts](../../src/features/aside-link/model/asideReply.ts), [asideRequest.ts](../../src/features/aside-link/model/asideRequest.ts), [asideConversations.ts](../../src/features/aside-link/model/asideConversations.ts), [asideResume.ts](../../src/features/aside-link/model/asideResume.ts), [asideSendState.ts](../../src/features/aside-link/model/asideSendState.ts), [AsideLinkBar.tsx](../../src/features/aside-link/ui/AsideLinkBar.tsx), [useAsideLink.ts](../../src/features/aside-link/hooks/useAsideLink.ts), [App.tsx](../../src/app/App.tsx), [SessionPane.tsx](../../src/features/sessions/ui/SessionPane.tsx), [AgentTranscript.tsx](../../src/features/sessions/ui/AgentTranscript.tsx), [aside_link.rs](../../src-tauri/src/aside_link.rs), spec [aside-link-sync-plan.md](../specs/aside-link-sync-plan.md)
-- Commit: uncommitted
+- Commit: d9be7092
 - Verified: desktop tsc ✅ vitest full (8575 passed; iconCatalog timed out under load, passes alone) ✅ windowArgs ✅ cargo fmt/check ✅ cargo test aside_link (11) ✅ | manual: see spec checklist
 
 ## 2026-12-02 12:46 IST — Look experiments round two (L-448)
