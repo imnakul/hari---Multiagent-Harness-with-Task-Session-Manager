@@ -1,11 +1,19 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-02 10:58 IST — Release 0.16.0-local82
+- Type: chore
+- Why: user asked to fix the failed local-81 release and release all new changes.
+- What: version 0.16.0-local82, carrying the Hari Share build fix (local-81's phone build failed on it), L-437–L-442 (Tasks mode, overview Tasks and Notes tabs, Send as task, Go on, Interactive Claude task list, bookmarks and pinned strip), L-443 look experiments and L-444 Hari Computer loader.
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 60d6e33b (48caaa30, cec1d88c, 60d6e33b)
+- Verified: desktop tsc ✅ full vitest 8561 ✅ cargo check ✅ | Hari tsc ✅ eslint ✅ vitest 452 ✅ android JS bundle ✅ | manual: checklists in the entries below
+
 ## 2026-12-02 10:52 IST — Hari Computer loader; Share build fix; reuse review (L-444, L-433, L-440, L-442, L-443)
 - Type: fix
 - What: (1) Hari's Computer tab shows the swaying-feather loader until the first check of the computer answers, so the tiles no longer flash before Wake computer replaces them. (2) Hari's Share copy-words code had a line break typed inside a string, which stopped the release-81 phone build; fixed. (3) Reuse pass: the pinned strip now uses the shared glass backdrop instead of its own solid card; Go on and Send as task chips use the Tasks mode colours (readable in light theme too) and the composer's chip border; the slideshow's Choose folder uses the shared SecondaryButton.
 - Why: user asked for the loader, the failed local-81 release to be fixed, and new UI to reuse existing components and style.
 - Files: [ComputerControl.tsx](../../mobile/src/features/pc/ComputerControl.tsx), [SharePanel.tsx](../../mobile/src/features/share/SharePanel.tsx) (`shareWords`), [PinnedStrip.tsx](../../src/features/sessions/ui/PinnedStrip.tsx), [Composer.tsx](../../src/features/sessions/ui/Composer.tsx) (Go on, Send as task), [SettingsView.tsx](../../src/features/settings/ui/SettingsView.tsx) (`SlideshowSettingsRow`)
-- Commit: see the release entry
+- Commit: 48caaa30, cec1d88c, 60d6e33b
 - Verified: desktop tsc ✅ vitest (sessions + settings 2599) ✅ | Hari tsc ✅ eslint ✅ vitest 452 ✅ (`tests/mobile/watchFrames.test.ts` is listed but missing, pre-existing) `expo export --platform android` ✅ | manual: Computer tab with the computer on and off; pinned strip and Go on chips in light and dark
 
 ## 2026-12-02 10:24 IST — Look experiments (L-443)
