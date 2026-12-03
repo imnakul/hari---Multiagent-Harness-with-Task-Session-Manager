@@ -1045,9 +1045,11 @@ export async function sendInteractiveClaude(
     throw new NativeForkError(
       "Interactive Claude only forks full native history. Use copied context for a selected earlier turn. No prompt was sent.",
     );
-  if (input.ephemeral || input.controlsAgents || input.appAccess) {
+  // Fork (L-467): Tasks mode and Operator work here (the terminal gets the
+  // app CLI key); orchestration leads and private chats still need Structured.
+  if (input.ephemeral || input.leadsAgents) {
     throw new Error(
-      "Interactive mode needs native transcript storage. Use Structured for Operator or orchestration turns. No prompt was sent.",
+      "Interactive mode needs native transcript storage. Use Structured for orchestration turns. No prompt was sent.",
     );
   }
   if (

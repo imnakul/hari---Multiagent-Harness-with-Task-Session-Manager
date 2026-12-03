@@ -80,6 +80,7 @@ import { useQuickAttachments } from "./useQuickAttachments";
 import { HarnessIcon } from "../../sessions/ui/HarnessIcon";
 import { composerPillClass } from "../../sessions/ui/composerControls";
 import { QuickModelSelector } from "./QuickModelSelector";
+import { quickEffortLabel } from "../model/quickEffort";
 import { QuickPermissionIcon, QuickPermissions } from "./QuickPermissions";
 import { SavedPromptMenu } from "../../prompts/ui/SavedPromptMenu";
 import { useSavedPromptMenu } from "../../prompts/ui/useSavedPromptMenu";
@@ -462,6 +463,8 @@ export function QuickComposer({
     name: "Loading model…",
   };
   const settings = mergeModelSettings(model, modelSettings);
+  // Fork (L-465): the model pill names the effort too, e.g. "Sonnet 5.5 High".
+  const effortLabel = quickEffortLabel(model, settings);
   const cliAgents = useAntigravityCliAgents(choice.harness, cwd ?? "~", settings.antigravityAgent);
   const optionCount =
     picker === "commands" ? commandOptions.length : projectOptions.length;
@@ -834,11 +837,12 @@ export function QuickComposer({
         if (picker) closePicker();
         else dismiss();
       }}
-      className={`@container relative flex max-h-[520px] flex-col overflow-clip rounded-[16px] border text-content ${
+      className={`@container relative flex flex-col overflow-clip rounded-[16px] border text-content ${
         embedded
-          ? // Inside a modal: the modal already draws the glass.
-            "border-content/8 bg-content/3"
-          : "quick-composer-surface border-content/10"
+          ? // Inside a modal: the modal already draws the glass. Fork (L-465):
+            // taller than the floating window, up to what the screen allows.
+            "max-h-[min(680px,calc(100dvh-140px))] border-content/8 bg-content/3"
+          : "quick-composer-surface max-h-[520px] border-content/10"
       }`}
     >
       <div
@@ -1094,9 +1098,13 @@ export function QuickComposer({
           files.
         </p>
       ) : null}
-      <div className="flex shrink-0 items-center gap-1 border-t border-stroke px-2.5 py-2">
-        <div className="composer-toolbar flex min-w-0 flex-1 items-center">
-        <div className="flex shrink-0 items-center gap-1">
+      {/* Fork (L-465): in a modal the controls and the actions take a row
+          each, so no picker is cut off and the buttons keep their room. */}
+      <div
+        className={`flex shrink-0 items-center gap-1 border-t border-stroke px-2.5 py-2 ${embedded ? "flex-wrap gap-y-2" : ""}`}
+      >
+        <div className={`composer-toolbar flex min-w-0 flex-1 items-center ${embedded ? "basis-full" : ""}`}>
+        <div className={`flex items-center gap-1 ${embedded ? "min-w-0 flex-wrap gap-y-1" : "shrink-0"}`}>
         {!taskMode ? (
           <WorkInPicker
             started={false}
@@ -1166,6 +1174,11 @@ export function QuickComposer({
               className="size-4 shrink-0"
             />
             <span className="min-w-0 truncate text-[11px]">{model.name}</span>
+            {effortLabel ? (
+              <span className="shrink-0 text-[11px] text-content/45">
+                {effortLabel}
+              </span>
+            ) : null}
             <ChevronDown className={`${CHEVRON_CLASS} ${picker === "model" ? "rotate-180" : ""}`} strokeWidth={1.75} />
           </button>
         ) : null}
@@ -1203,7 +1216,9 @@ export function QuickComposer({
         ) : null}
         </div>
         </div>
-        <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-2 text-[11px] text-content/45">
+        <span
+          className={`ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-content/45 ${embedded ? "basis-full justify-end" : "pl-2"}`}
+        >
           {attachments.loading && !taskMode ? (
             <span role="status">Adding attachment…</span>
           ) : error ? (
@@ -1364,7 +1379,7 @@ export function QuickComposer({
         </div>
       ) : null}
       {picker && picker !== "attachments" ? (
-        <div ref={pickerRef} key={picker} className="flex min-h-min flex-col">
+        <div ref={pickerRef} key={picker} className="flex min-h-0 flex-col">
           {picker === "commands" ? (
             <div
               ref={listRef}

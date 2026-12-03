@@ -1,5 +1,29 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-04 00:12 IST — Tasks mode and Operator in Interactive Claude (L-467)
+- Type: feature
+- What: Interactive Claude chats can turn on Tasks mode and use /operator. Claude's terminal now starts with the chat's app CLI key, and turns typed straight into the terminal can use it while the mode is on. Turning Tasks off (with Operator off) closes access at once. The + menu no longer says "Needs Structured mode".
+- Why: the Interactive terminal was started without the app CLI's address and key, so `tasks.*` failed, and the app refused the toggle.
+- Files: [control.rs](src-tauri/src/control.rs), [claude_interactive.rs](src-tauri/src/claude_interactive.rs), [registry.ts](src/integrations/harness/core/registry.ts), [claudeAdapter.ts](src/integrations/harness/providers/claude/claudeAdapter.ts), [claudeInteractive.ts](src/integrations/harness/providers/claude/claudeInteractive.ts), [types.ts](src/integrations/harness/core/types.ts), [App.tsx](src/app/App.tsx), [Composer.tsx](src/features/sessions/ui/Composer.tsx)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint — tests ✅ (vitest 1102; cargo control 7, claude_interactive 17) build — (desktop check pending)
+
+## 2026-12-03 23:54 IST — + menu Tasks row says why it cannot turn on (L-466)
+- Type: fix
+- What: In the chat's + menu, Tasks is disabled with a short reason when the chat cannot use it (Interactive Claude, or a removed worktree), instead of a click that seems to do nothing.
+- Why: the refusal message went into the chat history, so Tasks looked broken next to Operator, which attaches straight away.
+- Files: [Composer.tsx](src/features/sessions/ui/Composer.tsx)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint — (desktop ESLint config needs migrating) tests ✅ (Composer.test.ts: 56) build —
+
+## 2026-12-03 23:41 IST — Draft modal: effort visible, two-row toolbar (L-465)
+- Type: fix
+- What: The Add / Edit Draft and Work on… modal now shows the model picker's Structured / Interactive switch and the Effort slider (they were hidden below the fold). Its toolbar has two rows so the pickers and buttons are not squeezed, and the model button shows the chosen effort.
+- Why: the composer was capped at 520px with its overflow clipped, so in the modal the effort row was cut off; the one-row toolbar truncated Permissions.
+- Files: [QuickComposer.tsx](src/features/quick-composer/ui/QuickComposer.tsx), [QuickModelSelector.tsx](src/features/quick-composer/ui/QuickModelSelector.tsx), [quickEffort.ts](src/features/quick-composer/model/quickEffort.ts)
+- Commit: uncommitted
+- Verified: typecheck ✅ lint — (desktop ESLint config needs migrating) tests ✅ (quick-composer, session-board: 201) build —
+
 ## 2026-12-02 22:13 IST — Release 0.16.0-local86
 - Type: chore
 - Why: user asked to push and release after the Appearance move and live wallpapers.

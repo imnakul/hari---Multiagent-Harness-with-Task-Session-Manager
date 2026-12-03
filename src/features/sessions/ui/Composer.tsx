@@ -863,6 +863,13 @@ export function Composer({
   // A leading mode command in the text shows the same pill as picking the mode.
   const operatorThreadEnabled = !remote && operatorEnabledInThread(blocks);
   const tasksThreadEnabled = !remote && tasksEnabledInThread(blocks);
+  // Fork (L-466): why Tasks cannot be switched on here (App refuses the same
+  // cases); shown on the menu row instead of a click that seems to do nothing.
+  // Interactive Claude can use it too since L-467.
+  const tasksBlockedReason =
+    !tasksThreadEnabled && worktreeRemoved
+      ? "This chat's worktree was removed"
+      : null;
   const operatorActive =
     operatorThreadEnabled ||
     operatorSelected || leadingMode?.name === OPERATOR_COMMAND.name;
@@ -2929,7 +2936,8 @@ export function Composer({
                     <button
                       type="button"
                       aria-pressed={tasksThreadEnabled}
-                      disabled={busy || externalTurnActive}
+                      disabled={busy || externalTurnActive || !!tasksBlockedReason}
+                      title={tasksBlockedReason ?? undefined}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => {
                         onTasksToggle(!tasksThreadEnabled);
@@ -2937,7 +2945,7 @@ export function Composer({
                         ref.current?.focus();
                       }}
                       data-shared-hover-item
-                      className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-content hover:bg-content/10"
+                      className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-content hover:bg-content/10 disabled:opacity-50 disabled:hover:bg-transparent"
                     >
                       <CheckCircle className="mt-0.5 size-4 shrink-0 text-emerald-300/80" />
                       <span className="min-w-0 flex-1">
@@ -2945,7 +2953,7 @@ export function Composer({
                         <span className="block truncate whitespace-nowrap text-[11px] leading-4 text-content/45">
                           {tasksThreadEnabled
                             ? "On for this chat"
-                            : "A task list you and Claude both edit"}
+                            : tasksBlockedReason ?? "A task list you and Claude both edit"}
                         </span>
                       </span>
                       {tasksThreadEnabled ? (

@@ -38,6 +38,10 @@ struct Inner {
     workers: HashMap<String, String>,
     scratch: HashMap<String, PathBuf>,
     active: HashMap<String, ActiveTurn>,
+    /// Fork (L-467): sessions whose provider also takes turns typed outside
+    /// MonoCode (Interactive Claude's terminal), mapped to their window. While
+    /// Tasks or Operator is on there, app access stays open between turns.
+    standing: HashMap<String, String>,
 }
 impl Inner {
     // Provider processes can stay alive between turns, so install the token
@@ -95,6 +99,12 @@ impl Inner {
                 .filter(|(_, turn)| turn.window == label)
                 .map(|(id, _)| id.clone()),
         );
+        ids.extend(
+            self.standing
+                .iter()
+                .filter(|(_, window)| *window == label)
+                .map(|(id, _)| id.clone()),
+        );
         ids.sort();
         ids.dedup();
         ids
@@ -106,6 +116,7 @@ impl Inner {
         self.workers.retain(|id, _| !ids.contains(id));
         self.scratch.retain(|id, _| !ids.contains(id));
         self.active.retain(|id, _| !ids.contains(id));
+        self.standing.retain(|id, _| !ids.contains(id));
         self.pending.retain(|_, pending| {
             if pending.window != label {
                 return true;
@@ -169,10 +180,11 @@ fn request_grant(host: &Inner, namespace: &str, token: &str) -> Result<Grant, St
     if namespace == "app"
         && (host.grants.contains_key(&grant.session)
             || host.workers.contains_key(&grant.session)
-            || !host
+            || !(host
                 .active
                 .get(&grant.session)
-                .is_some_and(|turn| turn.window == grant.window && turn.app_allowed))
+                .is_some_and(|turn| turn.window == grant.window && turn.app_allowed)
+                || host.standing.get(&grant.session) == Some(&grant.window)))
     {
         return Err(APP_TURN_INACTIVE.into());
     }
@@ -409,6 +421,7 @@ pub fn control_authorize_turn(
     session_id: String,
     cwd: String,
     app_access: bool,
+    standing: Option<bool>,
 ) -> Result<(), String> {
     let workdir = crate::fs::expand_home(&cwd);
     let cwd = std::fs::canonicalize(&workdir)
@@ -431,6 +444,12 @@ pub fn control_authorize_turn(
     }
     let eligible = inner.prepare_app_grant(&session_id, window.label(), &cwd);
     let app_allowed = app_access && eligible;
+    set_standing(
+        &mut inner,
+        &session_id,
+        window.label(),
+        app_allowed && standing == Some(true),
+    );
     inner.active.insert(
         session_id,
         ActiveTurn {
@@ -470,9 +489,23 @@ fn revoke_app_access(inner: &mut Inner, session_id: &str, window: &str) -> Resul
     if let Some(turn) = inner.active.get_mut(session_id) {
         turn.app_allowed = false;
     }
+    inner.standing.remove(session_id);
     // Keep the credential identity for an existing provider process. The active
     // opt-in gate rejects it now; a future explicit Operator turn can re-enable it.
     Ok(())
+}
+
+/// Fork (L-467): every MonoCode turn restates whether the session's terminal
+/// turns may use the app, so a turn without Tasks or Operator, or one on a
+/// provider that does not stay running, closes it again.
+fn set_standing(inner: &mut Inner, session_id: &str, window: &str, open: bool) {
+    if open {
+        inner
+            .standing
+            .insert(session_id.to_string(), window.to_string());
+    } else {
+        inner.standing.remove(session_id);
+    }
 }
 
 #[tauri::command]
@@ -518,6 +551,36 @@ pub fn configure_child(app: &AppHandle, session_id: &str, cmd: &mut Command) {
         }
     };
 }
+
+/// Fork (L-467): the app CLI's address and key for a provider MonoCode starts
+/// in a terminal (Interactive Claude), which `configure_child` does not reach.
+/// Empty when the session has no app key.
+pub fn app_env(app: &AppHandle, session_id: &str) -> Vec<(String, String)> {
+    let Some(host) = app.try_state::<ControlHost>() else {
+        return Vec::new();
+    };
+    let Ok(inner) = host.inner.lock() else {
+        return Vec::new();
+    };
+    inner
+        .app_grants
+        .get(session_id)
+        .map(|grant| {
+            vec![
+                ("MONOCODE_APP_ENDPOINT".into(), host.endpoint.clone()),
+                ("MONOCODE_APP_TOKEN".into(), grant.token.clone()),
+            ]
+        })
+        .unwrap_or_default()
+}
+
+/// Control variables a terminal provider must never inherit from MonoCode.
+pub const CONTROL_ENV: [&str; 4] = [
+    "MONOCODE_CONTROL_ENDPOINT",
+    "MONOCODE_CONTROL_TOKEN",
+    "MONOCODE_APP_ENDPOINT",
+    "MONOCODE_APP_TOKEN",
+];
 
 #[tauri::command]
 pub fn app_cli_path() -> Result<String, String> {
@@ -746,6 +809,34 @@ mod tests {
         assert!(request_grant(&inner, "app", &token).is_ok());
         inner.active.remove("ordinary");
         assert!(request_grant(&inner, "app", &token).is_err());
+    }
+    #[test]
+    fn terminal_turns_use_the_app_only_while_the_mode_stays_on() {
+        let mut inner = Inner::default();
+        assert!(inner.prepare_app_grant("chat", "main", "/repo"));
+        let token = inner.app_grants["chat"].token.clone();
+        // A MonoCode turn with Tasks or Operator on, on a terminal provider.
+        set_standing(&mut inner, "chat", "main", true);
+        // Between MonoCode turns, a turn typed in Claude's terminal still works.
+        assert!(request_grant(&inner, "app", &token).is_ok());
+        // Another window cannot borrow it.
+        inner.standing.insert("chat".into(), "other".into());
+        assert!(request_grant(&inner, "app", &token).is_err());
+        set_standing(&mut inner, "chat", "main", true);
+        // Switching the mode off closes it at once.
+        revoke_app_access(&mut inner, "chat", "main").unwrap();
+        assert!(request_grant(&inner, "app", &token).is_err());
+        // A later turn without the mode (or on Structured) keeps it closed.
+        set_standing(&mut inner, "chat", "main", true);
+        set_standing(&mut inner, "chat", "main", false);
+        assert!(request_grant(&inner, "app", &token).is_err());
+        // An orchestration lead never gets it.
+        set_standing(&mut inner, "chat", "main", true);
+        inner.workers.insert("chat".into(), "lead".into());
+        assert!(request_grant(&inner, "app", &token).is_err());
+        inner.workers.remove("chat");
+        assert_eq!(inner.close_window("main"), ["chat"]);
+        assert!(inner.standing.is_empty());
     }
     #[cfg(not(windows))]
     #[test]

@@ -220,6 +220,38 @@ describe("Composer question focus", () => {
     expect(container.textContent).toContain("Interactive");
   });
 
+  it.each([
+    [{ claudeExecution: "interactive" }, false, "A task list you and Claude both edit"],
+    [{}, true, "This chat's worktree was removed"],
+    [{}, false, "A task list you and Claude both edit"],
+  ] as const)(
+    "the + menu's Tasks row says why it cannot turn on (L-466): %o removed=%s",
+    async (modelSettings, worktreeRemoved, subtitle) => {
+      const onTasksToggle = vi.fn();
+      await act(async () =>
+        root.render(
+          createElement(Composer, {
+            harness: "claude", model: "claude-sonnet", modelSettings: { ...modelSettings },
+            worktreeRemoved, runtimeMode: "supervised", cwd: "/repo", executionCwd: "/repo",
+            hideProjectPicker: true, hideBranchPicker: true,
+            onFocus: vi.fn(), onCwdChange: vi.fn(), onModelChange: vi.fn(),
+            onRuntimeModeChange: vi.fn(), onSubmit: vi.fn(), onTasksToggle,
+          }),
+        ),
+      );
+      await act(async () =>
+        container.querySelector<HTMLButtonElement>('[aria-label="Add files or choose a mode"]')!.click(),
+      );
+      const row = [...document.querySelectorAll<HTMLButtonElement>("[data-composer-plus] button")]
+        .find((button) => button.textContent?.startsWith("Tasks"))!;
+      expect(row.textContent).toContain(subtitle);
+      const blocked = subtitle !== "A task list you and Claude both edit";
+      expect(row.disabled).toBe(blocked);
+      await act(async () => row.click());
+      expect(onTasksToggle).toHaveBeenCalledTimes(blocked ? 0 : 1);
+    },
+  );
+
   it("keeps every + menu row on the gliding hover; Cloud moved to Work in", async () => {
     const setActive = vi.fn();
     await act(async () =>

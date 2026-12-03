@@ -14,7 +14,6 @@ import {
   getModelSnapshot,
   getPickerVisibilitySnapshot,
   loadFavoriteModels,
-  modelEffortSetting,
   modelsFor,
   preferredModelSettings,
   saveFavoriteModels,
@@ -35,6 +34,7 @@ import {
   filterQuickModels,
   QUICK_COMPOSER_CATALOG_REQUEST_EVENT,
 } from "../model/quickComposer";
+import { quickEffortSetting } from "../model/quickEffort";
 
 type Props = {
   model: AgentModel;
@@ -85,13 +85,7 @@ export function QuickModelSelector({
           )
       : modelsFor(visibleTab);
   const models = filterQuickModels(pool, query);
-  const effort =
-    modelEffortSetting(model) ??
-    model.settings?.find(
-      (setting) =>
-        setting.kind === "select" &&
-        /^(effort|reasoning effort|reasoning)$/i.test(setting.label),
-    );
+  const effort = quickEffortSetting(model);
   const valueFor = (id: string, fallback: string) => values[id] ?? fallback;
   const changeSetting = (id: string, value: string) =>
     onSettingsChange({ ...values, [id]: value });
@@ -166,7 +160,7 @@ export function QuickModelSelector({
   return (
     <section
       aria-label="Model selector"
-      className="flex min-h-min flex-col border-t border-stroke"
+      className="flex min-h-0 flex-col border-t border-stroke"
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -221,7 +215,9 @@ export function QuickModelSelector({
           );
         })}
       </nav>
-      <div className="flex min-h-min min-w-0 flex-1 flex-col">
+      {/* Fork (L-465): only the model list shrinks when space runs out, so the
+          execution mode and effort rows below are never cut off. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <label className="flex h-10 shrink-0 items-center gap-2 border-b border-stroke px-4 text-content/40">
           <Search className="size-3.5 shrink-0" />
           <input
@@ -268,7 +264,7 @@ export function QuickModelSelector({
           id={listId}
           role="listbox"
           aria-label="Models"
-          className="h-60 min-h-36 overflow-y-auto overscroll-none p-2"
+          className="h-60 min-h-24 shrink overflow-y-auto overscroll-none p-2"
         >
           {models.length ? (
             models.map((item, index) => (

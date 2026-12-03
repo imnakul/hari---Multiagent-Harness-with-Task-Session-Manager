@@ -8014,19 +8014,20 @@ function Workspace({
         tasksEnabledInThread(current.blocks) === enabled
       )
         return;
-      const refusal =
-        enabled &&
-        current.harness === "claude" &&
-        current.modelSettings?.claudeExecution === "interactive"
-          ? "Tasks mode needs Claude in Structured mode, because Interactive Claude cannot use the MonoCode app CLI. Switch this chat to Structured, then turn Tasks on."
-          : enabled && current.worktreeRemoved
-            ? "This chat's worktree was removed, so Tasks mode cannot start."
-            : null;
-      if (refusal) {
-        enqueueHarnessEvent(sessionId, { type: "status", text: refusal });
+      if (enabled && current.worktreeRemoved) {
+        enqueueHarnessEvent(sessionId, {
+          type: "status",
+          text: "This chat's worktree was removed, so Tasks mode cannot start.",
+        });
         flushHarnessEvents();
         return;
       }
+      // Fork (L-467): Interactive Claude keeps app access between turns (its
+      // terminal takes turns too), so switching off closes it at once.
+      if (!enabled && !operatorEnabledInThread(current.blocks))
+        void invoke("control_revoke_app_access", { sessionId }).catch(
+          () => undefined,
+        );
       // Switching on makes the next turn carry the instructions.
       if (enabled) forgetTasksContext(sessionId);
       const block: Block = {
@@ -10936,6 +10937,7 @@ function Workspace({
                 codexStore: mono ? "mono" : undefined,
                 controlsAgents: operatorAccess ||
                   orchestrator.run(sessionId)?.status === "active",
+                leadsAgents: orchestrator.run(sessionId)?.status === "active",
                 ...(editedProviderTurnId
                   ? { providerTurnId: editedProviderTurnId }
                   : {}),
@@ -11009,6 +11011,7 @@ function Workspace({
                 controlsAgents:
                   operatorAccess ||
                   orchestrator.run(sessionId)?.status === "active",
+                leadsAgents: orchestrator.run(sessionId)?.status === "active",
                 appAccess: operatorAccess || tasksMode,
                 text,
                 attachments: turnAttachments,
@@ -14111,6 +14114,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                 isMonoSession(sessionId) ||
                 operatorEnabledInThread(current.blocks) ||
                 orchestrator.run(sessionId)?.status === "active",
+              leadsAgents: orchestrator.run(sessionId)?.status === "active",
               onEvent: (event) => {
                 if (
                   event.type === "remoteControl.changed" ||

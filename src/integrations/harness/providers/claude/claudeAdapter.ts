@@ -49,6 +49,8 @@ const interactiveSelections = new Set<string>();
 export const claudeAdapter: HarnessAdapter = {
   id: "claude",
   live: true,
+  // Fork (L-467): turns typed in Claude's terminal keep Tasks / Operator access.
+  keepsAppAccess: (input) => isClaudeInteractive(input.modelSettings),
   sendTurn: async (input): Promise<void> => {
     const interactive = isClaudeInteractive(input.modelSettings);
     const epoch = interactiveClaudeEpoch(input.sessionId);

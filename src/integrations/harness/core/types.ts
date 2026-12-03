@@ -242,6 +242,8 @@ export type HarnessSessionInput = {
    * that socket cannot supervise its agents at all.
    */
   controlsAgents?: boolean;
+  /** This session leads an orchestration run (control CLI, not the app CLI). */
+  leadsAgents?: boolean;
   /** Grants this normal turn access to MonoCode's scoped app CLI. */
   appAccess?: boolean;
   onEvent: (event: HarnessEvent) => void;

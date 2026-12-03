@@ -85,6 +85,12 @@ export type HarnessAdapter = {
   /** Read-only inspection; must not spawn or wake a process. */
   inspectContext?(sessionId: string, signal?: AbortSignal): Promise<NativeContextBreakdown | null>;
   sendTurn(input: SendTurnInput): Promise<void>;
+  /**
+   * Fork (L-467): the provider keeps running between turns and also takes
+   * turns typed outside MonoCode (Interactive Claude's terminal), so a turn's
+   * app access stays open until a later turn or the user closes it.
+   */
+  keepsAppAccess?(input: SendTurnInput): boolean;
   /** Trigger provider-owned compaction outside MonoCode's normal user-turn path. */
   compactContext?(input: CompactContextInput): Promise<void>;
   /** Rewind provider state so the last user turn can be replaced. */
@@ -342,6 +348,7 @@ export function sendHarnessTurn(input: SendTurnInput & { harness: HarnessId }) {
         sessionId: input.sessionId,
         cwd: input.cwd,
         appAccess: input.appAccess === true,
+        standing: adapter.keepsAppAccess?.(input) === true,
       });
     activeTurnSessions.add(input.sessionId);
     try {

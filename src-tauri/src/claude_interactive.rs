@@ -397,6 +397,18 @@ pub fn claude_interactive_start(
     }
     let mut env = vec![("PATH".into(), crate::harness::gui_search_path())];
     let mut remove_env = vec!["CLAUDECODE".into()];
+    // Fork (L-467): Tasks mode and Operator reach the app CLI from Claude's
+    // terminal too. The key is per chat; the app accepts it only while the
+    // chat's mode is on (control.rs `standing`). The PTY removes variables
+    // after setting them, so remove only the ones not set here.
+    let app_env = crate::control::app_env(&app, &input.session_id);
+    remove_env.extend(
+        crate::control::CONTROL_ENV
+            .into_iter()
+            .filter(|key| !app_env.iter().any(|(set, _)| set == key))
+            .map(String::from),
+    );
+    env.extend(app_env);
     if let Some(dir) = account_dir {
         env.push((
             "CLAUDE_CONFIG_DIR".into(),
