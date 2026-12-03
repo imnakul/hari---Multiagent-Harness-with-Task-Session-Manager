@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-04 00:25 IST — Release 0.16.0-local87
+- Type: chore
+- Why: user asked to push and release after Tasks mode in Interactive Claude.
+- What: version 0.16.0-local87, carrying L-465 (draft modal effort, two-row toolbar), L-466 (+ menu Tasks row explains a refusal) and L-467 (Tasks mode and Operator in Interactive Claude).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 55e6df87
+- Verified: desktop tsc ✅ vitest 1102 (related) ✅ cargo control/claude_interactive ✅ | manual: desktop checklist in the L-467 report
+
 ## 2026-12-04 00:12 IST — Tasks mode and Operator in Interactive Claude (L-467)
 - Type: feature
 - What: Interactive Claude chats can turn on Tasks mode and use /operator. Claude's terminal now starts with the chat's app CLI key, and turns typed straight into the terminal can use it while the mode is on. Turning Tasks off (with Operator off) closes access at once. The + menu no longer says "Needs Structured mode".
