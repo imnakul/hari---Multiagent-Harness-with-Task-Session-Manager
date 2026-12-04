@@ -54,6 +54,8 @@ mod mobile_notifications;
 // Fork (Hari, L-279): Share between the computer and the phone.
 mod mobile_pc;
 mod mobile_pc_extra;
+// Fork (Hari, L-292, L-468): auto-hibernate when idle.
+mod idle_hibernate;
 mod mobile_share;
 // Fork (Hari, L-325): the phone's notifications in Share.
 mod mobile_phone_notifications;
@@ -458,6 +460,8 @@ pub fn run() {
                 eprintln!("monocode: phone apps: {error}");
             }
             mobile_access::init(app.handle())?;
+            // Fork (L-468): after the phone link, so its signal reaches Hari.
+            idle_hibernate::init(app.handle());
             // Fork (Hari, L-303): started by "Share with Hari" with the app
             // closed: it starts minimised and sends.
             #[cfg(target_os = "windows")]
@@ -574,9 +578,10 @@ pub fn run() {
             mobile_pc::minimal::mobile_pc_minimal_list,
             mobile_pc::minimal::mobile_pc_minimal_add,
             mobile_pc::minimal::mobile_pc_minimal_remove,
-            mobile_pc_extra::idle_hibernate_get,
-            mobile_pc_extra::idle_hibernate_set,
-            mobile_pc_extra::idle_hibernate_now,
+            idle_hibernate::idle_hibernate_get,
+            idle_hibernate::idle_hibernate_set,
+            idle_hibernate::idle_hibernate_snooze,
+            idle_hibernate::idle_hibernate_busy,
             mobile_access::mobile_push,
             remote::remote_machines,
             remote::remote_connect,

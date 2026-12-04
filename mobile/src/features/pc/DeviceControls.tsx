@@ -12,6 +12,13 @@ import {
   type PcBluetooth,
   type PcMedia,
 } from "@/features/pc/deviceModel";
+import {
+  formatCountdown,
+  formatShort,
+  takeIdleHibernate,
+  useCountdownSeconds,
+  useIdleHibernate,
+} from "@/features/pc/idleHibernate";
 import { pcError } from "@/features/pc/pcModel";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
 import * as Haptics from "@/ui/haptics";
@@ -61,7 +68,9 @@ export function DeviceControls({
   const [media, setMedia] = useState<PcMedia | null>(null);
   const [camera, setCamera] = useState<boolean | null>(null);
   const [bluetooth, setBluetooth] = useState<PcBluetooth | null>(null);
-  const [idle, setIdle] = useState<boolean | null>(null);
+  // Fork (L-468): shared with Settings and the Live Update, kept live by the computer's signal.
+  const idle = useIdleHibernate();
+  const idleLeft = useCountdownSeconds(idle);
   // Undefined until read; null when the computer can't dim.
   const [dim, setDim] = useState<number | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
@@ -73,7 +82,7 @@ export function DeviceControls({
       command<unknown>("pc.audio", {}),
       command<unknown>("pc.media", {}),
       command<{ allowed?: boolean }>("pc.camera", {}),
-      command<{ armed?: boolean }>("pc.idleHibernate", {}),
+      command<unknown>("pc.idleHibernate", {}),
       command<{ level?: unknown }>("pc.dim", {}),
     ]);
     if (nextAudio.status === "rejected" && /Unsupported mobile operation/i.test(String(nextAudio.reason))) {
@@ -84,7 +93,7 @@ export function DeviceControls({
     if (nextAudio.status === "fulfilled") setAudio(parseAudio(nextAudio.value));
     if (nextMedia.status === "fulfilled") setMedia(parseMedia(nextMedia.value));
     if (nextCamera.status === "fulfilled") setCamera(nextCamera.value?.allowed ?? null);
-    if (nextIdle.status === "fulfilled") setIdle(nextIdle.value?.armed === true);
+    if (nextIdle.status === "fulfilled") takeIdleHibernate(nextIdle.value);
     if (nextDim.status === "fulfilled") {
       const level = nextDim.value?.level;
       setDim(typeof level === "number" ? level : null);
@@ -256,20 +265,34 @@ export function DeviceControls({
               )
             }
           />
+          {/* Fork (L-468): while counting down, a press is Stop (the wait starts over). */}
           <Tile
             icon="sleep"
-            label="Auto-hibernate"
-            state={idle === null ? "…" : idle ? "When idle" : "Off"}
-            on={idle === true}
+            label={idleLeft != null ? "Stop hibernate" : "Auto-hibernate"}
+            state={
+              idle === null
+                ? "…"
+                : idleLeft != null
+                  ? `In ${formatCountdown(idleLeft)}`
+                  : idle.on
+                    ? `After ${formatShort(idle.idleMinutes * 60)}`
+                    : "Off"
+            }
+            on={idle?.on === true}
             disabled={idle === null}
             busy={busy === "idle"}
             onPress={() =>
-              void change<{ armed?: boolean }>(
+              idle &&
+              void change<unknown>(
                 "idle",
                 "pc.idleHibernate",
-                { armed: !idle },
-                (answer) => setIdle(answer?.armed === true),
-                idle ? "Auto-hibernate is off" : "Hibernates once no chat has worked for 2 minutes",
+                idleLeft != null ? { snooze: true } : { on: !idle.on },
+                takeIdleHibernate,
+                idleLeft != null
+                  ? "Stopped. It waits again"
+                  : idle.on
+                    ? "Auto-hibernate is off"
+                    : `Hibernates after ${formatShort(idle.idleMinutes * 60)} with no chat working and no keyboard or mouse`,
               )
             }
           />

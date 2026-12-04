@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
+import { sendIdleHibernate, useIdleHibernate } from "@/features/pc/idleHibernate";
 import { makeCommandId } from "@/features/connection/nativeLink";
 import { useLivePreferences } from "@/features/settings/liveUpdates";
 import { useColors } from "@/ui/theme";
 import {
+  hibernateCard,
   isRunning,
   liveCards,
   LOST_AFTER_MS,
@@ -40,15 +42,25 @@ export function LiveUpdates() {
   const showing = useRef(false);
   const lostNotified = useRef(false);
   const handle = useRef<(event: LiveEvent) => void>(() => {});
+  // Fork (L-468): the computer's auto-hibernate countdown, live from its signal.
+  const idle = useIdleHibernate();
+  const hibernateEndsAt = idle?.phase.kind === "countdown" ? idle.phase.endsAt : null;
+  // True while only the hibernate card may show (Live Updates off).
+  const hibernateOnly = useRef(false);
 
   useEffect(() => {
     if (!liveAvailable) return;
+    const at = Math.max(now, Date.now());
+    // Fork (L-468): the hibernate countdown shows whether or not Live Updates
+    // are on; first, so it is the one the status bar chip shows.
+    const hibernate =
+      connected && hibernateEndsAt !== null && hibernateEndsAt > at ? [hibernateCard(hibernateEndsAt)] : [];
+    hibernateOnly.current = !enabled;
     if (!enabled) {
       showing.current = false;
-      showLiveCards([]);
+      showLiveCards(hibernate, accent);
       return;
     }
-    const at = Math.max(now, Date.now());
     const sessions = catalog.sessions;
     // A swiped-away session shows again on its next run; a press shows
     // until the computer has done it.
@@ -90,9 +102,18 @@ export function LiveUpdates() {
       pressed: pressed.current,
       reconnecting: lostSince.current !== null,
     });
+    cards.unshift(...hibernate);
     showing.current = cards.length > 0;
     showLiveCards(cards, accent);
-  }, [enabled, mode, connected, catalog, now, accent]);
+  }, [enabled, mode, connected, catalog, now, accent, hibernateEndsAt]);
+
+  // Fork (L-468): the card goes when its countdown ends, even if the computer
+  // hibernated before saying so.
+  useEffect(() => {
+    if (hibernateEndsAt === null) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, hibernateEndsAt - Date.now()) + 1000);
+    return () => clearTimeout(timer);
+  }, [hibernateEndsAt]);
 
   useEffect(() => {
     handle.current = (event) => {
@@ -101,6 +122,9 @@ export function LiveUpdates() {
         else void refresh().finally(() => setNow(Date.now()));
         return;
       }
+      // Fork (L-468): with Live Updates off, only the hibernate card was
+      // shown; there is nothing to turn off or announce.
+      if (event.action === "failed" && hibernateOnly.current) return;
       if (event.action === "failed") {
         // Off until the user turns it on again, so a card the phone rejects
         // can't fail on every launch.
@@ -114,6 +138,16 @@ export function LiveUpdates() {
             }. You can turn it on again in Settings.`,
           },
           trigger: { channelId: "sessions" },
+        });
+        return;
+      }
+      if (event.action === "snooze") {
+        void sendIdleHibernate(command, { snooze: true }).catch((reason: unknown) => {
+          const why = reason instanceof Error ? reason.message : String(reason);
+          void Notifications.scheduleNotificationAsync({
+            content: { title: "Couldn't stop hibernate", body: why },
+            trigger: { channelId: "sessions" },
+          });
         });
         return;
       }

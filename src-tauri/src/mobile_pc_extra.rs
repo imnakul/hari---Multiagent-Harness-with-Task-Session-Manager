@@ -5,55 +5,20 @@
 //! read-only (`pc.files.list`, `pc.files.offer`). Windows only; elsewhere
 //! each says so.
 //!
-//! Hibernate on idle (L-292) is armed here (one flag, shared with the desktop's
-//! bottom-bar toggle); the desktop webview watches its sessions and asks
-//! [`idle_hibernate_now`] once none has worked for two minutes.
+//! Auto-hibernate itself (L-292, L-468) lives in `idle_hibernate`; this
+//! file only runs the hibernate.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde_json::{json, Value};
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
 
-const IDLE_EVENT: &str = "monocode-idle-hibernate";
 /// Entries per page of a folder.
 const FILES_PAGE: usize = 200;
 
-static IDLE_ARMED: AtomicBool = AtomicBool::new(false);
-
-// ── Hibernate on idle ────────────────────────────────────────────────────
-
-fn set_armed(app: &AppHandle, armed: bool) {
-    IDLE_ARMED.store(armed, Ordering::SeqCst);
-    let _ = app.emit(IDLE_EVENT, armed);
-}
-
-#[tauri::command]
-pub fn idle_hibernate_get() -> bool {
-    IDLE_ARMED.load(Ordering::SeqCst)
-}
-
-#[tauri::command]
-pub fn idle_hibernate_set(app: AppHandle, armed: bool) -> bool {
-    set_armed(&app, armed);
-    armed
-}
-
-/// The webview's countdown ran out: disarm (one-shot) and hibernate.
-#[tauri::command]
-pub fn idle_hibernate_now(app: AppHandle) -> Result<(), String> {
-    if !IDLE_ARMED.load(Ordering::SeqCst) {
-        return Err("Hibernate on idle was turned off".into());
-    }
-    set_armed(&app, false);
+/// Hibernates the computer now (Windows; elsewhere says so).
+pub(crate) fn hibernate() -> Result<(), String> {
     native::hibernate()
-}
-
-pub(crate) fn idle_hibernate(app: &AppHandle, params: &Value) -> Result<Value, String> {
-    if let Some(armed) = params["armed"].as_bool() {
-        set_armed(app, armed);
-    }
-    Ok(json!({ "armed": IDLE_ARMED.load(Ordering::SeqCst) }))
 }
 
 // ── Audio, media, camera, Bluetooth ──────────────────────────────────────

@@ -106,6 +106,12 @@ import {
 import { InboxProviderMark } from "../../inbox/ui/InboxProviderMark";
 import { RemoveProjectDialog } from "../../projects/ui/RemoveProjectDialog";
 import { WindowControls } from "../../../app/shell/WindowControls";
+import { setIdleHibernate, useIdleHibernate } from "../../../app/shell/IdleHibernate";
+import {
+  COUNTDOWN_SECOND_CHOICES,
+  IDLE_MINUTE_CHOICES,
+  formatDuration,
+} from "../../../app/shell/idleHibernateModel";
 import { useLockOverscroll } from "../../../shared/hooks/useLockOverscroll";
 import { useColorScheme } from "../../../shared/hooks/useColorScheme";
 import {
@@ -1670,11 +1676,75 @@ function GeneralPage({
             />
           </Row>
         )}
+        {IS_WIN && <AutoHibernateRows />}
       </Group>
 
       <Group title="About">
         <UpdateRow onOpenWhatsNew={onOpenWhatsNew} />
       </Group>
+    </>
+  );
+}
+
+/** Choices for a time picker, plus the saved value when the phone set another. */
+function timeOptions(
+  choices: readonly number[],
+  saved: number,
+  toSeconds: number,
+): { value: string; label: string }[] {
+  const values = choices.includes(saved) ? [...choices] : [...choices, saved].sort((a, b) => a - b);
+  return values.map((value) => ({ value: String(value), label: formatDuration(value * toSeconds) }));
+}
+
+/**
+ * Fork (Hari, L-292, L-468): auto-hibernate's switch and times. Saved in Rust,
+ * shared with the bottom-bar button and the phone's Control tab.
+ */
+function AutoHibernateRows(): ReactNode {
+  const state = useIdleHibernate();
+  const [error, setError] = useState<string | null>(null);
+  const save = (patch: Parameters<typeof setIdleHibernate>[0]): void => {
+    setError(null);
+    setIdleHibernate(patch).catch(() => setError("Couldn't save. Try again."));
+  };
+  return (
+    <>
+      <Row
+        id="auto-hibernate"
+        label="Auto-hibernate"
+        description="Hibernates the computer once no chat is working and the keyboard and mouse have not been touched for a while. A countdown shows on top of every app and on your phone first; touching the keyboard or mouse, or Stop, starts the wait over. Stays on after hibernating."
+      >
+        {error ? <span className="text-[12px] text-red-400">{error}</span> : null}
+        <Toggle label="Auto-hibernate" on={state.on} onChange={(on) => save({ on })} />
+      </Row>
+      {state.on && (
+        <>
+          <Row
+            id="auto-hibernate-idle"
+            label="Idle time"
+            description="How long with no chat working and no keyboard or mouse input before the countdown starts."
+          >
+            <Select
+              label="Idle time"
+              value={String(state.idleMinutes)}
+              options={timeOptions(IDLE_MINUTE_CHOICES, state.idleMinutes, 60)}
+              onChange={(value) => save({ idleMinutes: Number(value) })}
+            />
+          </Row>
+          <Row
+            id="auto-hibernate-countdown"
+            label="Countdown"
+            description="How long the countdown runs before the computer hibernates."
+          >
+            <Select
+              label="Countdown"
+              value={String(state.countdownSeconds)}
+              options={timeOptions(COUNTDOWN_SECOND_CHOICES, state.countdownSeconds, 1)}
+              onChange={(value) => save({ countdownSeconds: Number(value) })}
+            />
+          </Row>
+        </>
+      )}
     </>
   );
 }

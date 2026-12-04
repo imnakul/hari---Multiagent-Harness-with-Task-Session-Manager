@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-04 12:45 IST — Configurable auto-hibernate with a countdown on top of everything (L-468)
+- Type: feature
+- What: Auto-hibernate now has settings on the desktop (Settings → General) and in Hari (Settings → Computer): on/off, idle time (default 10 min) and countdown (default 1 min). The computer is idle when no chat is working and the keyboard and mouse are untouched. The countdown shows in a small glass pill above every app (hidden from screen sharing), on the moon button, on Hari's Control tile, and as a phone notification with a live countdown and Stop. Stop snoozes everywhere and the feature stays on.
+- Why: the old version was one-shot with fixed 2 min / 30 s times, and its notice was only inside MonoCode, so a countdown went unseen during a meeting with the app hidden.
+- Files: [idle_hibernate.rs](src-tauri/src/idle_hibernate.rs), [window.rs](src-tauri/src/window.rs), [lib.rs](src-tauri/src/lib.rs), [mobile_pc.rs](src-tauri/src/mobile_pc.rs), [mobile_pc_extra.rs](src-tauri/src/mobile_pc_extra.rs), [IdleHibernate.tsx](src/app/shell/IdleHibernate.tsx), [idleHibernateModel.ts](src/app/shell/idleHibernateModel.ts), [HibernateCountdown.tsx](src/app/shell/hibernate-countdown/HibernateCountdown.tsx), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), Hari [idleHibernate.ts](mobile/src/features/pc/idleHibernate.ts), [DeviceControls.tsx](mobile/src/features/pc/DeviceControls.tsx), [settings/index.tsx](mobile/src/app/settings/index.tsx), [LiveUpdates.tsx](mobile/src/features/liveUpdates/LiveUpdates.tsx), [liveCards.ts](mobile/src/features/liveUpdates/liveCards.ts), [HariLive.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariLive.kt)
+- Commit: uncommitted
+- Verified: desktop tsc ✅ vitest 547 (settings, model, windowArgs) ✅ cargo test idle_hibernate/window 28 ✅ | Hari tsc ✅ lint ✅ vitest 20 ✅ Kotlin compile ✅ | desktop lint — (no root ESLint config) | manual desktop and phone checks pending
+
 ## 2026-12-04 00:25 IST — Release 0.16.0-local87
 - Type: chore
 - Why: user asked to push and release after Tasks mode in Interactive Claude.

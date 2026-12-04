@@ -23,6 +23,8 @@ pub const QUICK_COMPOSER_GIT_LABEL: &str = "quick-composer-git";
 pub const MONO_CHAT_PREFIX: &str = "mono-chat-";
 /// Fork (L-320): the floating Share bar, not a workspace either.
 pub const SHARE_BAR_LABEL: &str = "share-bar";
+/// Fork (L-468): the auto-hibernate countdown on top of every app.
+pub const HIBERNATE_COUNTDOWN_LABEL: &str = "hibernate-countdown";
 static ALLOW_EXIT: AtomicBool = AtomicBool::new(false);
 
 const QUIT_POLL: &str = "quit_poll";
@@ -305,6 +307,7 @@ pub fn is_workspace_window(label: &str) -> bool {
     label != QUICK_COMPOSER_LABEL
         && label != QUICK_COMPOSER_GIT_LABEL
         && label != SHARE_BAR_LABEL
+        && label != HIBERNATE_COUNTDOWN_LABEL
         && label != "mono-chat"
         && !label.starts_with(MONO_CHAT_PREFIX)
 }
@@ -728,6 +731,7 @@ mod tests {
         assert!(!is_workspace_window(QUICK_COMPOSER_LABEL));
         assert!(!is_workspace_window(QUICK_COMPOSER_GIT_LABEL));
         assert!(!is_workspace_window(SHARE_BAR_LABEL));
+        assert!(!is_workspace_window(HIBERNATE_COUNTDOWN_LABEL));
     }
 
     #[test]

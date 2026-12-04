@@ -303,7 +303,7 @@ fn changes(method: &str, params: &Value) -> bool {
         "pc.media" => &["action"],
         "pc.camera" => &["allowed"],
         "pc.bluetooth" => &["on"],
-        "pc.idleHibernate" => &["armed"],
+        "pc.idleHibernate" => crate::idle_hibernate::PHONE_CHANGES,
         "pc.dim" => &["level"],
         "pc.minimal" => &["on"],
         _ => &[],
@@ -320,7 +320,7 @@ fn extra(app: &AppHandle, method: &str, params: &Value) -> Result<Value, String>
         "pc.bluetooth" => x::bluetooth(params),
         "pc.dim" => crate::screen_dim::dim(params),
         "pc.minimal" => minimal::phone(params),
-        _ => x::idle_hibernate(app, params),
+        _ => crate::idle_hibernate::phone(app, params),
     }
 }
 

@@ -63,6 +63,8 @@ import Robot01Icon from "@hugeicons/core-free-icons/Robot01Icon";
 import Refresh01Icon from "@hugeicons/core-free-icons/Refresh01Icon";
 import Leaf01Icon from "@hugeicons/core-free-icons/Leaf01Icon";
 import RotateClockwiseIcon from "@hugeicons/core-free-icons/RotateClockwiseIcon";
+import Clock01Icon from "@hugeicons/core-free-icons/Clock01Icon";
+import Timer02Icon from "@hugeicons/core-free-icons/Timer02Icon";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import Settings01Icon from "@hugeicons/core-free-icons/Settings01Icon";
 import Shield01Icon from "@hugeicons/core-free-icons/Shield01Icon";
@@ -185,6 +187,9 @@ const icons = {
   // Fork (Hari, L-318, L-319): Minimal mode, Restart.
   leaf: Leaf01Icon,
   restart: RotateClockwiseIcon,
+  // Fork (Hari, L-468): auto-hibernate's idle time and countdown.
+  clock: Clock01Icon,
+  timer: Timer02Icon,
 };
 
 export type IconName = keyof typeof icons;

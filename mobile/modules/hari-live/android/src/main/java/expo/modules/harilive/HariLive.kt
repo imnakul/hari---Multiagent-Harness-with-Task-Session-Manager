@@ -41,6 +41,8 @@ internal data class LiveCard(
   val publicText: String,
   val chip: String?,
   val startedAt: Long?,
+  /** Fork (L-468): counts down to this time instead of up from startedAt. */
+  val countdownTo: Long? = null,
   val url: String,
   val sessionIds: List<String>,
   val actions: List<LiveAction>,
@@ -401,7 +403,10 @@ internal object HariLive {
       .setCategory(Notification.CATEGORY_PROGRESS)
     card.color?.let { builder.setColor(it) }
     if (Build.VERSION.SDK_INT >= 26) builder.setTimeoutAfter(CARD_TIMEOUT_MS)
-    if (card.startedAt != null) {
+    if (card.countdownTo != null) {
+      builder.setWhen(card.countdownTo).setShowWhen(true).setUsesChronometer(true)
+      if (Build.VERSION.SDK_INT >= 24) builder.setChronometerCountDown(true)
+    } else if (card.startedAt != null) {
       builder.setWhen(card.startedAt).setShowWhen(true).setUsesChronometer(true)
     } else {
       builder.setShowWhen(false)
@@ -427,8 +432,11 @@ internal object HariLive {
       })
     val icon = Icon.createWithResource(context, R.drawable.hari_live_icon)
     val builder = Notification.Action.Builder(icon, action.label, intent)
-    // Stop, Approve and Deny change work on the computer: unlock first.
-    if (Build.VERSION.SDK_INT >= 31 && action.kind != "open") builder.setAuthenticationRequired(true)
+    // Stop, Approve and Deny change work on the computer: unlock first. Fork
+    // (L-468): stopping auto-hibernate only keeps the computer awake, so it
+    // works from the lock screen.
+    if (Build.VERSION.SDK_INT >= 31 && action.kind != "open" && action.kind != "snooze")
+      builder.setAuthenticationRequired(true)
     return builder.build()
   }
 
@@ -466,6 +474,7 @@ internal object HariLive {
         publicText = card.optString("publicText", ""),
         chip = card.optStringOrNull("chip"),
         startedAt = if (card.isNull("startedAt") || !card.has("startedAt")) null else card.getLong("startedAt"),
+        countdownTo = if (!card.has("countdownTo") || card.isNull("countdownTo")) null else card.getLong("countdownTo"),
         url = card.getString("url"),
         sessionIds = card.optJSONArray("sessionIds").strings(),
         actions = card.optJSONArray("actions").objects().map { action ->

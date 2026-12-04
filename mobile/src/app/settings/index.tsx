@@ -48,6 +48,14 @@ import {
 } from "@/features/settings/appLayout";
 import { SegmentedSwitch } from "@/ui/SegmentedSwitch";
 import { SettingsPage, SettingsRow } from "@/features/settings/SettingsUI";
+import {
+  COUNTDOWN_SECOND_CHOICES,
+  IDLE_MINUTE_CHOICES,
+  formatShort,
+  sendIdleHibernate,
+  useIdleHibernate,
+  type IdleHibernateChange,
+} from "@/features/pc/idleHibernate";
 import { SHARE_LIMITS } from "@/features/share/shareModel";
 import { useShareLimit } from "@/features/share/shareStore";
 import { syncShareLimit } from "@/features/share/shareTransfers";
@@ -442,6 +450,94 @@ function ComputerSettings() {
             : "Turn on All files access for Hari to browse this phone's storage from the computer's Share panel."}
         </Text>
       ) : null}
+      <AutoHibernateSettings />
+    </>
+  );
+}
+
+/** Choices for a time sheet, plus the saved value when the computer set another. */
+const timeChoices = (choices: readonly number[], saved: number): number[] =>
+  choices.includes(saved) ? [...choices] : [...choices, saved].sort((a, b) => a - b);
+
+/**
+ * Fork (Hari, L-292, L-468): the computer's auto-hibernate switch and times,
+ * the same ones as in MonoCode's Settings → General.
+ */
+function AutoHibernateSettings() {
+  const styles = useStyles();
+  const { command, connected } = useConnection();
+  const state = useIdleHibernate();
+  const [sheet, setSheet] = useState<"idle" | "countdown" | null>(null);
+
+  useEffect(() => {
+    if (!connected) return;
+    sendIdleHibernate(command).catch(() => undefined); // Shown as "…" until the computer answers.
+  }, [command, connected]);
+
+  const send = (change: IdleHibernateChange) =>
+    void sendIdleHibernate(command, change).catch((reason: unknown) =>
+      Alert.alert("Couldn’t change it", reason instanceof Error ? reason.message : String(reason)),
+    );
+  const needsComputer = (open: () => void) =>
+    connected && state ? open() : Alert.alert("Connect first", "Auto-hibernate is set on your computer.");
+
+  return (
+    <>
+      <View style={[styles.card, { marginTop: 12 }]}>
+        <SettingsRow
+          icon="sleep"
+          label="Auto-hibernate"
+          onPress={() => needsComputer(() => send({ on: !state?.on }))}
+          accessory={
+            <AccentSwitch
+              accessibilityLabel="Auto-hibernate"
+              value={state?.on === true}
+              disabled={!connected || !state}
+              onValueChange={(on) => send({ on })}
+            />
+          }
+        />
+        {state?.on ? (
+          <>
+            <View style={styles.divider} />
+            <SettingsRow
+              icon="clock"
+              label="Idle time"
+              value={formatShort(state.idleMinutes * 60)}
+              onPress={() => needsComputer(() => setSheet("idle"))}
+            />
+            <View style={styles.divider} />
+            <SettingsRow
+              icon="timer"
+              label="Countdown"
+              value={formatShort(state.countdownSeconds)}
+              onPress={() => needsComputer(() => setSheet("countdown"))}
+            />
+          </>
+        ) : null}
+      </View>
+      <Text style={styles.note}>
+        Hibernates the computer once no chat is working and its keyboard and mouse haven’t been touched for the idle
+        time. A countdown shows on the computer and here first; Stop starts the wait over. It stays on after hibernating.
+      </Text>
+      <ChoiceSheet
+        open={sheet !== null}
+        title={sheet === "countdown" ? "Countdown" : "Idle time"}
+        sections={[
+          sheet === "countdown"
+            ? timeChoices(COUNTDOWN_SECOND_CHOICES, state?.countdownSeconds ?? 60).map((value) => ({
+                label: formatShort(value),
+                selected: value === state?.countdownSeconds,
+                onPress: () => send({ countdownSeconds: value }),
+              }))
+            : timeChoices(IDLE_MINUTE_CHOICES, state?.idleMinutes ?? 10).map((value) => ({
+                label: formatShort(value * 60),
+                selected: value === state?.idleMinutes,
+                onPress: () => send({ idleMinutes: value }),
+              })),
+        ]}
+        onClose={() => setSheet(null)}
+      />
     </>
   );
 }

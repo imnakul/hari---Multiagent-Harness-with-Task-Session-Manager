@@ -398,6 +398,13 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
           label: "Launch on startup",
           keywords: "startup login sign in boot autostart open automatically tray windows",
         },
+        // Fork (Hari, L-292, L-468).
+        {
+          id: "auto-hibernate",
+          section: "general" as const,
+          label: "Auto-hibernate",
+          keywords: "hibernate sleep idle power off away countdown keyboard mouse windows",
+        },
       ]
     : []),
   {

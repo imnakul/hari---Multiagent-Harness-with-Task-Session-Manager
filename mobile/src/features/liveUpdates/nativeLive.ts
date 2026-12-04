@@ -10,6 +10,8 @@ import type { LiveCard } from "./liveCards";
 export type LiveEvent =
   | { action: "tick" }
   | { action: "stop"; sessionId: string }
+  /** Fork (L-468): Stop on the auto-hibernate card. */
+  | { action: "snooze" }
   | { action: "approve" | "deny"; sessionId: string; requestId: number }
   | { action: "dismiss"; sessionIds?: string[] }
   /** Android or the phone maker rejected a card; none show for this run. */

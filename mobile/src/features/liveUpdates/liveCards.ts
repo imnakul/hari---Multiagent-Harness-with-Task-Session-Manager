@@ -11,7 +11,8 @@ import type { Project, SessionSummary } from "@/features/workspace/types";
 export type LiveMode = "combined" | "each";
 
 export type LiveCardAction = {
-  kind: "stop" | "approve" | "deny" | "open";
+  /** Fork (L-468): "snooze" stops the computer's auto-hibernate countdown. */
+  kind: "stop" | "approve" | "deny" | "open" | "snooze";
   label: string;
   sessionId: string;
   requestId?: number;
@@ -29,6 +30,8 @@ export type LiveCard = {
   /** The chip's words (Super Island, status bar); short, under ~8 characters. */
   chip: string | null;
   startedAt: number | null;
+  /** Fork (L-468): counts down to this time (epoch ms) instead of up from `startedAt`. */
+  countdownTo?: number;
   url: string;
   sessionIds: string[];
   actions: LiveCardAction[];
@@ -54,6 +57,26 @@ export type LiveInput = {
 
 const MAX_CARDS = 6;
 const homeUrl = () => `${appScheme()}:///`;
+
+/**
+ * Fork (L-468): the computer's auto-hibernate countdown, as its own card with
+ * a live countdown and Stop. Shown before the session cards.
+ */
+export function hibernateCard(endsAt: number): LiveCard {
+  return {
+    key: "hibernate",
+    title: "Computer hibernating soon",
+    text: "No chat is working and the keyboard and mouse are idle. Stop to keep it awake.",
+    publicTitle: "Hari",
+    publicText: "Computer hibernating soon",
+    chip: "Sleep",
+    startedAt: null,
+    countdownTo: endsAt,
+    url: `${homeUrl()}computer`,
+    sessionIds: [],
+    actions: [{ kind: "snooze", label: "Stop", sessionId: "" }],
+  };
+}
 
 export const sessionUrl = (session: Pick<SessionSummary, "id" | "projectId">) =>
   `${homeUrl()}project/${encodeURIComponent(session.projectId)}/session/${encodeURIComponent(session.id)}`;

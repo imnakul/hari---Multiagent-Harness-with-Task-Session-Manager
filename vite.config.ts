@@ -77,6 +77,8 @@ export default defineConfig(async ({ mode }) => {
           quickComposer: "quick-composer.html",
           // Fork (L-320): the floating Share bar.
           shareBar: "share-bar.html",
+          // Fork (L-468): the auto-hibernate countdown.
+          hibernateCountdown: "hibernate-countdown.html",
           monoChat: "mono-chat.html",
           ...(mode.startsWith("benchmark")
             ? { workspaceBenchmark: "tests/browser/workspace-performance.html" }
