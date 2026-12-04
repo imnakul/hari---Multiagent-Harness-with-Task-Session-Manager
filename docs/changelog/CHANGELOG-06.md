@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-04 12:48 IST — Release 0.16.0-local88
+- Type: chore
+- Why: user asked to push and release after configurable auto-hibernate.
+- What: version 0.16.0-local88, carrying L-468 (configurable auto-hibernate, on-top countdown, phone countdown card).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after e196ae4e
+- Verified: desktop tsc ✅ vitest 547 ✅ cargo idle_hibernate/window ✅ Hari tsc/lint/vitest ✅ Kotlin ✅ | manual: checklist in the L-468 report
+
 ## 2026-12-04 12:45 IST — Configurable auto-hibernate with a countdown on top of everything (L-468)
 - Type: feature
 - What: Auto-hibernate now has settings on the desktop (Settings → General) and in Hari (Settings → Computer): on/off, idle time (default 10 min) and countdown (default 1 min). The computer is idle when no chat is working and the keyboard and mouse are untouched. The countdown shows in a small glass pill above every app (hidden from screen sharing), on the moon button, on Hari's Control tile, and as a phone notification with a live countdown and Stop. Stop snoozes everywhere and the feature stays on.
