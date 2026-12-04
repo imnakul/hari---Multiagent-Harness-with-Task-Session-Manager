@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-04 20:53 IST — Release 0.16.0-local89
+- Type: chore
+- Why: user asked to commit and release after the Chats and sidebar work.
+- What: version 0.16.0-local89, carrying L-469 (chats without a project, on desktop and in Hari), L-470 (sidebar views as list, grid or More), L-471 (Chats section) and L-472 (foldable sections with counts, More opens in place, chats kept out of Projects).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 1d97d5b6
+- Verified: desktop tsc ✅ vitest 3,103 ✅ | Hari tsc ✅ vitest 455 ✅ (4 ProjectScreen failures and a watchFrames load failure, both pre-existing) | cargo check ✅ | manual: checklists in the L-471/L-472 reports
+
 ## 2026-12-04 20:44 IST — More row opens in place (L-472)
 - Type: style
 - What: With the sidebar views folded, hovering or clicking More now grows its list in place under the row and pushes the sections below down, instead of opening on top of them.
