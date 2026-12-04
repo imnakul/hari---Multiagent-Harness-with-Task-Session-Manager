@@ -68,6 +68,26 @@ describe("looksLikeProject", () => {
   });
 });
 
+// Fork (L-472): a chat with no project runs in a scratch folder.
+describe("scratch chat folders", () => {
+  beforeEach(() => mockLocalStorage());
+
+  it("are never projects, remembered or listed", () => {
+    const scratch = String.raw`C:\Users\me\.monocode\scratch\9db5b2cf`;
+    expect(looksLikeProject(scratch)).toBe(false);
+    expect(looksLikeProject("/home/me/.monocode/scratch/9db5b2cf")).toBe(false);
+    rememberProject("/home/me/code/app");
+    expect(rememberProject(scratch).map((item) => item.path)).toEqual([
+      "/home/me/code/app",
+    ]);
+    localStorage.setItem(
+      "monocode.recentProjects",
+      JSON.stringify([{ path: scratch, openedAt: 1 }, { path: "/home/me/code/app", openedAt: 2 }]),
+    );
+    expect(loadRecents().map((item) => item.path)).toEqual(["/home/me/code/app"]);
+  });
+});
+
 describe("projectRailSections", () => {
   it("keeps saved order and does not move the current project first", () => {
     const recents = [

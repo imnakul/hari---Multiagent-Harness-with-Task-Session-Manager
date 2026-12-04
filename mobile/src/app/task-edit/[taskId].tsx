@@ -99,7 +99,7 @@ export default function TaskEditScreen() {
               <StatusMenu status={fields.status} onChange={(status) => edit({ status })} />
               <ProjectMenu
                 value={fields.projectCwd}
-                projects={catalog.projects}
+                projects={catalog.projects.filter((project) => !project.chats)}
                 onChange={(projectCwd) => edit({ projectCwd })}
               />
             </View>

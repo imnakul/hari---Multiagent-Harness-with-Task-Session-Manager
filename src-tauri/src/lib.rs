@@ -768,6 +768,8 @@ pub fn run() {
             fs::allow_video_stream,
             fs::write_attachment,
             fs::ensure_scratch_chat,
+            fs::scratch_chat_path,
+            fs::scratch_chat_file_count,
             fs::ensure_whiteboard_dir,
             fs::write_base64_file,
             fs::save_generated_image,

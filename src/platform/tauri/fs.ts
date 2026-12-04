@@ -770,6 +770,22 @@ export function ensureScratchChat(name: string): Promise<string> {
   return invoke<string>("ensure_scratch_chat", { name });
 }
 
+/**
+ * Fork (L-469): the scratch dir a new projectless chat will use, without
+ * creating it; Rust makes it when the chat first runs an agent.
+ */
+export function scratchChatPath(name: string): Promise<string> {
+  return invoke<string>("scratch_chat_path", { name });
+}
+
+/**
+ * Fork (L-469): files in a projectless chat's folder (capped at 10,000), or
+ * null when `cwd` is not one.
+ */
+export function scratchChatFileCount(cwd: string): Promise<number | null> {
+  return invoke<number | null>("scratch_chat_file_count", { cwd });
+}
+
 /** Whiteboard sheets folder, created on demand (fork, L-194). */
 export function ensureWhiteboardDir(): Promise<string> {
   return invoke<string>("ensure_whiteboard_dir").then(slash);

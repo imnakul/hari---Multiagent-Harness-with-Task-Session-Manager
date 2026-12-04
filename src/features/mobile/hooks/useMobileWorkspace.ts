@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
 import {
+  mobileChatFiles,
   mobileCatalog,
   conversationSession,
   mobileConversation,
@@ -283,6 +284,12 @@ export function useMobileWorkspace(options: Options) {
                 payload.params,
                 current.current.sessions,
                 savedFor.current(conversationId),
+              );
+            } else if (payload.method === "session.chatFiles") {
+              // Fork (Hari, L-469): asked before deleting a no-project chat.
+              result = await mobileChatFiles(
+                String(payload.params.conversationId ?? ""),
+                current.current.sessions,
               );
             } else if (payload.method === "project.logo") {
               result = await mobileProjectLogoImage(String(payload.params.projectId ?? ""));

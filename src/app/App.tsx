@@ -38,6 +38,7 @@ import {
   mobileWorkspaceChoice,
   mobileChoice,
   mobileNewSession,
+  MOBILE_CHATS_PROJECT_ID,
   mobileProjectId,
   mobileQuestionReply,
 } from "../features/mobile/model/mobileWorkspace";
@@ -211,7 +212,9 @@ import {
 import { MenuBar } from "./shell/MenuBar";
 import { FilePicker } from "../features/files/ui/FilePicker";
 import {
+  DeleteChatFilesDialog,
   DeleteSessionDialog,
+  describeFileCount,
   type SessionDeleteChoice,
 } from "../features/sessions/ui/DeleteSessionDialog";
 import {
@@ -313,6 +316,8 @@ import {
 import {
   basename,
   ensureScratchChat,
+  scratchChatFileCount,
+  scratchChatPath,
   homeDir,
   notifyGitChanged,
   pickFolders,
@@ -1588,6 +1593,13 @@ function Workspace({
     title: string;
     unusedWorktree: string;
     resolve: (choice: SessionDeleteChoice) => void;
+  }>();
+  // Fork (L-469): deleting a no-project chat whose folder holds files.
+  const [chatFilesDialog, setChatFilesDialog] = useState<{
+    title: string;
+    fileCount: number;
+    folder: string;
+    resolve: (confirmed: boolean) => void;
   }>();
   const switchingWorktrees = useRef(new Map<string, string>());
   const removingWorktreePaths = useRef(new Set<string>());
@@ -7266,11 +7278,14 @@ function Workspace({
       }
       void refreshHistory(sidebarCwd);
       void refreshSidechatHistory();
+      // Fork (L-471): a closed chat's new name, for the sidebar's Chats.
+      if (!open) void refreshScratchHistory();
     },
     [
       invalidateLoadedSession,
       persistSession,
       refreshHistory,
+      refreshScratchHistory,
       refreshSidechatHistory,
       sidebarCwd,
     ],
@@ -7442,13 +7457,30 @@ function Workspace({
       );
       const summary =
         history.find((entry) => entry.id === sessionId) ??
-        sidechatHistory.find((entry) => entry.id === sessionId);
+        sidechatHistory.find((entry) => entry.id === sessionId) ??
+        scratchHistoryRef.current.find((entry) => entry.id === sessionId);
       const seed = open ?? summary;
       const label = seed
         ? sessionDisplayTitle(seed.title, seed.harness)
         : "this session";
       removingSessionIds.current.add(sessionId);
       sidechatContextPreflights.current.cancel(sessionId);
+      // Fork (L-469): Rust deletes a no-project chat's folder with the chat;
+      // ask first when it holds files.
+      if (mode === "delete" && !skipDeleteConfirm && seed && isScratchCwd(seed.cwd)) {
+        const fileCount = await scratchChatFileCount(seed.cwd).catch(() => null);
+        if (fileCount) {
+          deleteConfirmationPending.current = true;
+          const confirmed = await new Promise<boolean>((resolve) => {
+            setChatFilesDialog({ title: label, fileCount, folder: seed.cwd, resolve });
+          });
+          deleteConfirmationPending.current = false;
+          if (!confirmed) {
+            removingSessionIds.current.delete(sessionId);
+            return false;
+          }
+        }
+      }
       let deleteWorktreePath: string | undefined;
       if (mode === "delete" && !skipDeleteConfirm) {
         deleteConfirmationPending.current = true;
@@ -7606,12 +7638,21 @@ function Workspace({
                 setSidechatHistory((current) =>
                   current.filter((entry) => entry.id !== sessionId),
                 );
+                // Fork (L-471): the sidebar's Chats section reads this list.
+                setScratchHistory((current) =>
+                  current.map((entry) =>
+                    entry.id === sessionId ? { ...entry, archived: true } : entry,
+                  ),
+                );
               } else {
                 setHistory((current) =>
                   current.filter((entry) => entry.id !== sessionId),
                 );
                 void refreshHistory(sidebarCwd);
                 setSidechatHistory((current) =>
+                  current.filter((entry) => entry.id !== sessionId),
+                );
+                setScratchHistory((current) =>
                   current.filter((entry) => entry.id !== sessionId),
                 );
               }
@@ -7820,6 +7861,12 @@ function Workspace({
           pinned,
         });
       });
+      // Fork (L-471): the sidebar's Chats section.
+      setScratchHistory((current) =>
+        current.map((entry) =>
+          entry.id === sessionId ? { ...entry, pinned } : entry,
+        ),
+      );
     },
     [],
   );
@@ -8432,9 +8479,23 @@ function Workspace({
   const onDeleteHistorySessions = useCallback(
     async (sessionIds: readonly string[]) => {
       if (sessionIds.length === 0) return;
+      // Fork (L-469): no-project chats take their folders with them.
+      const scratchCwds = sessionIds.flatMap((id) => {
+        const cwd =
+          sessionsRef.current.find((session) => session.id === id)?.cwd ??
+          scratchHistoryRef.current.find((entry) => entry.id === id)?.cwd;
+        return cwd && isScratchCwd(cwd) ? [cwd] : [];
+      });
+      const counts = await Promise.all(
+        scratchCwds.map((cwd) => scratchChatFileCount(cwd).catch(() => null)),
+      );
+      const fileCount = counts.reduce<number>((total, count) => total + (count ?? 0), 0);
+      const files = fileCount
+        ? ` Their chat folders hold ${describeFileCount(fileCount)}, which will be deleted too.`
+        : "";
       if (
         !window.confirm(
-          `Delete ${sessionIds.length} selected conversations? This can’t be undone.`,
+          `Delete ${sessionIds.length} selected conversations? This can’t be undone.${files}`,
         )
       )
         return;
@@ -12217,19 +12278,26 @@ function Workspace({
       )
         throw new Error("Enter a message under 100,000 characters");
       if (method === "session.start") {
-        const paths = [...loadRecents().map((project) => project.path), ...loadPinnedProjects(), ...listMonos().flatMap((mono) => mono.projects)];
-        const cwd = paths.find((path) => mobileProjectId(path) === params.projectId);
-        if (!cwd) throw new Error("Project is no longer available");
         const id = String(params.sessionId ?? "");
         if (!id) throw new Error("Missing mobile session ID");
+        // Fork (Hari, L-469): a chat with no project gets its own hidden
+        // folder, made when it first runs, as the sidebar's New chat does.
+        const chat = params.projectId === MOBILE_CHATS_PROJECT_ID;
+        const paths = [...loadRecents().map((project) => project.path), ...loadPinnedProjects(), ...listMonos().flatMap((mono) => mono.projects)];
+        const cwd = chat
+          ? await scratchChatPath(id)
+          : paths.find((path) => mobileProjectId(path) === params.projectId);
+        if (!cwd) throw new Error("Project is no longer available");
         const existing = sessionsRef.current.find(current => current.id === id) ?? await getSession(id);
         if (existing?.blocks.some(block => block.appRequestId === commandId)) return { sessionId: id };
         // Staged before the session exists, so a bad file leaves nothing behind.
         const attachments = await mobileAttachments(params.attachments);
-        const session = existing ?? {
-          ...applyMobileChoice(mobileNewSession(cwd, sessionDefaults?.runtimeMode), params),
-          ...(await mobileWorkspaceChoice(cwd, params)),
-        };
+        const session = existing ?? (chat
+          ? { ...applyMobileChoice(mobileNewSession("~", sessionDefaults?.runtimeMode), params), cwd }
+          : {
+              ...applyMobileChoice(mobileNewSession(cwd, sessionDefaults?.runtimeMode), params),
+              ...(await mobileWorkspaceChoice(cwd, params)),
+            });
         // A placeholder title, so the first send seeds and generates one as the composer does.
         session.id = id;
         if (!existing) session.title = HARNESS_LABEL[session.harness];
@@ -16017,7 +16085,9 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     setChatError(null);
     try {
       const draft = newDefaultSession("~", sessionDefaults?.runtimeMode);
-      const cwd = await ensureScratchChat(draft.id);
+      // Fork (L-469): the folder is made on the first run, not here, so a
+      // chat closed before its first message leaves no folder behind.
+      const cwd = await scratchChatPath(draft.id);
       const session = { ...draft, cwd };
       setSessions((prev) => [...prev, session]);
       const tab = newTab(session.id);
@@ -19821,6 +19891,17 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
             />
           ) : null}
 
+          {chatFilesDialog && (
+            <DeleteChatFilesDialog
+              title={chatFilesDialog.title}
+              fileCount={chatFilesDialog.fileCount}
+              folder={chatFilesDialog.folder}
+              onClose={(confirmed) => {
+                chatFilesDialog.resolve(confirmed);
+                setChatFilesDialog(undefined);
+              }}
+            />
+          )}
           {sessionDeleteDialog && (
             <DeleteSessionDialog
               title={sessionDeleteDialog.title}

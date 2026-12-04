@@ -44,6 +44,8 @@ export type Project = {
   defaultModelName?: string;
   /** The permission mode a new desktop tab would start with. */
   defaultRuntimeMode?: RuntimeMode;
+  /** Fork (Hari, L-469): the desktop's chats with no project (see `chats.ts`). */
+  chats?: boolean;
 };
 
 // Trimmed from the desktop's GitChangedFile (src/platform/tauri/fs.ts) and

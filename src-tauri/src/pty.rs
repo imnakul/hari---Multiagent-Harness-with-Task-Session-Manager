@@ -910,6 +910,8 @@ fn spawn_unix(
 /// only the callers are cfg-gated.
 fn working_dir(cwd: &str) -> std::path::PathBuf {
     let path = expand_home(cwd);
+    // Fork (L-469): a no-project chat's folder is made when it first runs.
+    crate::fs::ensure_scratch_workdir(&path);
     if path.is_dir() {
         return path;
     }

@@ -16,6 +16,7 @@ const app = vi.hoisted(() => ({
   archive: vi.fn(async () => {}),
   remove: vi.fn(async () => {}),
   rename: vi.fn(async () => {}),
+  command: vi.fn(async () => ({})),
 }));
 vi.mock("@/ui/LiquidView", () => ({
   LiquidView: ({ children, innerStyle }: { children: ReactNode; innerStyle: object }) => <div data-glass style={innerStyle}>{children}</div>,
@@ -39,6 +40,9 @@ vi.mock("@/features/workspace/WorkspaceProvider", () => ({
     deleteSession: app.remove,
     renameSession: app.rename,
   }),
+}));
+vi.mock("@/features/connection/ConnectionProvider", () => ({
+  useConnection: () => ({ command: app.command }),
 }));
 vi.mock("@/features/sessions/useSessionActions", () => ({
   useSessionActions: () => ({ rename: vi.fn() }),

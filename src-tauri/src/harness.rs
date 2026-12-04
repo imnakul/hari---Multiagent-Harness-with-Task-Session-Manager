@@ -1117,6 +1117,7 @@ pub fn harness_spawn(
     devin_ask_edits: Option<bool>,
 ) -> Result<u32, String> {
     let workdir = expand_home(&cwd);
+    crate::fs::ensure_scratch_workdir(&workdir);
     if !workdir.is_dir() {
         return Err(format!(
             "Working directory does not exist: {}",

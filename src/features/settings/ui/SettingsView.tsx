@@ -95,6 +95,7 @@ import { StorageSettings } from "./StorageSettings";
 import { DebugInspector } from "../../debug-inspector/ui/DebugInspector";
 import { SettingsToggle as Toggle } from "./SettingsToggle";
 import { saveSidebarInboxTab, useSidebarInboxTab } from "../../inbox/model/sidebarInboxTab";
+import { saveSidebarNavLayout, useSidebarNavLayout } from "../../../app/shell/sidebarNavLayout";
 import {
   useAiNotesEnabled,
   useTrackerEnabled,
@@ -4526,6 +4527,7 @@ function AppearancePage({ appearance }: { appearance: AppearanceSettings }) {
             onChange={appearance.onCollapsedProjectRailMode}
           />
         </Row>
+        <SidebarNavRows />
         <Row
           id="interface-scale"
           label="Interface scale"
@@ -4555,6 +4557,52 @@ function AppearancePage({ appearance }: { appearance: AppearanceSettings }) {
         <GroupColorsRow />
         <RepoColorsRow />
       </Group>
+    </>
+  );
+}
+
+/** Fork (L-470): how the sidebar's top items show. */
+function SidebarNavRows(): ReactNode {
+  const layout = useSidebarNavLayout();
+  return (
+    <>
+      <Row
+        id="sidebar-nav-layout"
+        label="Sidebar views"
+        description="Show Inbox, Notes, Activity and the other views at the top of the sidebar as a list, or as a grid of icons that fills the sidebar's width."
+      >
+        <Segmented
+          label="Sidebar views"
+          value={layout.grid ? "grid" : "list"}
+          options={[
+            { value: "list", label: "List" },
+            { value: "grid", label: "Grid" },
+          ]}
+          onChange={(value) => saveSidebarNavLayout({ grid: value === "grid" })}
+        />
+      </Row>
+      <Row
+        id="sidebar-nav-collapsed"
+        label="Fold sidebar views"
+        description="Fold the views into one More row. Point at it, or click it, to open the full list."
+      >
+        <Toggle
+          label="Fold sidebar views"
+          on={layout.collapsed}
+          onChange={(collapsed) => saveSidebarNavLayout({ collapsed })}
+        />
+      </Row>
+      <Row
+        id="sidebar-chats"
+        label="Chats in the sidebar"
+        description="Show a Chats section, with a + for a new chat, for chats that have no project. It sits under Projects, or under the project's sessions when the project list is closed."
+      >
+        <Toggle
+          label="Chats in the sidebar"
+          on={layout.chats}
+          onChange={(chats) => saveSidebarNavLayout({ chats })}
+        />
+      </Row>
     </>
   );
 }

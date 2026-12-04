@@ -2,9 +2,11 @@ import * as Haptics from "@/ui/haptics";
 import { useEffect, useState } from "react";
 import { ActionSheetIOS, Alert } from "react-native";
 
+import { useConnection } from "@/features/connection/ConnectionProvider";
 import type { SessionSummary } from "@/features/workspace/types";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useScheme } from "@/ui/theme";
+import { deleteWarning } from "./deleteWarning";
 
 /** How long a deleted row takes to leave and the rows below to close up. */
 export const REMOVE_MS = 240;
@@ -23,6 +25,7 @@ export function useSessionActions(
 ) {
   const scheme = useScheme();
   const { renameSession, deleteSession } = useWorkspace();
+  const { command } = useConnection();
 
   // A deleted row fades out and the rows below slide up into its place. The
   // animations are on only while it goes, so switching projects, searching and
@@ -58,8 +61,8 @@ export function useSessionActions(
       "plain-text",
       session.title,
     );
-  const remove = (session: SessionSummary) =>
-    Alert.alert(`Delete “${session.title}”?`, "This can’t be undone.", [
+  const remove = async (session: SessionSummary) =>
+    Alert.alert(`Delete “${session.title}”?`, await deleteWarning(command, session), [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -79,7 +82,7 @@ export function useSessionActions(
       },
       (index) => {
         if (index === 0) rename(session);
-        else if (index === 1) remove(session);
+        else if (index === 1) void remove(session);
       },
     );
   };

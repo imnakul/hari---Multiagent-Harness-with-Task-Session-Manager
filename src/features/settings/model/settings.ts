@@ -509,6 +509,24 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     keywords: "sidebar compact icons hidden navigation layout",
   },
   {
+    id: "sidebar-nav-layout",
+    section: "appearance",
+    label: "Sidebar views",
+    keywords: "sidebar top items inbox notes activity tasks automations whiteboard browser grid list icons",
+  },
+  {
+    id: "sidebar-nav-collapsed",
+    section: "appearance",
+    label: "Fold sidebar views",
+    keywords: "sidebar top items collapse fold single row hover expand inbox notes activity",
+  },
+  {
+    id: "sidebar-chats",
+    section: "appearance",
+    label: "Chats in the sidebar",
+    keywords: "chats new chat no project scratch sidebar section list",
+  },
+  {
     id: "show-excluded-files",
     section: "appearance",
     label: "Show excluded files",

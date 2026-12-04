@@ -99,7 +99,10 @@ import { MOD, SHIFT } from "../../platform/tauri/platform";
 import { useTrafficLightsVisible } from "../../platform/tauri/useTrafficLightsVisible";
 import { copyText } from "../../platform/tauri/clipboard";
 import type { OpenFileFn } from "../../features/search/model/search";
-import { sessionDisplayTitle } from "../../features/sessions/model/session";
+import {
+  isScratchCwd,
+  sessionDisplayTitle,
+} from "../../features/sessions/model/session";
 import { ParticleText } from "../../shared/ui/ParticleText";
 import {
   SessionListItem,
@@ -237,6 +240,8 @@ import { InboxSidebarPane } from "../../features/inbox/ui/InboxSidebarPane";
 import { useSidebarInboxTab } from "../../features/inbox/model/sidebarInboxTab";
 import { InboxNotificationMenu } from "../../features/inbox/ui/InboxNotificationMenu";
 import { RailAction, RailSearch } from "./RailAction";
+import { SidebarNavGroup } from "./SidebarNavGroup";
+import { toggleSidebarSection, useSidebarNavLayout } from "./sidebarNavLayout";
 import { TerminalSpinner } from "../../features/sessions/ui/TerminalSpinner";
 import {
   DevModeSlot,
@@ -667,6 +672,9 @@ function SidebarComponent({
   monos,
   monoViewActive = false,
 }: Props) {
+  // Fork (L-471): the Chats section and its New chat row (Settings → Layout).
+  const sidebarLayout = useSidebarNavLayout();
+  const chatsShown = sidebarLayout.chats && mode !== "chat";
   const trafficLightsVisible = useTrafficLightsVisible();
   const remoteProject = isRemoteProjectPath(cwd);
   const tab: SidebarTabId = requestedTab;
@@ -1187,6 +1195,29 @@ function SidebarComponent({
   // Settings live in the rail slot, so they keep it visible even when the
   // project rail itself is collapsed.
   const railVisible = showProjectRail && (projectRailOpen || settingsOpen);
+  // Chats are local even when the open project is remote.
+  // In the project rail under Projects when it is open, else under the
+  // project's sessions.
+  const chatsSection =
+    chatsShown && onNewChat ? (
+      <ChatPanel
+        variant="section"
+        folded={sidebarLayout.folded.has("chats")}
+        onToggleFolded={() => toggleSidebarSection("chats")}
+        chats={chatSessions}
+        activeSessionId={activeSessionId}
+        busySessionIds={busySessionIds}
+        approvalSessionIds={approvalSessionIds}
+        unseenFinishedIds={unseenFinishedIds}
+        creating={creatingChat}
+        error={chatError}
+        onSelect={(sessionId) => onSelectChatSession?.(sessionId)}
+        onPin={onPinLocalSession}
+        onRename={onRenameLocalSession}
+        onDelete={onDeleteLocalSession}
+        onNew={onNewChat}
+      />
+    ) : null;
   // Keep the full rail mounted after its first reveal so reopening does not
   // recreate every project row and restart their Git-stat subscriptions.
   const railMounted = useRef(railVisible);
@@ -1219,9 +1250,14 @@ function SidebarComponent({
   // automations, and lets new users open their first project and Settings.
   // It stays available without a project; only settings take its place.
   // The classic sidebar only has project-scoped tools and sessions.
-  const sidebarAvailable = inset
-    ? !settingsOpen
-    : !otherViewActive && !monoViewActive && inProject;
+  // Fork (L-472): a chat with no project has no sessions, files or changes
+  // of its own; while the rail lists Chats, its panel stays closed.
+  const chatOpenFromRail = railVisible && isScratchCwd(cwd);
+  const sidebarAvailable = chatOpenFromRail
+    ? false
+    : inset
+      ? !settingsOpen
+      : !otherViewActive && !monoViewActive && inProject;
   const chatVisible =
     mode === "chat" &&
     open &&
@@ -3346,7 +3382,7 @@ function SidebarComponent({
               ) : (
                 <ul
                   data-session-list
-                  className={`flex flex-col pb-10 ${
+                  className={`flex flex-col ${chatsSection && !railVisible ? "pb-3" : "pb-10"} ${
                     inset ? "gap-0.5 px-2 pt-1" : "gap-0.5 p-1.5"
                   }`}
                 >
@@ -3677,6 +3713,11 @@ function SidebarComponent({
             </div>
           )}
           </div>
+          {/* Fork (L-471): chats with no project, below the project's
+              sessions in the same scroll. */}
+          {chatsSection && !railVisible ? (
+            <div className="pb-10">{chatsSection}</div>
+          ) : null}
         </div>
         {paneHost ? null : changesPane}
         {!paneHost && paneTab === "inbox" && showInboxTab && onOpenInbox ? (
@@ -3871,6 +3912,7 @@ function SidebarComponent({
       {railMounted.current && onSelectProject && onOpenProject ? (
         <ProjectRail
           visible={railVisible}
+          chatsSection={railVisible ? chatsSection : null}
           headerless={inset}
           // In Settings the inset sidebar's width carries over.
           sharedWidth={inset ? railSharedWidth : undefined}
@@ -5157,6 +5199,7 @@ function SidebarNavList({
 }: {
   /** The project rail's search field, above the links. */
   search?: { active: boolean; onClick: () => void };
+
   items: readonly (SidebarNavItem | false | undefined)[];
 }) {
   const shown = items.filter((item): item is SidebarNavItem => !!item);
@@ -5181,21 +5224,23 @@ function SidebarNavList({
           <div className="mt-0.5" />
         </>
       ) : null}
-      {shown.map(
-        ({ label, icon, shortcut, active, dot, onClick, onOpenContextMenu }) => (
-          <RailAction
-            key={label}
-            label={label}
-            icon={icon}
-            shortcut={shortcut}
-            active={active}
-            dot={dot}
-            ariaLabel={dot ? `${label}, new items` : undefined}
-            onClick={onClick}
-            onOpenContextMenu={onOpenContextMenu}
-          />
-        ),
-      )}
+      <SidebarNavGroup>
+        {shown.map(
+          ({ label, icon, shortcut, active, dot, onClick, onOpenContextMenu }) => (
+            <RailAction
+              key={label}
+              label={label}
+              icon={icon}
+              shortcut={shortcut}
+              active={active}
+              dot={dot}
+              ariaLabel={dot ? `${label}, new items` : undefined}
+              onClick={onClick}
+              onOpenContextMenu={onOpenContextMenu}
+            />
+          ),
+        )}
+      </SidebarNavGroup>
     </nav>
   );
 }

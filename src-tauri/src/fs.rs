@@ -6433,6 +6433,88 @@ pub async fn write_base64_file(path: String, data: String) -> Result<(), String>
     .map_err(|e| e.to_string())?
 }
 
+/// Fork (L-469): where a new no-project chat's folder will be, without
+/// creating it. The folder is made when the chat first runs an agent
+/// (`ensure_scratch_workdir`), so a chat closed before its first message
+/// leaves nothing behind.
+#[tauri::command]
+pub async fn scratch_chat_path(name: String) -> Result<String, String> {
+    let dir = scratch_chat_dir(&name).ok_or("Invalid chat name")?;
+    Ok(dir.to_string_lossy().into_owned())
+}
+
+/// Fork (L-469): how many files a no-project chat's folder holds (capped at
+/// `SCRATCH_FILE_COUNT_CAP`); `None` when `cwd` is not such a folder.
+#[tauri::command]
+pub async fn scratch_chat_file_count(cwd: String) -> Result<Option<u64>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        Ok(scratch_chat_folder(&cwd).map(|dir| count_files(&dir, SCRATCH_FILE_COUNT_CAP)))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+const SCRATCH_FILE_COUNT_CAP: u64 = 10_000;
+
+fn count_files(dir: &Path, cap: u64) -> u64 {
+    let mut count = 0;
+    let mut pending = vec![dir.to_path_buf()];
+    while let Some(next) = pending.pop() {
+        let Ok(entries) = std::fs::read_dir(&next) else { continue };
+        for entry in entries.flatten() {
+            // Never follows links out of the folder.
+            match entry.file_type() {
+                Ok(kind) if kind.is_dir() => pending.push(entry.path()),
+                Ok(_) => count += 1,
+                Err(_) => {}
+            }
+            if count >= cap {
+                return cap;
+            }
+        }
+    }
+    count
+}
+
+/// Fork (L-469): the private folder of a no-project chat when `cwd` is one
+/// (exactly `<home>/.monocode/scratch/<id>`), else `None`. Anything else,
+/// including the scratch root itself, is never treated as one.
+pub(crate) fn scratch_chat_folder(cwd: &str) -> Option<PathBuf> {
+    let home = crate::dirs_home()?;
+    scratch_chat_folder_in(Path::new(&home), cwd)
+}
+
+fn scratch_chat_folder_in(home: &Path, cwd: &str) -> Option<PathBuf> {
+    let path = Path::new(cwd);
+    let name = path.file_name()?.to_str()?;
+    let expected = scratch_chat_dir_in(home, name)?;
+    (expected.as_path() == path).then_some(expected)
+}
+
+/// Fork (L-469): creates a no-project chat's folder just before an agent
+/// starts in it. Other folders are left to the caller's own checks.
+pub(crate) fn ensure_scratch_workdir(workdir: &Path) {
+    let Some(dir) = workdir.to_str().and_then(scratch_chat_folder) else { return };
+    if let Err(error) = std::fs::create_dir_all(&dir) {
+        eprintln!("Couldn't create the chat folder {}: {error}", dir.display());
+    }
+}
+
+/// Fork (L-469): deletes a deleted no-project chat's folder and everything in
+/// it. Does nothing for any other path.
+pub(crate) fn remove_scratch_chat_folder(cwd: &str) {
+    let Some(dir) = scratch_chat_folder(cwd) else { return };
+    let Ok(_reservation) = crate::worktree_lifecycle::reserve_removal(&dir) else {
+        eprintln!("Chat folder busy, kept: {}", dir.display());
+        return;
+    };
+    match std::fs::remove_dir_all(&dir) {
+        Ok(()) => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => eprintln!("Couldn't delete the chat folder {}: {error}", dir.display()),
+    }
+}
+
 fn scratch_chat_dir(name: &str) -> Option<std::path::PathBuf> {
     let home = crate::dirs_home()?;
     scratch_chat_dir_in(std::path::Path::new(&home), name)
@@ -7611,6 +7693,34 @@ mod tests {
         let escaped = scratch_chat_dir_in(home, "../../etc").expect("sanitized");
         assert!(!escaped.to_string_lossy().contains(".."));
         assert!(escaped.ends_with(".monocode/scratch/etc"));
+    }
+
+    #[test]
+    fn scratch_chat_folder_matches_only_one_level_under_scratch() {
+        let home = Path::new("/home/u");
+        let chat = home.join(".monocode").join("scratch").join("abc-1");
+        assert_eq!(
+            scratch_chat_folder_in(home, &chat.to_string_lossy()),
+            Some(chat.clone())
+        );
+        let root = home.join(".monocode").join("scratch");
+        assert_eq!(scratch_chat_folder_in(home, &root.to_string_lossy()), None);
+        assert_eq!(scratch_chat_folder_in(home, &chat.join("sub").to_string_lossy()), None);
+        assert_eq!(scratch_chat_folder_in(home, "/home/u/projects/app"), None);
+        assert_eq!(scratch_chat_folder_in(home, "/home/u/.monocode/scratch/../x"), None);
+    }
+
+    #[test]
+    fn count_files_counts_nested_files_up_to_the_cap() {
+        let root = std::env::temp_dir().join(format!("monocode-count-{}", Uuid::new_v4()));
+        let _tmp = Tmp(root.clone());
+        std::fs::create_dir_all(root.join("a/b")).unwrap();
+        for name in ["x.txt", "a/y.txt", "a/b/z.txt"] {
+            std::fs::write(root.join(name), "1").unwrap();
+        }
+        assert_eq!(count_files(&root, 100), 3);
+        assert_eq!(count_files(&root, 2), 2);
+        assert_eq!(count_files(&root.join("missing"), 100), 0);
     }
 
     struct Tmp(PathBuf);

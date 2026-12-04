@@ -21,6 +21,9 @@ import { ChoiceMenu } from "@/ui/ChoiceMenu";
 import { useContentWidth } from "@/ui/ContentPane";
 import { themedStyles, useColors } from "@/ui/theme";
 
+import { useConnection } from "@/features/connection/ConnectionProvider";
+import { isChatsProject } from "@/features/workspace/chats";
+import { deleteWarning } from "./deleteWarning";
 import { useSessionActions } from "./useSessionActions";
 
 const failed = (title: string) => (reason: unknown) =>
@@ -122,6 +125,9 @@ export function SessionToolbar({
   onSettings: () => void;
 }) {
   const { archiveSession, deleteSession, renameSession } = useWorkspace();
+  const { command } = useConnection();
+  // Fork (Hari, L-469): a chat with no project has no changes to show.
+  const chat = isChatsProject(projectId);
   const { rename } = useSessionActions(() => {});
   const styles = useStyles();
   const colors = useColors();
@@ -170,8 +176,8 @@ export function SessionToolbar({
         },
       ],
     );
-  const remove = (target: SessionSummary) =>
-    Alert.alert(`Delete “${target.title}”?`, "This can’t be undone.", [
+  const remove = async (target: SessionSummary) =>
+    Alert.alert(`Delete “${target.title}”?`, await deleteWarning(command, target), [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -185,6 +191,7 @@ export function SessionToolbar({
     return (
       <View style={styles.androidToolbar}>
         <LiquidView borderRadius={24} innerStyle={styles.androidActions}>
+          {chat ? null : (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Changes, ${changed} ${changed === 1 ? "file" : "files"}`}
@@ -200,6 +207,7 @@ export function SessionToolbar({
               />
             </Svg>
           </Pressable>
+          )}
           <ChoiceMenu
             label="Session actions"
             title="Session"
@@ -232,7 +240,9 @@ export function SessionToolbar({
                   icon: "trash",
                   destructive: true,
                   disabled: !session,
-                  onPress: () => session && remove(session),
+                  onPress: () => {
+                    if (session) void remove(session);
+                  },
                 },
               ],
             ]}
@@ -309,15 +319,17 @@ export function SessionToolbar({
 
   return (
     <Stack.Toolbar placement="right">
-      <Stack.Toolbar.Button
-        icon="plus.forwardslash.minus"
-        accessibilityLabel={`Changes, ${changed} ${changed === 1 ? "file" : "files"}`}
-        onPress={openChanges}
-      >
-        {changed > 0 ? (
-          <Stack.Toolbar.Badge>{String(changed)}</Stack.Toolbar.Badge>
-        ) : null}
-      </Stack.Toolbar.Button>
+      {chat ? null : (
+        <Stack.Toolbar.Button
+          icon="plus.forwardslash.minus"
+          accessibilityLabel={`Changes, ${changed} ${changed === 1 ? "file" : "files"}`}
+          onPress={openChanges}
+        >
+          {changed > 0 ? (
+            <Stack.Toolbar.Badge>{String(changed)}</Stack.Toolbar.Badge>
+          ) : null}
+        </Stack.Toolbar.Button>
+      )}
       <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="Session actions">
         <Stack.Toolbar.MenuAction icon="list.bullet.rectangle" onPress={openOverview}>
           Overview
@@ -350,7 +362,9 @@ export function SessionToolbar({
             icon="trash"
             destructive
             disabled={!session}
-            onPress={() => session && remove(session)}
+            onPress={() => {
+              if (session) void remove(session);
+            }}
           >
             Delete
           </Stack.Toolbar.MenuAction>

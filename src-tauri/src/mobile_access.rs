@@ -830,6 +830,8 @@ async fn handle(
             "conversation.attachment",
             // Fork (Hari, L-452): the read-only Session overview.
             "session.overview",
+            // Fork (Hari, L-469): files a no-project chat's delete takes with it.
+            "session.chatFiles",
             "models.list",
             "accounts.usage",
             // Fork (Hari, L-296): Settings → Usage on the phone.
@@ -879,7 +881,9 @@ async fn handle(
         // project, and goes to the window that owns whichever it named.
         let route = match method {
             "models.list" if params["conversationId"].is_string() => "conversation.read",
-            "conversation.attachment" | "session.overview" => "conversation.read",
+            "conversation.attachment" | "session.overview" | "session.chatFiles" => {
+                "conversation.read"
+            }
             "models.list"
             | "accounts.usage"
             | "usage.all"

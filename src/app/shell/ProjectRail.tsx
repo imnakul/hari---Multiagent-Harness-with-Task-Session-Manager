@@ -29,6 +29,7 @@ import {
   useState,
   useSyncExternalStore,
   type MouseEvent,
+  type ReactNode,
 } from "react";
 import {
   colorSurfaceStyle,
@@ -36,6 +37,7 @@ import {
   subscribeGroupColorStyle,
 } from "../../shared/ui/colorSurface";
 import { RevealHeight } from "../../shared/ui/RevealHeight";
+import { SectionFoldHeader } from "../../shared/ui/SectionFoldHeader";
 import { useDragResize } from "../../shared/hooks/useDragResize";
 import { useLockOverscroll } from "../../shared/hooks/useLockOverscroll";
 import { useProjectDiffStats } from "../../features/source-control/hooks/useProjectDiffStats";
@@ -90,6 +92,12 @@ import { LiveAgentsPreview } from "../../features/sessions/ui/LiveAgentsPreview"
 import { ProjectLogoIcon } from "../../features/projects/ui/ProjectLogoIcon";
 import { ProjectMascot } from "../../features/projects/ui/ProjectMascot";
 import { RailAction, RailSearch } from "./RailAction";
+import { SidebarNavGroup } from "./SidebarNavGroup";
+import {
+  toggleSidebarSection,
+  useSidebarNavLayout,
+  type SidebarSectionId,
+} from "./sidebarNavLayout";
 import { DevModeSlot, FocusToggleButton, TabVisitNav } from "./TitleBar";
 import { SidebarUpdateFooter } from "./SidebarUpdate";
 import type { InstalledUpdate } from "../model/updateNotice";
@@ -146,6 +154,8 @@ type Props = {
   onGoBack?: () => void;
   onGoForward?: () => void;
   onSearch?: () => void;
+  /** Fork (L-471): the Chats section (chats with no project), under Projects. */
+  chatsSection?: ReactNode;
   searchActive?: boolean;
   onOpenInbox?: () => void;
   inboxActive?: boolean;
@@ -213,6 +223,7 @@ export function ProjectRail({
   onGoBack,
   onGoForward,
   onSearch,
+  chatsSection,
   searchActive = false,
   onOpenInbox,
   inboxActive = false,
@@ -259,6 +270,7 @@ export function ProjectRail({
   onSelectProvider,
   monos,
 }: Props) {
+  const groupsFolded = useSidebarNavLayout().folded.has("groups");
   const trafficLightsVisible = useTrafficLightsVisible();
   const resize = useDragResize({
     min: sharedWidth?.min ?? PROJECT_RAIL_WIDTH_MIN,
@@ -497,6 +509,8 @@ export function ProjectRail({
               ariaLabel={`Search (${MOD}K)`}
             />
             <div className="mt-0.5" />
+            {/* Fork (L-470): a list or a grid, folded into one row if picked. */}
+            <SidebarNavGroup>
             <RailAction
               label="Inbox"
               icon={Inbox}
@@ -577,6 +591,7 @@ export function ProjectRail({
               />
             ) : null}
             {onOpenKanban ? <SessionManagerRailAction onClick={onOpenKanban} active={kanbanActive} /> : null}
+            </SidebarNavGroup>
           </div>
 
           <div
@@ -590,6 +605,7 @@ export function ProjectRail({
 
             {sections.pinned.length > 0 ? (
               <ProjectSection
+                sectionId="pinned"
                 label="Pinned"
                 items={sections.pinned}
                 muteStatuses={muteStatuses}
@@ -615,46 +631,52 @@ export function ProjectRail({
               <div className="mb-2 shrink-0">
                 <ProjectSectionHeader
                   label="Groups"
+                  count={projectGroups.length}
+                  folded={groupsFolded}
+                  onToggle={() => toggleSidebarSection("groups")}
                   onAddGroup={(x, y) => projectMenu.createGroup(x, y)}
                 />
-                <div data-shared-hover-continuity className="flex flex-col gap-px px-2">
-                  {groupedProjectSections.grouped.map(({ group, items }) => (
-                    <ProjectGroupSection
-                      key={group.id}
-                      group={group}
-                      groupSortable={groupSortable}
-                      items={items}
-                      muteStatuses={muteStatuses}
-                      cwd={cwd}
-                      busy={busy}
-                      statsEnabled={visible}
-                      searchActive={otherViewActive}
-                      onSelect={onSelectProject}
-                      onTogglePin={toggleProjectPin}
-                      onContextMenu={onProjectContextMenu}
-                      onOpenMenu={projectMenu.open}
-                      onReorder={onReorderProjects}
-                      onToggleCollapsed={() =>
-                        updateProjectGroup(group.id, (current) => ({
-                          ...current,
-                          collapsed: !current.collapsed,
-                        }))
-                      }
-                      onOpenGroupMenu={(x, y) =>
-                        projectMenu.openGroupMenu(group.id, x, y)
-                      }
-                      groupLabels={groupLabels}
-                      groupColors={groupColors}
-                      groupCustomColors={groupCustomColors}
-                      groupLogos={groupLogos}
-                      groupMascots={groupMascots}
-                    />
-                  ))}
-                </div>
+                <RevealHeight open={!groupsFolded}>
+                  <div data-shared-hover-continuity className="flex flex-col gap-px px-2">
+                    {groupedProjectSections.grouped.map(({ group, items }) => (
+                      <ProjectGroupSection
+                        key={group.id}
+                        group={group}
+                        groupSortable={groupSortable}
+                        items={items}
+                        muteStatuses={muteStatuses}
+                        cwd={cwd}
+                        busy={busy}
+                        statsEnabled={visible}
+                        searchActive={otherViewActive}
+                        onSelect={onSelectProject}
+                        onTogglePin={toggleProjectPin}
+                        onContextMenu={onProjectContextMenu}
+                        onOpenMenu={projectMenu.open}
+                        onReorder={onReorderProjects}
+                        onToggleCollapsed={() =>
+                          updateProjectGroup(group.id, (current) => ({
+                            ...current,
+                            collapsed: !current.collapsed,
+                          }))
+                        }
+                        onOpenGroupMenu={(x, y) =>
+                          projectMenu.openGroupMenu(group.id, x, y)
+                        }
+                        groupLabels={groupLabels}
+                        groupColors={groupColors}
+                        groupCustomColors={groupCustomColors}
+                        groupLogos={groupLogos}
+                        groupMascots={groupMascots}
+                      />
+                    ))}
+                  </div>
+                </RevealHeight>
               </div>
             ) : null}
 
             <ProjectSection
+              sectionId="projects"
               label="Projects"
               items={groupedProjectSections.ungrouped}
               muteStatuses={muteStatuses}
@@ -680,6 +702,7 @@ export function ProjectRail({
               groupLogos={groupLogos}
               groupMascots={groupMascots}
             />
+            {chatsSection}
             {onSelectProvider ? (
               <ProviderRail
                 entries={providerEntries}
@@ -751,6 +774,7 @@ export function ProjectRail({
 type SortableHandle = ReturnType<typeof useAnimatedReorder>;
 
 function ProjectSection({
+  sectionId,
   label,
   items,
   muteStatuses,
@@ -772,6 +796,7 @@ function ProjectSection({
   groupLogos,
   groupMascots,
 }: {
+  sectionId: SidebarSectionId;
   label: string;
   items: RecentProject[];
   muteStatuses: ReadonlyMap<string, string | null>;
@@ -793,72 +818,94 @@ function ProjectSection({
   groupLogos: ReturnType<typeof useTabGroupLogos>;
   groupMascots: Record<string, string>;
 }) {
+  const folded = useSidebarNavLayout().folded.has(sectionId);
   return (
     <div className="shrink-0 mb-2">
-      <ProjectSectionHeader label={label} onAdd={onAdd} />
-      {items.length === 0 && emptyLabel ? (
-        <p className="px-4 pb-1 text-[11px] leading-tight text-content/40">
-          {emptyLabel}
-        </p>
-      ) : null}
-      <div data-shared-hover-continuity className="flex flex-col gap-px px-2">
-        {items.map((item) => (
-          <ProjectCard
-            key={item.path}
-            item={item}
-            muteStatus={muteStatuses.get(pathKey(item.path)) ?? undefined}
-            selected={!searchActive && sameProjectPath(item.path, cwd)}
-            busy={isBusyPath(item.path, busy)}
-            statsEnabled={statsEnabled}
-            pinned={pinned}
-            sortable={sortable}
-            onSelect={onSelect}
-            onTogglePin={onTogglePin}
-            onContextMenu={onContextMenu}
-            onOpenMenu={onOpenMenu}
-            groupLabels={groupLabels}
-            groupColors={groupColors}
-            groupCustomColors={groupCustomColors}
-            groupLogos={groupLogos}
-            groupMascots={groupMascots}
-          />
-        ))}
-      </div>
+      <ProjectSectionHeader
+        label={label}
+        count={items.length}
+        folded={folded}
+        onToggle={() => toggleSidebarSection(sectionId)}
+        onAdd={onAdd}
+      />
+      <RevealHeight open={!folded}>
+        <div>
+          {items.length === 0 && emptyLabel ? (
+            <p className="px-4 pb-1 text-[11px] leading-tight text-content/40">
+              {emptyLabel}
+            </p>
+          ) : null}
+          <div data-shared-hover-continuity className="flex flex-col gap-px px-2">
+            {items.map((item) => (
+              <ProjectCard
+                key={item.path}
+                item={item}
+                muteStatus={muteStatuses.get(pathKey(item.path)) ?? undefined}
+                selected={!searchActive && sameProjectPath(item.path, cwd)}
+                busy={isBusyPath(item.path, busy)}
+                statsEnabled={statsEnabled}
+                pinned={pinned}
+                sortable={sortable}
+                onSelect={onSelect}
+                onTogglePin={onTogglePin}
+                onContextMenu={onContextMenu}
+                onOpenMenu={onOpenMenu}
+                groupLabels={groupLabels}
+                groupColors={groupColors}
+                groupCustomColors={groupCustomColors}
+                groupLogos={groupLogos}
+                groupMascots={groupMascots}
+              />
+            ))}
+          </div>
+        </div>
+      </RevealHeight>
     </div>
   );
 }
 
+/** Fork (L-472): folds its section, with a count while folded. */
 function ProjectSectionHeader({
   label,
+  count,
+  folded,
+  onToggle,
   onAdd,
   onAddGroup,
 }: {
   label: string;
+  count: number;
+  folded: boolean;
+  onToggle: () => void;
   onAdd?: () => void;
   onAddGroup?: (x: number, y: number) => void;
 }) {
   return (
-    <div className="flex items-center gap-1 px-3 pb-1.5 pt-1">
-      {/* As tall as the header buttons, so every section header matches. */}
-      <span className="min-w-0 flex-1 truncate px-1 text-xs leading-5 text-content/50">
-        {label}
-      </span>
-      {onAddGroup ? (
-        <button
-          type="button"
-          title="New project group"
-          aria-label="New project group"
-          onClick={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            onAddGroup(rect.left, rect.bottom);
-          }}
-          className="grid size-5 shrink-0 place-items-center rounded-md text-content/50 hover:bg-content/8 hover:text-content"
-        >
-          <FolderPlus className="size-3.5" strokeWidth={1.75} />
-        </button>
-      ) : null}
-      {onAdd ? <AddProjectButton onOpenFolder={onAdd} /> : null}
-    </div>
+    <SectionFoldHeader
+      label={label}
+      count={count}
+      folded={folded}
+      onToggle={onToggle}
+      actions={
+        <>
+          {onAddGroup ? (
+            <button
+              type="button"
+              title="New project group"
+              aria-label="New project group"
+              onClick={(event) => {
+                const rect = event.currentTarget.getBoundingClientRect();
+                onAddGroup(rect.left, rect.bottom);
+              }}
+              className="grid size-5 shrink-0 place-items-center rounded-md text-content/50 hover:bg-content/8 hover:text-content"
+            >
+              <FolderPlus className="size-3.5" strokeWidth={1.75} />
+            </button>
+          ) : null}
+          {onAdd ? <AddProjectButton onOpenFolder={onAdd} /> : null}
+        </>
+      }
+    />
   );
 }
 

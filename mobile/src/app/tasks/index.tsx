@@ -52,7 +52,11 @@ export default function TasksScreen() {
   const colors = useColors();
   const { command, catalog } = useConnection();
   const run = command as Command;
-  const projects = catalog.projects;
+  // Fork (Hari, L-469): Chats have no folder a task could belong to.
+  const projects = useMemo(
+    () => catalog.projects.filter((project) => !project.chats),
+    [catalog.projects],
+  );
   // Fork (Hari, L-281): opens on the phone's saved copy, then the computer's.
   const [tasks, setTasks] = useState<TaskItem[] | null>(cachedTasks);
   const [error, setError] = useState<string | null>(null);

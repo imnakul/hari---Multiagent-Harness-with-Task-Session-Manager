@@ -722,12 +722,30 @@ pub(crate) fn session_delete_blocking(
         .map(|record| generated_image_paths(&record.blocks))
         .unwrap_or_default();
     image_paths.extend(persisted_paths);
+    // Fork (L-469): a no-project chat's folder goes with the chat.
+    let scratch_cwd = get_session(&conn, &session_id)
+        .ok()
+        .flatten()
+        .map(|record| record.cwd)
+        .filter(|cwd| crate::fs::scratch_chat_folder(cwd).is_some());
     image_paths.extend(
         crate::mono_transcript::generated_image_paths(&conn, &session_id)
             .map_err(|e| e.to_string())?,
     );
     delete_session(&conn, &session_id).map_err(|e| e.to_string())?;
+    let scratch_cwd = match scratch_cwd {
+        Some(cwd) => {
+            let shared: bool = conn
+                .query_row("SELECT EXISTS(SELECT 1 FROM sessions WHERE cwd = ?1)", [&cwd], |row| row.get(0))
+                .unwrap_or(true);
+            (!shared).then_some(cwd)
+        }
+        None => None,
+    };
     drop(conn);
+    if let Some(cwd) = scratch_cwd {
+        crate::fs::remove_scratch_chat_folder(&cwd);
+    }
     if !image_paths.is_empty() {
         if let Err(error) = crate::fs::delete_generated_images_sync(&app, &image_paths) {
             eprintln!("Generated image cleanup will need a retry: {error}");

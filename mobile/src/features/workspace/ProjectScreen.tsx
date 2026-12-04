@@ -161,7 +161,9 @@ export function ProjectScreen({
   // A session's reads from the desktop wait for its push, so their replies
   // don't re-render it as it slides in; meanwhile it shows the last ones.
   const pushedIn = usePushedIn(!!sessionId);
-  const { worktrees, loaded } = useProjectWorktrees(project.id, pushedIn);
+  // Fork (Hari, L-469): Chats have no checkout to read.
+  const chats = !!project.chats;
+  const { worktrees, loaded } = useProjectWorktrees(project.id, pushedIn && !chats);
   const { catalog } = useModelCatalog(
     pushedIn ? project.id : undefined,
     sessionId,
@@ -199,7 +201,7 @@ export function ProjectScreen({
   // wait for the worktree list rather than read the checkout's and throw them away.
   const changesState = useProjectChanges(
     project.id,
-    sessionId ? pushedIn && (loaded || !offCheckout) : !fresh,
+    !chats && (sessionId ? pushedIn && (loaded || !offCheckout) : !fresh),
     worktreePath,
   );
   const changes = fresh ? [] : (changesState.result?.files ?? []);
@@ -351,7 +353,7 @@ export function ProjectScreen({
       // Where a new session will work, under the tabs and in view across its
       // pages; a session's composer shows where it does.
       below={
-        sessionId ? undefined : offline ? (
+        sessionId || chats ? undefined : offline ? (
           // Nothing to pick from while the desktop can't be reached.
           <ReconnectingStatus />
         ) : (
@@ -420,7 +422,7 @@ export function ProjectScreen({
                     markStartedHere(sessionId);
                     return sendMessage(sessionId, text, attachments);
                   },
-                  workspace: (
+                  workspace: chats ? undefined : (
                     <WorkspaceLine
                       current={!worktreePath}
                       branch={branch}
@@ -430,7 +432,7 @@ export function ProjectScreen({
                 }
               : {
                   onSend: start,
-                  workspace: (
+                  workspace: chats ? undefined : (
                     <ComposerWorkspace
                       value={workspace}
                       onChange={setWorkspace}

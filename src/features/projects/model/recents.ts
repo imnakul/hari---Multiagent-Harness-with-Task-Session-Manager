@@ -42,6 +42,7 @@ export function loadRecents(): RecentProject[] {
       if (!item || typeof item !== "object") continue;
       const rec = item as { path?: unknown; openedAt?: unknown };
       if (typeof rec.path !== "string" || !rec.path) continue;
+      if (isScratchChatFolder(rec.path)) continue;
       const openedAt =
         typeof rec.openedAt === "number" && Number.isFinite(rec.openedAt)
           ? rec.openedAt
@@ -54,6 +55,16 @@ export function loadRecents(): RecentProject[] {
   }
 }
 
+/**
+ * Fork (L-472): a chat with no project runs in `~/.monocode/scratch/<id>`,
+ * which is not a project. Mirrors `isScratchCwd` in
+ * `sessions/model/session.ts`; inlined because that module's imports lead
+ * back here.
+ */
+function isScratchChatFolder(path: string): boolean {
+  return path.replace(/\\/g, "/").includes("/.monocode/scratch/");
+}
+
 function save(next: RecentProject[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
@@ -64,7 +75,7 @@ function save(next: RecentProject[]) {
 
 export function rememberProject(path: string): RecentProject[] {
   const normalized = normalize(path);
-  if (normalized === "~") return loadRecents();
+  if (normalized === "~" || isScratchChatFolder(normalized)) return loadRecents();
   dropArchived(normalized);
   const prev = loadRecents().filter((p) => !sameProjectPath(p.path, normalized));
   const next = [{ path: normalized, openedAt: Date.now() }, ...prev].slice(
@@ -412,5 +423,6 @@ export function looksLikeProject(path: string): boolean {
   // it. Indexing it walks `~/Library`, which trips the OS consent prompt.
   if (prettyCwd(path) === "~") return false;
   if (path.includes(".app/") || path.includes(".app\\")) return false;
+  if (isScratchChatFolder(path)) return false;
   return true;
 }

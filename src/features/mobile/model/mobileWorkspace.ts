@@ -30,8 +30,11 @@ import {
   gitUnstageAll,
   gitUnstageFile,
   notifyGitChanged,
+  scratchChatFileCount,
   type FsEntry,
 } from "../../../platform/tauri/fs";
+import { askRegistrySnapshot } from "../../activity/model/activityAsk";
+import { whiteboardChatIds } from "../../whiteboard/model/whiteboardChats";
 import { generateCommitMessage, generatePrContent } from "../../../integrations/harness";
 import { remotePrContent } from "../../source-control/ui/GitChangesPanel";
 import {
@@ -58,6 +61,7 @@ import { listMonos, monoLook, monoState } from "../../monos/model/mono";
 import { displayPath, pathKey, projectName } from "../../../shared/lib/paths";
 import {
   getSession,
+  listScratchSessions,
   listSessionsByProject,
   type SessionSummary,
 } from "../../sessions/data/sessionStore";
@@ -67,6 +71,7 @@ import {
   RUNTIME_MODES,
   RUNTIME_MODE_HINT,
   RUNTIME_MODE_LABEL,
+  isScratchCwd,
   newDefaultSession,
   sessionDisplayTitle,
   type HarnessId,
@@ -106,6 +111,32 @@ import {
 } from "../../workspace/model/tabGroups";
 
 export const mobileProjectId = (path: string) => encodeURIComponent(path);
+
+/**
+ * Fork (Hari, L-469): the phone's "Chats", the desktop's chats with no
+ * project. A path's id always encodes `:`, so no project can have this one.
+ */
+export const MOBILE_CHATS_PROJECT_ID = ":chats";
+
+/** Chats the desktop's Chats list leaves out: Activity Ask and Whiteboard. */
+function hiddenChatIds(): Set<string> {
+  return new Set([...askRegistrySnapshot().ids, ...whiteboardChatIds()]);
+}
+
+/**
+ * Fork (Hari, L-469): files in a no-project chat's folder, which deleting the
+ * chat deletes too; 0 for any other session.
+ */
+export async function mobileChatFiles(
+  conversationId: string,
+  live: readonly Session[],
+): Promise<{ count: number }> {
+  const session =
+    live.find((current) => current.id === conversationId) ??
+    (await getSession(conversationId).catch(() => undefined));
+  if (!session || !isScratchCwd(session.cwd)) return { count: 0 };
+  return { count: (await scratchChatFileCount(session.cwd)) ?? 0 };
+}
 
 /**
  * Fork (Hari, L-235): Claude's Structured / Interactive choice, which the
@@ -178,6 +209,26 @@ export async function mobileCatalog(
       defaultRuntimeMode: defaults.runtimeMode,
     };
   });
+  // Fork (Hari, L-469): no-project chats, as one more place the phone shows
+  // first; a chat started there gets its own hidden folder, as on the desktop.
+  const chatDefaults = mobileNewSession("~", runtimeMode);
+  const chats = {
+    id: MOBILE_CHATS_PROJECT_ID,
+    path: MOBILE_CHATS_PROJECT_ID,
+    name: "Chats",
+    chats: true,
+    machine: "Desktop",
+    branch: "",
+    color: resolveTabGroupColor("~", colors),
+    mascot: resolveTabGroupMascot("~", mascots),
+    additions: 0,
+    deletions: 0,
+    defaultHarness: chatDefaults.harness,
+    defaultModel: chatDefaults.model,
+    defaultModelName: resolveModel(chatDefaults.harness, chatDefaults.model).name,
+    defaultRuntimeMode: chatDefaults.runtimeMode,
+  };
+  const hiddenChats = hiddenChatIds();
   const summaries = (
     await Promise.all(
       paths.map((path) => listSessionsByProject(path).catch(() => [])),
@@ -192,6 +243,10 @@ export async function mobileCatalog(
     )
       sessions.set(summary.id, mobileSummary(summary));
   }
+  for (const summary of await listScratchSessions().catch(() => [])) {
+    if (!summary.archived && !summary.sidebarHidden && !hiddenChats.has(summary.id))
+      sessions.set(summary.id, { ...mobileSummary(summary), projectId: MOBILE_CHATS_PROJECT_ID });
+  }
   for (const session of live) {
     if (
       session.inboxAsk ||
@@ -200,10 +255,12 @@ export async function mobileCatalog(
       roster.some((mono) => mono.sessionId === session.id)
     )
       continue;
-    if (paths.some((path) => sameProjectPath(path, session.cwd)))
+    const chat =
+      !session.ephemeral && isScratchCwd(session.cwd) && !hiddenChats.has(session.id);
+    if (chat || paths.some((path) => sameProjectPath(path, session.cwd)))
       sessions.set(session.id, {
         id: session.id,
-        projectId: mobileProjectId(session.cwd),
+        projectId: chat ? MOBILE_CHATS_PROJECT_ID : mobileProjectId(session.cwd),
         title: sessionDisplayTitle(session.title, session.harness),
         ...mobileSessionLabel(session.id),
         harness: session.harness,
@@ -256,7 +313,7 @@ export async function mobileCatalog(
     }),
   );
   return {
-    projects,
+    projects: [chats, ...projects],
     monos,
     sessions: [...sessions.values()].sort((a, b) => b.updatedAt - a.updatedAt),
     // Fork (Hari, L-236): the phone draws link cards as this window's settings say.
@@ -436,9 +493,10 @@ export async function mobileModels(
       : undefined;
   }
   if (!current) {
-    const path = mobileProjectPaths().find(
-      (path) => mobileProjectId(path) === params.projectId,
-    );
+    const path =
+      params.projectId === MOBILE_CHATS_PROJECT_ID
+        ? "~"
+        : mobileProjectPaths().find((path) => mobileProjectId(path) === params.projectId);
     if (!path) throw new Error("Project is no longer available");
     current = mobileNewSession(path, runtimeMode);
   }

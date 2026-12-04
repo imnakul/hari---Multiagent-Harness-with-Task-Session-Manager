@@ -1,5 +1,44 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-04 20:44 IST — More row opens in place (L-472)
+- Type: style
+- What: With the sidebar views folded, hovering or clicking More now grows its list in place under the row and pushes the sections below down, instead of opening on top of them.
+- Why: The user wanted the list to be part of the sidebar, not an overlay.
+- Files: [SidebarNavGroup.tsx](src/app/shell/SidebarNavGroup.tsx), [SidebarNavGroup.test.ts](src/app/shell/SidebarNavGroup.test.ts)
+- Commit: uncommitted
+- Verified: tsc ✅ vitest src/app/shell 285 ✅ | lint — (no root ESLint config) | manual: pending
+
+## 2026-12-04 20:36 IST — Foldable sidebar sections, and chats kept out of Projects (L-472)
+- Type: feature, fix
+- What: Pinned, Groups, Projects and Chats can each be folded from their heading, with a smooth open and close and a count beside the name while folded. Opening a chat with no project no longer lists its hidden folder under Projects, and the second panel (Sessions, Explorer, Changes) stays closed for it while the project rail is open.
+- Why: Opening a chat showed its folder as a project and opened an empty Workspace panel; the user also asked for smooth folding with counts.
+- Files: [SectionFoldHeader.tsx](src/shared/ui/SectionFoldHeader.tsx), [sidebarNavLayout.ts](src/app/shell/sidebarNavLayout.ts), [ProjectRail.tsx](src/app/shell/ProjectRail.tsx), [ChatPanel.tsx](src/features/sessions/ui/ChatPanel.tsx), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [recents.ts](src/features/projects/model/recents.ts), [recents.test.ts](src/features/projects/model/recents.test.ts), [ChatPanel.section.test.ts](src/features/sessions/ui/ChatPanel.section.test.ts), [SidebarNavGroup.test.ts](src/app/shell/SidebarNavGroup.test.ts)
+- Commit: uncommitted
+- Verified: tsc ✅ vitest shell/sessions/settings/projects/shared ui 3,103 ✅ (140 unhandled ShareButton `listen` errors in Settings tests also occur on HEAD) | lint — (no root ESLint config) | manual: checklist in the task report
+
+## 2026-12-04 20:17 IST — Chats headed like Projects, and a More row for folded views (L-471, L-470)
+- Type: feature
+- What: The New chat row is gone. Chats is now a section headed like Projects, with a + at the end of the same line, under Projects in the project rail (or under the project's sessions when the rail is closed). Folding the sidebar views now shows one "More" row with a stack icon, a dot when an item has news, and highlighted when one of them is open, instead of a strip of icons. Chats keep working on a local chat when the open project is on a remote machine.
+- Why: The user asked for Chats to match Projects and for the folded views to read as one clear row.
+- Files: [ChatPanel.tsx](src/features/sessions/ui/ChatPanel.tsx), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [ProjectRail.tsx](src/app/shell/ProjectRail.tsx), [SidebarNavGroup.tsx](src/app/shell/SidebarNavGroup.tsx), [RailAction.tsx](src/app/shell/RailAction.tsx), [icons.tsx](src/shared/ui/icons.tsx), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [SidebarNavGroup.test.ts](src/app/shell/SidebarNavGroup.test.ts), [ChatPanel.section.test.ts](src/features/sessions/ui/ChatPanel.section.test.ts)
+- Commit: uncommitted
+- Verified: tsc ✅ vitest shell/sessions/settings 2,915 ✅ (140 unhandled ShareButton `listen` errors in Settings tests also occur on HEAD) | lint — (no root ESLint config) | manual: checklist in the task report
+
+## 2026-12-04 20:10 IST — Chats in the sidebar (L-471)
+- Type: feature
+- What: The sidebar now lists chats that have no project in a foldable Chats section under the current project's sessions, with a + to start one, and a New chat row under Search. Both can be hidden in Settings → Layout → Chats in the sidebar. Pinning, renaming, archiving or deleting such a chat updates the list at once.
+- Why: On desktop there was no visible way to start or find a chat without a project.
+- Files: [ChatPanel.tsx](src/features/sessions/ui/ChatPanel.tsx), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [ProjectRail.tsx](src/app/shell/ProjectRail.tsx), [sidebarNavLayout.ts](src/app/shell/sidebarNavLayout.ts), [App.tsx](src/app/App.tsx), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [settings.ts](src/features/settings/model/settings.ts), [ChatPanel.section.test.ts](src/features/sessions/ui/ChatPanel.section.test.ts), [SidebarNavGroup.test.ts](src/app/shell/SidebarNavGroup.test.ts)
+- Commit: uncommitted
+- Verified: tsc ✅ vitest shell/sessions/settings 2,920 ✅ (104+36 unhandled ShareButton `listen` errors in SettingsView tests also occur on HEAD) | lint — (no root ESLint config) | manual: checklist in the task report
+
+## 2026-12-04 19:32 IST — Chats without a project, and sidebar views as a list, grid or fold (L-469, L-470)
+- Type: feature
+- What: A chat with no project keeps a hidden folder, now made only when the agent first runs and deleted together with the chat. If the folder holds files, deleting asks first, shows how many, and offers Open folder. Hari shows these chats under a Chats entry at the top of its drawer and can start and delete them. The sidebar's top items can be shown as an icon grid that fits the width, or folded into one row that opens on hover. The 28 empty leftover folders were removed once by hand (3 belonging to live chats kept).
+- Why: New chat made a folder every time, and deleting a chat left it behind (31 had piled up). Hari had no way to see or start chats without a project. The sidebar's growing list of views took a lot of room.
+- Files: [fs.rs](src-tauri/src/fs.rs), [harness.rs](src-tauri/src/harness.rs), [pty.rs](src-tauri/src/pty.rs), [session_store.rs](src-tauri/src/session_store.rs), [mobile_access.rs](src-tauri/src/mobile_access.rs), [lib.rs](src-tauri/src/lib.rs), [fs.ts](src/platform/tauri/fs.ts), [DeleteSessionDialog.tsx](src/features/sessions/ui/DeleteSessionDialog.tsx), [App.tsx](src/app/App.tsx), [mobileWorkspace.ts](src/features/mobile/model/mobileWorkspace.ts), [useMobileWorkspace.ts](src/features/mobile/hooks/useMobileWorkspace.ts), [SidebarNavGroup.tsx](src/app/shell/SidebarNavGroup.tsx), [sidebarNavLayout.ts](src/app/shell/sidebarNavLayout.ts), [RailAction.tsx](src/app/shell/RailAction.tsx), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [ProjectRail.tsx](src/app/shell/ProjectRail.tsx), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [settings.ts](src/features/settings/model/settings.ts); Hari [chats.ts](mobile/src/features/workspace/chats.ts), [deleteWarning.ts](mobile/src/features/sessions/deleteWarning.ts), [selection.ts](mobile/src/features/connection/selection.ts), [WorkspacePicker.tsx](mobile/src/features/connection/WorkspacePicker.tsx), [ProjectScreen.tsx](mobile/src/features/workspace/ProjectScreen.tsx), [SessionToolbar.tsx](mobile/src/features/sessions/SessionToolbar.tsx), [useSessionActions.ts](mobile/src/features/sessions/useSessionActions.ts), [types.ts](mobile/src/features/workspace/types.ts), [tasks/index.tsx](mobile/src/app/tasks/index.tsx), [task-edit/[taskId].tsx](mobile/src/app/task-edit/[taskId].tsx)
+- Commit: uncommitted
+- Verified: desktop tsc ✅ vitest 8,620/8,621 (one Whiteboard icon test timed out under full load, passes alone) ✅ cargo mobile_access/scratch 10 ✅ | Hari tsc ✅ lint ✅ vitest 455/459 (4 ProjectScreen + watchFrames failures also fail on HEAD) | desktop lint — (no root ESLint config) | manual: desktop and Hari checklist in the task report
 ## 2026-12-04 12:48 IST — Release 0.16.0-local88
 - Type: chore
 - Why: user asked to push and release after configurable auto-hibernate.

@@ -20,16 +20,26 @@ export function normalizeSelection(value: unknown): MobileSelection | null {
 }
 export function selectedWorkspace<
   T extends {
-    projects: { id: string }[];
+    projects: { id: string; chats?: boolean }[];
     monos: { id: string }[];
     sessions: { projectId: string; monoId?: string }[];
   },
 >(catalog: T, selection: MobileSelection | null) {
-  const projects = new Set(selection?.projectIds ?? []);
+  // Fork (Hari, L-469): Chats are always shown, first, and never picked.
+  const chats = catalog.projects.filter((project) => project.chats);
+  const projects = new Set([
+    ...(selection?.projectIds ?? []),
+    ...chats.map((project) => project.id),
+  ]);
   const monos = new Set(MONOS_ENABLED ? (selection?.monoIds ?? []) : []);
   return {
     ...catalog,
-    projects: catalog.projects.filter((project) => projects.has(project.id)),
+    projects: [
+      ...chats,
+      ...catalog.projects.filter(
+        (project) => !project.chats && projects.has(project.id),
+      ),
+    ],
     monos: catalog.monos.filter((mono) => monos.has(mono.id)),
     sessions: catalog.sessions.filter(
       (session) =>

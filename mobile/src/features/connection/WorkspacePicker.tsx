@@ -79,13 +79,15 @@ export function WorkspacePicker({
       setSaving(false);
     }
   };
+  // Fork (Hari, L-469): Chats are always shown, so they aren't offered here.
+  const pickable = connection.catalog.projects.filter((project) => !project.chats);
   const count =
     draft.projectIds.filter((id) =>
-      connection.catalog.projects.some((project) => project.id === id),
+      pickable.some((project) => project.id === id),
     ).length +
     draft.monoIds.filter((id) => monos.some((mono) => mono.id === id)).length;
   const disabled = saving || (!editing && !connection.connected);
-  const empty = !connection.catalog.projects.length && !monos.length;
+  const empty = !pickable.length && !monos.length;
   const content = (
     <>
       <ScrollView
@@ -133,9 +135,9 @@ export function WorkspacePicker({
             ))}
           </Section>
         ) : null}
-        {connection.catalog.projects.length ? (
+        {pickable.length ? (
           <Section title="Projects" editing={editing}>
-            {connection.catalog.projects.map((project) => (
+            {pickable.map((project) => (
               <PickCard
                 key={project.id}
                 editing={editing}

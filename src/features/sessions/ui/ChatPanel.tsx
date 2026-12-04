@@ -12,6 +12,8 @@ import {
 } from "react";
 import { ChevronDown, ChevronRight, Plus } from "../../../shared/ui/icons";
 import { ExplorerMenu, type ExplorerMenuItem } from "../../files/ui/ExplorerMenu";
+import { RevealHeight } from "../../../shared/ui/RevealHeight";
+import { SectionFoldHeader } from "../../../shared/ui/SectionFoldHeader";
 import { SessionCard, SessionRenameRow } from "./SessionCard";
 import { SessionListItem, type SessionInsertMotion } from "./SessionListItem";
 import {
@@ -47,6 +49,15 @@ type Props = {
   onRename?: (sessionId: string, title: string) => void;
   onDelete?: (sessionId: string) => void;
   onNew: () => void;
+  /**
+   * Fork (L-471): "section" lists the chats inside a sidebar's own scroll
+   * (under Projects in the rail, else under the project's sessions), with a
+   * heading like Projects that folds them and a + for a new chat. "panel"
+   * (default) fills the old Chats view with its own scroll.
+   */
+  variant?: "panel" | "section";
+  folded?: boolean;
+  onToggleFolded?: () => void;
 };
 
 /** Storage key for chat folders. Bare (not a path) so every scratch chat
@@ -70,6 +81,9 @@ export function ChatPanel({
   onRename,
   onDelete,
   onNew,
+  variant = "panel",
+  folded = false,
+  onToggleFolded,
 }: Props) {
   const allChats = useMemo(() => {
     const byId = new Map<string, SessionSummary>();
@@ -323,6 +337,154 @@ export function ChatPanel({
     </SessionListItem>
   );
 
+  const list = (
+    <ul data-session-list className="flex flex-col gap-0.5">
+      {groupedEntries.map((group) => {
+        if (group.kind === "pinned") {
+          return (
+            <Fragment key="pinned-chats">
+              <li className="list-none">
+                <ul
+                  data-shared-hover-continuity
+                  className="flex flex-col gap-0.5"
+                >
+                  {group.entry.sessions.map(renderItem)}
+                </ul>
+              </li>
+              <li aria-hidden className="mx-1 my-1 list-none">
+                <div className="h-px bg-content/10" />
+              </li>
+            </Fragment>
+          );
+        }
+        if (group.kind === "divider") {
+          return (
+            <li
+              key={group.key}
+              aria-hidden
+              className="mx-1 my-1 list-none"
+            >
+              <div className="h-px bg-content/10" />
+            </li>
+          );
+        }
+        // Not built here (no reminder/draft groups are passed in).
+        if (group.kind === "reminders" || group.kind === "drafts") {
+          return null;
+        }
+        if (group.kind === "folder") {
+          return (
+            <li key={group.entry.folder.id}>
+              <ChatFolderGroup
+                folder={group.entry.folder}
+                sessions={group.entry.sessions}
+                dropTarget={isSessionDrop("folder", group.entry.folder.id)}
+                renaming={renamingFolderId === group.entry.folder.id}
+                onToggle={() =>
+                  commitFolders(
+                    folders.map((folder) =>
+                      folder.id === group.entry.folder.id
+                        ? { ...folder, collapsed: !folder.collapsed }
+                        : folder,
+                    ),
+                  )
+                }
+                onContextMenu={(event) =>
+                  onFolderContextMenu(group.entry.folder.id, event)
+                }
+                onRename={() => setRenamingFolderId(group.entry.folder.id)}
+                onCommitRename={(name) => {
+                  commitFolders(
+                    renameFolder(folders, group.entry.folder.id, name),
+                  );
+                  setRenamingFolderId(null);
+                }}
+                onCancelRename={() => setRenamingFolderId(null)}
+                renderCard={renderItem}
+              />
+            </li>
+          );
+        }
+        return (
+          <li key={group.key} className="list-none">
+            <ul
+              data-shared-hover-continuity
+              className="flex flex-col gap-0.5"
+            >
+              {group.sessions.map((item) => renderItem(item.session))}
+            </ul>
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const menus = (
+    <>
+      {menu ? (
+        <ExplorerMenu
+          x={menu.x}
+          y={menu.y}
+          ariaLabel="Chat actions"
+          items={menuItems}
+          onPick={onPick}
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
+      {folderMenu ? (
+        <ExplorerMenu
+          x={folderMenu.x}
+          y={folderMenu.y}
+          ariaLabel="Folder actions"
+          items={[
+            { kind: "item" as const, id: "rename", label: "Rename" },
+            { kind: "item" as const, id: "ungroup", label: "Ungroup" },
+          ]}
+          onPick={(id) => onFolderPick(folderMenu.folderId, id)}
+          onClose={() => setFolderMenu(null)}
+        />
+      ) : null}
+    </>
+  );
+
+  if (variant === "section") {
+    return (
+      <section aria-label="Chats" className="mb-2 shrink-0">
+        {/* The same heading as the rail's Projects and Groups. */}
+        <SectionFoldHeader
+          label="Chats"
+          count={allChats.length}
+          folded={folded}
+          onToggle={() => onToggleFolded?.()}
+          actions={
+            <button
+              type="button"
+              title="New chat"
+              aria-label="New chat"
+              disabled={creating}
+              onClick={onNew}
+              className="grid size-5 shrink-0 place-items-center rounded-md text-content/50 hover:bg-content/8 hover:text-content active:scale-[0.94] disabled:opacity-40"
+            >
+              <Plus className="size-3.5" strokeWidth={1.75} />
+            </button>
+          }
+        />
+        {error ? (
+          <p role="alert" className="px-4 py-1 text-xs text-red-400/90">
+            {error}
+          </p>
+        ) : null}
+        <RevealHeight open={!folded}>
+          {entries.length === 0 ? (
+            <p className="px-4 py-1 text-xs text-content/45">No chats yet</p>
+          ) : (
+            <div className="px-2">{list}</div>
+          )}
+        </RevealHeight>
+        {menus}
+      </section>
+    );
+  }
+
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-content/10 px-3">
@@ -355,110 +517,10 @@ export function ChatPanel({
             resume anytime.
           </p>
         ) : (
-          <ul data-session-list className="flex flex-col gap-0.5">
-            {groupedEntries.map((group) => {
-              if (group.kind === "pinned") {
-                return (
-                  <Fragment key="pinned-chats">
-                    <li className="list-none">
-                      <ul
-                        data-shared-hover-continuity
-                        className="flex flex-col gap-0.5"
-                      >
-                        {group.entry.sessions.map(renderItem)}
-                      </ul>
-                    </li>
-                    <li aria-hidden className="mx-1 my-1 list-none">
-                      <div className="h-px bg-content/10" />
-                    </li>
-                  </Fragment>
-                );
-              }
-              if (group.kind === "divider") {
-                return (
-                  <li
-                    key={group.key}
-                    aria-hidden
-                    className="mx-1 my-1 list-none"
-                  >
-                    <div className="h-px bg-content/10" />
-                  </li>
-                );
-              }
-              // Not built here (no reminder/draft groups are passed in).
-              if (group.kind === "reminders" || group.kind === "drafts") {
-                return null;
-              }
-              if (group.kind === "folder") {
-                return (
-                  <li key={group.entry.folder.id}>
-                    <ChatFolderGroup
-                      folder={group.entry.folder}
-                      sessions={group.entry.sessions}
-                      dropTarget={isSessionDrop("folder", group.entry.folder.id)}
-                      renaming={renamingFolderId === group.entry.folder.id}
-                      onToggle={() =>
-                        commitFolders(
-                          folders.map((folder) =>
-                            folder.id === group.entry.folder.id
-                              ? { ...folder, collapsed: !folder.collapsed }
-                              : folder,
-                          ),
-                        )
-                      }
-                      onContextMenu={(event) =>
-                        onFolderContextMenu(group.entry.folder.id, event)
-                      }
-                      onRename={() => setRenamingFolderId(group.entry.folder.id)}
-                      onCommitRename={(name) => {
-                        commitFolders(
-                          renameFolder(folders, group.entry.folder.id, name),
-                        );
-                        setRenamingFolderId(null);
-                      }}
-                      onCancelRename={() => setRenamingFolderId(null)}
-                      renderCard={renderItem}
-                    />
-                  </li>
-                );
-              }
-              return (
-                <li key={group.key} className="list-none">
-                  <ul
-                    data-shared-hover-continuity
-                    className="flex flex-col gap-0.5"
-                  >
-                    {group.sessions.map((item) => renderItem(item.session))}
-                  </ul>
-                </li>
-              );
-            })}
-          </ul>
+          list
         )}
       </div>
-      {menu ? (
-        <ExplorerMenu
-          x={menu.x}
-          y={menu.y}
-          ariaLabel="Chat actions"
-          items={menuItems}
-          onPick={onPick}
-          onClose={() => setMenu(null)}
-        />
-      ) : null}
-      {folderMenu ? (
-        <ExplorerMenu
-          x={folderMenu.x}
-          y={folderMenu.y}
-          ariaLabel="Folder actions"
-          items={[
-            { kind: "item" as const, id: "rename", label: "Rename" },
-            { kind: "item" as const, id: "ungroup", label: "Ungroup" },
-          ]}
-          onPick={(id) => onFolderPick(folderMenu.folderId, id)}
-          onClose={() => setFolderMenu(null)}
-        />
-      ) : null}
+      {menus}
     </div>
   );
 }
