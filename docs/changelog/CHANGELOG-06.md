@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-05 17:28 IST — Release 0.16.0-local90
+- Type: chore
+- Why: user asked to push and release after the MCP, Skills and Wake tile work. local89's build failed on a GitHub runner DNS error while installing Rust (nothing published), so this release also carries L-469 to L-472.
+- What: version 0.16.0-local90, carrying L-469 to L-472 (from local89), L-473 (MCP page redesign), L-474 (Skills page redesign) and L-475 (Hari Wake computer tile).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 4d9af10e
+- Verified: desktop tsc ✅ vitest 8,694 ✅ (iconCatalog timed out under load, passes alone) | Hari tsc ✅ vitest 455 ✅ (4 ProjectScreen and a watchFrames failure, pre-existing) | cargo check ✅ | gradle compileDebugKotlin ✅
+
 ## 2026-12-05 17:25 IST — Hari: Wake computer Quick Settings tile (L-475)
 - Type: feat
 - What: A second Quick Settings tile, "Wake computer", next to Send to computer. A tap sends Wake-on-LAN to the computer used last, without opening Hari, and shows a short message ("Wake signal sent (works on the computer's Wi-Fi)"). When Hari has not learned the computer's network cards yet, it says to open Hari once while the computer is on. Hari keeps a copy of the cards in native storage each time it learns them, so the tile works with the app closed.
