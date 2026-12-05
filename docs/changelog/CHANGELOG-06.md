@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-05 19:06 IST — Release 0.16.0-local91
+- Type: chore
+- Why: user asked to push and release after the Hari header and Process monitor work.
+- What: version 0.16.0-local91, carrying L-476 (Hari More drop-up and one-line Sessions header) and L-477 (Process monitor labels, steady rows, visible stopping). Idle auto-stop with MCP servers left unchanged by choice.
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after bc329f08
+- Verified: desktop tsc ✅ vitest 8,697 ✅ | Hari tsc ✅ lint ✅ vitest 455 ✅ (4 ProjectScreen and a watchFrames failure, pre-existing)
+
 ## 2026-12-05 18:51 IST — Process monitor: labels, steady rows, visible stopping (L-477)
 - Type: fix
 - What: The Process monitor shows a chat's saved label (the accent name) in accent, instead of its original title. Stop outlines the row with a dashed border and a spinner until the process has really exited (up to 15 s), then it shows Exited in its place for one refresh. Rows keep their order between refreshes; before, the host's unordered list could move rows as soon as one stopped.
