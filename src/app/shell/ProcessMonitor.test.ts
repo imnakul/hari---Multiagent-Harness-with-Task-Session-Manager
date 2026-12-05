@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   kill: vi.fn(),
   parked: vi.fn(),
   safe: vi.fn(() => true),
+  labels: new Map<string, { label?: string }>(),
 }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: mocks.invoke,
@@ -35,6 +36,10 @@ vi.mock(
     parkInteractiveClaude: mocks.parked,
   }),
 );
+vi.mock("../../features/sessions/ui/useSessionMetadata", () => ({
+  useSessionMetadataMap: () => mocks.labels,
+  useShowSessionLabels: () => true,
+}));
 vi.mock("../../shared/ui/Popover", () => ({
   Popover: ({ children }: { children: import("react").ReactNode }) => children,
 }));
@@ -218,6 +223,21 @@ it("shows loading, empty, unavailable, and recently exited states", async () => 
     [],
   );
 });
+it("keeps rows in place across samples, an exited one where it was", () => {
+  const at = (id: string, pid: number): OwnedProcess => ({
+    ...row,
+    root: { ...row.root, id, pid },
+  });
+  const [a, b, c] = [at("a", 1), at("b", 2), at("c", 3)];
+  // The host's order changes and b has gone: a, Exited b, c, then the new d.
+  const merged = retainExitedProcesses([a, b, c], [at("d", 4), c, a]);
+  expect(merged.map((r) => `${r.root.id}:${r.status}`)).toEqual([
+    "a:live",
+    "b:exited",
+    "c:live",
+    "d:live",
+  ]);
+});
 it("shows the app row without Stop and adds it to the chip total", async () => {
   saveProcessMonitor(true);
   const onStop = vi.fn();
@@ -311,6 +331,37 @@ it("totals only readable parts when a chat cannot be read", async () => {
   )!;
   expect(chip.textContent).toBe("CPU 1.5% · 100 MiB · GPU 0.7%");
   expect(chip.title).toContain("totals count only the readable ones");
+});
+it("shows a chat's saved label, and keeps a stopped row marked until its process exits", async () => {
+  saveProcessMonitor(true);
+  mocks.labels.set("chat", { label: "Renamed chat" });
+  const onStop = vi.fn().mockResolvedValue(undefined);
+  await act(async () =>
+    root.render(createElement(ProcessMonitor, { sessions: [session], onStop })),
+  );
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>('[aria-label="Process monitor"]')!
+      .click(),
+  );
+  expect(container.textContent).toContain("Renamed chat");
+  expect(container.textContent).not.toContain("My chat");
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>('[aria-label="Stop Renamed chat"]')!
+      .click(),
+  );
+  // The process is still there: dashed outline and spinner stay.
+  const stopping = container.querySelector('[aria-label="Stopping Renamed chat"]');
+  expect(stopping).not.toBeNull();
+  expect(stopping!.closest(".border-dashed")).not.toBeNull();
+  mocks.invoke.mockResolvedValue(stats([]));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3000);
+  });
+  expect(container.querySelector('[aria-label="Stopping Renamed chat"]')).toBeNull();
+  expect(container.textContent).toContain("Exited");
+  mocks.labels.clear();
 });
 it("keeps Stop as an icon that appears only on row hover or keyboard focus", async () => {
   saveProcessMonitor(true);

@@ -2,27 +2,18 @@ import { router, useNavigation } from "expo-router";
 import type { ReactElement } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { MONOS_ENABLED } from "@/features/connection/selection";
+import { MORE_ITEMS as ITEMS, type MoreDestination as Destination } from "@/features/tabs/MoreMenu";
 import { beginTabSwitch, TabScreen } from "@/features/tabs/TabScreen";
 import * as Haptics from "@/ui/haptics";
-import { Icon, type IconName } from "@/ui/Icon";
+import { Icon } from "@/ui/Icon";
 import { LiquidView } from "@/ui/LiquidView";
 import { themedStyles, useColors, withAlpha } from "@/ui/theme";
-
-type Destination = "monos" | "/tasks" | "/notes" | "/notifications" | "/settings";
-
-const ITEMS: { label: string; icon: IconName; to: Destination }[] = [
-  ...(MONOS_ENABLED ? [{ label: "Monos", icon: "sparkle" as const, to: "monos" as const }] : []),
-  { label: "Tasks", icon: "tasks", to: "/tasks" },
-  { label: "Notes", icon: "note", to: "/notes" },
-  { label: "Notifications", icon: "notifications", to: "/notifications" },
-  { label: "Settings", icon: "settings", to: "/settings" },
-];
 
 /**
  * Fork (Hari, L-422): the Tabs layout's More tab, which took the side menu's
  * place. Monos opens as its own tab (More stays lit on the bar); the rest are
- * pushed over the tabs as full screens.
+ * pushed over the tabs as full screens. L-476: the bar's More opens a menu
+ * (MoreMenu) instead; this page shows only when the app reopens on More.
  */
 export default function MoreTab(): ReactElement {
   const styles = useStyles();
@@ -38,7 +29,7 @@ export default function MoreTab(): ReactElement {
   };
 
   return (
-    <TabScreen tab="more" title="More">
+    <TabScreen tab="more">
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <LiquidView borderRadius={24} row={false} innerStyle={styles.card}>
           {ITEMS.map((item, index) => (

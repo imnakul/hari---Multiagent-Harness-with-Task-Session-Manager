@@ -10,6 +10,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 
 import { FileSearchBar, SEARCH_BAR } from "@/features/files/FileSearchBar";
+import { CollapsingSearch } from "./CollapsingSearch";
 import type { Harness, SessionSummary, Worktree } from "@/features/workspace/types";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { AnimationsPaused } from "@/ui/AnimationsPaused";
@@ -45,12 +46,15 @@ export function SessionsPage({
   worktree,
   onOpen,
   searchAtTop = false,
+  title,
 }: {
   projectId: string;
   active: boolean;
   worktree?: Worktree;
   /** Fork (Hari, L-412): the search and filter sit above the list (the Tabs layout) instead of where the composer rests. */
   searchAtTop?: boolean;
+  /** Fork (Hari, L-476): with `searchAtTop`, the project's name on the search's line. */
+  title?: string;
   onOpen: (session: SessionSummary) => void;
 }) {
   const colors = useColors();
@@ -112,14 +116,17 @@ export function SessionsPage({
     [pinnedIds, arriving, handlers],
   );
   const menuPinned = !!menuFor && pinnedIds.has(menuFor.id);
-  const search = (
-    <FileSearchBar
+  const filterMenu = <SessionFilterMenu value={filter} onChange={setFilter} harnesses={harnesses} />;
+  const search = searchAtTop ? (
+    <CollapsingSearch
+      title={title}
       value={query}
       onChange={setQuery}
       placeholder="Search sessions"
-      inline={searchAtTop}
-      accessory={<SessionFilterMenu value={filter} onChange={setFilter} harnesses={harnesses} />}
+      accessory={filterMenu}
     />
+  ) : (
+    <FileSearchBar value={query} onChange={setQuery} placeholder="Search sessions" accessory={filterMenu} />
   );
 
   return (

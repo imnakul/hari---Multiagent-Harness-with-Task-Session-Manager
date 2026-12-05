@@ -139,25 +139,28 @@ export function processIdleCandidate(
     !sessionNeedsInput(session)
   );
 }
+/**
+ * Merges a fresh sample into the shown rows. Rows keep the place they had
+ * (L-477): the host lists them from an unordered map, so a stop or a new chat
+ * could reshuffle the list under the pointer. A row that has gone shows as
+ * Exited where it was for one sample, then leaves; new rows join at the end.
+ */
 export function retainExitedProcesses(
   previous: OwnedProcess[],
   current: OwnedProcess[],
 ): OwnedProcess[] {
-  const keys = new Set(current.map((r) => `${r.root.id}:${r.root.pid}`));
-  return [
-    ...current,
-    ...previous
-      .filter(
-        (r) => r.status !== "exited" && !keys.has(`${r.root.id}:${r.root.pid}`),
-      )
-      .map((r): OwnedProcess => ({
-        ...r,
-        status: "exited",
-        cpu: null,
-        memory: null,
-        children: [],
-      })),
-  ];
+  const keyOf = (r: OwnedProcess): string => `${r.root.id}:${r.root.pid}`;
+  const fresh = new Map(current.map((r) => [keyOf(r), r]));
+  const kept: OwnedProcess[] = [];
+  for (const r of previous) {
+    const now = fresh.get(keyOf(r));
+    if (now) {
+      kept.push(now);
+      fresh.delete(keyOf(r));
+    } else if (r.status !== "exited")
+      kept.push({ ...r, status: "exited", cpu: null, memory: null, children: [] });
+  }
+  return [...kept, ...fresh.values()];
 }
 export function processMemory(bytes: number | null): string {
   if (bytes == null) return "unavailable";

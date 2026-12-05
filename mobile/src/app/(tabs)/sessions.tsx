@@ -95,7 +95,7 @@ export default function SessionsTab() {
   }
 
   return (
-    <TabScreen tab="sessions" title={current?.name}>
+    <TabScreen tab="sessions">
       <View style={styles.content}>
         <PageSlide shown={selected === ALL} from={previous.from} style={styles.page}>
           <AllProjects
@@ -114,7 +114,7 @@ export default function SessionsTab() {
             const shown = id === selected;
             return (
               <PageSlide key={id} shown={shown} from={previous.from} appear={previous.moved} style={styles.page}>
-                <SessionsPage projectId={id} active={shown && focused} onOpen={openSession} searchAtTop />
+                <SessionsPage projectId={id} active={shown && focused} onOpen={openSession} searchAtTop title={byId.get(id)?.name} />
               </PageSlide>
             );
           })}

@@ -38,6 +38,10 @@ import {
   type ProcessMonitorStats,
 } from "./processMonitorModel";
 import { ChevronRight, Loader, Square } from "../../shared/ui/icons";
+import {
+  useSessionMetadataMap,
+  useShowSessionLabels,
+} from "../../features/sessions/ui/useSessionMetadata";
 import { closeAllPages } from "../../features/browser/model/browserTabs";
 
 type Props = {
@@ -85,6 +89,10 @@ function EnabledProcessMonitor({
   const refresh = useRef<() => void>(() => undefined);
   const busy = useRef(false);
   const previous = useRef<OwnedProcess[]>([]);
+  // Rows stopped and waiting for their process to exit, with a give-up time.
+  const awaitingExit = useRef(new Map<string, number>());
+  const labels = useSessionMetadataMap();
+  const showLabels = useShowSessionLabels();
   const latest = useRef({ sessions, onStop });
   latest.current = { sessions, onStop };
   useEffect(() => {
@@ -105,6 +113,24 @@ function EnabledProcessMonitor({
           const merged = retainExitedProcesses(previous.current, next.owned);
           previous.current = merged;
           setRows(merged);
+          // A stopped row keeps its spinner until its process has gone (L-477).
+          const waiting = awaitingExit.current;
+          if (waiting.size) {
+            const now = Date.now();
+            const done = [...waiting].filter(
+              ([id, deadline]) =>
+                now > deadline ||
+                !merged.some((r) => r.root.id === id && r.status !== "exited"),
+            );
+            if (done.length) {
+              for (const [id] of done) waiting.delete(id);
+              setStopping((prev) => {
+                const next = new Set(prev);
+                for (const [id] of done) next.delete(id);
+                return next;
+              });
+            }
+          }
           setApp(next.app);
           setBrowser(next.browser ?? null);
           setActivity(next.activity ?? null);
@@ -167,6 +193,7 @@ function EnabledProcessMonitor({
     )
       return;
     setStopping((prev) => new Set(prev).add(row.root.id));
+    let stopped = false;
     try {
       if (idleOnly && row.root.kind !== "interactive") {
         const fresh = (
@@ -177,11 +204,14 @@ function EnabledProcessMonitor({
         const freshSession = latest.current.sessions.find((s) => s.id === id);
         if (!fresh || !processIdleCandidate(fresh, freshSession)) return;
       }
+      stopped = true;
       if (idleOnly && row.root.kind === "interactive") {
-        if (!(await parkInteractiveClaude(id, 0, true)))
+        if (!(await parkInteractiveClaude(id, 0, true))) {
+          stopped = false;
           setNotice(
             "Kept running because a safe idle state could not be confirmed.",
           );
+        }
       } else if (row.root.kind === "interactive" && !current)
         await stopInteractiveClaude(id);
       else if (current && row.root.kind !== "terminal")
@@ -189,14 +219,18 @@ function EnabledProcessMonitor({
       else if (row.root.kind === "terminal") await stopPty(row.root.id);
       else if (!idleOnly && row.root.kind === "structured")
         await killChild(row.root.id);
+      else stopped = false;
     } catch (failure) {
+      stopped = false;
       setError(String(failure));
     } finally {
-      setStopping((prev) => {
-        const next = new Set(prev);
-        next.delete(row.root.id);
-        return next;
-      });
+      if (stopped) awaitingExit.current.set(row.root.id, Date.now() + 15000);
+      else
+        setStopping((prev) => {
+          const next = new Set(prev);
+          next.delete(row.root.id);
+          return next;
+        });
       refresh.current();
     }
   };
@@ -394,15 +428,26 @@ function EnabledProcessMonitor({
                 </div>
                 {group.map((row) => {
                   const key = `${row.root.id}:${row.root.pid}`;
+                  const label = showLabels
+                    ? labels.get(processSessionId(row))?.label
+                    : undefined;
                   const title =
-                    metadataFor(row)?.title ??
+                    label ||
+                    metadataFor(row)?.title ||
                     (row.root.kind === "terminal"
                       ? "Terminal"
                       : "Background helper");
                   const listable =
                     row.status !== "exited" && row.children.length > 0;
                   return (
-                    <div key={key} className="border-t border-content/10">
+                    <div
+                      key={key}
+                      className={
+                        stopping.has(row.root.id)
+                          ? "my-0.5 rounded-lg border border-dashed border-content/40 px-1"
+                          : "border-t border-content/10"
+                      }
+                    >
                       <div className="group flex items-center gap-2 py-2">
                         {listable ? (
                           <DisclosureButton
@@ -414,7 +459,10 @@ function EnabledProcessMonitor({
                           <span aria-hidden className="size-5 shrink-0" />
                         )}
                         <div className="min-w-0 flex-1">
-                          <div className="truncate" title={row.root.id}>
+                          <div
+                            className={`truncate ${label ? "session-label-text" : ""}`}
+                            title={row.root.id}
+                          >
                             {title}
                           </div>
                           <div className="text-content/50">

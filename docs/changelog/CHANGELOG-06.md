@@ -1,5 +1,21 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-05 18:51 IST — Process monitor: labels, steady rows, visible stopping (L-477)
+- Type: fix
+- What: The Process monitor shows a chat's saved label (the accent name) in accent, instead of its original title. Stop outlines the row with a dashed border and a spinner until the process has really exited (up to 15 s), then it shows Exited in its place for one refresh. Rows keep their order between refreshes; before, the host's unordered list could move rows as soon as one stopped.
+- Why: user report: renamed chats were not recognisable, and a stopped row jumped below at once, making the others hard to read.
+- Files: [ProcessMonitor.tsx](src/app/shell/ProcessMonitor.tsx), [processMonitorModel.ts](src/app/shell/processMonitorModel.ts), [ProcessMonitor.test.ts](src/app/shell/ProcessMonitor.test.ts)
+- Commit: see git log
+- Verified: desktop tsc ✅ vitest 8,697 ✅ | manual: rename a chat, open the monitor, stop a row
+
+## 2026-12-05 18:31 IST — Hari: More drop-up menu and one-line Sessions header (L-476)
+- Type: feat
+- What: Tapping More on the bar opens a menu that rises from the tab (Monos, Tasks, Notes, Notifications, Settings) instead of a More page, so it sits under the right thumb; the More page has no heading and shows only if the app reopens on it. A project's Sessions page puts the project name, search and filter on one line; tapping search slides the field open over the name (transform and opacity only), and a tap elsewhere shrinks it back to an icon unless it holds text.
+- Why: items 2–4 of the 2026-12-04 request, missed when only auto-hibernate (L-468) was built.
+- Files: [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx), [HariTabBar.tsx](mobile/src/features/tabs/HariTabBar.tsx), [more.tsx](mobile/src/app/(tabs)/more.tsx), [CollapsingSearch.tsx](mobile/src/features/sessions/CollapsingSearch.tsx), [SessionsPage.tsx](mobile/src/features/sessions/SessionsPage.tsx), [sessions.tsx](mobile/src/app/(tabs)/sessions.tsx)
+- Commit: see git log
+- Verified: Hari tsc ✅ lint ✅ vitest 455 ✅ (4 ProjectScreen failures and a watchFrames load failure, pre-existing) | manual: phone checks pending
+
 ## 2026-12-05 17:28 IST — Release 0.16.0-local90
 - Type: chore
 - Why: user asked to push and release after the MCP, Skills and Wake tile work. local89's build failed on a GitHub runner DNS error while installing Rust (nothing published), so this release also carries L-469 to L-472.

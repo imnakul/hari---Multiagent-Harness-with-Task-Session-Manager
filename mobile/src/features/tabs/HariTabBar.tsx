@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from "expo-router/js-tabs";
 import { use, useEffect, useState } from "react";
 import { Pressable, Text, View, useWindowDimensions, type LayoutChangeEvent } from "react-native";
@@ -18,6 +19,7 @@ import { Icon, type IconName } from "@/ui/Icon";
 import { GradualBlur } from "@/ui/GradualBlur";
 import { LiquidView } from "@/ui/LiquidView";
 import { themedStyles, useColors } from "@/ui/theme";
+import { MoreMenu, type MoreDestination } from "./MoreMenu";
 import { ARC_HEIGHT, PlaceArc } from "./PlaceArc";
 import { useSessionsArc } from "./sessionsArc";
 import { SLIDE_CANCEL_DY, cancelsSlide, indexAt, scrubPosition, wrapIndex } from "./tabMath";
@@ -80,6 +82,9 @@ export function HariTabBar({ state, navigation }: BottomTabBarProps) {
   const active = Math.max(0, routes.findIndex((route) => route.key === activeKey));
 
   const [rowWidth, setRowWidth] = useState(0);
+  // L-476: More opens a menu over the bar, not a page.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [barHeight, setBarHeight] = useState(0);
   const tabWidth = count > 0 ? rowWidth / count : 0;
   const position = useSharedValue(0);
   const dragging = useSharedValue(false);
@@ -106,6 +111,13 @@ export function HariTabBar({ state, navigation }: BottomTabBarProps) {
   const open = (index: number) => {
     const route = routes[index];
     if (!route) return;
+    if (route.name === "more") {
+      // The highlight stays on the open tab; the menu rises from More.
+      glideTo(active);
+      void Haptics.selectionAsync();
+      setMoreOpen(true);
+      return;
+    }
     const focused = route.key === activeRoute?.key;
     const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
     if (focused) return;
@@ -127,6 +139,12 @@ export function HariTabBar({ state, navigation }: BottomTabBarProps) {
   const glideTo = (index: number) => {
     lastIndex.set(index);
     position.set(withTiming(index * tabWidth, reduceMotion ? { duration: 0 } : HIGHLIGHT_GLIDE));
+  };
+  const pickMore = (to: MoreDestination) => {
+    if (to === "monos") {
+      beginTabSwitch("monos");
+      navigation.navigate("monos");
+    } else router.push(to);
   };
   const tick = () => void Haptics.selectionAsync();
   const beginArc = () => {
@@ -238,8 +256,18 @@ export function HariTabBar({ state, navigation }: BottomTabBarProps) {
           : { paddingBottom: insets.bottom },
       ]}
       pointerEvents="box-none"
-      onLayout={(event: LayoutChangeEvent) => onHeight?.(event.nativeEvent.layout.height)}
+      onLayout={(event: LayoutChangeEvent) => {
+        onHeight?.(event.nativeEvent.layout.height);
+        setBarHeight(event.nativeEvent.layout.height);
+      }}
     >
+      <MoreMenu
+        open={moreOpen}
+        bottom={barHeight + 8}
+        right={floating ? FLOATING_SIDE : 8}
+        onClose={() => setMoreOpen(false)}
+        onPick={pickMore}
+      />
       {arcShown ? (
         <Animated.View pointerEvents="none" style={[styles.arcLayer, arcStyle]}>
           {/* Fades the page out under the arc, so the arc reads over it. */}
@@ -276,7 +304,7 @@ export function HariTabBar({ state, navigation }: BottomTabBarProps) {
                   accessibilityRole="tab"
                   accessibilityLabel={meta.label}
                   accessibilityHint={name === "sessions" ? "Hold and slide to pick a project" : undefined}
-                  accessibilityState={{ selected }}
+                  accessibilityState={name === "more" ? { selected, expanded: moreOpen } : { selected }}
                   onPress={() => open(index)}
                   // A hold on Sessions is its arc's, so letting go doesn't also tap it.
                   onLongPress={name === "sessions" ? () => {} : undefined}
