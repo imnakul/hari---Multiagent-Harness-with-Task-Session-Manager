@@ -1,5 +1,61 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-05 17:25 IST — Hari: Wake computer Quick Settings tile (L-475)
+- Type: feat
+- What: A second Quick Settings tile, "Wake computer", next to Send to computer. A tap sends Wake-on-LAN to the computer used last, without opening Hari, and shows a short message ("Wake signal sent (works on the computer's Wi-Fi)"). When Hari has not learned the computer's network cards yet, it says to open Hari once while the computer is on. Hari keeps a copy of the cards in native storage each time it learns them, so the tile works with the app closed.
+- Why: user request: wake the computer from the control center without opening the app.
+- Files: [HariWakeTile.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariWakeTile.kt), [HariLiveModule.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariLiveModule.kt) (`setWakeCards`), [AndroidManifest.xml](mobile/modules/hari-live/android/src/main/AndroidManifest.xml), [nativeLive.ts](mobile/src/features/liveUpdates/nativeLive.ts), [wakeStore.ts](mobile/src/features/pc/wakeStore.ts)
+- Commit: see git log
+- Verified: Hari tsc ✅ vitest 455 ✅ (4 ProjectScreen failures and a watchFrames load failure, pre-existing) | gradle compileDebugKotlin ✅ | manual: add the tile, tap with the computer off on the same Wi-Fi
+
+## 2026-12-05 16:38 IST — Skill preview: open or delete each copy, copy-only toolbar (L-474)
+- Type: change
+- What: Each path in the skill preview has Open skill file and Delete buttons. Delete removes that copy's whole folder (the folder holding its SKILL.md), after a confirm that names the folder; the title-row Delete removes every copy. The modal stays open on a remaining copy and closes when none are left. A safety check refuses any SKILL.md whose folder is a skills root, a dot folder or near the drive root. Preview / Source is gone from the skill preview (it can't be edited in MonoCode); copying uses the hover copy on each heading, and Open skill file covers the full file.
+- Why: user feedback.
+- Files: [SkillPanel.tsx](src/features/skills/ui/SkillPanel.tsx), [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [skills.ts](src/features/skills/model/skills.ts) (`skillFolderOf`), tests
+- Commit: uncommitted
+- Verified: tsc ✅ vitest skills, settings, sessions, files ✅ | not run: build, desktop manual checks
+
+## 2026-12-05 16:27 IST — Skill preview header, and sync only after Use as home (L-474)
+- Type: fix
+- What: The preview modal no longer has a Step picker (drag a card between step columns instead). The on/off switch, Copy path, Open folder and Delete sit on the title row beside Close (Preview / Source was later removed, see 16:38). Sync now copies nothing into provider folders until the user picks "Use as home", as AC-21 says; before, app start and every Skills page open copied all of ~/.agents/skills into ~/.claude/skills.
+- Why: user feedback (unclear header, Step not needed there) and codex-theme-switcher showing up as a Claude skill, which the early sync had copied without consent.
+- Files: [SkillPanel.tsx](src/features/skills/ui/SkillPanel.tsx), [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [skills.ts](src/features/skills/model/skills.ts), tests
+- Commit: uncommitted
+- Verified: tsc ✅ vitest skills, settings, sessions, files ✅ | not run: build, desktop manual checks
+
+## 2026-12-05 16:13 IST — Skills preview opens in a modal (L-474)
+- Type: fix
+- What: The skill preview now opens in the shared Modal (large, centred, fits the window) instead of a side panel, so the page never shifts and the panel can't land in the wrong place. Escape or the close button closes it and returns focus to the card that opened it. This replaces the overlay panel from the 15:58 entry.
+- Why: the overlay panel showed up over the left of the page and covered the settings sidebar; the user asked for a modal.
+- Files: [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [SkillPanel.tsx](src/features/skills/ui/SkillPanel.tsx), [SkillsPage.test.ts](src/features/skills/ui/SkillsPage.test.ts), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: uncommitted
+- Verified: tsc ✅ vitest settings + skills 676 ✅ | not run: build, desktop manual checks
+
+## 2026-12-05 15:58 IST — MCP and Skills layout polish (L-473, L-474)
+- Type: fix
+- What: Skills: the preview panel now lies over the right side, so the list no longer jumps off centre when it opens. Each step section (and each provider section) folds from its whole header row, with a chevron at the right end and a smooth height reveal. MCP: "Save current as preset" moved to the right end of the filter and search row; the preset chips row shows only when presets exist; the empty status line no longer leaves a gap above the list. Provider badges use the app's rounded-md corners instead of full pills. Refresh keeps the list on screen (dimmed), spins its icon, reads "Refreshing…" and stays busy for at least 600 ms.
+- Why: user feedback on the redesign (layout shift, folding, gap, button place, pill shape, refresh that looked like it did nothing).
+- Files: [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [SkillPanel.tsx](src/features/skills/ui/SkillPanel.tsx), [McpSettings.tsx](src/features/settings/ui/McpSettings.tsx)
+- Commit: uncommitted
+- Verified: tsc ✅ vitest settings + skills 680 ✅ | not run: build, desktop manual checks
+
+## 2026-12-05 15:40 IST — MCP and Skills review fixes and shared UI (L-473, L-474)
+- Type: fix
+- What: A skill's switch now turns off every copy of it (each provider folder), and sync no longer brings a turned-off copy back. Two moves at once no longer lose an off-list entry; Fix duplicates turns look-alikes off one at a time. A second sync waits for the running one and gets its result. Old local off lists move at app start, before the first sync. A slow "show secrets" reply can no longer land after Hide. Config view and Test connection only accept config files discovery found. Moving a folder copies and deletes only across drives; any other failure leaves it in place. The new MCP and Skills UI now uses the shared SecondaryButton, primary button style, SearchableSelect and SegmentedSwitch instead of one-off buttons, pills and native selects.
+- Why: diff review of the redesign (race on index.json, reveal ordering, off moving one copy only, sync not waiting, migration only on the Skills page).
+- Files: [manage.rs](src-tauri/src/skills/manage.rs), [library.rs](src-tauri/src/mcp/library.rs), [lib.rs](src-tauri/src/lib.rs), [skills.ts](src/features/skills/model/skills.ts), [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [SkillPanel.tsx](src/features/skills/ui/SkillPanel.tsx), [FixDuplicatesModal.tsx](src/features/skills/ui/FixDuplicatesModal.tsx), [McpServerPanel.tsx](src/features/settings/ui/McpServerPanel.tsx), [McpSettings.tsx](src/features/settings/ui/McpSettings.tsx), [McpAddServerModal.tsx](src/features/settings/ui/McpAddServerModal.tsx)
+- Commit: uncommitted
+- Verified: tsc ✅ vitest (settings, skills, codex, opencode, windowArgs) 1,186 ✅ cargo test mcp:: 59 ✅ skills:: 51 ✅ rustfmt (changed files) ✅ | not run: build, desktop manual checks
+
+## 2026-12-05 15:12 IST — MCP and Skills pages redesign (L-473, L-474)
+- Type: feature
+- What: Settings → MCP now has one row per server with provider badges, copy between providers, a per-project switch, add and test, and presets. Settings → Skills has compact cards in By step, By provider and Most used views, a side panel, real on/off (the folder moves), ~/.agents/skills as a home that MonoCode copies to ~/.claude/skills, and a Fix duplicates dialog.
+- Why: spec docs/specs/mcp-skills-redesign-plan.md. Skills turned off in MonoCode were still loaded by providers; MCP servers were listed once per provider with no way to copy or switch them per project.
+- Files: [McpSettings.tsx](src/features/settings/ui/McpSettings.tsx), [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [skills/manage.rs](src-tauri/src/skills/manage.rs), [mcp/library.rs](src-tauri/src/mcp/library.rs) and the files listed in L-473 and L-474 of docs/LOCAL-FEATURES.md
+- Commit: uncommitted
+- Verified: tsc ✅ vitest (settings, skills, codex, opencode, windowArgs) 1,182 ✅ cargo test mcp:: 58 ✅ skills:: 47 ✅ rustfmt ✅ | not run: build, desktop manual checks (see the spec)
+
 ## 2026-12-04 20:53 IST — Release 0.16.0-local89
 - Type: chore
 - Why: user asked to commit and release after the Chats and sidebar work.

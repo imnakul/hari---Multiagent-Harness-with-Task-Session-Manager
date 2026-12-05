@@ -1,3 +1,11 @@
+// @vitest-environment happy-dom
+const listSkillsMock = vi.hoisted(() => vi.fn());
+vi.mock("../../../platform/tauri/fs", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../platform/tauri/fs")>()),
+  listSkills: listSkillsMock,
+}));
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
+
 vi.mock("../../../integrations/harness/core/registry", () => ({
   getHarness: (id: string) =>
     id === "pi" || id === "omp"
@@ -18,6 +26,13 @@ import {
   injectSkillPrompt,
   isValidSkillName,
   isNativeCommandPrompt,
+  loadSkillUseCounts,
+  loadSkills,
+  invalidateSkills,
+  saveDisabledSkillPaths,
+  saveHomeBannerChoice,
+  skillFolderOf,
+  syncSkills,
   mergeCatalog,
   rankSkills,
   replaceSlashToken,
@@ -26,7 +41,9 @@ import {
   slashTokenAt,
   slugSkillName,
   type Skill,
+  warmNativeSkills,
 } from "./skills";
+import { invoke } from "@tauri-apps/api/core";
 
 describe("native command composer behavior", () => {
   it("filters commands by alias and inserts their invocation with arguments intact", () => {
@@ -349,5 +366,99 @@ describe("skill names", () => {
     const md = blankSkillMarkdown("review-pr");
     expect(md).toContain("name: review-pr");
     expect(md).toContain("# Review Pr");
+  });
+});
+
+describe("turned-off skills and use counts", () => {
+  const file = (name: string, path: string) => ({
+    name,
+    description: "d",
+    path,
+    scope: "user" as const,
+    source: "agents" as const,
+  });
+
+  it("keeps a turned-off skill out of the picker catalog", async () => {
+    localStorage.clear();
+    invalidateSkills();
+    // A turned-off skill was moved, so the scan no longer returns it; the
+    // plugin skill the old list still hides is filtered out as before.
+    listSkillsMock.mockResolvedValue([
+      file("kept", "/home/.agents/skills/kept/SKILL.md"),
+      file("plugin-hidden", "/home/.claude/plugins/p/skills/h/SKILL.md"),
+    ]);
+    saveDisabledSkillPaths(["/home/.claude/plugins/p/skills/h/SKILL.md"]);
+    const catalog = await loadSkills({ harness: "claude", cwd: "/repo" });
+    const names = catalog.map((skill) => skill.name);
+    expect(names).toContain("kept");
+    expect(names).not.toContain("plugin-hidden");
+  });
+
+  it("counts each skill used in a turn", async () => {
+    localStorage.clear();
+    invalidateSkills();
+    listSkillsMock.mockResolvedValue([
+      file("kept", "/home/.agents/skills/kept/SKILL.md"),
+    ]);
+    const fs = await import("../../../platform/tauri/fs");
+    vi.spyOn(fs, "readTextFile").mockResolvedValue("# Body");
+    await applySkillsToTurn("/kept do it", { harness: "claude", cwd: "/repo" });
+    await applySkillsToTurn("/kept again", { harness: "claude", cwd: "/repo" });
+    expect(loadSkillUseCounts()).toEqual({ kept: 2 });
+  });
+});
+
+describe("app start", () => {
+  it("copies nothing into provider folders before Use as home", async () => {
+    localStorage.clear();
+    vi.mocked(invoke).mockResolvedValue({ ran: true });
+    const report = await syncSkills("D:/repo", false);
+    expect(report.ran).toBe(false);
+    expect(invoke).not.toHaveBeenCalledWith("skills_sync", expect.anything());
+    saveHomeBannerChoice("later");
+    expect((await syncSkills("D:/repo", false)).ran).toBe(false);
+    saveHomeBannerChoice("adopted");
+    await syncSkills("D:/repo", false);
+    expect(invoke).toHaveBeenCalledWith("skills_sync", { cwd: "D:/repo", adopt: false });
+  });
+
+
+  it("moves old local off lists before the first sync", async () => {
+    localStorage.clear();
+    saveDisabledSkillPaths(["C:/Users/test/.claude/skills/old/SKILL.md"]);
+    saveHomeBannerChoice("adopted");
+    const order: string[] = [];
+    vi.mocked(invoke).mockImplementation(async (command: string) => {
+      order.push(command);
+      if (command === "skill_set_enabled") return "/moved/SKILL.md";
+      return { ran: true };
+    });
+    warmNativeSkills({ harness: "codex", cwd: "D:/repo" }, async () => []);
+    await vi.waitFor(() => expect(order).toContain("skills_sync"));
+    expect(order.indexOf("skill_set_enabled")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("skill_set_enabled")).toBeLessThan(
+      order.indexOf("skills_sync"),
+    );
+    expect(localStorage.getItem("monocode.skillsOffMigrated")).toBe("1");
+  });
+});
+
+describe("skillFolderOf", () => {
+  it("returns the folder holding a SKILL.md", () => {
+    expect(skillFolderOf("C:/Users/me/.claude/skills/guide/SKILL.md")).toBe(
+      "C:/Users/me/.claude/skills/guide",
+    );
+    expect(skillFolderOf("C:\\Users\\me\\.agents\\skills\\guide\\skill.md")).toBe(
+      "C:\\Users\\me\\.agents\\skills\\guide",
+    );
+  });
+
+  it("refuses paths whose folder is not safe to delete", () => {
+    // A SKILL.md straight in a skills root: its folder holds every skill.
+    expect(skillFolderOf("C:/Users/me/.claude/skills/SKILL.md")).toBeNull();
+    expect(skillFolderOf("C:/Users/me/.monocode/disabled-skills/SKILL.md")).toBeNull();
+    expect(skillFolderOf("C:/Users/me/.claude/SKILL.md")).toBeNull();
+    expect(skillFolderOf("C:/guide/SKILL.md")).toBeNull();
+    expect(skillFolderOf("C:/Users/me/.claude/skills/guide/README.md")).toBeNull();
   });
 });

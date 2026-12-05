@@ -70,6 +70,17 @@
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
     </service>
+    <!-- Fork (Hari, L-475): wakes the last used computer from Quick Settings. -->
+    <service
+      android:name="expo.modules.harilive.HariWakeTile"
+      android:exported="true"
+      android:icon="@drawable/hari_live_icon"
+      android:label="Wake computer"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
     <!-- Fork (Hari, L-325): reads the phone's notifications for the computer
          (the user turns on Notification access for Hari). -->
     <service

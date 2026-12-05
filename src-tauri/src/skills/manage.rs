@@ -1,0 +1,1080 @@
+//! Fork (L-474): real on/off for skills, one home folder, sync and duplicates.
+//!
+//! - Off moves the skill folder to `~/.monocode/disabled-skills/<source>/<scope>/<name>/`
+//!   (T1) and records where it came from in `index.json`. On moves it back.
+//! - `~/.agents/skills` is the home. `skills_sync` copies home skills to the
+//!   folders of providers that do not read it (T2: folder copies with a hash
+//!   manifest, never symlinks). It never overwrites a file edited elsewhere (I2).
+//! - Keep one: the losing folder moves to `~/.monocode/skill-backups/<date>/` (I1).
+//! - Plugin skills and `~/.claude/skills/synced/**` are never moved, synced,
+//!   merged or edited (I6): the path guard only accepts `<root>/<name>/SKILL.md`
+//!   under the known skill roots.
+use std::collections::{BTreeMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::{Condvar, Mutex};
+
+use serde::Serialize;
+use serde_json::{json, Map, Value};
+use sha2::{Digest, Sha256};
+
+use super::{parse_frontmatter, read_prefix, scan_root, skill_md_path, utf8_prefix};
+use crate::dirs_home;
+use crate::fs::expand_home;
+
+const MAX_FRONTMATTER_BYTES: usize = 16 * 1024;
+
+/// Skill roots relative to a home or project folder, with their source label.
+const ROOTS: &[(&str, &str)] = &[
+    (".agents/skills", "agents"),
+    (".claude/skills", "claude"),
+    (".cursor/skills", "cursor"),
+    (".codex/skills", "codex"),
+    (".opencode/skills", "opencode"),
+    (".pi/skills", "pi"),
+    (".omp/skills", "omp"),
+    (".fx/skills", "fx"),
+    (".grok/skills", "grok"),
+    (".hermes/skills", "hermes"),
+    (".devin/skills", "devin"),
+];
+
+/// Roots that exist only under the home folder.
+const USER_ONLY_ROOTS: &[(&str, &str)] = &[
+    (".pi/agent/skills", "pi"),
+    (".omp/agent/skills", "omp"),
+    (".gemini/antigravity/skills", "antigravity"),
+    (".config/devin/skills", "devin"),
+];
+
+/// Provider folders MonoCode copies home skills into (7.1). Claude reads only
+/// `~/.claude/skills`. Codex's binary reads `~/.agents/skills`, so it is not a
+/// target. Grok could not be verified, so it is not enabled either.
+const SYNC_TARGETS: &[&str] = &[".claude/skills"];
+
+/// Provider folders whose user skills the one-time adopt copies into home.
+const ADOPT_SOURCES: &[&str] = &[
+    ".claude/skills",
+    ".codex/skills",
+    ".cursor/skills",
+    ".opencode/skills",
+    ".grok/skills",
+    ".hermes/skills",
+];
+
+fn home_dir() -> Result<PathBuf, String> {
+    dirs_home()
+        .map(PathBuf::from)
+        .ok_or_else(|| "Home directory not found".to_owned())
+}
+
+fn monocode_dir(home: &Path) -> PathBuf {
+    home.join(".monocode")
+}
+
+fn disabled_root(home: &Path) -> PathBuf {
+    monocode_dir(home).join("disabled-skills")
+}
+
+fn index_file(home: &Path) -> PathBuf {
+    disabled_root(home).join("index.json")
+}
+
+fn backups_root(home: &Path) -> PathBuf {
+    monocode_dir(home).join("skill-backups")
+}
+
+fn manifest_file(home: &Path) -> PathBuf {
+    monocode_dir(home).join("skills-sync.json")
+}
+
+fn steps_file(home: &Path) -> PathBuf {
+    monocode_dir(home).join("skill-steps.json")
+}
+
+/// Forward slashes and, on Windows, lower case: one spelling per folder.
+fn norm(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('\\', "/");
+    let text = text.strip_prefix("//?/").unwrap_or(&text);
+    let mut text = text.trim_end_matches('/').to_owned();
+    while text.contains("//") {
+        text = text.replace("//", "/");
+    }
+    if cfg!(windows) {
+        text.to_lowercase()
+    } else {
+        text
+    }
+}
+
+fn atomic_write(path: &Path, text: &str) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    let temp = path.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
+    std::fs::write(&temp, text).map_err(|error| error.to_string())?;
+    std::fs::rename(&temp, path).map_err(|error| {
+        let _ = std::fs::remove_file(&temp);
+        error.to_string()
+    })
+}
+
+fn read_json_object(path: &Path) -> Map<String, Value> {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .and_then(|value| match value {
+            Value::Object(map) => Some(map),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
+fn write_json(path: &Path, value: &Value) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(value).map_err(|error| error.to_string())?;
+    atomic_write(path, &text)
+}
+
+// ---------------------------------------------------------------- hashing
+
+fn sha_hex(bytes: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(bytes);
+    hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+fn collect_files(dir: &Path, base: &Path, out: &mut Vec<(String, PathBuf)>) -> Result<(), String> {
+    let reader = std::fs::read_dir(dir).map_err(|error| error.to_string())?;
+    for entry in reader.flatten() {
+        let path = entry.path();
+        let kind = entry.file_type().map_err(|error| error.to_string())?;
+        if kind.is_symlink() {
+            continue;
+        }
+        if kind.is_dir() {
+            collect_files(&path, base, out)?;
+        } else if kind.is_file() {
+            let relative = path
+                .strip_prefix(base)
+                .map_err(|error| error.to_string())?
+                .to_string_lossy()
+                .replace('\\', "/");
+            out.push((relative, path));
+        }
+    }
+    Ok(())
+}
+
+/// sha256 over the sorted relative paths and file bytes of one skill folder.
+pub(crate) fn folder_hash(dir: &Path) -> Result<String, String> {
+    let mut files = Vec::new();
+    collect_files(dir, dir, &mut files)?;
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut hasher = Sha256::new();
+    for (relative, path) in files {
+        hasher.update(relative.as_bytes());
+        hasher.update([0u8]);
+        let bytes = std::fs::read(&path).map_err(|error| error.to_string())?;
+        hasher.update((bytes.len() as u64).to_le_bytes());
+        hasher.update(&bytes);
+    }
+    Ok(hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect())
+}
+
+fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(to).map_err(|error| error.to_string())?;
+    let reader = std::fs::read_dir(from).map_err(|error| error.to_string())?;
+    for entry in reader.flatten() {
+        let source = entry.path();
+        let target = to.join(entry.file_name());
+        let kind = entry.file_type().map_err(|error| error.to_string())?;
+        if kind.is_symlink() {
+            continue;
+        }
+        if kind.is_dir() {
+            copy_dir(&source, &target)?;
+        } else if kind.is_file() {
+            std::fs::copy(&source, &target).map_err(|error| error.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+/// Moves a folder. A rename fails across drives (project on E:, home on C:), so
+/// fall back to copy, verify the hashes match, then remove the original.
+/// `EXDEV` on Unix, `ERROR_NOT_SAME_DEVICE` on Windows.
+fn is_cross_device(error: &std::io::Error) -> bool {
+    let code = error.raw_os_error();
+    if cfg!(windows) {
+        code == Some(17)
+    } else {
+        code == Some(18)
+    }
+}
+
+fn move_dir(from: &Path, to: &Path) -> Result<(), String> {
+    if let Some(parent) = to.parent() {
+        std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    match std::fs::rename(from, to) {
+        Ok(()) => return Ok(()),
+        // Only a move to another drive falls back to copy + delete. Any other
+        // failure (a locked folder on Windows) leaves everything where it was.
+        Err(error) if is_cross_device(&error) => {}
+        Err(error) => return Err(error.to_string()),
+    }
+    let before = folder_hash(from)?;
+    if let Err(error) = copy_dir(from, to) {
+        let _ = std::fs::remove_dir_all(to);
+        return Err(error);
+    }
+    if folder_hash(to)? != before {
+        let _ = std::fs::remove_dir_all(to);
+        return Err("The copy did not match the original; nothing was moved".to_owned());
+    }
+    std::fs::remove_dir_all(from).map_err(|error| error.to_string())
+}
+
+/// Copies a folder next to its destination first, so a failure never leaves a
+/// half-written skill at the real path.
+fn copy_dir_replacing(from: &Path, to: &Path) -> Result<(), String> {
+    let parent = to.parent().ok_or_else(|| "No parent folder".to_owned())?;
+    std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    let staging = parent.join(format!(".monocode-sync-{}", uuid::Uuid::new_v4()));
+    if let Err(error) = copy_dir(from, &staging) {
+        let _ = std::fs::remove_dir_all(&staging);
+        return Err(error);
+    }
+    if to.exists() {
+        std::fs::remove_dir_all(to).map_err(|error| {
+            let _ = std::fs::remove_dir_all(&staging);
+            error.to_string()
+        })?;
+    }
+    std::fs::rename(&staging, to).map_err(|error| {
+        let _ = std::fs::remove_dir_all(&staging);
+        error.to_string()
+    })
+}
+
+// ---------------------------------------------------------------- guard
+
+struct GuardedSkill {
+    dir: PathBuf,
+    folder: String,
+    source: &'static str,
+    scope: &'static str,
+}
+
+fn is_skill_file(path: &Path) -> bool {
+    matches!(
+        path.file_name().and_then(|name| name.to_str()),
+        Some("SKILL.md") | Some("skill.md")
+    )
+}
+
+/// Accepts only `<known skills root>/<folder>/SKILL.md`. Rejects plugin skills,
+/// the synced folder, symlinked folders and anything outside the roots.
+fn guard_skill(path: &str, home: &Path) -> Result<GuardedSkill, String> {
+    guard_location(path, home, true)
+}
+
+/// `must_exist` is false when checking where a turned-off skill will return to.
+fn guard_location(path: &str, home: &Path, must_exist: bool) -> Result<GuardedSkill, String> {
+    let file = expand_home(path);
+    if !is_skill_file(&file) {
+        return Err("Not a skill file".to_owned());
+    }
+    let dir = file
+        .parent()
+        .ok_or_else(|| "Not a skill file".to_owned())?
+        .to_path_buf();
+    let root = dir
+        .parent()
+        .ok_or_else(|| "Not inside a skills folder".to_owned())?;
+    let folder = dir
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| "Not a skill folder".to_owned())?
+        .to_owned();
+    if folder.starts_with('.') {
+        return Err("Not a skill folder".to_owned());
+    }
+    let root_text = norm(root);
+    let home_text = norm(home);
+    let matched = ROOTS
+        .iter()
+        .chain(USER_ONLY_ROOTS.iter())
+        .find(|(relative, _)| root_text.ends_with(&format!("/{relative}")));
+    let Some((relative, source)) = matched else {
+        return Err("That skill is managed by a provider or plugin and cannot be moved".to_owned());
+    };
+    let user = root_text == format!("{home_text}/{relative}");
+    if !user && USER_ONLY_ROOTS.iter().any(|(r, _)| r == relative) {
+        return Err("That skill is managed by a provider or plugin and cannot be moved".to_owned());
+    }
+    if must_exist {
+        let metadata = std::fs::symlink_metadata(&dir).map_err(|error| error.to_string())?;
+        if metadata.file_type().is_symlink() || !metadata.is_dir() {
+            return Err("That skill folder is a link and cannot be moved".to_owned());
+        }
+    }
+    Ok(GuardedSkill {
+        dir,
+        folder,
+        source,
+        scope: if user { "user" } else { "project" },
+    })
+}
+
+// ---------------------------------------------------------------- off / on
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DisabledSkill {
+    pub name: String,
+    pub description: String,
+    /// The SKILL.md inside the disabled folder.
+    pub path: String,
+    pub original_path: String,
+    pub source: String,
+    pub scope: String,
+}
+
+fn read_index(home: &Path) -> Vec<Value> {
+    read_json_object(&index_file(home))
+        .get("entries")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+}
+
+fn write_index(home: &Path, entries: Vec<Value>) -> Result<(), String> {
+    write_json(&index_file(home), &json!({ "entries": entries }))
+}
+
+fn entry_str<'a>(entry: &'a Value, key: &str) -> &'a str {
+    entry.get(key).and_then(Value::as_str).unwrap_or("")
+}
+
+fn file_name_in(dir: &Path) -> String {
+    skill_md_path(dir)
+        .and_then(|path| {
+            path.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        })
+        .unwrap_or_else(|| "SKILL.md".to_owned())
+}
+
+fn path_text(path: &Path) -> String {
+    crate::fs::path_to_js(path)
+}
+
+/// Turns a skill off (moves it away, returns the new SKILL.md path) or on
+/// (moves it back, returns the original SKILL.md path).
+pub(crate) fn set_enabled_in(home: &Path, path: &str, enabled: bool) -> Result<String, String> {
+    let _index = INDEX_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+    if enabled {
+        enable(home, path)
+    } else {
+        disable(home, path)
+    }
+}
+
+/// Every read-modify-write of `index.json` holds this, so two moves at once
+/// never drop each other's entry.
+static INDEX_LOCK: Mutex<()> = Mutex::new(());
+
+/// Turns every movable copy of a skill off, or every turned-off copy back on
+/// (AC-15: providers load any copy they find, so off must cover them all).
+/// Off is all or nothing: if one move fails, the ones already moved go back.
+pub(crate) fn set_enabled_everywhere_in(
+    project: &Path,
+    home: &Path,
+    name: &str,
+    enabled: bool,
+) -> Result<Vec<String>, String> {
+    let _index = INDEX_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+    if enabled {
+        let paths: Vec<String> = disabled_list_in(home)
+            .into_iter()
+            .filter(|skill| skill.name == name)
+            .map(|skill| skill.path)
+            .collect();
+        if paths.is_empty() {
+            return Err(format!("{name} is not turned off"));
+        }
+        let mut restored = Vec::new();
+        let mut errors = Vec::new();
+        for path in paths {
+            match enable(home, &path) {
+                Ok(next) => restored.push(next),
+                Err(error) => errors.push(error),
+            }
+        }
+        return if errors.is_empty() {
+            Ok(restored)
+        } else {
+            Err(errors.join("; "))
+        };
+    }
+    let copies: Vec<String> = list_skill_copies_from(project, Some(home))
+        .into_iter()
+        .filter(|copy| copy.name == name && guard_skill(&copy.path, home).is_ok())
+        .map(|copy| copy.path)
+        .collect();
+    if copies.is_empty() {
+        return Err(format!("{name} has no copy MonoCode can turn off"));
+    }
+    let mut moved = Vec::new();
+    for path in copies {
+        match disable(home, &path) {
+            Ok(next) => moved.push(next),
+            Err(error) => {
+                for done in moved.iter().rev() {
+                    let _ = enable(home, done);
+                }
+                return Err(error);
+            }
+        }
+    }
+    Ok(moved)
+}
+
+fn disable(home: &Path, path: &str) -> Result<String, String> {
+    let skill = guard_skill(path, home)?;
+    let target = disabled_root(home)
+        .join(skill.source)
+        .join(skill.scope)
+        .join(&skill.folder);
+    if target.exists() {
+        return Err(format!(
+            "A skill named {} is already turned off",
+            skill.folder
+        ));
+    }
+    let original = skill.dir.join(file_name_in(&skill.dir));
+    move_dir(&skill.dir, &target)?;
+    let mut entries = read_index(home);
+    entries.push(json!({
+        "path": path_text(&target.join(file_name_in(&target))),
+        "originalPath": path_text(&original),
+        "source": skill.source,
+        "scope": skill.scope,
+    }));
+    if let Err(error) = write_index(home, entries) {
+        let _ = move_dir(&target, &skill.dir);
+        return Err(error);
+    }
+    Ok(path_text(&target.join(file_name_in(&target))))
+}
+
+fn enable(home: &Path, path: &str) -> Result<String, String> {
+    let file = expand_home(path);
+    let dir = file
+        .parent()
+        .ok_or_else(|| "Not a skill file".to_owned())?
+        .to_path_buf();
+    let root = disabled_root(home);
+    let inside = norm(&dir).starts_with(&format!("{}/", norm(&root)));
+    if !is_skill_file(&file) || !inside || norm(&dir) == norm(&root) {
+        return Err("That skill is not one MonoCode turned off".to_owned());
+    }
+    let mut entries = read_index(home);
+    let position = entries
+        .iter()
+        .position(|entry| norm(&expand_home(entry_str(entry, "path"))) == norm(&file))
+        .ok_or_else(|| "That skill is not one MonoCode turned off".to_owned())?;
+    let original_file = expand_home(entry_str(&entries[position], "originalPath"));
+    let original_dir = original_file
+        .parent()
+        .ok_or_else(|| "The original folder is unknown".to_owned())?
+        .to_path_buf();
+    let folder = original_dir
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    // The original place must still be a known skills root, never a path
+    // someone planted in the index.
+    guard_location(&path_text(&original_file), home, false)?;
+    if original_dir.exists() {
+        return Err(format!("A skill named {folder} is already there"));
+    }
+    move_dir(&dir, &original_dir)?;
+    entries.remove(position);
+    write_index(home, entries)?;
+    Ok(path_text(&original_dir.join(file_name_in(&original_dir))))
+}
+
+pub(crate) fn disabled_list_in(home: &Path) -> Vec<DisabledSkill> {
+    read_index(home)
+        .iter()
+        .filter_map(|entry| {
+            let path = entry_str(entry, "path");
+            let file = expand_home(path);
+            let dir = file.parent()?;
+            let skill_md = skill_md_path(dir)?;
+            let bytes = read_prefix(&skill_md, MAX_FRONTMATTER_BYTES).ok()?;
+            let text = utf8_prefix(bytes)?;
+            let folder = dir.file_name()?.to_string_lossy().into_owned();
+            let (name, description) = parse_frontmatter(&text, &folder);
+            Some(DisabledSkill {
+                name,
+                description,
+                path: path_text(&skill_md),
+                original_path: entry_str(entry, "originalPath").to_owned(),
+                source: entry_str(entry, "source").to_owned(),
+                scope: entry_str(entry, "scope").to_owned(),
+            })
+        })
+        .collect()
+}
+
+#[tauri::command(async)]
+pub fn skill_set_enabled(path: String, enabled: bool) -> Result<String, String> {
+    set_enabled_in(&home_dir()?, &path, enabled)
+}
+
+#[tauri::command(async)]
+pub fn skill_set_enabled_everywhere(
+    cwd: String,
+    name: String,
+    enabled: bool,
+) -> Result<Vec<String>, String> {
+    set_enabled_everywhere_in(&expand_home(&cwd), &home_dir()?, &name, enabled)
+}
+
+#[tauri::command(async)]
+pub fn skills_disabled_list() -> Result<Vec<DisabledSkill>, String> {
+    Ok(disabled_list_in(&home_dir()?))
+}
+
+// ---------------------------------------------------------------- copies
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillCopy {
+    pub name: String,
+    pub description: String,
+    pub path: String,
+    pub scope: String,
+    pub source: String,
+    /// sha256 of the SKILL.md bytes.
+    pub hash: String,
+}
+
+fn all_roots(project: &Path, home: Option<&Path>) -> Vec<(PathBuf, &'static str, &'static str)> {
+    let mut roots = Vec::new();
+    for (relative, source) in ROOTS {
+        roots.push((project.join(relative), "project", *source));
+        if let Some(home) = home {
+            roots.push((home.join(relative), "user", *source));
+        }
+    }
+    if let Some(home) = home {
+        for (relative, source) in USER_ONLY_ROOTS {
+            roots.push((home.join(relative), "user", *source));
+        }
+    }
+    roots
+}
+
+/// Every copy of every skill, with no name dedupe. Plugin skills and the
+/// synced folder are not scanned.
+pub(crate) fn list_skill_copies_from(project: &Path, home: Option<&Path>) -> Vec<SkillCopy> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for (root, scope, source) in all_roots(project, home) {
+        let key = std::fs::canonicalize(&root).unwrap_or_else(|_| root.clone());
+        if !seen.insert(key) {
+            continue;
+        }
+        for skill in scan_root(&root, scope, source) {
+            let hash = std::fs::read(&skill.path)
+                .map(|bytes| sha_hex(&bytes))
+                .unwrap_or_default();
+            out.push(SkillCopy {
+                name: skill.name,
+                description: skill.description,
+                path: skill.path,
+                scope: skill.scope,
+                source: skill.source,
+                hash,
+            });
+        }
+    }
+    out
+}
+
+#[tauri::command(async)]
+pub fn list_skill_copies(cwd: String) -> Result<Vec<SkillCopy>, String> {
+    let home = dirs_home().map(PathBuf::from);
+    Ok(list_skill_copies_from(&expand_home(&cwd), home.as_deref()))
+}
+
+// ---------------------------------------------------------------- sync
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncReport {
+    /// Always true for a finished run (kept for older callers).
+    pub ran: bool,
+    /// Skills copied into the home folder by adopt.
+    pub adopted: Vec<String>,
+    /// Skills copied or refreshed in a provider folder.
+    pub copied: Vec<String>,
+    /// Targets left alone because they were edited outside MonoCode.
+    pub edited_outside: Vec<String>,
+    /// Names with differing copies that adopt could not choose between.
+    pub conflicts: Vec<String>,
+}
+
+fn read_manifest(home: &Path) -> BTreeMap<String, String> {
+    read_json_object(&manifest_file(home))
+        .get("targets")
+        .and_then(Value::as_object)
+        .map(|map| {
+            map.iter()
+                .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn write_manifest(home: &Path, targets: &BTreeMap<String, String>) -> Result<(), String> {
+    write_json(&manifest_file(home), &json!({ "targets": targets }))
+}
+
+fn skill_folders(root: &Path) -> Vec<(String, PathBuf)> {
+    let Ok(reader) = std::fs::read_dir(root) else {
+        return Vec::new();
+    };
+    let mut out: Vec<(String, PathBuf)> = reader
+        .flatten()
+        .filter_map(|entry| {
+            let dir = entry.path();
+            let kind = entry.file_type().ok()?;
+            let folder = dir.file_name()?.to_str()?.to_owned();
+            if kind.is_symlink() || !kind.is_dir() || folder.starts_with('.') || folder == "synced"
+            {
+                return None;
+            }
+            skill_md_path(&dir)?;
+            Some((folder, dir))
+        })
+        .collect();
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    out
+}
+
+fn adopt_into_home(home: &Path, report: &mut SyncReport) -> Result<(), String> {
+    let home_root = home.join(".agents/skills");
+    let mut groups: BTreeMap<String, Vec<(PathBuf, String)>> = BTreeMap::new();
+    for relative in ADOPT_SOURCES {
+        for (folder, dir) in skill_folders(&home.join(relative)) {
+            let hash = folder_hash(&dir)?;
+            groups.entry(folder).or_default().push((dir, hash));
+        }
+    }
+    for (folder, copies) in groups {
+        if home_root.join(&folder).exists() {
+            continue;
+        }
+        let first = &copies[0].1;
+        if copies.iter().any(|(_, hash)| hash != first) {
+            report.conflicts.push(folder);
+            continue;
+        }
+        copy_dir_replacing(&copies[0].0, &home_root.join(&folder))?;
+        report.adopted.push(folder);
+    }
+    Ok(())
+}
+
+fn sync_to_targets(home: &Path, report: &mut SyncReport) -> Result<(), String> {
+    let mut manifest = read_manifest(home);
+    // A provider copy the user turned off must not come back through sync.
+    let off: HashSet<String> = read_index(home)
+        .iter()
+        .filter_map(|entry| {
+            expand_home(entry_str(entry, "originalPath"))
+                .parent()
+                .map(norm)
+        })
+        .collect();
+    for (folder, dir) in skill_folders(&home.join(".agents/skills")) {
+        let home_hash = folder_hash(&dir)?;
+        for relative in SYNC_TARGETS {
+            let target = home.join(relative).join(&folder);
+            let key = norm(&target);
+            if off.contains(&key) {
+                continue;
+            }
+            if !target.exists() {
+                copy_dir_replacing(&dir, &target)?;
+                manifest.insert(key, home_hash.clone());
+                report.copied.push(folder.clone());
+                continue;
+            }
+            let current = folder_hash(&target)?;
+            if current == home_hash {
+                manifest.insert(key, home_hash.clone());
+            } else if manifest.get(&key) == Some(&current) {
+                // Still what MonoCode wrote last time: the home copy changed.
+                copy_dir_replacing(&dir, &target)?;
+                manifest.insert(key, home_hash.clone());
+                report.copied.push(folder.clone());
+            } else {
+                report.edited_outside.push(folder.clone());
+            }
+        }
+    }
+    write_manifest(home, &manifest)
+}
+
+pub(crate) fn sync_in(home: &Path, adopt: bool) -> Result<SyncReport, String> {
+    let mut report = SyncReport {
+        ran: true,
+        ..SyncReport::default()
+    };
+    if adopt {
+        adopt_into_home(home, &mut report)?;
+    }
+    sync_to_targets(home, &mut report)?;
+    Ok(report)
+}
+
+/// One run at a time. A caller that arrives while a run is going waits for it
+/// and gets that run's result (spec ordering contract "Sync").
+pub(crate) struct SingleFlight<T: Clone> {
+    state: Mutex<FlightState<T>>,
+    done: Condvar,
+}
+
+struct FlightState<T> {
+    running: bool,
+    generation: u64,
+    last: Option<T>,
+}
+
+/// Ends a run even when `work` panics, so waiters never hang.
+struct FlightEnd<'a, T: Clone>(&'a SingleFlight<T>);
+
+impl<T: Clone> Drop for FlightEnd<'_, T> {
+    fn drop(&mut self) {
+        let mut state = self
+            .0
+            .state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        state.running = false;
+        state.generation = state.generation.wrapping_add(1);
+        self.0.done.notify_all();
+    }
+}
+
+impl<T: Clone> SingleFlight<T> {
+    pub(crate) const fn new() -> Self {
+        Self {
+            state: Mutex::new(FlightState {
+                running: false,
+                generation: 0,
+                last: None,
+            }),
+            done: Condvar::new(),
+        }
+    }
+
+    pub(crate) fn run(&self, work: impl FnOnce() -> T) -> T {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        if state.running {
+            let generation = state.generation;
+            while state.running && state.generation == generation {
+                state = self
+                    .done
+                    .wait(state)
+                    .unwrap_or_else(|error| error.into_inner());
+            }
+            if let Some(result) = state.last.clone() {
+                return result;
+            }
+            // The run we waited for panicked: run again ourselves.
+            while state.running {
+                state = self
+                    .done
+                    .wait(state)
+                    .unwrap_or_else(|error| error.into_inner());
+            }
+        }
+        state.running = true;
+        state.last = None;
+        drop(state);
+        let end = FlightEnd(self);
+        let result = work();
+        self.state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .last = Some(result.clone());
+        drop(end);
+        result
+    }
+}
+
+static SYNC_FLIGHT: SingleFlight<Result<SyncReport, String>> = SingleFlight::new();
+
+#[tauri::command(async)]
+pub fn skills_sync(cwd: String, adopt: bool) -> Result<SyncReport, String> {
+    let _ = cwd;
+    let home = home_dir()?;
+    SYNC_FLIGHT.run(|| sync_in(&home, adopt))
+}
+
+// ---------------------------------------------------------------- duplicates
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateCopy {
+    pub path: String,
+    pub source: String,
+    pub scope: String,
+    pub hash: String,
+    pub description: String,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateGroup {
+    pub name: String,
+    pub copies: Vec<DuplicateCopy>,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicateReport {
+    /// Same name, different SKILL.md text.
+    pub different: Vec<DuplicateGroup>,
+    /// Same name, same text. Informational.
+    pub identical: Vec<DuplicateGroup>,
+    /// Target copies that differ from home and were not written by MonoCode.
+    pub edited_outside: Vec<DuplicateGroup>,
+}
+
+fn duplicate_copy(copy: &SkillCopy) -> DuplicateCopy {
+    DuplicateCopy {
+        path: copy.path.clone(),
+        source: copy.source.clone(),
+        scope: copy.scope.clone(),
+        hash: copy.hash.clone(),
+        description: copy.description.clone(),
+    }
+}
+
+pub(crate) fn duplicates_in(project: &Path, home: &Path) -> DuplicateReport {
+    let copies = list_skill_copies_from(project, Some(home));
+    let manifest = read_manifest(home);
+    let mut report = DuplicateReport::default();
+
+    // Target copies that differ from the home copy and are not MonoCode's own write.
+    let mut edited_paths: HashSet<String> = HashSet::new();
+    let mut edited: BTreeMap<String, Vec<&SkillCopy>> = BTreeMap::new();
+    for copy in &copies {
+        let Some(dir) = Path::new(&copy.path).parent() else {
+            continue;
+        };
+        let Some(folder) = dir
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+        else {
+            continue;
+        };
+        let is_target = SYNC_TARGETS
+            .iter()
+            .any(|relative| norm(dir.parent().unwrap_or(dir)) == norm(&home.join(relative)));
+        if !is_target {
+            continue;
+        }
+        let home_dir = home.join(".agents/skills").join(&folder);
+        let Some(home_md) = skill_md_path(&home_dir) else {
+            continue;
+        };
+        let Ok(home_hash) = folder_hash(&home_dir) else {
+            continue;
+        };
+        let Ok(current) = folder_hash(dir) else {
+            continue;
+        };
+        if current != home_hash && manifest.get(&norm(dir)) != Some(&current) {
+            edited_paths.insert(norm(Path::new(&copy.path)));
+            let entry = edited.entry(copy.name.clone()).or_default();
+            entry.push(copy);
+            if let Some(home_copy) = copies
+                .iter()
+                .find(|other| norm(Path::new(&other.path)) == norm(&home_md))
+            {
+                if !entry.iter().any(|c| c.path == home_copy.path) {
+                    entry.push(home_copy);
+                }
+            }
+        }
+    }
+    for (name, group) in edited {
+        report.edited_outside.push(DuplicateGroup {
+            name,
+            copies: group.into_iter().map(duplicate_copy).collect(),
+        });
+    }
+
+    let mut by_name: BTreeMap<String, Vec<&SkillCopy>> = BTreeMap::new();
+    for copy in &copies {
+        if edited_paths.contains(&norm(Path::new(&copy.path))) {
+            continue;
+        }
+        by_name.entry(copy.name.clone()).or_default().push(copy);
+    }
+    for (name, group) in by_name {
+        if group.len() < 2 {
+            continue;
+        }
+        let distinct: HashSet<&str> = group.iter().map(|copy| copy.hash.as_str()).collect();
+        let target = if distinct.len() > 1 {
+            &mut report.different
+        } else {
+            &mut report.identical
+        };
+        target.push(DuplicateGroup {
+            name,
+            copies: group.into_iter().map(duplicate_copy).collect(),
+        });
+    }
+    report
+}
+
+#[tauri::command(async)]
+pub fn skills_duplicates(cwd: String) -> Result<DuplicateReport, String> {
+    Ok(duplicates_in(&expand_home(&cwd), &home_dir()?))
+}
+
+// ---------------------------------------------------------------- keep one
+
+fn civil_date(seconds_since_epoch: u64) -> String {
+    let days = (seconds_since_epoch / 86_400) as i64;
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let day_of_era = z.rem_euclid(146_097);
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let year = year_of_era + era * 400;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_part = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_part + 2) / 5 + 1;
+    let month = if month_part < 10 {
+        month_part + 3
+    } else {
+        month_part - 9
+    };
+    let year = if month <= 2 { year + 1 } else { year };
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+fn today() -> String {
+    let seconds = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .unwrap_or(0);
+    civil_date(seconds)
+}
+
+pub(crate) fn keep_in(
+    home: &Path,
+    keep_path: &str,
+    drop_paths: &[String],
+    date: &str,
+) -> Result<(), String> {
+    let keep = guard_skill(keep_path, home)?;
+    let mut drops = Vec::new();
+    for path in drop_paths {
+        let drop = guard_skill(path, home)?;
+        if norm(&drop.dir) == norm(&keep.dir) {
+            return Err("The copy to keep cannot also be removed".to_owned());
+        }
+        drops.push(drop);
+    }
+    if drops.is_empty() {
+        return Ok(());
+    }
+    let home_root = norm(&home.join(".agents/skills"));
+    let dropped_home = drops
+        .iter()
+        .find(|drop| norm(drop.dir.parent().unwrap_or(&drop.dir)) == home_root)
+        .map(|drop| drop.dir.clone());
+    let backup_day = backups_root(home).join(date);
+    for drop in &drops {
+        let base = format!("{}-{}-{}", drop.source, drop.scope, drop.folder);
+        let mut target = backup_day.join(&base);
+        let mut counter = 2;
+        while target.exists() {
+            target = backup_day.join(format!("{base}-{counter}"));
+            counter += 1;
+        }
+        move_dir(&drop.dir, &target)?;
+    }
+    // A kept provider copy replaces the home copy it beat, so sync keeps
+    // every other provider in step with the one the user chose.
+    if let Some(home_dir) = dropped_home {
+        if norm(keep.dir.parent().unwrap_or(&keep.dir)) != home_root {
+            copy_dir_replacing(&keep.dir, &home_dir)?;
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn skill_keep(keep_path: String, drop_paths: Vec<String>) -> Result<(), String> {
+    keep_in(&home_dir()?, &keep_path, &drop_paths, &today())
+}
+
+// ---------------------------------------------------------------- steps
+
+const STEPS: &[&str] = &[
+    "think", "plan", "build", "design", "review", "ship", "tools",
+];
+
+fn validate_steps(steps: &Value) -> Result<(), String> {
+    let map = steps
+        .get("steps")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "Steps must be an object with a steps map".to_owned())?;
+    for (name, step) in map {
+        let valid = step.as_str().is_some_and(|step| STEPS.contains(&step));
+        if name.is_empty() || name.len() > 200 || !valid {
+            return Err(format!("Not a valid step for {name}"));
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command(async)]
+pub fn skill_steps_get() -> Result<Value, String> {
+    let steps = read_json_object(&steps_file(&home_dir()?))
+        .get("steps")
+        .cloned()
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
+    Ok(json!({ "steps": steps }))
+}
+
+#[tauri::command(async)]
+pub fn skill_steps_set(steps: Value) -> Result<(), String> {
+    validate_steps(&steps)?;
+    write_json(&steps_file(&home_dir()?), &steps)
+}
+
+#[cfg(test)]
+mod tests;

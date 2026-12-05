@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { forgetClaudeOffServers } from "../../../integrations/harness/providers/claude/claude";
 import { ask } from "@tauri-apps/plugin-dialog";
 import {
   useCallback,
@@ -7,26 +6,51 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
   type ReactNode,
 } from "react";
-import { revealPath } from "../../../platform/tauri/fs";
-import { HarnessIcon } from "../../sessions/ui/HarnessIcon";
+import { forgetClaudeOffServers } from "../../../integrations/harness/providers/claude/claude";
+import { forgetMcpOffLists } from "../../../integrations/harness/providers/codex/codex";
 import { SearchableProjectPicker } from "../../projects/ui/SearchableProjectPicker";
 import type { RecentProject } from "../../projects/model/recents";
-import { Modal } from "../../../shared/ui/Modal";
-import { Popover } from "../../../shared/ui/Popover";
-import { SettingsToggle as Toggle } from "./SettingsToggle";
-import { LAYER } from "../../../shared/lib/layers";
+import { SearchableSelect } from "../../../shared/ui/SearchableSelect";
+import { SecondaryButton } from "../../../shared/ui/SecondaryButton";
+import { SegmentedSwitch } from "../../../shared/ui/SegmentedSwitch";
+import { SlidePanel } from "../../../shared/ui/SlidePanel";
 import {
-  Globe,
+  Bookmark,
+  Check,
+  CircleAlert,
+  Loader,
   Plus,
   RefreshCw,
-  ChevronDown,
-  ListFilter,
-  Check,
+  Search,
 } from "../../../shared/ui/icons";
-import { MCP_PROVIDER_LABELS, type McpConnection } from "../model/mcp";
+import { SettingsToggle as Toggle } from "./SettingsToggle";
+import { AddServerModal, ProviderIcon } from "./McpAddServerModal";
+import {
+  McpServerPanel,
+  parseProbe,
+  type McpProbeResult,
+} from "./McpServerPanel";
+import { MCP_PROVIDER_LABELS } from "../model/mcp";
+import {
+  COPY_TARGETS,
+  GLOBAL_SWITCH_PROVIDERS,
+  copySource,
+  formatContext,
+  groupMcpConnections,
+  isSwitchable,
+  matchesFilter,
+  matchesSearch,
+  presetChanges,
+  signInKey,
+  summarizeOnHere,
+  type CopyTarget,
+  type McpFilter,
+  type McpLibraryRow,
+  type McpPreset,
+  type McpServerGroup,
+} from "../model/mcpLibrary";
 import {
   clearMcpSettingsCache,
   getCachedMcpSettings,
@@ -36,290 +60,55 @@ import {
   type McpSettingsSnapshot,
 } from "../model/mcpSettingsCache";
 
-type Scope = McpConnection["scope"];
-type ServerRow = McpServerRow;
-type Filter = "all" | McpConnection["provider"];
-type Provider = McpConnection["provider"];
-const PROVIDERS: Provider[] = [
-  "claude",
-  "claude_desktop",
-  "codex",
-  "cursor",
-  "opencode",
-  "antigravity-cli",
-];
-const SCOPES: Record<Provider, Scope[]> = {
-  claude: ["local", "project", "user"],
-  claude_desktop: ["user"],
-  codex: ["user"],
-  cursor: ["project", "user"],
-  opencode: ["project", "user"],
-  "antigravity-cli": ["project", "user"],
-};
+type Scope = McpServerRow["scope"];
 
-function serverRowIdentity(server: ServerRow): string {
-  return JSON.stringify([
-    server.provider,
-    server.scope,
-    server.configPath,
-    server.name,
-  ]);
-}
+const REFRESH_MIN_MS = 600;
+
+const SCOPE_OPTIONS = [
+  { value: "local", label: "Local" },
+  { value: "project", label: "Project" },
+  { value: "user", label: "User" },
+];
 
 /** A switch the user flipped: the requested state, until the refresh lands. */
-type RowToggle = { enabled: boolean; pending: boolean };
+type GroupToggle = { enabled: boolean; pending: boolean };
 
-function serverCanBeToggled(server: ServerRow): boolean {
-  return (
-    server.configPath.length > 0 &&
-    (server.provider === "claude" ||
-      server.provider === "codex" ||
-      server.provider === "opencode" ||
-      server.provider === "antigravity-cli")
-  );
+function projectName(cwd: string): string {
+  return cwd.split(/[\\/]/).filter(Boolean).pop() ?? cwd;
 }
 
-function ProviderIcon({ provider }: { provider: Provider }) {
-  return (
-    <HarnessIcon
-      harness={provider === "claude_desktop" ? "claude" : provider}
-      className="size-3.5 shrink-0"
-    />
-  );
+/** Narrows `mcp_presets_get`: a bad file reads as no presets. */
+function parsePresets(value: unknown): McpPreset[] {
+  if (!value || typeof value !== "object") return [];
+  const list = (value as { presets?: unknown }).presets;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((preset: unknown) => {
+    if (!preset || typeof preset !== "object") return [];
+    const { name, servers } = preset as Record<string, unknown>;
+    if (typeof name !== "string" || !Array.isArray(servers)) return [];
+    return [
+      {
+        name,
+        servers: servers.filter(
+          (server): server is string => typeof server === "string",
+        ),
+      },
+    ];
+  });
 }
 
-function McpPicker<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string; icon?: ReactNode }[];
-  onChange: (value: T) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const anchor = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const selected = options.find((option) => option.value === value);
-  return (
-    <div ref={anchor} className="relative min-w-0">
-      <span className="text-xs text-content/65">{label}</span>
-      <button
-        ref={trigger}
-        type="button"
-        aria-label={`${label}: ${selected?.label ?? value}`}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="mt-1 flex h-8 w-full items-center gap-2 rounded-md border border-content/10 bg-content/5 px-2 text-left text-[12px] text-content outline-none hover:border-content/20 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
-      >
-        {selected?.icon}
-        <span className="min-w-0 flex-1 truncate">
-          {selected?.label ?? value}
-        </span>
-        <ChevronDown
-          className={`size-3.5 shrink-0 text-content/50 transition-transform ${open ? "rotate-180" : ""}`}
-          strokeWidth={1.75}
-        />
-      </button>
-      {open ? (
-        <Popover
-          anchor={anchor}
-          side="bottom"
-          align="start"
-          width={240}
-          maxHeight={320}
-          layer={LAYER.dialogPopover}
-          autoFocus
-          onDismiss={() => setOpen(false)}
-          role="listbox"
-          aria-label={label}
-          data-dialog-popover
-          onKeyDown={(event) => {
-            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-            event.preventDefault();
-            const choices = Array.from(
-              event.currentTarget.querySelectorAll<HTMLButtonElement>(
-                '[role="option"]',
-              ),
-            );
-            if (choices.length === 0) return;
-            const current = choices.indexOf(
-              document.activeElement as HTMLButtonElement,
-            );
-            const direction = event.key === "ArrowDown" ? 1 : -1;
-            const next =
-              current < 0
-                ? direction === 1
-                  ? 0
-                  : choices.length - 1
-                : (current + direction + choices.length) % choices.length;
-            choices[next].focus();
-          }}
-          className="overflow-y-auto overscroll-contain p-1"
-        >
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="option"
-              aria-selected={value === option.value}
-              onClick={() => {
-                onChange(option.value);
-                setOpen(false);
-                trigger.current?.focus();
-              }}
-              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] focus-visible:outline-2 focus-visible:outline-accent ${value === option.value ? "bg-selection text-content" : "text-content hover:bg-content/5"}`}
-            >
-              {option.icon}
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              {value === option.value ? (
-                <Check className="size-3.5 shrink-0" />
-              ) : null}
-            </button>
-          ))}
-        </Popover>
-      ) : null}
-    </div>
-  );
-}
-
-function AddServerModal({
-  cwd,
-  initialProvider,
-  onClose,
-  onAdded,
-}: {
-  cwd: string;
-  initialProvider: Provider;
-  onClose: () => void;
-  onAdded: () => Promise<void>;
-}) {
-  const [provider, setProvider] = useState<Provider>(initialProvider);
-  const [scope, setScope] = useState<Scope>(SCOPES[initialProvider][0]);
-  const [name, setName] = useState("");
-  const [config, setConfig] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  async function add(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    try {
-      const parsed: unknown = JSON.parse(config);
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("Configuration must be a JSON object");
-      }
-      setBusy(true);
-      setError("");
-      await invoke("mcp_add", {
-        cwd,
-        provider,
-        scope,
-        name: name.trim(),
-        config,
-      });
-      await onAdded();
-      onClose();
-    } catch (cause) {
-      setError(String(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Modal
-      title="Add MCP server"
-      description="Paste a server configuration and choose where to add it."
-      onClose={onClose}
-      fitViewport
-      glass="composer"
-    >
-      <form onSubmit={(event) => void add(event)} className="space-y-4 p-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <McpPicker
-            label="Provider"
-            value={provider}
-            options={PROVIDERS.map((option) => ({
-              value: option,
-              label: MCP_PROVIDER_LABELS[option],
-              icon: <ProviderIcon provider={option} />,
-            }))}
-            onChange={(next) => {
-              setProvider(next);
-              setScope(SCOPES[next][0]);
-            }}
-          />
-          <McpPicker
-            label="Scope"
-            value={scope}
-            options={SCOPES[provider].map((option) => ({
-              value: option,
-              label: option[0].toUpperCase() + option.slice(1),
-            }))}
-            onChange={setScope}
-          />
-        </div>
-        <label className="block text-xs text-content/65">
-          Name{" "}
-          <span className="text-content/40">
-            (optional for an mcpServers block)
-          </span>
-          <input
-            value={name}
-            pattern={provider === "opencode" ? undefined : "[A-Za-z0-9_-]*"}
-            onChange={(event) => setName(event.target.value)}
-            className="mt-1 block w-full rounded-md border border-stroke bg-content/4 px-2 py-1.5 text-sm text-content"
-            placeholder="my-server"
-          />
-        </label>
-        <label className="block text-xs text-content/65">
-          JSON configuration
-          <textarea
-            required
-            value={config}
-            onChange={(event) => setConfig(event.target.value)}
-            rows={7}
-            spellCheck={false}
-            className="mt-1 block w-full rounded-md border border-stroke bg-content/4 px-2 py-1.5 font-mono text-xs text-content"
-            placeholder={
-              '{"mcpServers":{"my-server":{"command":"npx","args":["-y","example-mcp"]}}}'
-            }
-          />
-        </label>
-        <p className="text-xs text-content/45">
-          Paste one entry from an mcpServers block, or a single server object
-          with a name above.
-        </p>
-        {error ? (
-          <p
-            role="alert"
-            className="rounded-md border border-red-500/30 bg-red-500/10 p-2 text-xs text-red-400"
-          >
-            {error}
-          </p>
-        ) : null}
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-md border border-stroke px-3 py-1.5 text-xs hover:bg-content/5"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-md border border-stroke px-3 py-1.5 text-xs hover:bg-content/5 disabled:opacity-50"
-          >
-            {busy ? "Adding…" : "Add server"}
-          </button>
-        </div>
-      </form>
-    </Modal>
-  );
+/** One tooltip for the providers whose switch edits their file (T3). */
+function globalSwitchNote(group: McpServerGroup): string | undefined {
+  const providers = [
+    ...new Set(
+      group.rows
+        .filter((row) => isSwitchable(row) && GLOBAL_SWITCH_PROVIDERS.has(row.provider))
+        .map((row) => MCP_PROVIDER_LABELS[row.provider]),
+    ),
+  ];
+  return providers.length === 0
+    ? undefined
+    : providers.map((label) => `${label}: on or off in every project`).join(" · ");
 }
 
 export function McpSettings({
@@ -359,20 +148,33 @@ function McpConnections({
   projectPicker: ReactNode;
 }) {
   const cached = getCachedMcpSettings(cwd);
-  const [servers, setServers] = useState<ServerRow[]>(cached?.servers ?? []);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [showAllProviders, setShowAllProviders] = useState(false);
+  const [servers, setServers] = useState<McpServerRow[]>(cached?.servers ?? []);
+  const [filter, setFilter] = useState<McpFilter>("all");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(!cached);
   const [busy, setBusy] = useState<string | null>(null);
-  // Switches update in place: the row shows the requested state at once, with
-  // a small pending marker, while the list refreshes quietly in the background.
-  const [toggles, setToggles] = useState<Record<string, RowToggle>>({});
+  const [toggles, setToggles] = useState<Record<string, GroupToggle>>({});
   const [toggleErrors, setToggleErrors] = useState<Record<string, string>>({});
+  const [copying, setCopying] = useState<string | null>(null);
+  const [copyErrors, setCopyErrors] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState(cached?.error ?? "");
   const [claudeError, setClaudeError] = useState(cached?.claudeError ?? "");
   const [addOpen, setAddOpen] = useState(false);
   const [removeScopes, setRemoveScopes] = useState<Record<string, Scope>>({});
+  const [signIn, setSignIn] = useState<ReadonlySet<string>>(new Set());
+  const [probes, setProbes] = useState<ReadonlyMap<string, McpProbeResult>>(
+    new Map(),
+  );
+  const [presets, setPresets] = useState<McpPreset[]>([]);
+  const [savingPreset, setSavingPreset] = useState(false);
+  const [presetName, setPresetName] = useState("");
+  const [selectedName, setSelectedName] = useState<string | null>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const refreshGeneration = useRef(0);
+  const toggleGeneration = useRef(new Map<string, number>());
+  const toggleChain = useRef(new Map<string, Promise<void>>());
 
   const applySnapshot = useCallback((snapshot: McpSettingsSnapshot) => {
     setServers(snapshot.servers);
@@ -405,6 +207,20 @@ function McpConnections({
     [cwd, applySnapshot],
   );
 
+  // Refresh keeps the list on screen, spins its icon and dims the rows; the
+  // spin lasts at least REFRESH_MIN_MS so a fast reload still reads as one.
+  async function refreshNow() {
+    setRefreshing(true);
+    const started = Date.now();
+    try {
+      await refresh(true, true);
+    } finally {
+      const left = REFRESH_MIN_MS - (Date.now() - started);
+      if (left > 0) await new Promise((done) => setTimeout(done, left));
+      setRefreshing(false);
+    }
+  }
+
   useEffect(() => {
     void refresh(false);
     return () => {
@@ -412,31 +228,162 @@ function McpConnections({
     };
   }, [refresh]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.resolve(invoke<unknown>("mcp_presets_get"))
+      .then((value) => {
+        if (!cancelled) setPresets(parsePresets(value));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const baseGroups = useMemo(
+    () => groupMcpConnections(servers, signIn),
+    [servers, signIn],
+  );
+
+  // Saved tool measurements give each row its context cost without starting servers.
+  const probeKey = useMemo(
+    () =>
+      baseGroups
+        .map((group) => {
+          const source = copySource(group);
+          return source ? `${group.name}\u0000${source.provider}\u0000${source.configPath}` : "";
+        })
+        .join("\u0001"),
+    [baseGroups],
+  );
+  useEffect(() => {
+    const targets = baseGroups.flatMap((group) => {
+      const source = copySource(group);
+      return source
+        ? [{ provider: source.provider, configPath: source.configPath, name: group.name }]
+        : [];
+    });
+    if (targets.length === 0) return;
+    let cancelled = false;
+    void Promise.resolve(invoke<unknown>("mcp_probe_cached", { targets }))
+      .then((value) => {
+        if (cancelled || !Array.isArray(value)) return;
+        setProbes((current) => {
+          const next = new Map(current);
+          value.forEach((entry, index) => {
+            const probe = parseProbe(entry);
+            if (probe) next.set(targets[index].name, probe);
+          });
+          return next;
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // The target list is fully described by probeKey.
+  }, [probeKey]);
+
+  const groups = useMemo<McpServerGroup[]>(
+    () =>
+      baseGroups.map((group) => {
+        const toggle = toggles[group.name];
+        return {
+          ...group,
+          enabledHere: toggle ? toggle.enabled : group.enabledHere,
+          contextChars: probes.get(group.name)?.toolsChars,
+        };
+      }),
+    [baseGroups, toggles, probes],
+  );
+
+  const counts = useMemo(
+    () => ({
+      all: groups.length,
+      on: groups.filter((group) => matchesFilter(group, "on")).length,
+      signIn: groups.filter((group) => matchesFilter(group, "signIn")).length,
+      off: groups.filter((group) => matchesFilter(group, "off")).length,
+    }),
+    [groups],
+  );
   const visible = useMemo(
     () =>
-      filter === "all"
-        ? servers
-        : servers.filter((server) => server.provider === filter),
-    [filter, servers],
+      groups.filter(
+        (group) =>
+          matchesFilter(group, filter) &&
+          matchesSearch(group, search, (provider) => MCP_PROVIDER_LABELS[provider]),
+      ),
+    [groups, filter, search],
   );
-  const filterProviders = showAllProviders
-    ? PROVIDERS
-    : PROVIDERS.filter((provider) =>
-        servers.some((server) => server.provider === provider),
-      );
+  const footer = summarizeOnHere(groups);
+  const selected = groups.find((group) => group.name === selectedName) ?? null;
 
-  useEffect(() => {
-    if (filter !== "all" && !filterProviders.includes(filter)) setFilter("all");
-  }, [filter, filterProviders]);
+  const afterChange = useCallback(() => {
+    clearMcpSettingsCache();
+    forgetClaudeOffServers();
+    forgetMcpOffLists();
+  }, []);
 
-  async function login(server: ServerRow) {
-    setBusy(serverRowIdentity(server));
+  /** Switches one server for this project. The last click wins; calls for one name run in order. */
+  const setGroupEnabled = useCallback(
+    (group: McpServerGroup, enabled: boolean): Promise<void> => {
+      const name = group.name;
+      const generation = (toggleGeneration.current.get(name) ?? 0) + 1;
+      toggleGeneration.current.set(name, generation);
+      setToggles((current) => ({
+        ...current,
+        [name]: { enabled, pending: true },
+      }));
+      setToggleErrors((current) => ({ ...current, [name]: "" }));
+      const run = async (): Promise<void> => {
+        const isLatest = (): boolean =>
+          toggleGeneration.current.get(name) === generation;
+        const settle = (): void => {
+          if (isLatest()) setToggles(({ [name]: _settled, ...rest }) => rest);
+        };
+        try {
+          for (const row of group.rows.filter(isSwitchable)) {
+            await invoke("mcp_set_enabled", {
+              cwd,
+              provider: row.provider,
+              scope: row.scope,
+              configPath: row.configPath,
+              name,
+              enabled,
+            });
+          }
+        } catch (cause) {
+          if (isLatest()) {
+            setToggles(({ [name]: _failed, ...rest }) => rest);
+            setToggleErrors((current) => ({ ...current, [name]: String(cause) }));
+          }
+          return;
+        }
+        afterChange();
+        if (!isLatest()) return;
+        setToggles((current) => ({
+          ...current,
+          [name]: { enabled, pending: false },
+        }));
+        // Keep showing the requested state until the discovered one arrives.
+        await refresh(true, true).finally(settle);
+      };
+      const chained = (toggleChain.current.get(name) ?? Promise.resolve()).then(run);
+      toggleChain.current.set(name, chained);
+      return chained;
+    },
+    [cwd, refresh, afterChange],
+  );
+
+  async function login(provider: McpLibraryRow["provider"], name: string) {
+    setBusy(`${provider}\u0000${name}`);
     setError("");
     try {
-      await invoke("mcp_provider_login", {
-        cwd,
-        provider: server.provider,
-        name: server.name,
+      await invoke("mcp_provider_login", { cwd, provider, name });
+      setSignIn((current) => {
+        const next = new Set(current);
+        next.delete(signInKey(provider, name));
+        return next;
       });
       await refresh();
     } catch (cause) {
@@ -446,25 +393,53 @@ function McpConnections({
     }
   }
 
-  async function remove(server: ServerRow) {
-    const selectedScope = server.configPath
-      ? server.scope
-      : (removeScopes[server.name] ?? "local");
+  async function copyTo(group: McpServerGroup, target: CopyTarget) {
+    const source = copySource(group);
+    if (!source) return;
+    const key = `${group.name}\u0000${target}`;
+    setCopying(key);
+    setCopyErrors((current) => ({ ...current, [key]: "" }));
+    try {
+      await invoke("mcp_copy_to", {
+        cwd,
+        fromProvider: source.provider,
+        fromConfigPath: source.configPath,
+        name: group.name,
+        toProvider: target,
+      });
+      // OAuth state of the copy can't be read; a remote server is assumed to need it.
+      if (group.transport === "http" || group.transport === "sse") {
+        setSignIn((current) => new Set(current).add(signInKey(target, group.name)));
+      }
+      afterChange();
+      setNotice(`Copied ${group.name} to ${MCP_PROVIDER_LABELS[target]}.`);
+      await refresh(true, true);
+    } catch (cause) {
+      setCopyErrors((current) => ({ ...current, [key]: String(cause) }));
+    } finally {
+      setCopying(null);
+    }
+  }
+
+  async function remove(row: McpLibraryRow) {
+    const selectedScope = row.configPath
+      ? row.scope
+      : (removeScopes[row.name] ?? "local");
     if (
-      !(await ask(`Remove ${server.name} from ${selectedScope} scope?`, {
+      !(await ask(`Remove ${row.name} from ${selectedScope} scope?`, {
         title: "Remove MCP server",
       }))
     )
       return;
-    setBusy(serverRowIdentity(server));
+    setBusy(`${row.provider}\u0000${row.name}`);
     setError("");
     try {
       await invoke("claude_mcp_remove", {
         cwd,
-        name: server.name,
+        name: row.name,
         scope: selectedScope,
         // Fork (L-272): the backend removes a MonoCode account's row from that account.
-        configPath: server.configPath || null,
+        configPath: row.configPath || null,
       });
       await refresh();
     } catch (cause) {
@@ -474,133 +449,171 @@ function McpConnections({
     }
   }
 
-  async function setEnabled(
-    server: ServerRow,
-    enabled: boolean,
-  ): Promise<void> {
-    if (!serverCanBeToggled(server)) return;
-    const identity = serverRowIdentity(server);
-    if (toggles[identity]?.pending) return;
-    setToggles((current) => ({
-      ...current,
-      [identity]: { enabled, pending: true },
-    }));
-    setToggleErrors((current) => ({ ...current, [identity]: "" }));
-    const settle = (): void =>
-      setToggles(({ [identity]: _settled, ...rest }) => rest);
-    try {
-      await invoke("mcp_set_enabled", {
-        cwd,
-        provider: server.provider,
-        scope: server.scope,
-        configPath: server.configPath,
-        name: server.name,
-        enabled,
-      });
-    } catch (cause) {
-      // Revert just this row and show its error.
-      settle();
-      setToggleErrors((current) => ({
-        ...current,
-        [identity]: String(cause),
-      }));
+  async function applyPreset(preset: McpPreset) {
+    const { turnOn, turnOff } = presetChanges(groups, preset);
+    if (turnOn.length === 0 && turnOff.length === 0) {
+      setNotice(`${preset.name} already matches this project.`);
       return;
     }
-    setToggles((current) => ({
-      ...current,
-      [identity]: { enabled, pending: false },
-    }));
-    clearMcpSettingsCache();
-    forgetClaudeOffServers();
-    // Keep showing the requested state until the discovered one arrives.
-    await refresh(true, true).finally(settle);
+    if (
+      !(await ask(
+        `Switch on ${turnOn.length} and off ${turnOff.length} servers for ${projectName(cwd)}?`,
+        { title: `Preset ${preset.name}` },
+      ))
+    )
+      return;
+    await Promise.all([
+      ...turnOn.map((group) => setGroupEnabled(group, true)),
+      ...turnOff.map((group) => setGroupEnabled(group, false)),
+    ]);
   }
+
+  async function savePreset() {
+    const name = presetName.trim();
+    if (!name) return;
+    const next = [
+      ...presets.filter((preset) => preset.name !== name),
+      {
+        name,
+        servers: groups.filter((group) => group.enabledHere).map((group) => group.name),
+      },
+    ];
+    try {
+      await invoke("mcp_presets_set", { presets: { presets: next } });
+      setPresets(next);
+      setPresetName("");
+      setSavingPreset(false);
+      setNotice(`Saved preset ${name}.`);
+    } catch (cause) {
+      setError(String(cause));
+    }
+  }
+
 
   return (
     <div
       id="setting-mcp-servers"
       data-setting-id="mcp-servers"
-      className="space-y-6"
+      className="space-y-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-sm font-semibold">MCP connections</h2>
+            <h2 className="text-sm font-semibold">MCP servers</h2>
             {projectPicker}
           </div>
           <p className="mt-1 text-xs text-content/55">
-            Configured servers for the selected project and your provider
-            accounts. Claude Code's own servers stay off until you switch them
-            on for a project; an open chat picks the change up on its next
-            message.
+            One row per server. Badges show which providers have it. The switch
+            turns it on for this project.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void refresh()}
-            disabled={loading || busy !== null}
-            className="flex items-center gap-1.5 rounded-md border border-stroke px-3 py-1.5 text-xs hover:bg-content/5 disabled:opacity-50"
+          <SecondaryButton
+            onClick={() => void refreshNow()}
+            disabled={loading || refreshing || busy !== null}
+            aria-busy={refreshing || undefined}
           >
-            <RefreshCw className="size-3.5" />
-            Refresh
-          </button>
-          <button
-            type="button"
-            aria-label={
-              showAllProviders
-                ? "Show available providers"
-                : "Show all providers"
-            }
-            aria-pressed={showAllProviders}
-            title={
-              showAllProviders
-                ? "Showing all providers"
-                : "Showing available providers"
-            }
-            onClick={() => setShowAllProviders(!showAllProviders)}
-            className={`grid size-7 place-items-center rounded-md border border-content/10 hover:bg-content/5 ${showAllProviders ? "bg-selection text-content" : "text-content/55"}`}
-          >
-            <ListFilter className="size-3.5" />
-          </button>
-          <button
-            type="button"
+            <RefreshCw
+              className={`size-3.5 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`}
+            />
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </SecondaryButton>
+          <SecondaryButton onClick={() => setAddOpen(true)}>
+            Paste JSON
+          </SecondaryButton>
+          <SecondaryButton
             aria-label="Add MCP server"
             onClick={() => setAddOpen(true)}
-            className="grid size-7 place-items-center rounded-md border border-stroke hover:bg-content/5"
           >
             <Plus className="size-3.5" />
-          </button>
+            Add
+          </SecondaryButton>
         </div>
       </div>
-      <div
-        role="group"
-        className="inline-flex max-w-full flex-wrap gap-0.5 rounded-md border border-content/10 p-0.5 text-[12px]"
-        aria-label="Filter MCP servers by provider"
-      >
-        {(["all", ...filterProviders] as const).map((provider) => (
-          <button
-            key={provider}
-            type="button"
-            aria-pressed={filter === provider}
-            onClick={() => setFilter(provider)}
-            className={`inline-flex min-w-0 items-center gap-1.5 rounded-[5px] px-2.5 py-1 ${filter === provider ? "bg-selection text-content" : "text-content/50 hover:text-content"}`}
-          >
-            {provider === "all" ? (
-              <Globe className="size-3.5" />
-            ) : (
-              <ProviderIcon provider={provider} />
-            )}
-            {provider === "all" ? "All" : MCP_PROVIDER_LABELS[provider]}
-            <span className="opacity-60">
-              {provider === "all"
-                ? servers.length
-                : servers.filter((server) => server.provider === provider)
-                    .length}
-            </span>
-          </button>
-        ))}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <SegmentedSwitch<McpFilter>
+          ariaLabel="Filter MCP servers"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { id: "all", label: "All", count: counts.all },
+            { id: "on", label: "On here", count: counts.on },
+            { id: "signIn", label: "Needs sign-in", count: counts.signIn },
+            { id: "off", label: "Off", count: counts.off },
+          ]}
+        />
+        <label className="relative min-w-40 max-w-72 flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-content/45" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            aria-label="Search MCP servers"
+            placeholder="Search by name or provider"
+            className="h-7.5 w-full rounded-md border border-content/10 bg-content/5 pl-8 pr-2 text-[13px] outline-none focus-visible:border-content/30"
+          />
+        </label>
+        <div className="ml-auto flex items-center">
+          {savingPreset ? (
+            <form
+              className="flex items-center gap-1.5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void savePreset();
+              }}
+            >
+              <input
+                value={presetName}
+                onChange={(event) => setPresetName(event.target.value)}
+                aria-label="Preset name"
+                placeholder="Preset name"
+                maxLength={80}
+                // The name is the only field; focusing it is the point of opening the form.
+                autoFocus
+                className="h-7 w-40 rounded-md border border-content/10 bg-content/5 px-2 text-[12px] outline-none focus-visible:border-content/30"
+              />
+              <button
+                type="submit"
+                disabled={!presetName.trim()}
+                className="primary-action flex shrink-0 items-center rounded-md border border-transparent px-2.5 py-1 text-[12px] focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default"
+              >
+                Save
+              </button>
+              <SecondaryButton
+                onClick={() => {
+                  setSavingPreset(false);
+                  setPresetName("");
+                }}
+              >
+                Cancel
+              </SecondaryButton>
+            </form>
+          ) : (
+            <SecondaryButton onClick={() => setSavingPreset(true)}>
+              <Plus className="size-3.5" />
+              Save current as preset
+            </SecondaryButton>
+          )}
+        </div>
       </div>
+
+      {presets.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Presets" role="group">
+          {presets.map((preset) => (
+            <SecondaryButton
+              key={preset.name}
+              onClick={() => void applyPreset(preset)}
+              title={preset.servers.join(", ")}
+            >
+              <Bookmark className="size-3.5" />
+              {preset.name}
+              <span className="opacity-55">{preset.servers.length}</span>
+            </SecondaryButton>
+          ))}
+        </div>
+      ) : null}
+
       {error ? (
         <p
           role="alert"
@@ -609,160 +622,242 @@ function McpConnections({
           {error}
         </p>
       ) : null}
-      {claudeError && (filter === "all" || filter === "claude") ? (
+      {claudeError ? (
         <p className="text-xs text-content/55">
           Claude connection status unavailable: {claudeError}
         </p>
       ) : null}
-      {loading ? (
-        <p className="text-sm text-content/55">Checking servers…</p>
-      ) : visible.length === 0 ? (
-        <p className="text-sm text-content/55">
-          No MCP servers configured for this provider.
-        </p>
-      ) : (
-        <div className="overflow-hidden rounded-xl border border-content/10 bg-content/3">
-          {visible.map((server) => {
-            const identity = serverRowIdentity(server);
-            const toggle = toggles[identity];
-            const on = toggle ? toggle.enabled : server.enabled !== false;
-            const toggleable = serverCanBeToggled(server);
-            return (
-              <div
-                key={identity}
-                data-mcp-enabled={toggleable ? String(on) : undefined}
-                className="flex flex-wrap items-center gap-3 border-b border-content/5 px-4 py-3.5 last:border-b-0"
-              >
-                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-content/[0.05] ring-1 ring-inset ring-content/[0.06]">
-                  <ProviderIcon provider={server.provider} />
-                </span>
-                <div className="min-w-0 flex-1">
+      <p role="status" aria-live="polite" className="text-xs text-content/55 empty:sr-only">
+        {notice}
+      </p>
+
+      <div className="flex items-stretch gap-4">
+        <div
+          aria-busy={refreshing || undefined}
+          className={`min-w-0 flex-1 transition-opacity duration-200 ${refreshing ? "opacity-50" : ""}`}
+        >
+          {loading ? (
+            <p className="text-sm text-content/55">Checking servers…</p>
+          ) : groups.length === 0 ? (
+            <p className="text-sm text-content/55">
+              No MCP servers yet. Add one or paste its JSON.
+            </p>
+          ) : visible.length === 0 ? (
+            <p className="text-sm text-content/55">
+              No servers match this filter.
+            </p>
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-content/10 bg-content/3">
+              {visible.map((group) => {
+                const toggle = toggles[group.name];
+                const toggleable = group.rows.some(isSwitchable);
+                const on = group.enabledHere;
+                const note = globalSwitchNote(group);
+                const detail = [
+                  group.transport || "MCP",
+                  probes.has(group.name)
+                    ? `${probes.get(group.name)?.tools.length ?? 0} tools`
+                    : null,
+                  group.contextChars !== undefined
+                    ? formatContext(group.contextChars)
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
                   <div
-                    className={`text-[13px] font-medium ${
-                      toggleable && !on ? "text-content/45" : "text-content"
+                    key={group.name}
+                    data-mcp-enabled={toggleable ? String(on) : undefined}
+                    data-mcp-name={group.name}
+                    className={`flex flex-wrap items-center gap-3 border-b border-content/5 px-4 py-3 last:border-b-0 ${
+                      selectedName === group.name && panelOpen ? "bg-content/5" : ""
                     }`}
                   >
-                    {server.name}
-                  </div>
-                  <div className="mt-1 text-[12px] leading-relaxed text-content/45">
-                    {MCP_PROVIDER_LABELS[server.provider]} · {server.scope} ·{" "}
-                    {server.transport || "MCP"} · {server.status}
-                  </div>
-                  {server.configPath ? (
-                    <div
-                      className="truncate text-[11px] text-content/35"
-                      title={server.configPath}
-                    >
-                      {server.configPath}
-                    </div>
-                  ) : null}
-                  {toggleErrors[identity] ? (
-                    <div role="alert" className="mt-1 text-[11px] text-red-400">
-                      {toggleErrors[identity]}
-                    </div>
-                  ) : null}
-                </div>
-                {toggleable ? (
-                  <div className="flex items-center gap-2">
-                    <span
-                      aria-live="polite"
-                      className={`w-12 text-right text-[11px] ${
-                        on ? "text-content/70" : "text-content/45"
-                      }`}
-                    >
-                      {toggle?.pending ? "Saving…" : on ? "On" : "Off"}
-                    </span>
-                    <Toggle
-                      label={`${on ? "Disable" : "Enable"} ${server.name} (${MCP_PROVIDER_LABELS[server.provider]}, ${server.scope}${server.configPath ? `, ${server.configPath}` : ""})`}
-                      on={on}
-                      onChange={(enabled) => void setEnabled(server, enabled)}
-                      disabled={Boolean(toggle?.pending) || busy === identity}
-                    />
-                  </div>
-                ) : (
-                  <span className="max-w-44 text-[11px] text-content/45">
-                    {server.configPath
-                      ? `Enable control unavailable for ${MCP_PROVIDER_LABELS[server.provider]}.`
-                      : "Enable control unavailable because no local config path was found."}
-                  </span>
-                )}
-                {server.provider !== "claude_desktop" &&
-                server.provider !== "antigravity-cli" &&
-                server.transport &&
-                !["stdio", "local", "ws"].includes(server.transport) ? (
-                  <button
-                    type="button"
-                    disabled={busy !== null}
-                    onClick={() => void login(server)}
-                    className="rounded-md border border-stroke px-2 py-1 text-xs hover:bg-content/5 disabled:opacity-50"
-                  >
-                    Sign in
-                  </button>
-                ) : null}
-                {server.provider === "claude" ? (
-                  <>
-                    {!server.configPath ? (
-                      <label className="text-xs text-content/55">
-                        Scope{" "}
-                        <select
-                          aria-label={`Scope to remove ${server.name} from`}
-                          value={removeScopes[server.name] ?? "local"}
-                          onChange={(event) =>
-                            setRemoveScopes((current) => ({
-                              ...current,
-                              [server.name]: event.target.value as Scope,
-                            }))
-                          }
-                          className="rounded border border-stroke bg-background-base px-1 py-1 text-content"
-                        >
-                          <option value="local">Local</option>
-                          <option value="project">Project</option>
-                          <option value="user">User</option>
-                        </select>
-                      </label>
-                    ) : null}
                     <button
                       type="button"
-                      disabled={busy !== null}
-                      onClick={() => void remove(server)}
-                      className="rounded-md border border-stroke px-2 py-1 text-xs hover:bg-content/5 disabled:opacity-50"
+                      onClick={() => {
+                        setSelectedName(group.name);
+                        setPanelOpen(true);
+                      }}
+                      aria-label={`Open ${group.name}`}
+                      className="min-w-0 flex-1 text-left"
                     >
-                      Remove
+                      <div
+                        className={`truncate text-[13px] font-medium ${
+                          toggleable && !on ? "text-content/45" : "text-content"
+                        }`}
+                      >
+                        {group.name}
+                      </div>
+                      <div className="mt-0.5 truncate text-[12px] text-content/45">
+                        {detail}
+                      </div>
                     </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void revealPath(server.configPath).catch((cause) =>
-                        setError(String(cause)),
-                      )
-                    }
-                    className="rounded-md border border-stroke px-2 py-1 text-xs hover:bg-content/5"
-                  >
-                    Show config
-                  </button>
-                )}
-              </div>
-            );
-          })}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {COPY_TARGETS.map((target) => {
+                        const badge = group.badges[target];
+                        const label = MCP_PROVIDER_LABELS[target];
+                        const key = `${group.name}\u0000${target}`;
+                        if (badge === "none") return null;
+                        if (badge === "add") {
+                          return (
+                            <SecondaryButton
+                              key={target}
+                              disabled={copying !== null}
+                              onClick={() => void copyTo(group, target)}
+                              aria-label={`Copy ${group.name} to ${label}`}
+                              title={`Copy to ${label}`}
+                            >
+                              {copying === key ? (
+                                <Loader className="size-3.5 animate-spin" />
+                              ) : (
+                                <Plus className="size-3.5" />
+                              )}
+                              {label}
+                            </SecondaryButton>
+                          );
+                        }
+                        const global = GLOBAL_SWITCH_PROVIDERS.has(target);
+                        return (
+                          <span key={target} className="inline-flex items-center gap-1">
+                          <span
+                            title={
+                              global
+                                ? `${label}: on or off in every project`
+                                : label
+                            }
+                            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] ${
+                              badge === "signIn"
+                                ? "bg-amber-400/10 text-content/80"
+                                : "bg-content/10 text-content/60"
+                            }`}
+                          >
+                            {badge === "signIn" ? (
+                              <CircleAlert className="size-3.5" />
+                            ) : (
+                              <Check className="size-3.5" />
+                            )}
+                            <ProviderIcon provider={target} />
+                            {label}
+                          </span>
+                            {badge === "signIn" ? (
+                              <SecondaryButton
+                                disabled={busy !== null}
+                                onClick={() => void login(target, group.name)}
+                                aria-label={`Sign in to ${group.name} (${label})`}
+                              >
+                                Sign in
+                              </SecondaryButton>
+                            ) : null}
+                          </span>
+                        );
+                      })}
+                    </div>
+                    {toggleable ? (
+                      <div className="flex items-center gap-2" title={note}>
+                        <span
+                          aria-live="polite"
+                          className={`w-12 text-right text-[11px] ${
+                            on ? "text-content/70" : "text-content/45"
+                          }`}
+                        >
+                          {toggle?.pending ? "Saving…" : on ? "On" : "Off"}
+                        </span>
+                        <Toggle
+                          label={`${on ? "Disable" : "Enable"} ${group.name} for this project`}
+                          on={on}
+                          onChange={(enabled) => void setGroupEnabled(group, enabled)}
+                        />
+                      </div>
+                    ) : (
+                      <span className="max-w-44 text-[11px] text-content/45">
+                        No switch for these providers.
+                      </span>
+                    )}
+                    {toggleErrors[group.name] ? (
+                      <div role="alert" className="basis-full text-[11px] text-red-400">
+                        {toggleErrors[group.name]}
+                      </div>
+                    ) : null}
+                    {COPY_TARGETS.map((target) =>
+                      copyErrors[`${group.name}\u0000${target}`] ? (
+                        <div
+                          key={target}
+                          role="alert"
+                          className="basis-full text-[11px] text-red-400"
+                        >
+                          {copyErrors[`${group.name}\u0000${target}`]}
+                        </div>
+                      ) : null,
+                    )}
+                    {!group.rows.some((row) => row.configPath) &&
+                    group.rows.some((row) => row.provider === "claude") ? (
+                      <div className="flex basis-full items-center gap-2 text-xs text-content/55">
+                        Scope
+                        <SearchableSelect
+                          variant="pill"
+                          searchable={false}
+                          label={`Scope to remove ${group.name} from`}
+                          value={removeScopes[group.name] ?? "local"}
+                          options={SCOPE_OPTIONS}
+                          onChange={(value) =>
+                            setRemoveScopes((current) => ({
+                              ...current,
+                              [group.name]: value as Scope,
+                            }))
+                          }
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
-      )}
-      <p className="text-xs text-content/45">
-        Claude Code status comes from its CLI. Other providers show configured
-        entries. Sign in opens your browser when supported.
-      </p>
-      <p className="text-xs text-content/45">
-        Claude Code enablement applies to a server name across its config rows
-        for this project. Codex, OpenCode and Antigravity switches affect only the listed
-        config file. Changes take effect in new chats or after the provider
-        reloads. For Antigravity, start a new chat or Stop and resume to
-        reload its configuration.
+        <SlidePanel
+          open={panelOpen && selected !== null}
+          motion="slide"
+          onGone={() => setSelectedName(null)}
+        >
+          {selected ? (
+            <McpServerPanel
+              key={selected.name}
+              group={selected}
+              cwd={cwd}
+              cachedProbe={probes.get(selected.name) ?? null}
+              onClose={() => setPanelOpen(false)}
+              onProbed={(name, toolsChars) =>
+                setProbes((current) => {
+                  const previous = current.get(name);
+                  return new Map(current).set(name, {
+                    tools: previous?.tools ?? [],
+                    millis: previous?.millis ?? 0,
+                    toolsChars,
+                  });
+                })
+              }
+              onNeedsSignIn={(provider, name) =>
+                setSignIn((current) => new Set(current).add(signInKey(provider, name)))
+              }
+              onRemove={(row) => void remove(row)}
+              onError={setError}
+            />
+          ) : null}
+        </SlidePanel>
+      </div>
+
+      <p className="text-xs text-content/55">
+        On in this project: {footer.count}{" "}
+        {footer.count === 1 ? "server" : "servers"}
+        {footer.contextChars !== undefined
+          ? ` · ${formatContext(footer.contextChars)} before your first message`
+          : ""}
       </p>
       {addOpen ? (
         <AddServerModal
           cwd={cwd}
-          initialProvider={filter === "all" ? "claude" : filter}
+          initialProvider="claude"
           onClose={() => setAddOpen(false)}
           onAdded={refresh}
         />

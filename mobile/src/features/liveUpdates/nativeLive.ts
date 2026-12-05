@@ -55,6 +55,8 @@ type HariLiveModule = {
   /** Fork (L-280); missing in builds before it. */
   phoneStats?(): Record<string, unknown>;
   wake?(macs: string[], broadcasts: string[]): Promise<number>;
+  /** Fork (L-475); missing in builds before it. */
+  setWakeCards?(macs: string[], broadcasts: string[]): void;
   ring?(start: boolean): void;
   supported(): boolean;
   canPostPromoted(): boolean;
@@ -307,6 +309,15 @@ export const canWake = typeof native?.wake === "function";
 export async function sendWake(macs: string[], broadcasts: string[]): Promise<number> {
   if (!native?.wake) throw new Error("Update Hari to wake your computer");
   return native.wake(macs, broadcasts);
+}
+
+/** Fork (L-475): the cards the Wake computer tile wakes (the computer used last). */
+export function setTileWakeCards(macs: string[], broadcasts: string[]) {
+  try {
+    native?.setWakeCards?.(macs, broadcasts);
+  } catch (error) {
+    console.warn("Wake tile: could not save the computer's cards", error);
+  }
 }
 
 /** Fork (L-280): Find my phone; rings at full alarm volume for up to 2 minutes. */

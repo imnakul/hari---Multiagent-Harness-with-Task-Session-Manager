@@ -8,6 +8,7 @@ use crate::dirs_home;
 use crate::fs::expand_home;
 
 pub(crate) mod controls;
+pub(crate) mod library;
 pub(crate) mod on_demand;
 
 /// Fork (L-272): the `.claude.json` of every MonoCode Claude account
@@ -151,51 +152,67 @@ pub async fn mcp_add(
         if !project.is_dir() {
             return Err("Project directory does not exist".into());
         }
-        match provider.as_str() {
-            "cursor" | "claude_desktop" | "antigravity-cli" => {
-                let path = match (provider.as_str(), scope.as_str()) {
-                    ("cursor", "user") => Path::new(&home).join(".cursor/mcp.json"),
-                    ("cursor", "project") => project.join(".cursor/mcp.json"),
-                    // The same CLI files discovery reads (see `discover`).
-                    ("antigravity-cli", "user") => {
-                        Path::new(&home).join(".gemini/config/mcp_config.json")
-                    }
-                    ("antigravity-cli", "project") => project.join(".agents/mcp_config.json"),
-                    ("claude_desktop", "user") => claude_desktop_config(Path::new(&home)),
-                    _ => return Err("Unsupported scope for this provider".into()),
-                };
-                if provider == "claude_desktop" && server.get("command").is_none() {
-                    return Err("Claude Desktop local configuration requires a command".into());
-                }
-                write_json_server(&path, &name, server)
-            }
-            "opencode" => {
-                if !matches!(scope.as_str(), "user" | "project") {
-                    return Err("Invalid OpenCode MCP scope".into());
-                }
-                let major = crate::harness::opencode_major_version(&cwd, binary_path.as_deref())?;
-                let override_path = std::env::var_os("OPENCODE_CONFIG").map(PathBuf::from);
-                let path = opencode_config_path(
-                    Path::new(&home),
-                    &project,
-                    &scope,
-                    override_path.as_deref(),
-                );
-                write_opencode_server(&path, &name, server, major)
-            }
-            "claude" | "codex" => crate::harness::add_mcp_via_cli(
-                &provider,
-                &scope,
-                &cwd,
-                &name,
-                &server,
-                binary_path.as_deref(),
-            ),
-            _ => Err("Unsupported MCP provider".into()),
-        }
+        add_server(
+            &home,
+            &project,
+            &cwd,
+            &provider,
+            &scope,
+            &name,
+            server,
+            binary_path.as_deref(),
+        )
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Writes one normalised server to a provider's config (the path `mcp_add`
+/// and `library::mcp_copy_to` share). The caller has checked the project.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn add_server(
+    home: &str,
+    project: &Path,
+    cwd: &str,
+    provider: &str,
+    scope: &str,
+    name: &str,
+    server: Value,
+    binary_path: Option<&str>,
+) -> Result<(), String> {
+    match provider {
+        "cursor" | "claude_desktop" | "antigravity-cli" => {
+            let path = match (provider, scope) {
+                ("cursor", "user") => Path::new(home).join(".cursor/mcp.json"),
+                ("cursor", "project") => project.join(".cursor/mcp.json"),
+                // The same CLI files discovery reads (see `discover`).
+                ("antigravity-cli", "user") => {
+                    Path::new(home).join(".gemini/config/mcp_config.json")
+                }
+                ("antigravity-cli", "project") => project.join(".agents/mcp_config.json"),
+                ("claude_desktop", "user") => claude_desktop_config(Path::new(home)),
+                _ => return Err("Unsupported scope for this provider".into()),
+            };
+            if provider == "claude_desktop" && server.get("command").is_none() {
+                return Err("Claude Desktop local configuration requires a command".into());
+            }
+            write_json_server(&path, name, server)
+        }
+        "opencode" => {
+            if !matches!(scope, "user" | "project") {
+                return Err("Invalid OpenCode MCP scope".into());
+            }
+            let major = crate::harness::opencode_major_version(cwd, binary_path)?;
+            let override_path = std::env::var_os("OPENCODE_CONFIG").map(PathBuf::from);
+            let path =
+                opencode_config_path(Path::new(home), project, scope, override_path.as_deref());
+            write_opencode_server(&path, name, server, major)
+        }
+        "claude" | "codex" => {
+            crate::harness::add_mcp_via_cli(provider, scope, cwd, name, &server, binary_path)
+        }
+        _ => Err("Unsupported MCP provider".into()),
+    }
 }
 
 fn opencode_config_path(
@@ -660,9 +677,14 @@ fn discover(
     }
     // Fork (L-362): Claude's own servers stay off until switched on here.
     let on = on_demand::on_list(home, project);
+    // Fork (L-473): a Codex server switched off for this project.
+    let codex_off = on_demand::off_list(home, project, "codex");
     for connection in &mut connections {
         if connection.provider == "claude" && connection.scope == "user" {
             connection.enabled = connection.enabled && on.contains(&connection.name);
+        }
+        if connection.provider == "codex" && codex_off.contains(&connection.name) {
+            connection.enabled = false;
         }
     }
     connections

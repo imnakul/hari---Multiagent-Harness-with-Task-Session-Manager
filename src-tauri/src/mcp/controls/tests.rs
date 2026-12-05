@@ -229,29 +229,84 @@ fn creates_missing_project_preferences_without_reformatting_config() {
 #[test]
 fn selected_config_does_not_change_another_definition_with_the_same_name() {
     let fixture = Fixture::new();
-    let user = fixture.home().join(".codex/config.toml");
-    let project = fixture.project().join(".codex/config.toml");
-    let raw = "[mcp_servers.docs]\ncommand='node'\n";
+    let user = fixture.home().join(".config/opencode/opencode.json");
+    let project = fixture.project().join("opencode.json");
+    let raw = r#"{"mcp":{"docs":{"type":"local","command":["node"]}}}"#;
     fixture.write(&user, raw);
     fixture.write(&project, raw);
     fixture
-        .toggle("codex", "project", &project, "docs", false)
+        .toggle("opencode", "project", &project, "docs", false)
         .unwrap();
     assert_eq!(std::fs::read_to_string(user).unwrap(), raw);
     let rows = fixture.rows();
     assert!(
         rows.iter()
-            .find(|row| row.provider == "codex" && row.scope == "user")
+            .find(|row| row.provider == "opencode" && row.scope == "user")
             .unwrap()
             .enabled
     );
     assert!(
         !rows
             .iter()
-            .find(|row| row.provider == "codex" && row.scope == "project")
+            .find(|row| row.provider == "opencode" && row.scope == "project")
             .unwrap()
             .enabled
     );
+}
+
+#[test]
+fn codex_switch_is_per_project_and_leaves_the_file_alone() {
+    let fixture = Fixture::new();
+    let path = fixture.home().join(".codex").join("config.toml");
+    let raw = "[mcp_servers.docs]\ncommand='node'\n";
+    fixture.write(&path, raw);
+    fixture
+        .toggle("codex", "user", &path, "docs", false)
+        .unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), raw);
+    assert_eq!(
+        super::super::on_demand::off_list(&fixture.home(), &fixture.project(), "codex"),
+        ["docs"]
+    );
+    assert!(
+        !fixture
+            .rows()
+            .iter()
+            .find(|row| row.provider == "codex")
+            .unwrap()
+            .enabled
+    );
+    fixture
+        .toggle("codex", "user", &path, "docs", true)
+        .unwrap();
+    assert!(
+        super::super::on_demand::off_list(&fixture.home(), &fixture.project(), "codex").is_empty()
+    );
+    assert!(
+        fixture
+            .rows()
+            .iter()
+            .find(|row| row.provider == "codex")
+            .unwrap()
+            .enabled
+    );
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), raw);
+}
+
+#[test]
+fn codex_switching_on_also_undoes_a_file_that_turned_it_off() {
+    let fixture = Fixture::new();
+    let path = fixture.home().join(".codex").join("config.toml");
+    fixture.write(
+        &path,
+        "[mcp_servers.docs]\ncommand='node'\nenabled = false\n",
+    );
+    fixture
+        .toggle("codex", "user", &path, "docs", true)
+        .unwrap();
+    assert!(std::fs::read_to_string(&path)
+        .unwrap()
+        .contains("enabled = true"));
 }
 
 #[test]
@@ -361,18 +416,21 @@ fn preserves_symlinks_and_restrictive_config_permissions() {
     use std::os::unix::fs::{symlink, PermissionsExt};
     let fixture = Fixture::new();
     let real = fixture.0.join("real.toml");
-    fixture.write(&real, "[mcp_servers.docs]\ncommand='node'\n");
+    fixture.write(
+        &real,
+        "[mcp_servers.docs]\ncommand='node'\nenabled = false\n",
+    );
     std::fs::set_permissions(&real, std::fs::Permissions::from_mode(0o600)).unwrap();
     let link = fixture.home().join(".codex/config.toml");
     std::fs::create_dir_all(link.parent().unwrap()).unwrap();
     symlink(&real, &link).unwrap();
     fixture
-        .toggle("codex", "user", &link, "docs", false)
+        .toggle("codex", "user", &link, "docs", true)
         .unwrap();
     assert!(link.is_symlink());
     assert!(std::fs::read_to_string(&real)
         .unwrap()
-        .contains("enabled = false"));
+        .contains("enabled = true"));
     assert_eq!(
         std::fs::metadata(real).unwrap().permissions().mode() & 0o777,
         0o600
@@ -383,13 +441,13 @@ fn preserves_symlinks_and_restrictive_config_permissions() {
 fn readonly_configuration_is_reported_without_replacing_it() {
     let fixture = Fixture::new();
     let path = fixture.home().join(".codex").join("config.toml");
-    let raw = "[mcp_servers.docs]\ncommand='node'\n";
+    let raw = "[mcp_servers.docs]\ncommand='node'\nenabled = false\n";
     fixture.write(&path, raw);
     let original = std::fs::metadata(&path).unwrap().permissions();
     let mut readonly = original.clone();
     readonly.set_readonly(true);
     std::fs::set_permissions(&path, readonly).unwrap();
-    let result = fixture.toggle("codex", "user", &path, "docs", false);
+    let result = fixture.toggle("codex", "user", &path, "docs", true);
     let error = result.unwrap_err();
     assert!(error.contains("read-only"), "Unexpected error: {error}");
     assert_eq!(std::fs::read_to_string(&path).unwrap(), raw);

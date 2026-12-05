@@ -100,6 +100,11 @@ class HariLiveModule : Module() {
     /** Fork (L-280): Wake-on-LAN magic packets to these cards; how many packets went out. */
     AsyncFunction("wake") { macs: List<String>, broadcasts: List<String> -> HariPc.wake(macs, broadcasts) }
 
+    /** Fork (L-475): the last used computer's cards, for the Wake computer tile. */
+    Function("setWakeCards") { macs: List<String>, broadcasts: List<String> ->
+      HariWakeCards.save(context, macs, broadcasts)
+    }
+
     /** Fork (L-280): Find my phone. Rings at full alarm volume until stopped (2 minutes at most). */
     Function("ring") { start: Boolean ->
       if (start) HariPc.startRing(context) else HariPc.stopRing(context)

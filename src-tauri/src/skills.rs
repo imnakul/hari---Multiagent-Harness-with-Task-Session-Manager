@@ -6,6 +6,8 @@ use serde::Serialize;
 use crate::dirs_home;
 use crate::fs::expand_home;
 
+pub(crate) mod manage;
+
 const MAX_SKILLS: usize = 5_000;
 const MAX_FRONTMATTER_BYTES: usize = 16 * 1024;
 

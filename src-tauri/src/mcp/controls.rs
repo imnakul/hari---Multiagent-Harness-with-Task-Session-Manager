@@ -91,6 +91,16 @@ fn set_enabled(
             return Ok(());
         }
     }
+    if provider == "codex" {
+        // Fork (L-473): the switch means "on for this project". Off is kept in
+        // MonoCode's list and passed at launch; the file is touched only to
+        // undo a server that the file itself turned off.
+        super::on_demand::set_listed(home, project, "codex", name, !enabled)?;
+        if !enabled {
+            return Ok(());
+        }
+        return update_file(&selected, |raw| edit_codex_if_off(raw, name));
+    }
     if provider == "claude" {
         // Fork (L-272): a MonoCode account's row toggles in that account's file.
         let home_config = home.join(".claude.json");
@@ -192,6 +202,25 @@ fn edit_codex(raw: &str, name: &str, enabled: bool) -> Result<String, String> {
     } else {
         result
     })
+}
+
+/// Switching a Codex server on for a project: keep the file as it is unless it
+/// holds `enabled = false` for this server.
+fn edit_codex_if_off(raw: &str, name: &str) -> Result<String, String> {
+    let parsed = toml_edit::Document::parse(raw)
+        .map_err(|error| format!("Invalid Codex configuration: {error}"))?;
+    let off = parsed
+        .get("mcp_servers")
+        .and_then(|servers| servers.get(name))
+        .and_then(toml_edit::Item::as_table_like)
+        .and_then(|server| server.get("enabled"))
+        .and_then(toml_edit::Item::as_bool)
+        == Some(false);
+    if off {
+        edit_codex(raw, name, true)
+    } else {
+        Ok(raw.to_owned())
+    }
 }
 
 fn edit_antigravity_cli(raw: &str, name: &str, enabled: bool) -> Result<String, String> {

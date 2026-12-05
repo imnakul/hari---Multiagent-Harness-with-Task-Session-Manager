@@ -29,6 +29,12 @@ const prepareCodexMonoContext = vi.hoisted(() =>
   })),
 );
 vi.mock("./codexStore", () => ({ prepareCodexMonoContext }));
+const invokeMock = vi.hoisted(() =>
+  vi.fn(async (..._args: unknown[]): Promise<unknown> => []),
+);
+vi.mock("@tauri-apps/api/core", () => ({
+  invoke: (...args: unknown[]) => invokeMock(...args),
+}));
 
 vi.mock("../../core/child", () => ({
   resolveCodexBinary: async () => ({ path: "/fake/codex" }),
@@ -59,6 +65,7 @@ const {
   rewindCodexLastTurn,
   sendCodexTurn,
   stopCodexSession,
+  forgetMcpOffLists,
   __codexTestReset,
 } = await import("./codex");
 import type { HarnessEvent } from "../../core/types";
@@ -672,6 +679,71 @@ describe("codex live turn sequence", () => {
       "Send a message before compacting this chat",
     );
     expect(sent).toEqual([]);
+  });
+
+  it("starts Codex without the servers switched off for the project, and relaunches at the next send after a change", async () => {
+    invokeMock.mockImplementation(async (command: unknown) =>
+      command === "mcp_project_off_list" ? ["notion", "bad name; x"] : undefined,
+    );
+    const first = await startTurn("codex-off", { runtimeMode: "auto" });
+    const launchArgs = () =>
+      spawnChild.mock.calls.map((call) => call[2] as string[]);
+    expect(launchArgs().at(-1)).toEqual([
+      "-c",
+      "mcp_servers.notion.enabled=false",
+      "app-server",
+    ]);
+    notify("turn/completed", { turn: { id: "turn_1", status: "completed" } });
+    await first.turn;
+
+    // Nothing changed: the same app-server serves the next message.
+    const spawnsBefore = spawnChild.mock.calls.length;
+    sent.length = 0;
+    const same = sendFollowupTurn("codex-off");
+    await waitFor(() => parse().some((m) => m.method === "turn/start"), "turn/start");
+    expect(spawnChild.mock.calls.length).toBe(spawnsBefore);
+    reply(parse().find((m) => m.method === "turn/start")!.id as number, {
+      turn: { id: "turn_2", status: "inProgress" },
+    });
+    notify("turn/started", { turn: { id: "turn_2", status: "inProgress" } });
+    notify("turn/completed", { turn: { id: "turn_2", status: "completed" } });
+    await same.turn;
+
+    // The user switches notion on and docs off: one restart, resuming the thread.
+    invokeMock.mockImplementation(async (command: unknown) =>
+      command === "mcp_project_off_list" ? ["docs"] : undefined,
+    );
+    forgetMcpOffLists();
+    sent.length = 0;
+    const next = await startTurn("codex-off", {
+      runtimeMode: "auto",
+      expectResume: true,
+    });
+    expect(launchArgs().at(-1)).toEqual([
+      "-c",
+      "mcp_servers.docs.enabled=false",
+      "app-server",
+    ]);
+    expect(parse().some((m) => m.method === "thread/resume")).toBe(true);
+    notify("turn/completed", { turn: { id: "turn_1", status: "completed" } });
+    await next.turn;
+    invokeMock.mockImplementation(async () => []);
+  });
+
+  it("never restarts Codex in the middle of a turn because of an MCP switch", async () => {
+    invokeMock.mockImplementation(async () => []);
+    await startTurn("codex-busy", { runtimeMode: "auto" });
+    const spawns = spawnChild.mock.calls.length;
+    invokeMock.mockImplementation(async (command: unknown) =>
+      command === "mcp_project_off_list" ? ["docs"] : undefined,
+    );
+    forgetMcpOffLists();
+    // The first turn has not completed: sending now steers it, not a relaunch.
+    const during = sendFollowupTurn("codex-busy");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(spawnChild.mock.calls.length).toBe(spawns);
+    invokeMock.mockImplementation(async () => []);
+    void during.turn.catch(() => undefined);
   });
 
   it("reopens a thread when app access changes its network policy", async () => {

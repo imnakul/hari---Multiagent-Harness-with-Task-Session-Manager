@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import {
   createPath,
   homeDir,
@@ -13,6 +14,7 @@ import { isMarkdownBlockquotePosition } from "../../sessions/model/quoteDraft";
 import type { HarnessId } from "../../sessions/model/session";
 import { getHarness } from "../../../integrations/harness/core/registry";
 import type { NativeCommand } from "../../../integrations/harness/core/nativeCommands";
+import { isSkillStep, type SkillStep } from "./skillSteps";
 import {
   CREATE_SKILL_BODY,
   CREATE_SKILL_DESCRIPTION,
@@ -55,6 +57,272 @@ export function saveDisabledSkillPaths(paths: string[]): void {
   invalidateSkills();
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(SKILLS_CHANGE_EVENT));
+}
+
+const MIGRATED_KEY = "monocode.skillsOffMigrated";
+const USE_COUNTS_KEY = "monocode.skillUseCounts";
+const DISMISSED_KEY = "monocode.skillSimilarDismissed";
+const HOME_BANNER_KEY = "monocode.skillsHomeBanner";
+
+/** A skill MonoCode moved out of the way (turned off). */
+export type OffSkill = {
+  name: string;
+  description: string;
+  path: string;
+  originalPath: string;
+  source: string;
+  scope: string;
+};
+
+export type SkillCopy = {
+  name: string;
+  description: string;
+  path: string;
+  scope: string;
+  source: string;
+  hash: string;
+};
+
+export type SkillsSyncReport = {
+  ran: boolean;
+  adopted: string[];
+  copied: string[];
+  editedOutside: string[];
+  conflicts: string[];
+};
+
+export type DuplicateCopy = {
+  path: string;
+  source: string;
+  scope: string;
+  hash: string;
+  description: string;
+};
+export type DuplicateGroup = { name: string; copies: DuplicateCopy[] };
+export type DuplicateReport = {
+  different: DuplicateGroup[];
+  identical: DuplicateGroup[];
+  editedOutside: DuplicateGroup[];
+};
+
+/** Moves a skill folder away (off) or back (on). Returns the new SKILL.md path. */
+export async function setSkillEnabled(
+  path: string,
+  enabled: boolean,
+): Promise<string> {
+  const next = await invoke<string>("skill_set_enabled", { path, enabled });
+  invalidateSkills();
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SKILLS_CHANGE_EVENT));
+  }
+  return next;
+}
+
+/**
+ * Turns every copy of a skill off (each provider folder it sits in), or every
+ * turned-off copy back on. Providers load any copy they find, so the page's
+ * switch uses this, not `setSkillEnabled` (AC-15).
+ */
+export async function setSkillEnabledEverywhere(
+  cwd: string,
+  name: string,
+  enabled: boolean,
+): Promise<string[]> {
+  const next = await invoke<string[]>("skill_set_enabled_everywhere", {
+    cwd,
+    name,
+    enabled,
+  });
+  invalidateSkills();
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SKILLS_CHANGE_EVENT));
+  }
+  return next;
+}
+
+export function listOffSkills(): Promise<OffSkill[]> {
+  return invoke<OffSkill[]>("skills_disabled_list");
+}
+
+export function listSkillCopies(cwd: string): Promise<SkillCopy[]> {
+  return invoke<SkillCopy[]>("list_skill_copies", { cwd });
+}
+
+const SYNC_SKIPPED: SkillsSyncReport = {
+  ran: false,
+  adopted: [],
+  copied: [],
+  editedOutside: [],
+  conflicts: [],
+};
+
+/**
+ * Copies home skills into provider folders. Until the user picks "Use as
+ * home" (adopt), nothing is copied: sync must never fill a provider folder
+ * the user did not agree to (AC-21).
+ */
+export function syncSkills(
+  cwd: string,
+  adopt: boolean,
+): Promise<SkillsSyncReport> {
+  if (!adopt && loadHomeBannerChoice() !== "adopted") {
+    return Promise.resolve(SYNC_SKIPPED);
+  }
+  return invoke<SkillsSyncReport>("skills_sync", { cwd, adopt });
+}
+
+export function listSkillDuplicates(cwd: string): Promise<DuplicateReport> {
+  return invoke<DuplicateReport>("skills_duplicates", { cwd });
+}
+
+export async function keepSkill(
+  keepPath: string,
+  dropPaths: string[],
+): Promise<void> {
+  await invoke("skill_keep", { keepPath, dropPaths });
+  invalidateSkills();
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SKILLS_CHANGE_EVENT));
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export async function loadSkillSteps(): Promise<Record<string, SkillStep>> {
+  const raw = await invoke<unknown>("skill_steps_get");
+  const steps: Record<string, SkillStep> = {};
+  if (isRecord(raw) && isRecord(raw.steps)) {
+    for (const [name, step] of Object.entries(raw.steps)) {
+      if (isSkillStep(step)) steps[name] = step;
+    }
+  }
+  return steps;
+}
+
+export function saveSkillSteps(
+  steps: Readonly<Record<string, SkillStep>>,
+): Promise<void> {
+  return invoke("skill_steps_set", { steps: { steps } });
+}
+
+/**
+ * Turns off, once, every skill the old Settings list hid. Paths that cannot
+ * move (plugin and synced skills, or a name already in use) stay in the old
+ * list so they remain hidden in MonoCode.
+ */
+export async function migrateDisabledSkills(): Promise<void> {
+  try {
+    if (localStorage.getItem(MIGRATED_KEY)) return;
+    localStorage.setItem(MIGRATED_KEY, "1");
+  } catch {
+    return;
+  }
+  const kept: string[] = [];
+  for (const path of loadDisabledSkillPaths()) {
+    try {
+      await invoke<string>("skill_set_enabled", { path, enabled: false });
+    } catch {
+      kept.push(path);
+    }
+  }
+  try {
+    if (kept.length === 0) localStorage.removeItem(DISABLED_SKILL_PATHS_KEY);
+    else localStorage.setItem(DISABLED_SKILL_PATHS_KEY, JSON.stringify(kept));
+  } catch {
+    // private mode / quota
+  }
+  invalidateSkills();
+}
+
+export function loadSkillUseCounts(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(USE_COUNTS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    const counts: Record<string, number> = {};
+    if (isRecord(parsed)) {
+      for (const [name, count] of Object.entries(parsed)) {
+        if (typeof count === "number" && Number.isFinite(count) && count > 0) {
+          counts[name] = count;
+        }
+      }
+    }
+    return counts;
+  } catch {
+    return {};
+  }
+}
+
+function bumpSkillUseCounts(names: readonly string[]): void {
+  try {
+    const counts = loadSkillUseCounts();
+    for (const name of names) counts[name] = (counts[name] ?? 0) + 1;
+    localStorage.setItem(USE_COUNTS_KEY, JSON.stringify(counts));
+  } catch {
+    // counts are a convenience
+  }
+}
+
+function loadStringSet(key: string): Set<string> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return new Set(
+      Array.isArray(parsed)
+        ? parsed.filter((item): item is string => typeof item === "string")
+        : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+function saveStringSet(key: string, values: ReadonlySet<string>): void {
+  try {
+    localStorage.setItem(key, JSON.stringify([...values]));
+  } catch {
+    // private mode / quota
+  }
+}
+
+export const loadDismissedSimilar = (): Set<string> =>
+  loadStringSet(DISMISSED_KEY);
+export const saveDismissedSimilar = (keys: ReadonlySet<string>): void =>
+  saveStringSet(DISMISSED_KEY, keys);
+
+/** "pending" until the user picks "Use as home" or "Not now". */
+/**
+ * The folder that holds one skill: the parent of its SKILL.md. Returns null
+ * when deleting that folder would not be safe: the path is not a SKILL.md,
+ * or the SKILL.md sits straight in a skills root (deleting its folder would
+ * remove every skill there), or the folder is near the drive root.
+ */
+export function skillFolderOf(path: string): string | null {
+  const parts = path.replace(/\\/g, "/").split("/").filter(Boolean);
+  if (parts.length < 4 || !/^skill\.md$/i.test(parts[parts.length - 1])) {
+    return null;
+  }
+  const folder = parts[parts.length - 2].toLowerCase();
+  if (folder === "skills" || folder === "disabled-skills" || folder.startsWith(".")) {
+    return null;
+  }
+  return path.replace(/[\\/]SKILL\.md$/i, "");
+}
+
+export function loadHomeBannerChoice(): "pending" | "adopted" | "later" {
+  try {
+    const value = localStorage.getItem(HOME_BANNER_KEY);
+    return value === "adopted" || value === "later" ? value : "pending";
+  } catch {
+    return "pending";
+  }
+}
+export function saveHomeBannerChoice(choice: "adopted" | "later"): void {
+  try {
+    localStorage.setItem(HOME_BANNER_KEY, choice);
+  } catch {
+    // private mode / quota
+  }
 }
 
 function disabledSkillPathSet(): Set<string> {
@@ -469,6 +737,7 @@ export async function applySkillsToTurn(
     }
   }
   if (picked.length === 0) return text;
+  bumpSkillUseCounts(picked.map((skill) => skill.name));
   const bodies: Record<string, string> = {};
   await Promise.all(
     picked.map(async (skill) => {
@@ -485,10 +754,22 @@ export async function applySkillsToTurn(
 
 type SkillLoader = typeof loadSkills;
 
+/** The app-start sync runs once per launch, from the first warm-up. */
+let startupSyncDone = false;
+
 export function warmNativeSkills(
   context: SkillCatalogContext,
   load: SkillLoader = loadSkills,
 ): void {
+  if (!startupSyncDone) {
+    startupSyncDone = true;
+    // Old local "off" lists move first, so sync never copies a skill the
+    // user had turned off before this version.
+    void migrateDisabledSkills()
+      .catch(() => undefined)
+      .then(() => syncSkills(context.cwd, false))
+      .catch(() => undefined);
+  }
   if (!hasNativeCommands(context.harness)) return;
   void load(context).catch(() => undefined);
 }
@@ -562,5 +843,6 @@ export async function createBlankSkill(input: {
   await writeTextFile(path, blankSkillMarkdown(name));
   invalidateSkills({ cwd: input.cwd });
   invalidateProjectFiles(input.cwd);
+  void syncSkills(input.cwd, false).catch(() => undefined);
   return path;
 }
