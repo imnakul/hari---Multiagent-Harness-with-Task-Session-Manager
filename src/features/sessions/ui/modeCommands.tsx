@@ -4,6 +4,7 @@ import {
   CheckCircle,
   CircleDashed,
   CursorMagicSelection,
+  DashboardSquare,
   MessageSquare,
   Share,
   Whiteboard,
@@ -11,7 +12,12 @@ import {
 } from "../../../shared/ui/icons";
 import { BTW_COMMAND } from "../model/btw";
 import { DRAFT_COMMAND } from "../model/draftCommand";
-import { OPERATOR_COMMAND, TASKS_COMMAND, WHITEBOARD_COMMAND } from "../model/operatorCommand";
+import {
+  OPERATOR_COMMAND,
+  TASKS_COMMAND,
+  VISUAL_COMMAND,
+  WHITEBOARD_COMMAND,
+} from "../model/operatorCommand";
 import { ORCHESTRATOR_COMMAND } from "../model/orchestratorCommand";
 import { PLAN_COMMAND } from "../model/plan";
 
@@ -86,6 +92,22 @@ export const MODE_COMMAND_STYLES: Record<string, ModeCommandStyle> = {
       label: "Tasks",
       description: "A task list for this chat that you and Claude both edit",
       iconClassName: "text-emerald-300/80",
+    },
+  },
+  // Fork (L-478).
+  [VISUAL_COMMAND.name]: {
+    Icon: DashboardSquare,
+    className: "text-violet-700 dark:text-violet-200/90",
+    pill: {
+      label: "Visual",
+      title: "Visual answers",
+      className:
+        "bg-violet-500/15 font-medium text-violet-700 hover:bg-violet-500/20 dark:bg-violet-400/10 dark:text-violet-200/90 dark:hover:bg-violet-400/15",
+    },
+    menu: {
+      label: "Visual answers",
+      description: "Cards, tables and charts alongside the text",
+      iconClassName: "text-violet-300/80",
     },
   },
   [ORCHESTRATOR_COMMAND.name]: {

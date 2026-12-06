@@ -54,4 +54,19 @@ describe("recentRows (L-427)", () => {
   it("leaves Mono sessions to the Mono row, and never-active Monos out", () => {
     expect(recentRows([session("S4", { busy: true, monoId: "M1" })], [mono("M1", {})], projects, 5)).toEqual([]);
   });
+  it("leaves hidden projects out before counting, unless one needs you (L-479)", () => {
+    const rows = recentRows(
+      [
+        session("scratch", { projectId: "p2", updatedAt: 9 }),
+        session("scratch-asks", { projectId: "p2", waiting: "question", updatedAt: 1 }),
+        session("a", { updatedAt: 5 }),
+        session("b", { updatedAt: 4 }),
+      ],
+      [],
+      projects,
+      2,
+      new Set(["p2"]),
+    );
+    expect(rows.map((row) => row.key)).toEqual(["session:scratch-asks", "session:a", "session:b"]);
+  });
 });

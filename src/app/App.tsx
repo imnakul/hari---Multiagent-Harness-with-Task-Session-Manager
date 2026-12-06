@@ -797,6 +797,7 @@ import {
   consumeOperatorCommand,
   operatorEnabledInThread,
   tasksEnabledInThread,
+  visualEnabledInThread,
 } from "../features/sessions/model/operatorCommand";
 import { linkTaskTurn, updateSessionPanel } from "../features/sessions/model/sessionPanel";
 import {
@@ -807,6 +808,13 @@ import {
   tasksContextReceipt,
   tasksModeContext,
 } from "../features/tasks/sessionTasks";
+import {
+  forgetVisualContext,
+  recordVisualContext,
+  visualContextDue,
+  visualContextReceipt,
+  visualModeContext,
+} from "../features/visual/model/visualAnswers";
 import { planSendAsTask, sendAsTask } from "../features/tasks/sendAsTask";
 import {
   GO_ON_DEFAULT_CAP,
@@ -8098,6 +8106,37 @@ function Workspace({
     [enqueueHarnessEvent, flushHarnessEvents],
   );
 
+  /** Fork (L-478): switches Visual answers on or off for a chat; later messages see the new state. */
+  const onToggleVisual = useCallback((sessionId: string, enabled: boolean): void => {
+    const current = sessionsRef.current.find((session) => session.id === sessionId);
+    if (
+      !current ||
+      current.busy ||
+      current.externalTurnId ||
+      visualEnabledInThread(current.blocks) === enabled
+    )
+      return;
+    // Switching on makes the next turn carry the instructions.
+    if (enabled) forgetVisualContext(sessionId);
+    const block: Block = {
+      id: crypto.randomUUID(),
+      role: "system",
+      text: enabled
+        ? "Visual answers on. Replies can add cards, tables and charts."
+        : "Visual answers off.",
+      visualAccess: enabled,
+    };
+    const update = (sessions: Session[]): Session[] =>
+      sessions.map((session) =>
+        session.id === sessionId
+          ? { ...session, blocks: [...session.blocks, block] }
+          : session,
+      );
+    // A send arriving before React's next render must already see the switch.
+    sessionsRef.current = update(sessionsRef.current);
+    setSessions(update);
+  }, []);
+
   /** Fork (L-439): the composer's Send as task. Creates the task; nothing goes to the agent. */
   const onSendAsTask = useCallback(
     async (
@@ -10007,6 +10046,11 @@ function Workspace({
         !activityAsk &&
         whiteboardSheet === null &&
         tasksEnabledInThread(current.blocks);
+      // Fork (L-478): Visual answers only adds instructions; no app access.
+      const visualMode =
+        !activityAsk &&
+        whiteboardSheet === null &&
+        visualEnabledInThread(current.blocks);
       const monoFirstTurn =
         mono &&
         !current.blocks.some((block) => block.role === "user" && !block.draft);
@@ -11247,6 +11291,15 @@ function Workspace({
             const cli = `${shellPath(await invoke<string>("app_cli_path"))} app`;
             appContext.push(tasksModeContext(cli));
           }
+          // Fork (L-478): the Visual answers instructions go out the same way.
+          const handVisual =
+            visualMode &&
+            !rawCommand &&
+            visualContextDue(
+              visualContextReceipt(sessionId),
+              current.providerSessionId,
+            );
+          if (handVisual) appContext.push(visualModeContext());
           // A Mono reads who it is ahead of the message, so it never takes it
           // for something the user pasted. A command must stay first.
           if (mono && !rawCommand) sendText = monoTurn(sendText, appContext);
@@ -11294,6 +11347,13 @@ function Workspace({
           }
           if (handTasks && !providerFailureSeen) {
             recordTasksContext(
+              sessionId,
+              sessionsRef.current.find((session) => session.id === sessionId)
+                ?.providerSessionId ?? current.providerSessionId,
+            );
+          }
+          if (handVisual && !providerFailureSeen) {
+            recordVisualContext(
               sessionId,
               sessionsRef.current.find((session) => session.id === sessionId)
                 ?.providerSessionId ?? current.providerSessionId,
@@ -14203,6 +14263,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           });
           // Fork (L-437): the summary may drop the task-list instructions.
           forgetTasksContext(sessionId);
+          forgetVisualContext(sessionId);
         } catch (error: unknown) {
           if (turnGen.current.get(sessionId) !== gen) return;
           enqueueHarnessEvent(sessionId, {
@@ -18076,6 +18137,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     onEditDraft: onEditOpenDraft,
     onOperatorDisable: onDisableOperator,
     onTasksToggle: onToggleTasks,
+    onVisualToggle: onToggleVisual,
     onSendAsTask,
     goOnRuns,
     goOnCaps,

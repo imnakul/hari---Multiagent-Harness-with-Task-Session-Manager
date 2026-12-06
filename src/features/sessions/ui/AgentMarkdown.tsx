@@ -2,7 +2,9 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import {
   createContext,
   isValidElement,
+  lazy,
   memo,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -35,6 +37,7 @@ import { openWebLink } from "../../browser/model/openWebLink";
 import { resolveOpenablePath } from "../../files/model/fileIndex";
 import { FileActionError } from "../../files/ui/FileActionError";
 import { FileTypeIcon } from "../../files/ui/FileTypeIcon";
+import { VISUAL_FENCE_LANGUAGES } from "../../visual/model/visualAnswers";
 import { boundedCode } from "../../files/editor/codeHighlightPlugin";
 import { createLazyMermaidPlugin } from "../../files/editor/mermaidPlugin";
 import {
@@ -117,6 +120,9 @@ const mermaid = createLazyMermaidPlugin({
 });
 
 const MARKDOWN_PLUGINS = { code: boundedCode, mermaid };
+
+// Fork (L-478): the OpenUI parser and renderer load only when a chat shows a visual.
+const VisualAnswer = lazy(() => import("../../visual/ui/VisualAnswer"));
 
 const PROJECT_IMAGE_SANITIZE_SCHEMA = {
   ...defaultSchema,
@@ -503,7 +509,7 @@ function MarkdownCode({
     fence.language.toLowerCase(),
   );
 
-  return (
+  const shell = (
     <div
       className="markdown-code-shell"
       dir="ltr"
@@ -530,6 +536,14 @@ function MarkdownCode({
       />
     </div>
   );
+  // Fork (L-478): Visual answers. Without a drawable tree it stays this code block.
+  if (VISUAL_FENCE_LANGUAGES.has(fence.language.toLowerCase()))
+    return (
+      <Suspense fallback={shell}>
+        <VisualAnswer code={code} codeView={shell} />
+      </Suspense>
+    );
+  return shell;
 }
 
 /** The shared block actions, pinned top-right over the code header (fork, L-197). */

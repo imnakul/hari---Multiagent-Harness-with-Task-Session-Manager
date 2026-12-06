@@ -76,7 +76,7 @@ function productionDispatch(): (
       shellPath, sendBranchTurn, turnGen, gen, flushHarnessEvents, sessionsRef,
       getSession, setSessions, sendTurn, prepared, acceptEditedResend,
       monoRotation, mono, monoFirstTurn, monoForSession,
-      activityAsk = false, whiteboardSheet = null, tasksMode = false } = bindings;
+      activityAsk = false, whiteboardSheet = null, tasksMode = false, visualMode = false } = bindings;
     let measureMonoBaseline = false;
     return (async () => { ${section} })();
   `,
@@ -321,7 +321,7 @@ function nativePreparationDispatch(
     const { current, sessionId, prepared, prepareNativeInput, providerAccountId,
       intent, operatorAccess, orchestrator, editedResend, acceptEditedResend,
       options, turnGen, gen, sendHarnessTurn, sessionWorkCwd, mono,
-      migrateMonoCodexSession, diagnosticSubmissionId = "test-submission", diagnosticPurpose = "chat", tasksMode = false } = bindings;
+      migrateMonoCodexSession, diagnosticSubmissionId = "test-submission", diagnosticPurpose = "chat", tasksMode = false, visualMode = false } = bindings;
     return (${expression})("Check once");
   `,
     {

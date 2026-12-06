@@ -104,3 +104,39 @@ export function useRecentCount() {
   const value = useSyncExternalStore(recentCountStore.subscribe, recentCountStore.get);
   return [value, recentCountStore.set] as const;
 }
+
+const RECENT_HIDDEN_KEY = "layout.recentHidden";
+
+/**
+ * Fork (Hari, L-479): the projects (folders) kept off the Recent tab, by id.
+ * Anything that isn't a list of strings reads as none hidden.
+ */
+export function resolveRecentHidden(stored: string | null): string[] {
+  if (!stored) return [];
+  try {
+    const parsed: unknown = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    return [...new Set(parsed.filter((id): id is string => typeof id === "string" && id.length > 0))];
+  } catch {
+    // A damaged value hides nothing; the next change writes a clean one.
+    return [];
+  }
+}
+
+const recentHiddenStore = createStore<string[]>(
+  () => resolveRecentHidden(readStored(RECENT_HIDDEN_KEY)),
+  (next) => void Storage.setItem(RECENT_HIDDEN_KEY, JSON.stringify(next)),
+);
+
+/** Projects hidden from the Recent tab, and a toggle for one. Applies at once. */
+export function useRecentHidden() {
+  const value = useSyncExternalStore(recentHiddenStore.subscribe, recentHiddenStore.get);
+  const setHidden = (projectId: string, hidden: boolean) => {
+    const current = recentHiddenStore.get();
+    const next = hidden
+      ? [...new Set([...current, projectId])]
+      : current.filter((id) => id !== projectId);
+    if (next.length !== current.length) recentHiddenStore.set(next);
+  };
+  return [value, setHidden] as const;
+}

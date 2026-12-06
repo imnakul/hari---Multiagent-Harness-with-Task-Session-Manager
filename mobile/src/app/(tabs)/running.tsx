@@ -1,15 +1,16 @@
 import { router, useScrollToTop } from "expo-router";
-import { useMemo, useRef, type ReactElement, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
-import { useRecentCount } from "@/features/settings/appLayout";
+import { useRecentCount, useRecentHidden } from "@/features/settings/appLayout";
 import { AllFace, ProjectFace } from "@/features/tabs/ArcFaces";
 import { usePlaceIcons } from "@/features/tabs/placeIcons";
 import { recentRows, type RunningRow } from "@/features/tabs/runningRows";
 import { TabScreen } from "@/features/tabs/TabScreen";
 import { relativeTime } from "@/features/workspace/relativeTime";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
+import { ChoiceSheet } from "@/ui/ChoiceMenu";
 import { LiquidView } from "@/ui/LiquidView";
 import { themedStyles, useColors, withAlpha } from "@/ui/theme";
 
@@ -22,6 +23,8 @@ const ROW_INSET = 8;
  * most recently active sessions and Monos (as many as Settings → Recent tab
  * shows), with any at work or waiting kept even past that, in one glass card.
  * A row's dot says it is working or needs the user; a stopped one has none.
+ * Long-press a session to hide its project from here (L-479); Settings lists
+ * the hidden ones.
  * The route keeps the name `running`, so a phone's remembered tab still opens.
  */
 export default function RecentTab(): ReactElement {
@@ -30,12 +33,15 @@ export default function RecentTab(): ReactElement {
   const icons = usePlaceIcons(fingerprint);
   const { sessions, monos, projects } = useWorkspace();
   const [count] = useRecentCount();
+  const [hidden, setHidden] = useRecentHidden();
+  // The session row whose project the hide sheet is about.
+  const [menuFor, setMenuFor] = useState<{ projectId: string; name: string } | null>(null);
   const listRef = useRef<ScrollView>(null);
   useScrollToTop(listRef);
   const rows = useMemo(() => {
     const byId = new Map(projects.map((project) => [project.id, project]));
-    return recentRows(sessions, monos, byId, count);
-  }, [sessions, monos, projects, count]);
+    return recentRows(sessions, monos, byId, count, new Set(hidden));
+  }, [sessions, monos, projects, count, hidden]);
 
   const open = (row: RunningRow) => {
     if (row.kind === "mono") router.push({ pathname: "/mono/[monoId]", params: { monoId: row.mono.id } });
@@ -70,17 +76,41 @@ export default function RecentTab(): ReactElement {
                     )
                   }
                   onPress={() => open(row)}
+                  onLongPress={
+                    row.kind === "session"
+                      ? () => setMenuFor({ projectId: row.session.projectId, name: row.name })
+                      : undefined
+                  }
                 />
               ))}
             </LiquidView>
             <Pressable accessibilityRole="link" onPress={() => router.push("/settings")} style={styles.noteButton}>
               <Text style={styles.note}>
-                The {count} most recent, and any still working. <Text style={styles.noteLink}>Change</Text>
+                The {count} most recent, and any still working.
+                {hidden.length ? ` ${hidden.length} hidden.` : ""} <Text style={styles.noteLink}>Change</Text>
               </Text>
             </Pressable>
           </>
         )}
       </ScrollView>
+      <ChoiceSheet
+        open={menuFor !== null}
+        title={menuFor?.name ?? "Project"}
+        sections={
+          menuFor
+            ? [
+                [
+                  {
+                    label: "Hide from Recent",
+                    icon: "hide",
+                    onPress: () => setHidden(menuFor.projectId, true),
+                  },
+                ],
+              ]
+            : []
+        }
+        onClose={() => setMenuFor(null)}
+      />
     </TabScreen>
   );
 }
@@ -90,11 +120,13 @@ function RecentRow({
   divided,
   face,
   onPress,
+  onLongPress,
 }: {
   row: RunningRow;
   divided: boolean;
   face: ReactNode;
   onPress: () => void;
+  onLongPress?: () => void;
 }) {
   const styles = useStyles();
   const colors = useColors();
@@ -109,6 +141,8 @@ function RecentRow({
         accessibilityRole="button"
         accessibilityLabel={`${title}, ${row.kind === "session" ? `${row.name}, ` : ""}${state}`}
         onPress={onPress}
+        onLongPress={onLongPress}
+        accessibilityHint={onLongPress ? "Long-press to hide this project from Recent" : undefined}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
         <View style={styles.face}>{face}</View>

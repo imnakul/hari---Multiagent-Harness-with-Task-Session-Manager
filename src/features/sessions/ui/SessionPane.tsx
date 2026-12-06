@@ -386,6 +386,8 @@ export type SessionPaneProps = {
   onOperatorDisable?: (sessionId: string) => void;
   /** Fork (L-437): switches Tasks mode for a chat. */
   onTasksToggle?: (sessionId: string, enabled: boolean) => void;
+  /** Fork (L-478): switches Visual answers for a chat. */
+  onVisualToggle?: (sessionId: string, enabled: boolean) => void;
   /** Fork (L-439): saves a draft as a task of this chat; true when it was saved. */
   onSendAsTask?: (
     sessionId: string,
@@ -525,6 +527,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
   onRemoteControlChange,
   onOperatorDisable,
   onTasksToggle,
+  onVisualToggle,
   onSendAsTask,
   goOnRuns,
   goOnCaps,
@@ -1162,6 +1165,9 @@ const LocalSessionPane = memo(function LocalSessionPane({
       onRuntimeModeChange={(mode) => onRuntimeModeChange(session.id, mode)}
       onTasksToggle={
         onTasksToggle ? (enabled) => onTasksToggle(session.id, enabled) : undefined
+      }
+      onVisualToggle={
+        onVisualToggle ? (enabled) => onVisualToggle(session.id, enabled) : undefined
       }
       onSendAsTask={
         onSendAsTask ? (input) => onSendAsTask(session.id, input) : undefined

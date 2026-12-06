@@ -14,6 +14,7 @@ import {
   CheckCircle,
   CircleDashed,
   CursorMagicSelection,
+  DashboardSquare,
   FilePlus,
   Whiteboard,
   Plus,
@@ -194,6 +195,8 @@ import {
   OPERATOR_COMMAND,
   tasksEnabledInThread,
   TASKS_COMMAND,
+  visualEnabledInThread,
+  VISUAL_COMMAND,
   WHITEBOARD_COMMAND,
 } from "../model/operatorCommand";
 import {
@@ -362,6 +365,8 @@ type Props = {
   onOperatorDisable?: () => void;
   /** Fork (L-437): switches Tasks mode on or off for this chat. */
   onTasksToggle?: (enabled: boolean) => void;
+  /** Fork (L-478): switches Visual answers on or off for this chat. */
+  onVisualToggle?: (enabled: boolean) => void;
   /**
    * Fork (L-439): saves the draft as a task instead of sending it. Resolves
    * true when it was saved, so the composer can clear; false keeps the draft.
@@ -563,6 +568,7 @@ export function Composer({
   trailing,
   onOperatorDisable,
   onTasksToggle,
+  onVisualToggle,
   onSendAsTask,
   loadTaskChoices,
   goOnActive = false,
@@ -748,6 +754,7 @@ export function Composer({
             MCP_COMMAND,
             OPERATOR_COMMAND,
             ...(onTasksToggle ? [TASKS_COMMAND] : []),
+            ...(onVisualToggle ? [VISUAL_COMMAND] : []),
             WHITEBOARD_COMMAND,
             ...(hideTopBar ? [] : [ORCHESTRATOR_COMMAND]),
             PLAN_COMMAND,
@@ -756,7 +763,7 @@ export function Composer({
             ...(supportsBtwHarness(harness) ? [BTW_COMMAND] : []),
             ...skills.filter(
               (skill) =>
-                ![OPERATOR_COMMAND.name, TASKS_COMMAND.name, WHITEBOARD_COMMAND.name, "mono", "monocode"].includes(
+                ![OPERATOR_COMMAND.name, TASKS_COMMAND.name, VISUAL_COMMAND.name, WHITEBOARD_COMMAND.name, "mono", "monocode"].includes(
                   skill.name,
                 ) &&
                 (skill.kind === "native" ||
@@ -863,6 +870,7 @@ export function Composer({
   // A leading mode command in the text shows the same pill as picking the mode.
   const operatorThreadEnabled = !remote && operatorEnabledInThread(blocks);
   const tasksThreadEnabled = !remote && tasksEnabledInThread(blocks);
+  const visualThreadEnabled = !remote && visualEnabledInThread(blocks);
   // Fork (L-466): why Tasks cannot be switched on here (App refuses the same
   // cases); shown on the menu row instead of a click that seems to do nothing.
   // Interactive Claude can use it too since L-467.
@@ -1411,6 +1419,19 @@ export function Composer({
         onTasksToggle(!tasksThreadEnabled);
         return;
       }
+      if (skill.kind === "builtin" && skill.name === VISUAL_COMMAND.name && onVisualToggle) {
+        // Fork (L-478): an immediate switch, like Tasks.
+        const next = `${el.value.slice(0, token.start)}${el.value.slice(token.end).replace(/^s/, "")}`;
+        el.value = next;
+        resizeComposer(el);
+        el.setSelectionRange(token.start, token.start);
+        setDraft(next);
+        onDraftChange?.(next);
+        syncHasValue(next, attachmentsRef.current);
+        setSlash(null);
+        onVisualToggle(!visualThreadEnabled);
+        return;
+      }
       if (skill.kind === "builtin" && skill.name === MCP_COMMAND.name) {
         const next = `${el.value.slice(0, token.start)}${el.value.slice(token.end).replace(/^\s/, "")}`;
         el.value = next;
@@ -1466,10 +1487,12 @@ export function Composer({
       onDraftChange,
       onPlaceInFolder,
       onTasksToggle,
+      onVisualToggle,
       openMcpPicker,
       openSessionFolderPicker,
       syncHasValue,
       tasksThreadEnabled,
+      visualThreadEnabled,
     ],
   );
 
@@ -2961,6 +2984,34 @@ export function Composer({
                       ) : null}
                     </button>
                   ) : null}
+                  {!remote && onVisualToggle ? (
+                    <button
+                      type="button"
+                      aria-pressed={visualThreadEnabled}
+                      disabled={busy || externalTurnActive}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        onVisualToggle(!visualThreadEnabled);
+                        setPlusOpen(false);
+                        ref.current?.focus();
+                      }}
+                      data-shared-hover-item
+                      className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-content hover:bg-content/10 disabled:opacity-50 disabled:hover:bg-transparent"
+                    >
+                      <DashboardSquare className="mt-0.5 size-4 shrink-0 text-violet-300/80" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13px]">Visual answers</span>
+                        <span className="block truncate whitespace-nowrap text-[11px] leading-4 text-content/45">
+                          {visualThreadEnabled
+                            ? "On for this chat"
+                            : "Cards, tables and charts alongside the text"}
+                        </span>
+                      </span>
+                      {visualThreadEnabled ? (
+                        <Check className="mt-0.5 size-3.5 shrink-0 text-violet-300/80" />
+                      ) : null}
+                    </button>
+                  ) : null}
                   {!remote ? (
                     <button
                       type="button"
@@ -3085,6 +3136,14 @@ export function Composer({
                 disabled={busy || externalTurnActive}
                 title={busy || externalTurnActive ? "Turn Tasks off after the current turn finishes" : "Turn Tasks mode off"}
                 onClear={onTasksToggle ? () => onTasksToggle(false) : undefined}
+              />
+            ) : null}
+            {visualThreadEnabled ? (
+              <ModeCommandPill
+                name={VISUAL_COMMAND.name}
+                disabled={busy || externalTurnActive}
+                title={busy || externalTurnActive ? "Turn Visual answers off after the current turn finishes" : "Turn Visual answers off"}
+                onClear={onVisualToggle ? () => onVisualToggle(false) : undefined}
               />
             ) : null}
             {!compact && whiteboardActive ? (

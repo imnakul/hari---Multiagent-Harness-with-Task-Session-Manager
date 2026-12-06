@@ -23,16 +23,22 @@ export type RunningRow =
  * did; one that stops stays while it is still among the most recent. Those
  * needing the user come first, then the most recent. A Mono's own sessions
  * are left to its row, and a Mono never active is left out.
+ *
+ * Sessions of a `hidden` project (L-479) are left out before counting, so
+ * the next most recent take their places; one that needs the user still
+ * shows, so a waiting approval can't go missing.
  */
 export function recentRows(
   sessions: readonly SessionSummary[],
   monos: readonly Mono[],
   projectsById: ReadonlyMap<string, Project>,
   count: number,
+  hidden: ReadonlySet<string> = new Set(),
 ): RunningRow[] {
   const rows: RunningRow[] = [];
   for (const session of sessions) {
     if (session.monoId) continue;
+    if (hidden.has(session.projectId) && !session.waiting) continue;
     const project = projectsById.get(session.projectId);
     rows.push({
       kind: "session",

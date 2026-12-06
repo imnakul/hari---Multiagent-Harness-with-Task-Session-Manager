@@ -1,5 +1,30 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-06 19:13 IST — Visual answers for PRDs and API docs; Hari Recent hiding and a glass More menu (L-478, L-479, L-476)
+- Type: feature
+- What: Visual answers gain nine components for reading PRDs, API docs and architecture: a Checklist you can tick (ticks are kept on this computer), Tabs, Collapsible sections, API Endpoints with a copy button, schema Fields, Code samples with copy, Key-value facts, a file Tree and a Timeline. The agent is now asked to use visuals whenever an answer has structure, and to use Mermaid for branching diagrams. In a row, badges keep their own size instead of stretching, and a step flow that wraps no longer leaves an arrow at the end of a line. On the phone, long-press a session in Recent (or use Settings → Hidden from Recent) to keep a project such as a scratch or CLI folder off the Recent tab, so other sessions show in its place. The More menu now has the composer's glass look instead of a solid dark sheet.
+- Why: user works from PRDs, backend contracts and API docs and wanted visuals for those; wanted test folders out of Recent; the More menu looked heavy next to the glass composer.
+- Files: [visualLibrary.ts](src/features/visual/model/visualLibrary.ts:1), [visualAnswers.ts](src/features/visual/model/visualAnswers.ts:19), [visualChecks.ts](src/features/visual/model/visualChecks.ts:1), [VisualAnswer.tsx](src/features/visual/ui/VisualAnswer.tsx:1), visual tests; Hari [appLayout.ts](mobile/src/features/settings/appLayout.ts:108), [runningRows.ts](mobile/src/features/tabs/runningRows.ts:1), [running.tsx](mobile/src/app/(tabs)/running.tsx:1), [settings/index.tsx](mobile/src/app/settings/index.tsx:630), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx:1), [Backdrop.tsx](mobile/src/features/wallpaper/Backdrop.tsx:1), Icon.tsx, Hari tests
+- Commit: uncommitted
+- Verified: typecheck ✅ (desktop and Hari) lint ✅ Hari changed files (2 existing import-order warnings in appLayout.test.ts) / — desktop (no ESLint config) tests ✅ (visual 16, localTurnSubmission, Hari appLayout + runningRows) build ✅ (OpenUI still only in the lazy VisualAnswer chunk)
+
+## 2026-12-06 18:08 IST — Visual answers: cards, tables and charts in chat replies (L-478)
+- Type: feature
+- What: A new Visual answers item in the composer's + menu (and `/visual`) turns it on for one chat, shown by a violet Visual pill. While it is on, Claude can add small `openui` blocks to its replies, and the chat draws them as cards, stat tiles, tables, bar charts, step flows, lists, notes and meters in the app's glass look. Show code switches a visual back to its source. The instructions go to the agent once per native session (again after a compaction), like Tasks mode.
+- Why: user asked for visual answers through OpenUI, because Whiteboard drawings come out messy when the agent cannot see the layout.
+- Files: [visualAnswers.ts](src/features/visual/model/visualAnswers.ts:1), [visualLibrary.ts](src/features/visual/model/visualLibrary.ts:1), [VisualAnswer.tsx](src/features/visual/ui/VisualAnswer.tsx:1), [AgentMarkdown.tsx](src/features/sessions/ui/AgentMarkdown.tsx:1), [operatorCommand.ts](src/features/sessions/model/operatorCommand.ts:44), [Composer.tsx](src/features/sessions/ui/Composer.tsx:1), [modeCommands.tsx](src/features/sessions/ui/modeCommands.tsx:1), [App.tsx](src/app/App.tsx:1), session.ts, sessionStore.ts, SessionPane.tsx, PaneTree.tsx, package.json (`@openuidev/lang-core` 1.2.1, `zod` 4.6.7)
+- Decision: only OpenUI's parser (`lang-core`) is used, with our own renderer. `react-lang` was rejected: its peer `react-native` needs React 19.3, and it mounts a devtools widget in development builds.
+- Commit: uncommitted
+- Verified: typecheck ✅ lint — (no ESLint config in the repo) tests ✅ (localTurnSubmission harness binds `visualMode`) build ✅ (OpenUI only in the lazy VisualAnswer chunk)
+
+## 2026-12-06 17:51 IST — Taste canvas for chatcn.dev
+- Type: docs
+- What: A design-reference canvas in `taste/chatcn/` (13 pieces: palette, fonts, type scale, hero, buttons, search, cards, meter, depth, motion, and an example settings card), measured from chatcn.dev with original copy. `source.png` is the page screenshot, git-ignored.
+- Why: user asked to extract the site's taste with /extract-taste.
+- Files: [index.html](taste/chatcn/index.html), [canvas.js](taste/chatcn/canvas.js), [.gitignore](taste/chatcn/.gitignore)
+- Commit: uncommitted
+- Verified: Playwright check (no console errors, both fonts load, every piece rendered and compared with the source) ✅
+
 ## 2026-12-05 19:06 IST — Release 0.16.0-local91
 - Type: chore
 - Why: user asked to push and release after the Hari header and Process monitor work.

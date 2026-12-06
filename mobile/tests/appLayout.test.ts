@@ -4,7 +4,12 @@ vi.mock("expo-sqlite/kv-store", () => ({
   default: { getItemSync: vi.fn(() => null), setItem: vi.fn(() => Promise.resolve()) },
 }));
 
-import { resolveLayout, resolveRecentCount, resolveTabBarStyle } from "@/features/settings/appLayout";
+import {
+  resolveLayout,
+  resolveRecentCount,
+  resolveRecentHidden,
+  resolveTabBarStyle,
+} from "@/features/settings/appLayout";
 import { changeLayout } from "@/features/settings/monoOnly";
 
 describe("resolveLayout (AC-1)", () => {
@@ -62,5 +67,17 @@ describe("changeLayout order (AC-2)", () => {
     changeLayout("classic", actions, set);
     expect(calls.slice(3)).toEqual(["close"]);
     vi.advanceTimersByTime(1000);
+  });
+});
+
+describe("resolveRecentHidden (L-479)", () => {
+  it("reads a stored list of project ids, once each", () => {
+    expect(resolveRecentHidden(JSON.stringify(["p1", "p2", "p1"]))).toEqual(["p1", "p2"]);
+  });
+  it("hides nothing for no value, a damaged one, or the wrong shape", () => {
+    expect(resolveRecentHidden(null)).toEqual([]);
+    expect(resolveRecentHidden("{not json")).toEqual([]);
+    expect(resolveRecentHidden(JSON.stringify({ p1: true }))).toEqual([]);
+    expect(resolveRecentHidden(JSON.stringify(["p1", 2, ""]))).toEqual(["p1"]);
   });
 });

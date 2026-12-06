@@ -49,7 +49,7 @@ export function useWallpaperUri(source: WallpaperSource): string | null {
  */
 export const BackdropReading = createContext<boolean | undefined>(undefined);
 
-type BackdropLayer = { uri: string; dim: number; blur: number };
+export type BackdropLayer = { uri: string; dim: number; blur: number };
 
 /** The wallpaper as a screen draws it; null without one, or before a preset is drawn. */
 export function useBackdrop(reading: boolean, own?: Wallpaper | null): BackdropLayer | null {
@@ -154,7 +154,34 @@ export function BackdropEdge({
   );
 }
 
+/**
+ * Fork (Hari, L-476): the wallpaper as it lies behind a floating box placed
+ * `right` and `bottom` from the screen's edges, so a menu over a list shows
+ * the page's softened wallpaper rather than the list, as the composer does.
+ * Drawn at the full app's size and clipped by the box (overflow hidden).
+ */
+export function BackdropWindow({
+  layer,
+  right,
+  bottom,
+}: {
+  layer: BackdropLayer;
+  right: number;
+  bottom: number;
+}) {
+  const frame = useSafeAreaFrame();
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.window, { right: -right, bottom: -bottom, width: frame.width, height: frame.height }]}
+    >
+      <BackdropImage layer={layer} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  window: { position: "absolute" },
   full: { position: "absolute", left: 0, right: 0 },
   top: { top: 0 },
   bottom: { bottom: 0 },

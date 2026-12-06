@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { BlurView } from "expo-blur";
+import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
 import { MONOS_ENABLED } from "@/features/connection/selection";
+import { BackdropWindow, useBackdrop } from "@/features/wallpaper/Backdrop";
 import { MenuRow, type MenuAction } from "@/ui/ChoiceMenu";
 import type { IconName } from "@/ui/Icon";
-import { themedStyles, useColors } from "@/ui/theme";
+import { themedStyles, useColors, useLook, useScheme, withAlpha } from "@/ui/theme";
 
 export type MoreDestination = "monos" | "/tasks" | "/notes" | "/notifications" | "/settings";
 
@@ -27,6 +29,11 @@ const CLOSE = { duration: 160, easing: Easing.in(Easing.cubic) };
  * bar's right end, where the right thumb is, in place of a More page. In a
  * see-through window (Modal) so a tap anywhere outside closes it; a chosen
  * place opens once the menu has closed.
+ *
+ * Glass like the composer's, not a solid sheet: on Android (no live blur,
+ * L-235) the softened wallpaper behind it under the glass card colour, so the
+ * list below doesn't show through; on iOS a real blur. Solid without a
+ * wallpaper, as the composer is.
  */
 export function MoreMenu({
   open,
@@ -45,6 +52,11 @@ export function MoreMenu({
   const styles = useStyles();
   const colors = useColors();
   const reduceMotion = useReducedMotion();
+  const scheme = useScheme();
+  const backdrop = useBackdrop(false);
+  const glassLook = useLook().glass !== null;
+  const wallpaperGlass = Platform.OS === "android" && glassLook && backdrop !== null;
+  const iosBlur = Platform.OS === "ios";
   const [mounted, setMounted] = useState(open);
   const progress = useSharedValue(0);
   const chosen = useRef<MoreDestination | null>(null);
@@ -98,8 +110,28 @@ export function MoreMenu({
       <Pressable accessibilityLabel="Close menu" onPress={onClose} style={StyleSheet.absoluteFill} />
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.menu, { bottom, right, borderColor: colors.stroke }, menuStyle]}
+        style={[
+          styles.menu,
+          { bottom, right, borderColor: colors.stroke },
+          (wallpaperGlass || iosBlur) && styles.clear,
+          menuStyle,
+        ]}
       >
+        {wallpaperGlass && backdrop ? (
+          <>
+            <BackdropWindow layer={backdrop} right={right} bottom={bottom} />
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.listCard }]} />
+          </>
+        ) : null}
+        {iosBlur ? (
+          <>
+            <BlurView intensity={40} tint={scheme} style={StyleSheet.absoluteFill} />
+            <View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(colors.surface, 0.5) }]}
+            />
+          </>
+        ) : null}
         {actions.map((action, row) => (
           <View key={action.label}>
             {row > 0 ? <View style={styles.divider} /> : null}
@@ -126,5 +158,6 @@ const useStyles = themedStyles((colors) => ({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
   },
+  clear: { backgroundColor: "transparent" },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: 52, backgroundColor: colors.stroke },
 }));

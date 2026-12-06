@@ -1,5 +1,6 @@
 import VolumeHighIcon from "@hugeicons/core-free-icons/VolumeHighIcon";
 import VolumeOffIcon from "@hugeicons/core-free-icons/VolumeOffIcon";
+import ViewOffSlashIcon from "@hugeicons/core-free-icons/ViewOffSlashIcon";
 import PinIcon from "@hugeicons/core-free-icons/PinIcon";
 import Bookmark02Icon from "@hugeicons/core-free-icons/Bookmark02Icon";
 import BluetoothIcon from "@hugeicons/core-free-icons/BluetoothIcon";
@@ -190,6 +191,8 @@ const icons = {
   // Fork (Hari, L-468): auto-hibernate's idle time and countdown.
   clock: Clock01Icon,
   timer: Timer02Icon,
+  // Fork (Hari, L-479): hide a project from Recent.
+  hide: ViewOffSlashIcon,
 };
 
 export type IconName = keyof typeof icons;

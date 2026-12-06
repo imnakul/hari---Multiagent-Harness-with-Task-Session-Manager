@@ -42,6 +42,7 @@ import {
   RECENT_COUNTS,
   useAppLayout,
   useRecentCount,
+  useRecentHidden,
   useTabBarStyle,
   type AppLayout,
   type TabBarStyle,
@@ -295,6 +296,7 @@ export default function SettingsScreen() {
             />
           </View>
           <RecentCountRow />
+          <RecentHiddenRow />
         </>
       ) : null}
 
@@ -613,6 +615,54 @@ function RecentCountRow() {
             selected: value === count,
             onPress: () => setCount(value),
           })),
+        ]}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  );
+}
+
+/**
+ * Fork (Hari, L-479): projects (folders) kept off the Recent tab, like a
+ * scratch or CLI folder, so other sessions show in their places. Each pick
+ * hides or shows one project. A long-press on a Recent row hides one too.
+ */
+function RecentHiddenRow() {
+  const styles = useStyles();
+  const { projects } = useWorkspace();
+  const [hidden, setHidden] = useRecentHidden();
+  const [open, setOpen] = useState(false);
+  const hiddenNames = projects.filter((project) => hidden.includes(project.id)).map((project) => project.name);
+  return (
+    <>
+      <View style={[styles.card, { marginTop: 12 }]}>
+        <SettingsRow
+          icon="hide"
+          label="Hidden from Recent"
+          value={hiddenNames.length ? String(hiddenNames.length) : "None"}
+          onPress={() => setOpen(true)}
+        />
+      </View>
+      <Text style={styles.note}>
+        {hiddenNames.length
+          ? `${hiddenNames.join(", ")}. Still in Sessions, and shown here when one needs you.`
+          : "Hide projects you don't want in Recent. They stay in Sessions."}
+      </Text>
+      <ChoiceSheet
+        open={open}
+        title="Hidden from Recent"
+        sections={[
+          [...projects]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((project) => {
+              const isHidden = hidden.includes(project.id);
+              return {
+                label: project.name,
+                icon: "folder" as const,
+                selected: isHidden,
+                onPress: () => setHidden(project.id, !isHidden),
+              };
+            }),
         ]}
         onClose={() => setOpen(false)}
       />

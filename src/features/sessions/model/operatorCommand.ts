@@ -37,6 +37,19 @@ export const TASKS_COMMAND: BuiltinSkill = {
   source: "monocode",
 };
 
+/**
+ * Fork (L-478): the composer's Visual item. It switches Visual answers on or off
+ * for the chat; replies may then carry `openui` blocks the chat draws as UI.
+ */
+export const VISUAL_COMMAND: BuiltinSkill = {
+  kind: "builtin",
+  name: "visual",
+  invocation: "visual",
+  description: "Let Claude add cards, tables and charts to its answers.",
+  scope: "builtin",
+  source: "monocode",
+};
+
 /** Activate app access with a leading composer command. */
 export function consumeOperatorCommand(text: string): {
   text: string;
@@ -83,6 +96,15 @@ export function tasksEnabledInThread(blocks: Block[]): boolean {
   for (const block of blocks)
     if (block.role === "system" && typeof block.tasksAccess === "boolean")
       enabled = block.tasksAccess;
+  return enabled;
+}
+
+/** Fork (L-478): whether the latest `visualAccess` marker of the chat switched Visual answers on. */
+export function visualEnabledInThread(blocks: Block[]): boolean {
+  let enabled = false;
+  for (const block of blocks)
+    if (block.role === "system" && typeof block.visualAccess === "boolean")
+      enabled = block.visualAccess;
   return enabled;
 }
 
