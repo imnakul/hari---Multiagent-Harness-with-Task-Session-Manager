@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-08 01:53 IST — Release 0.16.0-local94
+- Type: chore
+- Why: user asked to push and release these changes.
+- What: version 0.16.0-local94, carrying L-482 (Working row and in-place panel), L-474 and L-251 (skills linked instead of copied; /animate sends the short pointer) and L-484 (Continue in a new chat after deleted history).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 6cd0c412
+- Verified: desktop tsc ✅ vitest 8,740 ✅ cargo test skills 54 ✅ clippy ✅ — desktop checks for L-482, L-474, L-251, L-484 pending
+
 ## 2026-12-08 01:52 IST — Continue a chat whose history was deleted (L-484)
 - Type: feat
 - Why: an old Claude chat failed with "Session … was not found in this local provider account" because Claude Code had deleted its history file (it removes chats not opened in 30 days by default). User chose to keep that default and get a way to carry on instead.
