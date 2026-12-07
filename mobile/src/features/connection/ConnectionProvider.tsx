@@ -31,6 +31,12 @@ import {
   type Identity,
 } from "./nativeLink";
 import { normalizeSelection, type MobileSelection } from "./selection";
+import {
+  nextComputer,
+  restoreComputers,
+  withComputer,
+  withoutComputer,
+} from "./computers";
 import type { LinkPreviewSettings } from "@/features/tools/tools";
 import { forgetPlaceMemory } from "@/features/workspace/placeMemory";
 
@@ -59,19 +65,31 @@ export type Catalog = {
 const EMPTY: Catalog = { projects: [], monos: [], sessions: [] };
 const PAIRING = "monocode.mobile.pairing";
 const IDENTITY = "monocode.mobile.identity";
+/** Fork (Hari, L-480): every computer this phone is paired with. */
+const COMPUTERS = "monocode.mobile.computers";
 const key = (fingerprint: string, kind: string) =>
   `monocode.mobile.${fingerprint}.${kind}`;
 type Connection = {
   restoring: boolean;
   pairing: Pairing | null;
+  /** Fork (Hari, L-480): every paired computer, the active one among them. */
+  computers: Desktop[];
   catalog: Catalog;
   selection: MobileSelection | null;
   connected: boolean;
   working: boolean;
   error: string | null;
-  pair: (text: string) => Promise<void>;
+  /** Pairs with the computer in the invitation and makes it the active one;
+   *  resolves false when it failed (the reason is in `error`). */
+  pair: (text: string) => Promise<boolean>;
   refresh: () => Promise<void>;
   select: (selection: MobileSelection) => Promise<void>;
+  /** Fork (Hari, L-480): works with another paired computer from now on. */
+  switchTo: (fingerprint: string) => Promise<void>;
+  /** Fork (Hari, L-480): unpairs one computer; leaving the active one moves
+   *  to the next paired computer, or back to the pairing screen. */
+  forget: (fingerprint: string) => Promise<void>;
+  /** Unpairs the active computer (`forget` for the one in use). */
   disconnect: () => Promise<void>;
   command: <T>(method: string, params?: object, id?: string) => Promise<T>;
 };
@@ -79,27 +97,40 @@ const Context = createContext<Connection | null>(null);
 export function ConnectionProvider({ children }: { children: ReactNode }) {
   const [restoring, setRestoring] = useState(true);
   const [pairing, setPairing] = useState<Pairing | null>(null);
+  const [computers, setComputers] = useState<Desktop[]>([]);
   const [catalog, setCatalog] = useState<Catalog>(EMPTY);
   const [selection, setSelection] = useState<MobileSelection | null>(null);
   const [connected, setConnected] = useState(false);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const active = useRef<Pairing | null>(null);
+  const paired = useRef<Desktop[]>([]);
   const refreshing = useRef(false);
   const lastCatalog = useRef<string | null>(null);
   const pairingNow = useRef(false);
   const generation = useRef(0);
+  const saveComputers = useCallback(async (list: Desktop[]) => {
+    paired.current = list;
+    setComputers(list);
+    await Storage.setItem(COMPUTERS, JSON.stringify(list));
+  }, []);
   useEffect(() => {
     let disposed = false;
     void (async () => {
       try {
-        const [desktop, identity] = await Promise.all([
+        const [stored, desktop, identity] = await Promise.all([
+          Storage.getItem(COMPUTERS),
           Storage.getItem(PAIRING),
           SecureStore.getItemAsync(IDENTITY),
         ]);
-        if (disposed || !desktop || !identity) return;
+        if (disposed) return;
+        const restored = restoreComputers(stored, desktop);
+        paired.current = restored.computers;
+        setComputers(restored.computers);
+        if (restored.changed) await Storage.setItem(COMPUTERS, JSON.stringify(restored.computers));
+        if (disposed || !restored.active || !identity) return;
         const value: Pairing = {
-          desktop: JSON.parse(desktop),
+          desktop: restored.active,
           identity: JSON.parse(identity),
         };
         const [chosen, saved] = await Promise.all([
@@ -136,9 +167,13 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         !Array.isArray(next.sessions)
       )
         throw new Error("Desktop sent an invalid workspace");
-      if (next.addresses?.length) {
+      if (
+        next.addresses?.length &&
+        JSON.stringify(next.addresses) !== JSON.stringify(value.desktop.addresses)
+      ) {
         value.desktop.addresses = next.addresses;
         await Storage.setItem(PAIRING, JSON.stringify(value.desktop));
+        await saveComputers(withComputer(paired.current, { ...value.desktop }));
       }
       // The poll repeats every few seconds; only a changed workspace is saved
       // and re-rendered.
@@ -160,7 +195,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     } finally {
       refreshing.current = false;
     }
-  }, []);
+  }, [saveComputers]);
   useEffect(() => {
     if (!pairing) return;
     let disposed = false;
@@ -179,8 +214,37 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       subscription.remove();
     };
   }, [pairing, refresh]);
-  const pair = useCallback(async (text: string) => {
-    if (pairingNow.current) return;
+  /**
+   * Makes this computer the one Hari works with: saved as the active pairing
+   * (where the share sheet reads it), its own saved workspace and choices
+   * shown at once, then refreshed from the computer.
+   */
+  const activate = useCallback(
+    async (value: Pairing) => {
+      await Storage.setItem(PAIRING, JSON.stringify(value.desktop));
+      const [chosen, saved] = await Promise.all([
+        Storage.getItem(key(value.desktop.fingerprint, "selection")),
+        Storage.getItem(key(value.desktop.fingerprint, "catalog")),
+      ]);
+      generation.current++;
+      active.current = value;
+      setPairing(value);
+      setConnected(false);
+      setError(null);
+      setCatalog(saved ? JSON.parse(saved) : EMPTY);
+      lastCatalog.current = saved;
+      setSelection(chosen ? normalizeSelection(JSON.parse(chosen)) : null);
+      await refresh();
+    },
+    [refresh],
+  );
+  const readIdentity = useCallback(async (): Promise<Identity | null> => {
+    if (active.current) return active.current.identity;
+    const stored = await SecureStore.getItemAsync(IDENTITY);
+    return stored ? (JSON.parse(stored) as Identity) : null;
+  }, []);
+  const pair = useCallback(async (text: string): Promise<boolean> => {
+    if (pairingNow.current) return false;
     pairingNow.current = true;
     setWorking(true);
     setError(null);
@@ -218,25 +282,18 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
           },
         },
       });
-      const value = { desktop, identity };
-      await Storage.setItem(PAIRING, JSON.stringify(desktop));
-      const chosen = await Storage.getItem(
-        key(desktop.fingerprint, "selection"),
-      );
-      generation.current++;
-      active.current = value;
-      setPairing(value);
-      setCatalog(EMPTY);
-      lastCatalog.current = null;
-      setSelection(chosen ? normalizeSelection(JSON.parse(chosen)) : null);
-      await refresh();
+      // Fork (Hari, L-480): added to the paired computers, not in place of them.
+      await saveComputers(withComputer(paired.current, desktop));
+      await activate({ desktop, identity });
+      return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
+      return false;
     } finally {
       pairingNow.current = false;
       setWorking(false);
     }
-  }, [refresh]);
+  }, [activate, saveComputers]);
   const select = useCallback(async (value: MobileSelection) => {
     const pairing = active.current;
     if (!pairing) return;
@@ -246,25 +303,52 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     );
     if (active.current === pairing) setSelection(value);
   }, []);
+  const switchTo = useCallback(
+    async (fingerprint: string) => {
+      if (active.current?.desktop.fingerprint === fingerprint) return;
+      const desktop = paired.current.find((item) => item.fingerprint === fingerprint);
+      const identity = await readIdentity();
+      if (!desktop || !identity) throw new Error("That computer is no longer paired");
+      await activate({ desktop, identity });
+    },
+    [activate, readIdentity],
+  );
+  const forget = useCallback(
+    async (fingerprint: string) => {
+      const desktop = paired.current.find((item) => item.fingerprint === fingerprint);
+      const current = active.current;
+      const isActive = current?.desktop.fingerprint === fingerprint;
+      const identity = await readIdentity();
+      const next = nextComputer(paired.current, fingerprint);
+      await saveComputers(withoutComputer(paired.current, fingerprint));
+      // Fork (Hari, L-347): where the user was in each place goes with the pairing.
+      forgetPlaceMemory(fingerprint);
+      await Storage.removeItem(key(fingerprint, "catalog"));
+      // Told without waiting: an unreachable computer can't hold up the phone.
+      const leaving = desktop && identity ? { desktop, identity } : isActive ? current : null;
+      if (leaving) void request(leaving, "device.leave").catch(() => {});
+      if (!isActive) return;
+      if (next && identity) {
+        await activate({ desktop: next, identity });
+        return;
+      }
+      generation.current++;
+      active.current = null;
+      setPairing(null);
+      setConnected(false);
+      setCatalog(EMPTY);
+      lastCatalog.current = null;
+      setSelection(null);
+      setError(null);
+      await Storage.removeItem(PAIRING);
+      // Keep this installation's identity, so a new invitation can recover cleanly.
+    },
+    [activate, readIdentity, saveComputers],
+  );
   const disconnect = useCallback(async () => {
     const value = active.current;
-    generation.current++;
-    active.current = null;
-    setPairing(null);
-    setConnected(false);
-    setCatalog(EMPTY);
-    lastCatalog.current = null;
-    setSelection(null);
-    setError(null);
-    await Storage.removeItem(PAIRING);
-    // Fork (Hari, L-347): where the user was in each place goes with the pairing.
-    if (value) forgetPlaceMemory(value.desktop.fingerprint);
-    if (value) {
-      void request(value, "device.leave").catch(() => {});
-      await Storage.removeItem(key(value.desktop.fingerprint, "catalog"));
-    }
-    // Keep this installation's identity, so a new invitation can recover cleanly.
-  }, []);
+    if (value) await forget(value.desktop.fingerprint);
+  }, [forget]);
   const command = useCallback(
     async <T,>(
       method: string,
@@ -282,6 +366,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     () => ({
       restoring,
       pairing,
+      computers,
       catalog,
       selection,
       connected,
@@ -290,12 +375,15 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       pair,
       refresh,
       select,
+      switchTo,
+      forget,
       disconnect,
       command,
     }),
     [
       restoring,
       pairing,
+      computers,
       catalog,
       selection,
       connected,
@@ -304,6 +392,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       pair,
       refresh,
       select,
+      switchTo,
+      forget,
       disconnect,
       command,
     ],

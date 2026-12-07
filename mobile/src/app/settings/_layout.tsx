@@ -32,6 +32,10 @@ export default function SettingsLayout() {
         }}
       />
       <Stack.Screen
+        name="computers"
+        options={{ title: "Computers", ...androidBackHeader("Computers") }}
+      />
+      <Stack.Screen
         name="appearance"
         options={{ title: "Appearance", ...androidBackHeader("Appearance") }}
       />

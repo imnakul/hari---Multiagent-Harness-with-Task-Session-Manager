@@ -1,10 +1,8 @@
-import { CameraView, useCameraPermissions } from "expo-camera";
+import { useCameraPermissions } from "expo-camera";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
-  Modal,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -29,6 +27,7 @@ import { MascotRain } from "@/features/mascots/MascotRain";
 import type { Collider } from "@/features/mascots/mascotPhysics";
 import { useConnection } from "./ConnectionProvider";
 import { PairingLinkSheet } from "./PairingLinkSheet";
+import { PairingScanner } from "./PairingScanner";
 
 const EASE = Easing.out(Easing.cubic);
 
@@ -39,7 +38,6 @@ const EASE = Easing.out(Easing.cubic);
 // about as the phone tilts. In the light or dark palette, as the app is.
 export function ConnectScreen() {
   const colors = useColors();
-  const connectionStyles = useConnectionStyles();
   const styles = useStyles();
   const connection = useConnection();
   const insets = useSafeAreaInsets();
@@ -152,32 +150,14 @@ export function ConnectScreen() {
           void connection.pair(link);
         }}
       />
-      <Modal
-        visible={scanning}
-        animationType="slide"
-        onRequestClose={() => setScanning(false)}
-      >
-        <View style={{ flex: 1, backgroundColor: colors.background }}>
-          {scanning ? (
-            <CameraView
-              style={{ flex: 1 }}
-              barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-              onBarcodeScanned={({ data }) => {
-                setScanning(false);
-                void connection.pair(data);
-              }}
-            />
-          ) : null}
-          <View style={{ padding: 24, paddingBottom: insets.bottom + 24 }}>
-            <Text style={[connectionStyles.subtitle, { textAlign: "center" }]}>
-              Scan the code in desktop Settings → Connections
-            </Text>
-            <Pressable onPress={() => setScanning(false)}>
-              <Text style={connectionStyles.secondary}>Cancel</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+      <PairingScanner
+        open={scanning}
+        onClose={() => setScanning(false)}
+        onScanned={(data) => {
+          setScanning(false);
+          void connection.pair(data);
+        }}
+      />
     </View>
   );
 }

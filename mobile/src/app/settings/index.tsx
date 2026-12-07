@@ -1,7 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { router, useLocalSearchParams, useNavigationContainerRef } from "expo-router";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { Alert, AppState, Linking, StyleSheet, Text, View } from "react-native";
+import { Alert, AppState, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { AccentSwitch } from "@/ui/AccentSwitch";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
@@ -147,7 +147,13 @@ export default function SettingsScreen() {
     );
   return (
     <SettingsPage>
-      <View style={styles.desktop}>
+      {/* Fork (Hari, L-480): opens the paired computers, to switch or add one. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Computers: ${connection.pairing?.desktop.name ?? "none"}`}
+        onPress={() => router.push("/settings/computers")}
+        style={({ pressed }) => [styles.desktop, pressed && { opacity: 0.7 }]}
+      >
         <Icon
           name={connection.connected ? "computer" : "computerOff"}
           size={22}
@@ -161,9 +167,13 @@ export default function SettingsScreen() {
             {connection.connected
               ? "Connected to desktop"
               : "Desktop unavailable. Your saved workspace stays here."}
+            {connection.computers.length > 1
+              ? ` · ${connection.computers.length} computers`
+              : ""}
           </Text>
         </View>
-      </View>
+        <Icon name="chevronRight" size={18} color={colors.muted} />
+      </Pressable>
 
       <Text style={styles.heading}>Notifications</Text>
       <View style={styles.card}>

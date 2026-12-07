@@ -1,4 +1,5 @@
 import * as Haptics from "@/ui/haptics";
+import { router } from "expo-router";
 import {
   Children,
   Fragment,
@@ -202,7 +203,7 @@ export function WorkspacePicker({
           </Pressable>
         ) : null}
         {editing ? null : (
-          <Pressable hitSlop={8} onPress={() => void connection.disconnect()}>
+          <Pressable hitSlop={8} onPress={() => router.push("/settings/computers")}>
             <Text style={styles.link}>Connect another desktop</Text>
           </Pressable>
         )}
