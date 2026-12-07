@@ -59,14 +59,14 @@ const GENERATED_IMAGE_DIR: &str = "generated-images";
 }
 Hunk @5485 (26/95 side lines)
 ours:
-/// Projectless chats live under the user's MonoCode home, outside any
-/// project: `<home>/.monocode/scratch/<name>/`. Creates the directory on
+/// Projectless chats live under the user's Hari home, outside any
+/// project: `<home>/.hari/scratch/<name>/`. Creates the directory on
 /// demand and returns its absolute path so the frontend can match scratch
 /// sessions by prefix without expanding `~` itself.
 [middle retained in evidence JSON]
         return None;
     }
-    Some(home.join(".monocode").join("scratch").join(clean))
+    Some(home.join(".hari").join("scratch").join(clean))
 upstream:
 #[tauri::command]
 pub async fn save_generated_image(
@@ -180,13 +180,13 @@ upstream:
 ## src-tauri/src/main.rs — content; 1 hunks; side diffs 13/18 lines
 Hunk @4 (5/2 side lines)
 ours:
-    if monocode_lib::antigravity_acp::handle_auth_url_args(
+    if hari_lib::antigravity_acp::handle_auth_url_args(
         &std::env::args_os().skip(1).collect::<Vec<_>>(),
         &mut std::io::stderr().lock(),
     ) {
         return;
 upstream:
-    if let Some(code) = monocode_lib::ssh_askpass::maybe_run() {
+    if let Some(code) = hari_lib::ssh_askpass::maybe_run() {
         std::process::exit(code);
 ## src-tauri/src/search.rs — content; 1 hunks; side diffs 8/469 lines
 Hunk @174 (5/2 side lines)
@@ -368,7 +368,7 @@ upstream:
             inboxAskPrompt(
               rawCommand ? undefined : current.inboxAsk,
 [middle retained in evidence JSON]
-            sendText += `\n\n<monocode_app>\nThe user's Operator command enables app access in this thread, including later turns without the command. You can start session tabs or split session panes right or down, list and create project worktrees, choose a new session's checkout, read and continue other project sessions, save unsent drafts, organize session folders, and read or write saved notes through its local CLI. Run \`${cli} --help\` for exact commands and JSON fields, then use it as needed for the user's request. When reading another session, start with its latest two or three user/assistant exchanges. Request older exchanges with nextBefore or a larger excerpt only if needed. The CLI uses a session credential already in your environment; never print it. New sessions inherit this session's permission mode unless runtimeMode is set explicitly. For a new session with a draft, call sessions.start with its prompt and draft:true; do not submit a seed prompt. The returned ID can be used as besideSessionId to split its pane again or moved into a folder immediately. A normal sessions.start submits its prompt but returns after acceptance, so do not wait for that agent to finish before organizing it.\n</monocode_app>`;
+            sendText += `\n\n<hari_app>\nThe user's Operator command enables app access in this thread, including later turns without the command. You can start session tabs or split session panes right or down, list and create project worktrees, choose a new session's checkout, read and continue other project sessions, save unsent drafts, organize session folders, and read or write saved notes through its local CLI. Run \`${cli} --help\` for exact commands and JSON fields, then use it as needed for the user's request. When reading another session, start with its latest two or three user/assistant exchanges. Request older exchanges with nextBefore or a larger excerpt only if needed. The CLI uses a session credential already in your environment; never print it. New sessions inherit this session's permission mode unless runtimeMode is set explicitly. For a new session with a draft, call sessions.start with its prompt and draft:true; do not submit a seed prompt. The returned ID can be used as besideSessionId to split its pane again or moved into a folder immediately. A normal sessions.start submits its prompt but returns after acceptance, so do not wait for that agent to finish before organizing it.\n</hari_app>`;
           }
           await sendTurn(sendText);
 Hunk @9248 (7/5 side lines)
@@ -760,7 +760,7 @@ ours:
     if (origin) next.branchOrigin = origin;
   }
 upstream:
-  if (block.role === "user" && block.monocode) next.monocode = true;
+  if (block.role === "user" && block.hari) next.hari = true;
   if (
     block.role === "user" &&
     (block.intent === "plan" || block.intent === "orchestrate")

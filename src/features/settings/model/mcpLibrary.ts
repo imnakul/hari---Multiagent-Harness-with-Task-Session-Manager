@@ -55,7 +55,7 @@ const COPY_SOURCE_ORDER: readonly McpConnection["provider"][] = [
   "claude_desktop",
 ];
 
-/** The row a copy reads from: one that has a file, preferring the providers MonoCode writes. */
+/** The row a copy reads from: one that has a file, preferring the providers Hari writes. */
 export function copySource(group: McpServerGroup): McpLibraryRow | undefined {
   return [...group.rows]
     .filter((row) => row.configPath.length > 0)

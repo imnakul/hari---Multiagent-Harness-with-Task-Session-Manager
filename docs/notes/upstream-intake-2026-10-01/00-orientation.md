@@ -40,7 +40,7 @@ Reconciliation: 19+15+21+21+1+2+1+13+26+9 = **128**.
 Names only (`git stash list --format='%gd'`, `git worktree list --porcelain`, `git for-each-ref --format='%(refname:short)' refs/heads`):
 
 - Stashes: `stash@{0}`, `stash@{1}`, `stash@{2}`. Contents never opened.
-- Worktrees: `mono-clone`, `mono-clone-hari`, `mono-clone-remote`. Other worktrees never opened.
+- Worktrees: `hari`, `hari-hari`, `hari-remote`. Other worktrees never opened.
 - Local branches: `codex/antigravity-acp`, `feat/windows-token-usage-and-context`, `feature/antigravity-acp`, `feature/cline-provider`, `feature/compact-rail-hover`, `feature/hari-orchestrator`, `feature/mcp-hub`, `feature/queue-durability-local5`, `feature/remote-chat`, `feature/scheduled-tasks`, `feature/session-migration`, `feature/tasks-foundation`, `feature/wallpaper-halftone`, `fix/titles-and-token-usage`, `main`, `nakul/windows-support`, `temp-backup-context`.
 
 ## Rules of this run in my words

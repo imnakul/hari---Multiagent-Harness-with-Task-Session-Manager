@@ -11,7 +11,7 @@ pub(crate) mod controls;
 pub(crate) mod library;
 pub(crate) mod on_demand;
 
-/// Fork (L-272): the `.claude.json` of every MonoCode Claude account
+/// Fork (L-272): the `.claude.json` of every Hari Claude account
 /// (`<app data>/provider-accounts/claude/<id>/`). Chats on those accounts run
 /// with `CLAUDE_CONFIG_DIR` set there, so their MCP servers live in that file,
 /// not in `~/.claude.json`.
@@ -691,7 +691,7 @@ fn discover(
 }
 
 /// The Claude config that holds the disable choice for a discovered row: the
-/// row's own file for a MonoCode account, otherwise `~/.claude.json`.
+/// row's own file for a Hari account, otherwise `~/.claude.json`.
 pub(crate) fn claude_disable_source<'a>(
     home_config: &'a Path,
     claude_accounts: &'a [PathBuf],
@@ -927,7 +927,7 @@ mod tests {
 
     #[test]
     fn adds_antigravity_cli_server_where_discovery_reads_it() {
-        let root = std::env::temp_dir().join(format!("monocode-mcp-agy-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-mcp-agy-{}", uuid::Uuid::new_v4()));
         let path = root.join(".agents/mcp_config.json");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
@@ -969,8 +969,7 @@ mod tests {
 
     #[test]
     fn writes_opencode_one_config_with_environment() {
-        let root =
-            std::env::temp_dir().join(format!("monocode-opencode-one-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-opencode-one-{}", uuid::Uuid::new_v4()));
         let path = root.join("opencode.jsonc");
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(&path, "{\n // keep this setting\n \"theme\": \"dark\", \"mcp\": {\"existing\": {\"type\": \"remote\", \"url\": \"https://example.com\"},},\n}").unwrap();
@@ -1000,8 +999,7 @@ mod tests {
 
     #[test]
     fn writes_opencode_two_config_and_normalizes_standard_env() {
-        let root =
-            std::env::temp_dir().join(format!("monocode-opencode-two-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-opencode-two-{}", uuid::Uuid::new_v4()));
         let path = root.join("opencode.json");
         let (_, server) = server_from_json(
             "opencode",
@@ -1025,10 +1023,8 @@ mod tests {
 
     #[test]
     fn adds_opencode_two_server_without_changing_existing_timeouts_or_servers() {
-        let root = std::env::temp_dir().join(format!(
-            "monocode-opencode-timeout-{}",
-            uuid::Uuid::new_v4()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("hari-opencode-timeout-{}", uuid::Uuid::new_v4()));
         let path = root.join("opencode.json");
         std::fs::create_dir_all(&root).unwrap();
         let original = serde_json::json!({
@@ -1069,7 +1065,7 @@ mod tests {
             serde_json::json!({"type": "local", "command": ["node", "server.js"]}),
         ] {
             let root = std::env::temp_dir().join(format!(
-                "monocode-opencode-legacy-timeout-{}",
+                "hari-opencode-legacy-timeout-{}",
                 uuid::Uuid::new_v4()
             ));
             let path = root.join("opencode.json");
@@ -1105,7 +1101,7 @@ mod tests {
             serde_json::json!({}),
         ] {
             let root = std::env::temp_dir().join(format!(
-                "monocode-opencode-timeout-only-{}",
+                "hari-opencode-timeout-only-{}",
                 uuid::Uuid::new_v4()
             ));
             let path = root.join("opencode.json");
@@ -1137,7 +1133,7 @@ mod tests {
     #[test]
     fn chooses_existing_opencode_jsonc_and_custom_user_config() {
         let root =
-            std::env::temp_dir().join(format!("monocode-opencode-path-{}", uuid::Uuid::new_v4()));
+            std::env::temp_dir().join(format!("hari-opencode-path-{}", uuid::Uuid::new_v4()));
         let home = root.join("home");
         let project = root.join("project");
         std::fs::create_dir_all(&project).unwrap();
@@ -1163,7 +1159,7 @@ mod tests {
 
     #[test]
     fn concurrent_additions_keep_every_server() {
-        let root = std::env::temp_dir().join(format!("monocode-mcp-lock-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-mcp-lock-{}", uuid::Uuid::new_v4()));
         let path = root.join(".cursor/mcp.json");
         std::thread::scope(|scope| {
             for index in 0..8 {
@@ -1188,7 +1184,7 @@ mod tests {
     fn replacing_config_restricts_permissions() {
         use std::os::unix::fs::PermissionsExt;
 
-        let root = std::env::temp_dir().join(format!("monocode-mcp-mode-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-mcp-mode-{}", uuid::Uuid::new_v4()));
         let path = root.join("mcp.json");
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(&path, r#"{"mcpServers":{}}"#).unwrap();
@@ -1203,8 +1199,7 @@ mod tests {
 
     #[test]
     fn writes_server_without_discarding_other_configuration() {
-        let root =
-            std::env::temp_dir().join(format!("monocode-mcp-write-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-mcp-write-{}", uuid::Uuid::new_v4()));
         let path = root.join(".cursor/mcp.json");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
@@ -1223,8 +1218,7 @@ mod tests {
 
     #[test]
     fn adds_to_existing_cursor_jsonc() {
-        let root =
-            std::env::temp_dir().join(format!("monocode-mcp-jsonc-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-mcp-jsonc-{}", uuid::Uuid::new_v4()));
         let path = root.join(".cursor/mcp.json");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(
@@ -1252,7 +1246,7 @@ mod tests {
 
     #[test]
     fn discovers_provider_configs_without_exposing_credentials() {
-        let root = std::env::temp_dir().join(format!("monocode-mcp-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-mcp-{}", uuid::Uuid::new_v4()));
         let home = root.join("home");
         let project = root.join("project");
         std::fs::create_dir_all(home.join(".cursor")).unwrap();
@@ -1369,8 +1363,7 @@ mod tests {
 
     #[test]
     fn discovery_preserves_codex_enablement() {
-        let root =
-            std::env::temp_dir().join(format!("monocode-mcp-enabled-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-mcp-enabled-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         let path = root.join("config.toml");
         std::fs::write(
@@ -1399,7 +1392,7 @@ mod tests {
 
     #[test]
     fn does_not_duplicate_home_configs_or_hide_a_server_named_servers() {
-        let root = std::env::temp_dir().join(format!("monocode-mcp-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-mcp-{}", uuid::Uuid::new_v4()));
         let project = root.join("work/notes");
         std::fs::create_dir_all(root.join(".cursor")).unwrap();
         std::fs::create_dir_all(&project).unwrap();

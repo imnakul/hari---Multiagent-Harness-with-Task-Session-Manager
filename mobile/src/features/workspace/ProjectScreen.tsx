@@ -72,7 +72,7 @@ import {
   type Workspace,
 } from "@/features/workspace/WorkspaceMenu";
 import { ComposerWorkspace } from "@/features/workspace/ComposerWorkspace";
-import { UnreadDot, useAnyUnreadMono } from "@/features/workspace/UnreadDot";
+import { UnreadDot, useAnyUnreadSakha } from "@/features/workspace/UnreadDot";
 import { Icon } from "@/ui/Icon";
 import { androidBackHeader } from "@/ui/AndroidHeader";
 import { GlassBlurTarget, LiquidView } from "@/ui/LiquidView";
@@ -92,7 +92,7 @@ import { usePushedIn, usePushStarted } from "@/ui/usePushedIn";
  * right has its changes and a menu of its actions instead. A session, or
  * one just started, is pushed over it as a screen of its own: its chat under
  * the stack's native header (see the session route). With `sheet`, a session
- * is presented over a Mono's chat instead, and closes rather than goes back.
+ * is presented over a Sakha's chat instead, and closes rather than goes back.
  */
 export function ProjectScreen({
   project,
@@ -113,7 +113,7 @@ export function ProjectScreen({
   // Fork (Hari, L-422): no side menu in Tabs, so no button for one.
   const hasDrawer = useHasDrawer();
   // Read here: the native header's buttons render outside this tree.
-  const unread = useAnyUnreadMono();
+  const unread = useAnyUnreadSakha();
   // A session is pushed over its project and swipes back; only the project
   // itself swipes the drawer open.
   // Fork (Hari, L-328): on Android, where the stack has no swipe back of its
@@ -312,7 +312,7 @@ export function ProjectScreen({
   );
   const menuButton = hasDrawer ? (
     <ProjectHeaderButton
-      label={unread ? "Projects and monos, new replies" : "Projects and monos"}
+      label={unread ? "Projects and sakhas, new replies" : "Projects and sakhas"}
       onPress={drawer.open}
     >
       {/* The drawer's button, as on every screen it opens from. */}

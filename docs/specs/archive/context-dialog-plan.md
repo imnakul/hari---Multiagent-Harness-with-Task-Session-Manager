@@ -3,7 +3,7 @@
 - Workflow status: Done (historical spec, labeled at Nakul's request). Existing verification caveats below are preserved.
 
 
-- **Worktree path**: `E:\Developing\OpenSource\mono-clone`
+- **Worktree path**: `E:\Developing\OpenSource\hari`
 - **Branch name**: `fix/titles-and-token-usage`
 - **Base commit**: `013cdde` (feat(harness): harmonize session titles and track live turn and thread token usage)
 
@@ -11,7 +11,7 @@
 
 ## 1. Initial Idea
 
-Provide an informative, visually clear Context Window & Costing Inspector Dialog for Claude Code and Codex sessions in MonoCode (similar to Claude Desktop's context breakdown inspector):
+Provide an informative, visually clear Context Window & Costing Inspector Dialog for Claude Code and Codex sessions in Hari (similar to Claude Desktop's context breakdown inspector):
 - Horizontal stacked bar showing proportion of context occupied by components (messages/history, cached/system overhead, autocompact buffer, free space).
 - Clear readout of tokens used / context window limit (e.g. `72.3k / 200k (36%)`).
 - Granular breakdown of context and token usage:
@@ -33,15 +33,15 @@ Provide an informative, visually clear Context Window & Costing Inspector Dialog
 Claude CLI in stream-json mode emits:
 - `result.usage`: `input_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`, `output_tokens`.
 - `result.modelUsage.<model>`: `contextWindow`.
-- In MonoCode, `contextFromResult` maps this to `{ used, window }`, and `parseClaudeUsage` normalizes it to `ProcessedUsage`.
+- In Hari, `contextFromResult` maps this to `{ used, window }`, and `parseClaudeUsage` normalizes it to `ProcessedUsage`.
 
 ### Codex Wire Telemetry
 Codex CLI in JSON-RPC app-server mode emits:
 - `thread/tokenUsage/updated`: `last` and `total` records containing `inputTokens`, `cachedInputTokens`, `cacheWriteInputTokens`, `outputTokens`, `reasoningOutputTokens`, `modelContextWindow`.
-- In MonoCode, `diffCodexUsage` extracts turn deltas and cumulative session totals.
+- In Hari, `diffCodexUsage` extracts turn deltas and cumulative session totals.
 
 ### Workspace & Prompt Structure (Client-Side Inspection)
-Neither CLI sends the exact breakdown of internal prompt components over their standard stdout/JSON-RPC stream. However, MonoCode has direct access to:
+Neither CLI sends the exact breakdown of internal prompt components over their standard stdout/JSON-RPC stream. However, Hari has direct access to:
 1. **Memory Files**:
    - For Claude: Project `CLAUDE.md`, `~/.claude/CLAUDE.md`, `.claude/MEMORY.md`.
    - For Codex: Project `AGENTS.md`, `.codex/`.
@@ -120,13 +120,13 @@ Models have standard token rates per 1M tokens:
 - **Detailed context information density**: Raw inspector was too prominent by default on every session. Moved under Settings → Experimentation with `Detailed context` toggle (default OFF). When OFF, ContextMeter renders a compact two-line summary (`Tokens used / limit` + percentage); when ON, renders full segmented bar, memory files, skills, and model costing inspector.
 - **Quota percentage clarity**: Switching between quota consumed vs quota remaining left (`42% left`) needed user configuration. Added `Remaining quota` toggle under Settings → Experimentation (default OFF) and synchronized across ContextMeter and UsageFooter.
 - **Skills color contrast**: Added distinct emerald/green bar representation for Skills tokens to separate from memory files and tool schemas.
-- **Installed runtime verdict**: Manually tested in installed NSIS build `MonoCode_0.1.35-local4-token-usage_x64-setup.exe`; verified working with live Claude and Codex sessions, reactive settings toggling, and clean popover layout.
+- **Installed runtime verdict**: Manually tested in installed NSIS build `Hari_0.1.35-local4-token-usage_x64-setup.exe`; verified working with live Claude and Codex sessions, reactive settings toggling, and clean popover layout.
 
 ---
 
 ## 8. Learnings
 - Claude CLI and Codex app-server wire protocols provide turn and thread token accounting (`input`, `cachedInput`, `cacheWrite`, `output`, `reasoning`), while memory files and skills are discovered directly in the local workspace, allowing a complete hybrid model that mirrors Claude Desktop's inspector dialog without requiring internal provider telemetry changes.
-- Setting toggles (Experimentation) must be reactive via window custom events (`monocode:detailed-context-change`, `monocode:remaining-quota-change`) to immediately update pinned popovers and footer status bars across windows without requiring app reloads.
+- Setting toggles (Experimentation) must be reactive via window custom events (`hari:detailed-context-change`, `hari:remaining-quota-change`) to immediately update pinned popovers and footer status bars across windows without requiring app reloads.
 
 ---
 

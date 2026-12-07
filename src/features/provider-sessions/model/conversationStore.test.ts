@@ -25,7 +25,7 @@ function row(
     cwd: "/work",
     updatedAt,
     archived: false,
-    monocodeSessionId: null,
+    hariSessionId: null,
     ...extra,
   };
 }

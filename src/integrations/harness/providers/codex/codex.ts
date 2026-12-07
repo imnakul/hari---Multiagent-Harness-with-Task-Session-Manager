@@ -30,7 +30,7 @@ import {
 import {
   killChild,
   resolveCodexBinary,
-  restoreMonoCodexAgentState,
+  restoreSakhaCodexAgentState,
   spawnChild,
   unwatchChild,
   watchChild,
@@ -69,7 +69,7 @@ import {
 import { snapshotRemainder } from "../../core/streamText";
 import { NativeForkError, NativeResumeError } from "../../core/types";
 import { buildThreadForkParams } from "./codexProtocol";
-import { prepareCodexMonoContext } from "./codexStore";
+import { prepareCodexSakhaContext } from "./codexStore";
 import type {
   ApprovalDecision,
   ApprovalScope,
@@ -128,7 +128,7 @@ type Live = {
   ephemeral: boolean;
   /** Fork (L-473): MCP servers this app-server was started without (off for this project). */
   mcpOff: string[];
-  codexStore?: "mono";
+  codexStore?: "sakha";
   runtimeMode: RuntimeMode;
   planning: boolean;
   onEvent: (event: HarnessEvent) => void;
@@ -187,7 +187,7 @@ type Resume = {
   cwd: string;
   providerAccountId?: string;
   ephemeral?: boolean;
-  codexStore?: "mono";
+  codexStore?: "sakha";
 };
 
 const liveByThread = new Map<string, Live>();
@@ -436,7 +436,7 @@ export function respondCodexForm(
     reply.kind === "submit" &&
     !isValidMcpFormContent(pending.event.fields, reply.content)
   ) {
-    console.debug("[monocode] codex form rejected invalid reply", {
+    console.debug("[hari] codex form rejected invalid reply", {
       requestId,
     });
     return;
@@ -577,14 +577,14 @@ export function bindCodexSession(
   });
 }
 
-export async function migrateMonoCodexSession(input: {
+export async function migrateSakhaCodexSession(input: {
   sessionId: string;
   threadId: string;
   cwd: string;
   providerAccountId?: string;
 }): Promise<void> {
   const { path } = await resolveCodexBinaryImpl();
-  await prepareCodexMonoContext({ ...input, path, migrationOnly: true });
+  await prepareCodexSakhaContext({ ...input, path, migrationOnly: true });
 }
 
 /** Ephemeral context exists only while its app-server is alive. */
@@ -740,8 +740,8 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
 
   const { path } = await resolveCodexBinaryImpl();
   const store =
-    codexStore === "mono"
-      ? await prepareCodexMonoContext({
+    codexStore === "sakha"
+      ? await prepareCodexSakhaContext({
           sessionId: input.sessionId,
           path,
           cwd: input.cwd,
@@ -852,8 +852,8 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
   try {
     await rpc.request("initialize", {
       clientInfo: {
-        name: "monocode",
-        title: "MonoCode",
+        name: "hari",
+        title: "Hari",
         version: "0.1.0",
       },
       capabilities: {
@@ -864,7 +864,7 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
     });
     await rpc.notify("initialized", undefined);
     if (store?.hasThread && canResume && resume) {
-      await restoreMonoCodexAgentState(
+      await restoreSakhaCodexAgentState(
         input.providerAccountId,
         resume.threadId,
       );
@@ -916,7 +916,7 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
           );
         if (store?.hasThread)
           throw new Error(
-            "The saved Mono Codex context could not be resumed. Retry to keep its saved context.",
+            "The saved Sakha Codex context could not be resumed. Retry to keep its saved context.",
           );
         if (!isRecoverableThreadResumeError(error)) throw error;
         threadId = undefined;
@@ -1203,7 +1203,7 @@ function handleNotification(
   const mapped = mapCodexNotification(method, params);
   if (mapped.diagnostic) {
     console.debug(
-      `[monocode] codex ${live.threadId} ${method}`,
+      `[hari] codex ${live.threadId} ${method}`,
       mapped.diagnostic,
     );
   }
@@ -2089,7 +2089,7 @@ function logCodexElicitation(params: unknown): void {
         .map((key) => `${key.slice(0, 64)}:${jsonType(meta[key])}`)
     : [];
 
-  console.debug("[monocode] codex elicitation", {
+  console.debug("[hari] codex elicitation", {
     method: "mcpServer/elicitation/request",
     serverName:
       typeof rec?.serverName === "string" ? rec.serverName : undefined,
@@ -2109,15 +2109,15 @@ function unsupportedMcpFormMessage(
 ): string {
   switch (reason) {
     case "url":
-      return `${serverName} asked for a browser sign-in. MonoCode can't show that here, so the request was cancelled. Complete it in the server's own interface.`;
+      return `${serverName} asked for a browser sign-in. Hari can't show that here, so the request was cancelled. Complete it in the server's own interface.`;
     case "secret":
-      return `${serverName} asked for a password or secret. MonoCode doesn't collect secrets in forms, so the request was cancelled. Enter it in the server's own interface.`;
+      return `${serverName} asked for a password or secret. Hari doesn't collect secrets in forms, so the request was cancelled. Enter it in the server's own interface.`;
     case "field-type":
-      return `${serverName} sent a form with a field type MonoCode can't show yet, so the request was cancelled. Complete it in the server's own interface.`;
+      return `${serverName} sent a form with a field type Hari can't show yet, so the request was cancelled. Complete it in the server's own interface.`;
     case "too-many":
       return `${serverName} sent a form with more than 20 fields, so the request was cancelled. Complete it in the server's own interface.`;
     case "shape":
-      return `${serverName} sent a form MonoCode couldn't read, so the request was cancelled. Complete it in the server's own interface.`;
+      return `${serverName} sent a form Hari couldn't read, so the request was cancelled. Complete it in the server's own interface.`;
   }
 }
 

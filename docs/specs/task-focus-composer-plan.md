@@ -15,7 +15,7 @@ Branch: `nakul/windows-support-upstream-0.7.0` · Base commit: `51690f7` · Crea
   deferred → archived Todo) and "Completed" is not renamed to Done. New columns
   (`focus_date`, `archived_at`, `sort_order`) use the existing add-missing-columns upgrade.
 - The floating composer is its own window; it saves tasks with `tasks_upsert` and the
-  `monocode://tasks-changed` Tauri event refreshes Task Manager in the main window.
+  `hari://tasks-changed` Tauri event refreshes Task Manager in the main window.
 - The floating window grows with its card, so task fields are inline (no popovers).
 
 ## Plan

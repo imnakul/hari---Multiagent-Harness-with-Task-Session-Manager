@@ -8,10 +8,10 @@ Provider implementation: `d26c9a2`, preserved by the current remote merge.
 ## Goal
 
 Test the installed, signed-in Windows agy CLI against the exact headless transport
-MonoCode uses. Interactive CLI success alone does not establish adapter support.
+Hari uses. Interactive CLI success alone does not establish adapter support.
 Research only: do not implement features, modify user conversations, commit or push.
 Read AGENTS.md and WORKING-AGREEMENT.md. Preserve other agents' uncommitted files.
-No automated driving of the native MonoCode window; provide a separate human checklist.
+No automated driving of the native Hari window; provide a separate human checklist.
 
 ## Setup and evidence
 
@@ -40,8 +40,8 @@ No automated driving of the native MonoCode window; provide a separate human che
 |---|---|---|
 | Availability | Resolve agy and inspect version/help; compare to `src-tauri/src/harness.rs` probe markers. In the app, a human checks Settings → Providers → Antigravity CLI separately from ACP. | Official CLI accepts streaming/resume arguments. An IDE launcher merely named agy must not count. Record exact error/path if availability differs between app and terminal. |
 | Usage footer | Run read-only `/usage`, `/credits`, model-list reports separately using supported print/structured output flags from installed help. Complete two streamed turns; stop and resume the exact ID for one more turn. | Record quota/reset/credit fields and token counters; determine cumulative versus per-turn counters. Current footer is NOT implemented for this provider: lack of its chip is expected, not proof CLI reports fail. Avoid counting resumed historical usage as a fresh turn. |
-| MCP discovery | Inspect supported MCP listing/config paths using official help/docs. Report only server names, scopes, transport types and enabled/status fields. In the disposable chat, verify one known benign read-only MCP tool if permitted. | Separate configured, enabled and actually connected. Do not copy server credentials or run unknown MCP installers. Determine which provider-specific toggle/reload interfaces exist; do not change the owner's config. Existing MonoCode MCP discovery lacks Antigravity. |
-| Remote Control | Add `--remote-control` to the baseline streamed process. Owner opens its link on phone with the same account. Test desktop-origin prompt, then phone-origin prompt while stdin stays open and the desktop is idle, then another desktop turn. | Capture link creation, same native ID and every phone user/assistant/tool/result event on stdout; no duplicate turns. Flag acceptance or phone UI success alone is insufficient. Test one safe approval/question if the engine provides a supported route, disconnect/reconnect phone, then terminate the test process. Record what the browser does after termination. MonoCode adapter currently discards events without an active local turn and has no RC toggle. |
+| MCP discovery | Inspect supported MCP listing/config paths using official help/docs. Report only server names, scopes, transport types and enabled/status fields. In the disposable chat, verify one known benign read-only MCP tool if permitted. | Separate configured, enabled and actually connected. Do not copy server credentials or run unknown MCP installers. Determine which provider-specific toggle/reload interfaces exist; do not change the owner's config. Existing Hari MCP discovery lacks Antigravity. |
+| Remote Control | Add `--remote-control` to the baseline streamed process. Owner opens its link on phone with the same account. Test desktop-origin prompt, then phone-origin prompt while stdin stays open and the desktop is idle, then another desktop turn. | Capture link creation, same native ID and every phone user/assistant/tool/result event on stdout; no duplicate turns. Flag acceptance or phone UI success alone is insufficient. Test one safe approval/question if the engine provides a supported route, disconnect/reconnect phone, then terminate the test process. Record what the browser does after termination. Hari adapter currently discards events without an active local turn and has no RC toggle. |
 | Native fork | Discover official fork support in installed help/docs. Test in an isolated conversation via any documented headless/API entry point. If only interactive `/fork` exists, report that separately. | Original and child have distinct native IDs; child retains context, can resume independently and does not change original. A new chat populated with a summary is NOT native fork. No documented headless entry point means BLOCKED, not permission to scrape UI/internal endpoints. |
 
 ## Additional research — explanation only, not added to implementation scope
@@ -68,7 +68,7 @@ commands can terminate streaming mode. Do not forward every TUI command into a r
   after baseline works. Browser must use a benign public/test page; BTW must show
   separately correlated side responses without ending/rebinding the main turn.
 
-## MonoCode regression checks and human UI follow-up
+## Hari regression checks and human UI follow-up
 
 - Run the three adjacent `antigravityCli*.test.ts` suites and TypeScript on the local
   checkout if its dependencies are already installed. Report failures without unrelated edits.
@@ -82,7 +82,7 @@ commands can terminate streaming mode. Do not forward every TUI command into a r
 
 Write `AGY-CAPABILITY-REPORT.md` outside the repository and return its contents:
 1. Environment/version/path/checkout and test setup (no secrets).
-2. Matrix: feature → interactive result → headless result → current MonoCode result
+2. Matrix: feature → interactive result → headless result → current Hari result
    → PASS / FAIL / BLOCKED / NOT IMPLEMENTED → exact supporting argv/events.
 3. Sanitized short wire excerpts, native-ID relationships and exit/error details.
 4. Remote owner observations, including idle phone turns and reconnect.

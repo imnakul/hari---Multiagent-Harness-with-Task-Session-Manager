@@ -4,16 +4,16 @@ import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { MONOS_ENABLED } from "@/features/connection/selection";
+import { SAKHAS_ENABLED } from "@/features/connection/selection";
 import { BackdropWindow, useBackdrop } from "@/features/wallpaper/Backdrop";
 import { MenuRow, type MenuAction } from "@/ui/ChoiceMenu";
 import type { IconName } from "@/ui/Icon";
 import { themedStyles, useColors, useLook, useScheme, withAlpha } from "@/ui/theme";
 
-export type MoreDestination = "monos" | "/tasks" | "/notes" | "/notifications" | "/settings";
+export type MoreDestination = "sakhas" | "/tasks" | "/notes" | "/notifications" | "/settings";
 
 export const MORE_ITEMS: { label: string; icon: IconName; to: MoreDestination }[] = [
-  ...(MONOS_ENABLED ? [{ label: "Monos", icon: "sparkle" as const, to: "monos" as const }] : []),
+  ...(SAKHAS_ENABLED ? [{ label: "Sakhas", icon: "sparkle" as const, to: "sakhas" as const }] : []),
   { label: "Tasks", icon: "tasks", to: "/tasks" },
   { label: "Notes", icon: "note", to: "/notes" },
   { label: "Notifications", icon: "notifications", to: "/notifications" },

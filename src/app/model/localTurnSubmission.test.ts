@@ -75,9 +75,9 @@ function productionDispatch(): (
       orchestrator, inboxAskPrompt, wrapHandoffPrompt, CONTINUE_PROMPT, invoke,
       shellPath, sendBranchTurn, turnGen, gen, flushHarnessEvents, sessionsRef,
       getSession, setSessions, sendTurn, prepared, acceptEditedResend,
-      monoRotation, mono, monoFirstTurn, monoForSession,
+      sakhaRotation, sakha, sakhaFirstTurn, sakhaForSession,
       activityAsk = false, whiteboardSheet = null, tasksMode = false, visualMode = false } = bindings;
-    let measureMonoBaseline = false;
+    let measureSakhaBaseline = false;
     return (async () => { ${section} })();
   `,
     {
@@ -123,7 +123,7 @@ function setup(
   const prepared = [{ kind: "file", name: "task.md", path: "/repo/task.md" }];
   const turnGen = { current: new Map([[current.id, 1]]) };
   const acceptEditedResend = vi.fn();
-  const invoke = vi.fn(async (): Promise<string> => "/bin/monocode");
+  const invoke = vi.fn(async (): Promise<string> => "/bin/hari");
   const sendTurn = vi.fn(
     async (
       _text: string,
@@ -141,10 +141,10 @@ function setup(
     },
   );
   const bindings: Record<string, unknown> = {
-    monoRotation: undefined,
-    mono: false,
-    monoFirstTurn: false,
-    monoForSession: (): undefined => undefined,
+    sakhaRotation: undefined,
+    sakha: false,
+    sakhaFirstTurn: false,
+    sakhaForSession: (): undefined => undefined,
     current,
     sessionId: current.id,
     turnPrompt: "Check the task",
@@ -207,10 +207,10 @@ describe("App's production local submission", () => {
     await flow.run();
     expect(flow.sendTurn).toHaveBeenCalledOnce();
     expect(flow.sendTurn.mock.calls[0][0]).toContain(
-      "Check the task\n\n<monocode_app>",
+      "Check the task\n\n<hari_app>",
     );
     expect(flow.sendTurn.mock.calls[0][0]).toContain(
-      "Never insert or edit MonoCode internal SQLite",
+      "Never insert or edit Hari internal SQLite",
     );
     expect(flow.invoke).toHaveBeenCalledWith("app_cli_path");
   });
@@ -240,7 +240,7 @@ describe("App's production local submission", () => {
     await flow.run();
     expect(flow.sendTurn).toHaveBeenCalledTimes(2);
     expect(flow.sendTurn.mock.calls[1][0]).toContain("Original task");
-    expect(flow.sendTurn.mock.calls[1][0]).toContain("<monocode_app>");
+    expect(flow.sendTurn.mock.calls[1][0]).toContain("<hari_app>");
     expect(flow.sendTurn.mock.calls[1][2]).toBeUndefined();
   });
 
@@ -274,7 +274,7 @@ describe("App's production local submission", () => {
     const done = flow.run();
     expect(flow.invoke).toHaveBeenCalledOnce();
     flow.turnGen.current.set("destination", 2);
-    finish("/bin/monocode");
+    finish("/bin/hari");
     await done;
     expect(flow.sendTurn).not.toHaveBeenCalled();
     expect(flow.acceptEditedResend).not.toHaveBeenCalled();
@@ -320,8 +320,8 @@ function nativePreparationDispatch(
     `
     const { current, sessionId, prepared, prepareNativeInput, providerAccountId,
       intent, operatorAccess, orchestrator, editedResend, acceptEditedResend,
-      options, turnGen, gen, sendHarnessTurn, sessionWorkCwd, mono,
-      migrateMonoCodexSession, diagnosticSubmissionId = "test-submission", diagnosticPurpose = "chat", tasksMode = false, visualMode = false } = bindings;
+      options, turnGen, gen, sendHarnessTurn, sessionWorkCwd, sakha,
+      migrateSakhaCodexSession, diagnosticSubmissionId = "test-submission", diagnosticPurpose = "chat", tasksMode = false, visualMode = false } = bindings;
     return (${expression})("Check once");
   `,
     {
@@ -383,13 +383,13 @@ it("forwards the validated native input exactly once when the generation remains
   expect(sendHarnessTurn).toHaveBeenCalledExactlyOnceWith(nativeInput);
 });
 
-it("does not send a Mono Codex prompt if Stop arrives during store migration", async () => {
+it("does not send a Sakha Codex prompt if Stop arrives during store migration", async () => {
   const current = newSession("codex", "/repo");
   current.providerSessionId = "native-thread";
   const turnGen = { current: new Map([[current.id, 1]]) };
   const sendHarnessTurn = vi.fn();
   let finishMigration!: () => void;
-  const migrateMonoCodexSession = vi.fn(
+  const migrateSakhaCodexSession = vi.fn(
     () =>
       new Promise<void>((resolve) => {
         finishMigration = resolve;
@@ -406,17 +406,17 @@ it("does not send a Mono Codex prompt if Stop arrives during store migration", a
     editedResend: false,
     options: undefined,
     gen: 1,
-    mono: true,
+    sakha: true,
     turnGen,
     sendHarnessTurn,
-    migrateMonoCodexSession,
+    migrateSakhaCodexSession,
     prepareNativeInput: async (): Promise<unknown> => ({
       nativeResume: { providerSessionId: "native-thread" },
     }),
   });
 
-  await vi.waitFor(() => expect(migrateMonoCodexSession).toHaveBeenCalledOnce());
-  expect(migrateMonoCodexSession).toHaveBeenCalledWith(
+  await vi.waitFor(() => expect(migrateSakhaCodexSession).toHaveBeenCalledOnce());
+  expect(migrateSakhaCodexSession).toHaveBeenCalledWith(
     expect.objectContaining({ threadId: "native-thread" }),
   );
   turnGen.current.set(current.id, 2);

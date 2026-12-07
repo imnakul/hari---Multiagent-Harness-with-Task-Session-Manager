@@ -1985,6 +1985,83 @@ dependencies = [
 ]
 
 [[package]]
+name = "hari"
+version = "0.16.93"
+dependencies = [
+ "arboard",
+ "base64 0.22.1",
+ "block2",
+ "hari-mobile-link",
+ "hostname",
+ "if-addrs",
+ "igd-next",
+ "junction",
+ "keyring",
+ "libc",
+ "natpmp",
+ "notify-rust",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-foundation",
+ "objc2-quartz-core",
+ "objc2-user-notifications",
+ "open",
+ "png 0.18.1",
+ "portable-pty",
+ "quinn",
+ "raw-window-handle",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-dialog",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-opener",
+ "tauri-plugin-process",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tauri-plugin-window-state",
+ "tauri-winrt-notification 0.8.1",
+ "time",
+ "tiny_http",
+ "tokio",
+ "toml 0.9.12+spec-1.1.0",
+ "toml_edit 0.25.13+spec-1.1.0",
+ "unicode-normalization",
+ "ureq",
+ "url",
+ "uuid",
+ "webview2-com",
+ "windows 0.62.2",
+ "windows-core 0.61.2",
+ "windows-sys 0.61.2",
+ "winreg 0.55.0",
+ "zstd",
+]
+
+[[package]]
+name = "hari-mobile-link"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "jni 0.21.1",
+ "p256",
+ "pulldown-cmark",
+ "quinn",
+ "rcgen",
+ "rustls",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "socket2",
+ "tokio",
+ "x509-parser",
+]
+
+[[package]]
 name = "hashbrown"
 version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2878,83 +2955,6 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "monocode"
-version = "0.16.0-local92"
-dependencies = [
- "arboard",
- "base64 0.22.1",
- "block2",
- "hostname",
- "if-addrs",
- "igd-next",
- "junction",
- "keyring",
- "libc",
- "monocode-mobile-link",
- "natpmp",
- "notify-rust",
- "objc2",
- "objc2-app-kit",
- "objc2-foundation",
- "objc2-quartz-core",
- "objc2-user-notifications",
- "open",
- "png 0.18.1",
- "portable-pty",
- "quinn",
- "raw-window-handle",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-dialog",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-opener",
- "tauri-plugin-process",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tauri-plugin-window-state",
- "tauri-winrt-notification 0.8.1",
- "time",
- "tiny_http",
- "tokio",
- "toml 0.9.12+spec-1.1.0",
- "toml_edit 0.25.13+spec-1.1.0",
- "unicode-normalization",
- "ureq",
- "url",
- "uuid",
- "webview2-com",
- "windows 0.62.2",
- "windows-core 0.61.2",
- "windows-sys 0.61.2",
- "winreg 0.55.0",
- "zstd",
-]
-
-[[package]]
-name = "monocode-mobile-link"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "jni 0.21.1",
- "p256",
- "pulldown-cmark",
- "quinn",
- "rcgen",
- "rustls",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "socket2",
- "tokio",
- "x509-parser",
 ]
 
 [[package]]

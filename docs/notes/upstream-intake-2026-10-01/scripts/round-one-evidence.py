@@ -1,7 +1,7 @@
 import json,re,subprocess
 from pathlib import Path
 OUT=Path(__file__).resolve().parents[1];ROOT=Path(__file__).resolve().parents[4]
-SCRATCH=Path(r'E:\Developing\OpenSource\mono-clone-scratch\intake-trial-20261001-1849')
+SCRATCH=Path(r'E:\Developing\OpenSource\hari-scratch\intake-trial-20261001-1849')
 m=json.loads((OUT/'scripts/manifest.json').read_text(encoding='utf-8')); t=m['tags'][0]
 def git(repo,*args):return subprocess.check_output(['git','-C',str(repo),*args],text=True,encoding='utf-8')
 def safe(s):return re.sub(r'[^\s\"\'<>]+@[^\s\"\'<>]+\.[^\s\"\'<>]+','[redacted identity]',s)

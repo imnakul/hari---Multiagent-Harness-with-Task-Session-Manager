@@ -33,7 +33,7 @@ automatic `c` reported with the signed-in Windows CLI.
 For the opt-in real CLI test on Linux/macOS (Python 3 and an installed CLI required):
 
 ```sh
-MONOCODE_INTERACTIVE_TEST_CLI="$(command -v claude)" npx vitest run src/integrations/harness/providers/claude/claudeInteractiveCli.test.ts
+HARI_INTERACTIVE_TEST_CLI="$(command -v claude)" npx vitest run src/integrations/harness/providers/claude/claudeInteractiveCli.test.ts
 ```
 
 That test runs two chat turns, stops, and resumes the same native session for a
@@ -45,12 +45,12 @@ onboarding/trust/Full access already accepted. No real credentials or external
 model requests are used, and no terminal view is mounted. This still does not
 exercise Windows ConPTY, the native Rust command boundary or the signed-in GUI.
 
-Windows opt-in runs set `MONOCODE_INTERACTIVE_TEST_PTY_HOST` to the executable
+Windows opt-in runs set `HARI_INTERACTIVE_TEST_PTY_HOST` to the executable
 built from `scripts/interactive-pty-host/Cargo.toml`. That host reuses the vendored
 ConPTY implementation, production managed-job spawn and timed output pump;
 desktop IPC and the hook/transcript polling endpoint remain test plumbing.
 The CLI still uses an isolated fake account and loopback API. Optional
-`MONOCODE_INTERACTIVE_TEST_CAPTURE_DIR` saves only that fixture's VT stream,
+`HARI_INTERACTIVE_TEST_CAPTURE_DIR` saves only that fixture's VT stream,
 readiness metadata and writes; never enable fixture capture on a real account.
 
 Windows fixture roots use canonical long paths and both project-key spellings.

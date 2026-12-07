@@ -95,29 +95,29 @@ import {
   loadSidebarTabOrder,
 } from "./appearance";
 
-const KEY = "monocode.transcriptLayout";
-const ACCENT_COLOR_KEY = "monocode.accentColor";
-const SCHEME_KEY = "monocode.colorScheme";
-const ANCHOR_KEY = "monocode.transcriptAnchor";
-const UI_FONT_KEY = "monocode.uiFont";
-const TERMINAL_FONT_KEY = "monocode.terminalFont";
-const UI_FONT_SIZE_KEY = "monocode.uiFontSize";
-const TERMINAL_FONT_SIZE_KEY = "monocode.terminalFontSize";
-const POPOVER_SURFACE_OPACITY_KEY = "monocode.popoverSurfaceOpacity";
-const POPOVER_BLUR_KEY = "monocode.popoverBlur";
-const POPOVER_HIGHLIGHT_KEY = "monocode.popoverHighlight";
-const WALLPAPER_PATH_KEY = "monocode.wallpaperPath";
-const WALLPAPER_OPACITY_KEY = "monocode.wallpaperOpacity";
-const WALLPAPER_HALFTONE_KEY = "monocode.wallpaperHalftone";
-const WALLPAPER_EFFECT_KEY = "monocode.wallpaperEffect";
-const WINDOW_GLASS_STRENGTH_KEY = "monocode.windowGlassStrength";
-const SHOW_EXCLUDED_FILES_KEY = "monocode.showExcludedFiles";
-const CHAT_BACKGROUND_PATH_KEY = "monocode.chatBackgroundPath";
-const CHAT_BACKGROUND_OPACITY_KEY = "monocode.chatBackgroundOpacity";
-const CHAT_BACKGROUND_SCOPE_KEY = "monocode.chatBackgroundScope";
-const NEW_THREAD_BACKGROUND_EFFECT_KEY = "monocode.newThreadBackgroundEffect";
-const THEME_DARK_LIGHTNESS_KEY = "monocode.themeDarkLightness";
-const DIFF_PALETTE_KEY = "monocode.diffPalette";
+const KEY = "hari.transcriptLayout";
+const ACCENT_COLOR_KEY = "hari.accentColor";
+const SCHEME_KEY = "hari.colorScheme";
+const ANCHOR_KEY = "hari.transcriptAnchor";
+const UI_FONT_KEY = "hari.uiFont";
+const TERMINAL_FONT_KEY = "hari.terminalFont";
+const UI_FONT_SIZE_KEY = "hari.uiFontSize";
+const TERMINAL_FONT_SIZE_KEY = "hari.terminalFontSize";
+const POPOVER_SURFACE_OPACITY_KEY = "hari.popoverSurfaceOpacity";
+const POPOVER_BLUR_KEY = "hari.popoverBlur";
+const POPOVER_HIGHLIGHT_KEY = "hari.popoverHighlight";
+const WALLPAPER_PATH_KEY = "hari.wallpaperPath";
+const WALLPAPER_OPACITY_KEY = "hari.wallpaperOpacity";
+const WALLPAPER_HALFTONE_KEY = "hari.wallpaperHalftone";
+const WALLPAPER_EFFECT_KEY = "hari.wallpaperEffect";
+const WINDOW_GLASS_STRENGTH_KEY = "hari.windowGlassStrength";
+const SHOW_EXCLUDED_FILES_KEY = "hari.showExcludedFiles";
+const CHAT_BACKGROUND_PATH_KEY = "hari.chatBackgroundPath";
+const CHAT_BACKGROUND_OPACITY_KEY = "hari.chatBackgroundOpacity";
+const CHAT_BACKGROUND_SCOPE_KEY = "hari.chatBackgroundScope";
+const NEW_THREAD_BACKGROUND_EFFECT_KEY = "hari.newThreadBackgroundEffect";
+const THEME_DARK_LIGHTNESS_KEY = "hari.themeDarkLightness";
+const DIFF_PALETTE_KEY = "hari.diffPalette";
 
 function mockLocalStorage() {
   const data = new Map<string, string>();
@@ -150,13 +150,13 @@ describe("right panel tabs", () => {
     expect(loadRightPanelTab()).toBe("files");
     saveRightPanelTab("graph");
     expect(loadRightPanelTab()).toBe("graph");
-    localStorage.setItem("monocode.rightPanelTab", "unknown");
+    localStorage.setItem("hari.rightPanelTab", "unknown");
     expect(loadRightPanelTab()).toBe("files");
   });
 
   it("adds Graph after the existing Explorer/Changes order", () => {
     localStorage.setItem(
-      "monocode.sidebarTabOrder",
+      "hari.sidebarTabOrder",
       JSON.stringify(["sessions", "changes", "inbox", "files"]),
     );
     expect(loadRightPanelTabOrder()).toEqual(["changes", "files", "graph"]);
@@ -171,11 +171,11 @@ describe("right panel tabs", () => {
 
   it("repairs partial, duplicate and invalid saved orders", () => {
     localStorage.setItem(
-      "monocode.rightPanelTabOrder",
+      "hari.rightPanelTabOrder",
       JSON.stringify(["graph", "unknown", "graph"]),
     );
     expect(loadRightPanelTabOrder()).toEqual(["graph", "files", "changes"]);
-    localStorage.setItem("monocode.rightPanelTabOrder", "invalid JSON");
+    localStorage.setItem("hari.rightPanelTabOrder", "invalid JSON");
     expect(loadRightPanelTabOrder()).toEqual(["files", "changes", "graph"]);
   });
 });
@@ -274,7 +274,7 @@ describe("typography settings", () => {
 
   it("ignores unknown stored font choices", () => {
     localStorage.setItem(UI_FONT_KEY, "comic-sans");
-    localStorage.setItem(TERMINAL_FONT_KEY, "papyrus-mono");
+    localStorage.setItem(TERMINAL_FONT_KEY, "papyrus-sakha");
     expect(loadUiFont()).toBe(UI_FONT_DEFAULT);
     expect(loadTerminalFont()).toBe(TERMINAL_FONT_DEFAULT);
   });

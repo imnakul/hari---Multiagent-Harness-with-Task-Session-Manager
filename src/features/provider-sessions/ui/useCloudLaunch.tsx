@@ -38,7 +38,7 @@ export function isCloudLaunchOutcome(value: unknown): value is CloudLaunchOutcom
 }
 
 const ENV_KEY = (provider: NativeProvider): string =>
-  `monocode.cloudEnvironment.${provider}`;
+  `hari.cloudEnvironment.${provider}`;
 
 function loadEnvironment(provider: NativeProvider): string {
   try {
@@ -81,7 +81,7 @@ export function cloudLaunchEligible(session: {
 function loadDraftExecution(key: string, named: boolean): Execution | null {
   if (!named) return null;
   try {
-    const value = localStorage.getItem(`monocode.draftExecution.${key}`);
+    const value = localStorage.getItem(`hari.draftExecution.${key}`);
     return value === "local" || value === "cloud" ? value : null;
   } catch {
     return null;
@@ -142,7 +142,7 @@ export function useCloudLaunch(input: {
     setChoice({ key: draftKey, execution: next });
     if (input.draftId) {
       try {
-        localStorage.setItem(`monocode.draftExecution.${draftKey}`, next);
+        localStorage.setItem(`hari.draftExecution.${draftKey}`, next);
       } catch {
         // The current pane keeps its choice when storage is unavailable.
       }

@@ -422,7 +422,7 @@ export function retryShare(entry: PhoneShareEntry, command: Command) {
   enqueue(() => upload(entry.id, command));
 }
 
-/** How much of this file the computer already has (0 from a MonoCode before resume). */
+/** How much of this file the computer already has (0 from a Hari before resume). */
 async function uploaded(id: string, size: number, command: Command): Promise<{ received: number; done: boolean }> {
   try {
     const answer = parseUploadAnswer(await command<unknown>("share.uploadStatus", { fileId: id, size }));
@@ -485,7 +485,7 @@ async function upload(id: string, command: Command) {
     const message = why(reason);
     patchShare(id, {
       status: "failed",
-      error: message.includes("Unsupported mobile operation") ? "Update MonoCode on your computer" : message,
+      error: message.includes("Unsupported mobile operation") ? "Update Hari on your computer" : message,
     });
   }
 }

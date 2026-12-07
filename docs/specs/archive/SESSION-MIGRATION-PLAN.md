@@ -4,7 +4,7 @@
 
 
 > **Goal:** let a user close T3/other agents for good by importing past
-> Claude/Codex (/OpenCode/AGY) sessions into MonoCode — native resume where
+> Claude/Codex (/OpenCode/AGY) sessions into Hari — native resume where
 > faithful, transcript replay anywhere else.
 > **Status:** build-ready spec. Target: a new implementation worktree.
 > **Repo conventions (must follow):** strict TypeScript (no `any`, explicit
@@ -29,19 +29,19 @@
   (`src/lib/harness/opencodeClient.ts`).
 - OpenCode/AGY on-disk session stores: NOT yet located on this machine —
   verify at build time; treat as optional sources (skip silently if absent).
-- MonoCode session model: threads keyed by session id with
+- Hari session model: threads keyed by session id with
   `bindHarnessSession(threadId, providerSessionId, cwd)` per harness
   (`src/lib/harness/registry.ts`); catalogs via `refreshHarnessCatalogs`
   with `hasLiveCatalog` guard (`src/lib/models.ts`); message/turn storage
   per harness adapter.
 - Import targets that already exist: skills → `.agents/skills` (NOT in MVP
-  scope); MCP/commands/memory have NO native MonoCode target (explicitly
+  scope); MCP/commands/memory have NO native Hari target (explicitly
   deferred — see §5).
 
 ## 1. Scope (MVP — sessions only, both modes per user vote)
 
 **IN:** scan external sessions → workspace checklist → session list →
-mode picker (native resume vs replay) → import into a MonoCode thread.
+mode picker (native resume vs replay) → import into a Hari thread.
 Claude + Codex sources first; OpenCode/AGY sources only if their stores
 are found (else skip silently, no errors).
 **OUT:** Skills, MCP servers, slash-commands, AGENTS.md/memory, orchestrator.
@@ -77,7 +77,7 @@ registered in `src-tauri/src/lib.rs`):
 
 - Frontend `src/lib/harness/sessionImport.ts` (new): `importSessionNative(
   { source, nativeId, cwd, harness })`.
-- For the chosen session, create a MonoCode thread in the SAME harness and
+- For the chosen session, create a Hari thread in the SAME harness and
   bind the native id through the existing seam, exactly as a normal new
   thread would, then let the adapter resume:
   - Claude → thread creation passes the stored session id so `claude.ts`
@@ -102,7 +102,7 @@ registered in `src-tauri/src/lib.rs`):
     `{ role, text, toolCalls?: [...], timestamp? }`, tolerant of unknown
     envelope types (skip, don't throw).
   - `parseCodexRollout(jsonl: string)` → same shape.
-- Import creates a new MonoCode thread in the USER-CHOSEN harness with:
+- Import creates a new Hari thread in the USER-CHOSEN harness with:
   1. replayed turns inserted as **read-only history** (visually badged
      "Imported history — not re-executable"),
   2. an auto-generated summary turn as the first live context (reuse the
@@ -127,8 +127,8 @@ registered in `src-tauri/src/lib.rs`):
   like the Zcode reference) → **Sessions** (per-session list with mode
   picker: native resume where the source supports it, replay otherwise)
   → **Import** (progress, per-item ok/fail, summary).
-- Progress persisted in `localStorage` (`monocode.migration.*` keys,
-  following the `monocode.*` convention) so it is resumable from Settings
+- Progress persisted in `localStorage` (`hari.migration.*` keys,
+  following the `hari.*` convention) so it is resumable from Settings
   later. Reuse `WhatsNewDialog` mechanics if a resume nudge is wanted.
 - Styling: Tailwind only, mobile-first, `aria-label`s on all interactive
   elements, `SelectMenu`/`SecondaryButton`/`Toggle` primitives where they
@@ -156,7 +156,7 @@ registered in `src-tauri/src/lib.rs`):
   build start; adapt grouping, keep the return shape.
 - Large imports → cap + paginate; scan runs off the UI thread (Tauri
   `async` command).
-- Stale `localStorage` overrides (old `monocode.customBinary.*` seeder
+- Stale `localStorage` overrides (old `hari.customBinary.*` seeder
   values) can make a healthy CLI look broken → the wizard's preflight
   should suggest **Reset** when a resolve fails but auto-detect succeeds.
 

@@ -1,4 +1,4 @@
-import { visibleMonoCompletionMessages } from "../../monos/model/monoMessaging";
+import { visibleSakhaCompletionMessages } from "../../sakhas/model/sakhaMessaging";
 import type {
   MessageQueueStatus,
   QueuedMessage,
@@ -30,7 +30,7 @@ export type MobileQueueAction = "delete" | "edit" | "steer" | "resume";
 
 /** The label the desktop's queue row shows for a message. */
 export function queuedMessageLabel(message: QueuedMessage) {
-  const completion = message.monoSessionCompletion;
+  const completion = message.sakhaSessionCompletion;
   const count = message.attachments.length;
   return (
     (completion
@@ -45,15 +45,15 @@ export function queuedMessageLabel(message: QueuedMessage) {
 }
 
 /**
- * The queue a conversation shows, null when empty. A Mono's pane lists only
+ * The queue a conversation shows, null when empty. A Sakha's pane lists only
  * its session-finished notices; its own messages are bubbles in the chat.
  */
 export function mobileQueue(
   session: Session,
-  mono = false,
+  sakha = false,
 ): MobileQueue | null {
-  const messages = mono
-    ? visibleMonoCompletionMessages(session)
+  const messages = sakha
+    ? visibleSakhaCompletionMessages(session)
     : (session.queuedMessages ?? []);
   if (!messages.length) return null;
   return {
@@ -62,7 +62,7 @@ export function mobileQueue(
     ...(session.sendingQueuedMessageId
       ? { sendingId: session.sendingQueuedMessageId }
       : {}),
-    steer: mono
+    steer: sakha
       ? null
       : isInteractiveClaudeSession(session)
         ? "send-now"
@@ -73,7 +73,7 @@ export function mobileQueue(
       text: message.text,
       attachments: message.attachments.length,
       ...(message.error ? { error: message.error } : {}),
-      canEdit: !mono && !message.monoSessionCompletion,
+      canEdit: !sakha && !message.sakhaSessionCompletion,
     })),
   };
 }
@@ -86,11 +86,11 @@ export function checkMobileQueueAction(
   session: Session | undefined,
   action: MobileQueueAction,
   params: Record<string, unknown>,
-  mono = false,
+  sakha = false,
 ): string | undefined {
   if (!session || session.worktreeRemoved)
     throw new Error("Session is no longer available");
-  const queue = mobileQueue(session, mono);
+  const queue = mobileQueue(session, sakha);
   if (session.queueStatus === "steering")
     throw new Error("The queue is sending a message. Try again in a moment.");
   if (action === "resume") {

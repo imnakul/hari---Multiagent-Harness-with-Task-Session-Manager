@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import {
   SPARKLE_FIELD_MS,
   SparkleField,
-} from "../../features/sessions/ui/MonocodeSparkles";
+} from "../../features/sessions/ui/HariSparkles";
 
 export type BurstTarget = {
   /** Changes for every burst so the same element can celebrate twice. */

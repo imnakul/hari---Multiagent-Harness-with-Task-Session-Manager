@@ -42,7 +42,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 vi.mock("../../core/child", () => ({
   hasHeadlessChildBackend: () => false,
   resolveClaudeBinary: async () => ({
-    path: process.env.MONOCODE_INTERACTIVE_TEST_CLI!,
+    path: process.env.HARI_INTERACTIVE_TEST_CLI!,
   }),
 }));
 import {
@@ -66,20 +66,20 @@ function reply(response: ServerResponse, body: unknown): void {
 // managed spawn, vendored ConPTY and output pump; it does not drive a Tauri view.
 it
   .runIf(
-    !!process.env.MONOCODE_INTERACTIVE_TEST_CLI &&
+    !!process.env.HARI_INTERACTIVE_TEST_CLI &&
       (process.platform !== "win32" ||
-        !!process.env.MONOCODE_INTERACTIVE_TEST_PTY_HOST),
+        !!process.env.HARI_INTERACTIVE_TEST_PTY_HOST),
   )
   .each(["supervised", "full-access"] as const)(
   "real interactive CLI: messages, resume, fork, compact, attachments and background continuation (%s)",
   async (runtimeMode) => {
     const root = await realpath(
-      await mkdtemp(join(tmpdir(), "monocode-interactive-test-")),
+      await mkdtemp(join(tmpdir(), "hari-interactive-test-")),
     );
     const config = join(root, "config");
     const cwd = join(root, "project");
     await Promise.all([mkdir(config), mkdir(cwd)]);
-    const key = "monocode-loopback-fixture-key";
+    const key = "hari-loopback-fixture-key";
     await writeFile(
       join(config, ".claude.json"),
       JSON.stringify({
@@ -289,8 +289,8 @@ it
     if (!address || typeof address === "string")
       throw new Error("No fixture address");
     const url = `http://127.0.0.1:${address.port}`;
-    const nativeHost = process.env.MONOCODE_INTERACTIVE_TEST_PTY_HOST;
-    const referenceHost = process.env.MONOCODE_INTERACTIVE_TEST_NODE_PTY_ROOT;
+    const nativeHost = process.env.HARI_INTERACTIVE_TEST_PTY_HOST;
+    const referenceHost = process.env.HARI_INTERACTIVE_TEST_NODE_PTY_ROOT;
     const driver = spawn(
       referenceHost ? process.execPath : (nativeHost ?? "python3"),
       referenceHost
@@ -418,7 +418,7 @@ it
               { sourceProviderSessionId: string } | undefined;
             if (
               referenceHost ||
-              process.env.MONOCODE_CONPTY_PROBE_FLAGS === "0"
+              process.env.HARI_CONPTY_PROBE_FLAGS === "0"
             ) {
               const terminal = interactiveTerminalFor(id)!.term;
               // Non-inheriting consoles have no Rust-preanswered cursor query.
@@ -452,7 +452,7 @@ it
             }
             await rpc("start", {
               argv: [
-                process.env.MONOCODE_INTERACTIVE_TEST_CLI,
+                process.env.HARI_INTERACTIVE_TEST_CLI,
                 input.resume || fork ? "--resume" : "--session-id",
                 fork?.sourceProviderSessionId ?? input.nativeId,
                 ...(fork
@@ -678,7 +678,7 @@ it
         await readFile(join(config, ".claude.json"), "utf8"),
       ) as { promptSuggestionEnabled?: boolean };
       expect(savedUserConfig.promptSuggestionEnabled).toBe(true);
-      if (process.env.MONOCODE_INTERACTIVE_TEST_MESSAGES_ONLY === "1") return;
+      if (process.env.HARI_INTERACTIVE_TEST_MESSAGES_ONLY === "1") return;
       const compactInput: SendTurnInput = {
         sessionId: id,
         cwd,
@@ -808,7 +808,7 @@ it
       }
       throw error;
     } finally {
-      const capture = process.env.MONOCODE_INTERACTIVE_TEST_CAPTURE_DIR;
+      const capture = process.env.HARI_INTERACTIVE_TEST_CAPTURE_DIR;
       if (capture) {
         await mkdir(capture, { recursive: true });
         await Promise.all([

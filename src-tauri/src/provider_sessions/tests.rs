@@ -13,9 +13,8 @@ impl Drop for TestDir {
     }
 }
 fn setup() -> (TestDir, Connection) {
-    let dir = TestDir(
-        std::env::temp_dir().join(format!("monocode-provider-test-{}", uuid::Uuid::new_v4())),
-    );
+    let dir =
+        TestDir(std::env::temp_dir().join(format!("hari-provider-test-{}", uuid::Uuid::new_v4())));
     fs::create_dir_all(dir.path()).unwrap();
     let conn = Connection::open_in_memory().unwrap();
     ensure_table(&conn).unwrap();
@@ -40,12 +39,12 @@ fn explicit_lookup_finds_old_archived_chats_and_reuses_native_binding() {
         &fs::canonicalize(dir.path()).unwrap(),
         "native-29",
     );
-    bind(&conn, &key, "existing-mono", "/repo", "work").unwrap();
+    bind(&conn, &key, "existing-sakha", "/repo", "work").unwrap();
     set_archive(&conn, &key, true).unwrap();
     let row = resolve_from_rows(&conn, rows, diagnostics, "native-29").unwrap();
     assert_eq!(row.native_id, "native-29");
     assert_eq!(row.provider_account_id, "work");
-    assert_eq!(row.monocode_session_id.as_deref(), Some("existing-mono"));
+    assert_eq!(row.hari_session_id.as_deref(), Some("existing-sakha"));
     assert!(row.archived);
     assert_eq!(row.cwd, "/repo");
     // Lookup cannot alter native files or unarchive the chat by itself.
@@ -94,7 +93,7 @@ fn explicit_codex_lookup_supports_database_metadata_without_jsonl() {
     let row = resolve_from_rows(&conn, rows, diagnostics, "codex-native").unwrap();
     assert_eq!(row.provider, Provider::Codex);
     assert_eq!(row.title, "Original");
-    assert!(row.monocode_session_id.is_none());
+    assert!(row.hari_session_id.is_none());
     assert_eq!(
         db.query_row("SELECT COUNT(*) FROM threads", [], |r| r.get::<_, i64>(0))
             .unwrap(),
@@ -136,19 +135,19 @@ fn binding_is_atomic_sticky_and_archive_preserves_it() {
     let (dir, conn) = setup();
     let key = source_key(&Provider::Codex, dir.path(), "native");
     assert_eq!(
-        bind(&conn, &key, "mono-one", "/repo", "default").unwrap(),
-        "mono-one"
+        bind(&conn, &key, "sakha-one", "/repo", "default").unwrap(),
+        "sakha-one"
     );
     assert_eq!(
-        bind(&conn, &key, "mono-two", "/changed", "default").unwrap(),
-        "mono-one"
+        bind(&conn, &key, "sakha-two", "/changed", "default").unwrap(),
+        "sakha-one"
     );
     set_archive(&conn, &key, true).unwrap();
     assert_eq!(
-        bind(&conn, &key, "mono-three", "/repo", "default").unwrap(),
-        "mono-one"
+        bind(&conn, &key, "sakha-three", "/repo", "default").unwrap(),
+        "sakha-one"
     );
-    assert!(bind(&conn, "bad-key", "mono", "/repo", "default").is_err());
+    assert!(bind(&conn, "bad-key", "sakha", "/repo", "default").is_err());
     assert_eq!(
         conn.query_row(
             "SELECT source_cwd FROM provider_conversation_state WHERE source_key=?1",
@@ -191,7 +190,7 @@ fn metadata_database_covers_non_jsonl_codex_store_and_deduplicates() {
 fn archives_and_original_folder_binding_survive_database_restart() {
     let (dir, _) = setup();
     claude(dir.path(), "restart");
-    let db = dir.path().join("monocode.sqlite");
+    let db = dir.path().join("hari.sqlite");
     let conn = Connection::open(&db).unwrap();
     ensure_table(&conn).unwrap();
     let key = list_at(&conn, Provider::Claude, dir.path(), "default", false, 20, 0)
@@ -199,7 +198,7 @@ fn archives_and_original_folder_binding_survive_database_restart() {
         .conversations[0]
         .key
         .clone();
-    bind(&conn, &key, "mono-stable", "/repo", "default").unwrap();
+    bind(&conn, &key, "sakha-stable", "/repo", "default").unwrap();
     set_archive(&conn, &key, true).unwrap();
     drop(conn);
     let conn = Connection::open(db).unwrap();
@@ -215,7 +214,7 @@ fn archives_and_original_folder_binding_survive_database_restart() {
         .conversations
         .remove(0);
     assert!(row.archived);
-    assert_eq!(row.monocode_session_id.as_deref(), Some("mono-stable"));
+    assert_eq!(row.hari_session_id.as_deref(), Some("sakha-stable"));
     assert_eq!(
         conn.query_row(
             "SELECT source_cwd FROM provider_conversation_state WHERE source_key=?1",
@@ -228,11 +227,11 @@ fn archives_and_original_folder_binding_survive_database_restart() {
 }
 
 #[test]
-fn provider_list_and_binding_reuse_existing_monocode_chats_and_archives() {
+fn provider_list_and_binding_reuse_existing_hari_chats_and_archives() {
     let (dir, conn) = setup();
     claude(dir.path(), "known");
     conn.execute_batch("CREATE TABLE sessions (id TEXT, harness TEXT, provider_session_id TEXT, cwd TEXT, provider_account_id TEXT, archived INTEGER, updated_at INTEGER);
-        INSERT INTO sessions VALUES ('existing-mono','claude','known','/repo',NULL,1,42);
+        INSERT INTO sessions VALUES ('existing-sakha','claude','known','/repo',NULL,1,42);
         INSERT INTO sessions VALUES ('other-account','claude','known','/repo','other',0,100);").unwrap();
     assert!(
         list_at(&conn, Provider::Claude, dir.path(), "default", false, 20, 0)
@@ -244,10 +243,10 @@ fn provider_list_and_binding_reuse_existing_monocode_chats_and_archives() {
         .unwrap()
         .conversations
         .remove(0);
-    assert_eq!(row.monocode_session_id.as_deref(), Some("existing-mono"));
+    assert_eq!(row.hari_session_id.as_deref(), Some("existing-sakha"));
     assert_eq!(
         bind(&conn, &row.key, "new-candidate", "/repo", "default").unwrap(),
-        "existing-mono"
+        "existing-sakha"
     );
     assert!(
         list_at(&conn, Provider::Claude, dir.path(), "default", false, 20, 0)
@@ -255,7 +254,7 @@ fn provider_list_and_binding_reuse_existing_monocode_chats_and_archives() {
             .conversations
             .is_empty()
     );
-    // An explicit MonoCode-only unarchive overrides the old visibility metadata.
+    // An explicit Hari-only unarchive overrides the old visibility metadata.
     set_archive(&conn, &row.key, false).unwrap();
     assert_eq!(
         list_at(&conn, Provider::Claude, dir.path(), "default", false, 20, 0)
@@ -317,16 +316,16 @@ fn explicit_lookup_and_bind_reuse_windows_folder_identity_only_in_same_profile()
         }
         let (rows, diagnostics) = discover_at(Provider::Codex, dir.path(), "default");
         let row = resolve_from_rows(&conn, rows, diagnostics, "native").unwrap();
-        assert_eq!(row.monocode_session_id.as_deref(), Some("existing"));
+        assert_eq!(row.hari_session_id.as_deref(), Some("existing"));
         assert_eq!(
             bind(&conn, &row.key, "candidate", native_cwd, "default").unwrap(),
             "existing"
         );
         assert_eq!(
-            conn.query_row("SELECT source_cwd FROM provider_conversation_state WHERE monocode_session_id='existing'", [], |r| r.get::<_, String>(0)).unwrap(),
+            conn.query_row("SELECT source_cwd FROM provider_conversation_state WHERE hari_session_id='existing'", [], |r| r.get::<_, String>(0)).unwrap(),
             native_cwd
         );
-        assert_eq!(conn.query_row("SELECT COUNT(*) FROM provider_conversation_state WHERE monocode_session_id='candidate'", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
+        assert_eq!(conn.query_row("SELECT COUNT(*) FROM provider_conversation_state WHERE hari_session_id='candidate'", [], |r| r.get::<_, i64>(0)).unwrap(), 0);
     }
 }
 
@@ -375,7 +374,7 @@ fn cloud_metadata_rejects_unsafe_urls_and_ids() {
 #[test]
 fn cloud_retention_survives_reopen_and_keeps_first_launch_metadata_per_account() {
     let (dir, _) = setup();
-    let db = dir.path().join("monocode.sqlite");
+    let db = dir.path().join("hari.sqlite");
     let conn = Connection::open(&db).unwrap();
     ensure_table(&conn).unwrap();
     let mut item = CloudSession {

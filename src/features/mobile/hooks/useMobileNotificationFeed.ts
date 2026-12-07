@@ -12,7 +12,7 @@ import {
 } from "../model/mobileNotifications";
 
 /** Event the desktop sends every workspace window when the phone changes the history. */
-const PHONE_CHANGE_EVENT = "monocode-mobile-notifications";
+const PHONE_CHANGE_EVENT = "hari-mobile-notifications";
 
 /**
  * Fork (Hari, L-275): keeps the phone's copy of the bell's history current.

@@ -10,20 +10,20 @@ import {
   resolveRecentHidden,
   resolveTabBarStyle,
 } from "@/features/settings/appLayout";
-import { changeLayout } from "@/features/settings/monoOnly";
+import { changeLayout } from "@/features/settings/sakhaOnly";
 
 describe("resolveLayout (AC-1)", () => {
   it("is classic with nothing stored", () => {
     expect(resolveLayout(null, null)).toBe("classic");
   });
-  it("carries the old Monos only switch over", () => {
-    expect(resolveLayout(null, "true")).toBe("monos");
+  it("carries the old Sakhas only switch over", () => {
+    expect(resolveLayout(null, "true")).toBe("sakhas");
     expect(resolveLayout(null, "false")).toBe("classic");
   });
   it("reads layout.app when set, over the old switch", () => {
     expect(resolveLayout("tabs", null)).toBe("tabs");
     expect(resolveLayout("tabs", "true")).toBe("tabs");
-    expect(resolveLayout("monos", null)).toBe("monos");
+    expect(resolveLayout("sakhas", null)).toBe("sakhas");
     expect(resolveLayout("classic", "true")).toBe("classic");
   });
   it("reads any other value as classic", () => {
@@ -59,7 +59,7 @@ describe("changeLayout order (AC-2)", () => {
     const actions = { close: () => calls.push("close"), reset: () => calls.push("reset") };
     const set = (next: string) => calls.push(`set:${next}`);
     changeLayout("tabs", actions, set);
-    changeLayout("monos", actions, set);
+    changeLayout("sakhas", actions, set);
     expect(calls).toEqual(["close"]);
     vi.advanceTimersByTime(500);
     expect(calls).toEqual(["close", "reset", "set:tabs"]);

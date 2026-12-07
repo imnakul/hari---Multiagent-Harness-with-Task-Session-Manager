@@ -3,7 +3,7 @@
 - Tier: complex (persistence, file moves across provider folders, provider relaunch, Windows paths)
 - Snapshot: `fb8d27b0`, 2026-12-05 14:33 IST
 - Sketches: Whiteboard sheets "MCP page — new look (sketch)", "Skills page — new look (sketch)",
-  "MCP + Skills workflows (sketch)" (`monocode.exe app whiteboard.read` lists them). Labels and
+  "MCP + Skills workflows (sketch)" (`hari.exe app whiteboard.read` lists them). Labels and
   numbers in the sketches are examples, not data.
 - One spec, built in the phase order below. Each phase leaves the app working; run its check
   before starting the next.
@@ -44,7 +44,7 @@ None. All decisions below are locked.
   ⚠ (needs sign-in). Clicking a row opens a side panel.
 - D2 (2A): the switch means "on for this project", for every provider, and an open chat picks
   the change up at its next message, with no app restart.
-- D3 (3A): `~/.agents/skills` is the one home for the user's own skills; MonoCode copies them to
+- D3 (3A): `~/.agents/skills` is the one home for the user's own skills; Hari copies them to
   each provider folder that does not already read `~/.agents/skills`. Fix duplicates lets the
   user compare and keep one.
 - D4 (4A): skills grouped by step: Think, Plan, Build, Design, Review, Ship, Tools. Step is
@@ -56,11 +56,11 @@ None. All decisions below are locked.
 ## Decisions made while writing this spec (technical, not product)
 
 - T1: a turned-off skill moves out of every scanned root, to
-  `~/.monocode/disabled-skills/<source>/<scope>/<name>/`, not to a `.disabled` folder beside
+  `~/.hari/disabled-skills/<source>/<scope>/<name>/`, not to a `.disabled` folder beside
   it. Reason: some providers scan skill folders recursively, so a nested `.disabled` folder could
   still be loaded.
 - T2: sync copies folders (no symlinks or junctions), with a manifest of content hashes, so an
-  edit made outside MonoCode is detected and never silently overwritten.
+  edit made outside Hari is detected and never silently overwritten.
 - T3: for a provider where a per-project launch override cannot be verified (Phase 3, step 3.1),
   the switch for that provider falls back to today's file edit and its badge tooltip says
   "<Provider>: on or off in every project". This is reported to the user as a deviation, not
@@ -73,10 +73,10 @@ None. All decisions below are locked.
 MCP
 - Discovery: `mcp_discover` → `discover()` in `src-tauri/src/mcp.rs:485-670`. Returns one
   `McpConnection` per (provider, name, scope, configPath): `provider, name, scope, configPath,
-  transport, enabled` (`mcp.rs:475-482`). Providers: claude (`~/.claude.json`, MonoCode account
+  transport, enabled` (`mcp.rs:475-482`). Providers: claude (`~/.claude.json`, Hari account
   files, project `.mcp.json`), antigravity-cli, cursor, claude_desktop, codex (`config.toml`),
   opencode.
-- Claude user-scope servers are off unless on in `~/.monocode/mcp-on-demand.json` per project
+- Claude user-scope servers are off unless on in `~/.hari/mcp-on-demand.json` per project
   (`src-tauri/src/mcp/on_demand.rs`, L-362). Launch denies the rest through
   `settings.deniedMcpServers` (`claude.ts:3046-3080`); `offServers` is part of the launch key
   and a change restarts on the same conversation (`claude.ts:841-851`).
@@ -106,8 +106,8 @@ Skills
   `plugin:skill`). The first root with a name wins (`by_name.entry(...).or_insert`, line 125),
   so later copies of the same name are hidden, including copies with different text.
 - `DiscoveredSkill { name, description, path, scope, source }` (`skills.rs:14-20`).
-- The off switch only stores paths in `localStorage["monocode.disabledSkillPaths"]`
-  (`src/features/skills/model/skills.ts:29-55`) and filters MonoCode's own picker. Providers
+- The off switch only stores paths in `localStorage["hari.disabledSkillPaths"]`
+  (`src/features/skills/model/skills.ts:29-55`) and filters Hari's own picker. Providers
   still load the skill.
 - UI: `src/features/skills/ui/SkillsPage.tsx` (485 lines): filter, one tall row per skill with
   description, path, preview, copy path, delete. Tests: `SkillsPage.test.ts`,
@@ -119,9 +119,9 @@ Skills
 
 ## Proposed behavior and invariants
 
-- I1: no MonoCode action ever deletes a skill folder or MCP entry without a confirm dialog;
-  "keep one" in Fix duplicates moves the losing copy to `~/.monocode/skill-backups/<date>/`.
-- I2: a file outside MonoCode's manifest (edited elsewhere) is never overwritten by sync.
+- I1: no Hari action ever deletes a skill folder or MCP entry without a confirm dialog;
+  "keep one" in Fix duplicates moves the losing copy to `~/.hari/skill-backups/<date>/`.
+- I2: a file outside Hari's manifest (edited elsewhere) is never overwritten by sync.
 - I3: copying an MCP server never writes into a project `.mcp.json` or any team-shared
   project file; copies go to the target provider's user scope.
 - I4: secrets are masked in every view; the reveal eye shows a value for 10 s and only in the
@@ -151,7 +151,7 @@ Skills
 | moving | move ok | off | row in "Off" strip |
 | moving | move failed (file locked) | on | inline error, files untouched |
 | sync | target unchanged since last sync | copied | nothing (quiet) |
-| sync | target edited outside | conflict | listed in Fix duplicates "Edited outside MonoCode" |
+| sync | target edited outside | conflict | listed in Fix duplicates "Edited outside Hari" |
 
 ## Acceptance criteria
 
@@ -196,22 +196,22 @@ Skills (L-474)
 - AC-14 Each skill shows as one card: name, and the providers that have it ("Claude · Codex").
   Clicking opens a side panel with the full description, path(s), rendered SKILL.md
   (existing `SkillDocumentPreview`), Step picker, on/off, Open folder, Delete.
-- AC-15 Turning a skill off moves its folder to `~/.monocode/disabled-skills/<source>/<scope>/<name>/`
-  and records the original path in `~/.monocode/disabled-skills/index.json`; after a refresh
+- AC-15 Turning a skill off moves its folder to `~/.hari/disabled-skills/<source>/<scope>/<name>/`
+  and records the original path in `~/.hari/disabled-skills/index.json`; after a refresh
   the skill is in the "Off" strip and is absent from `list_skills` scanning. Turning it on
   moves it back to the original path. If the original path exists again, on fails with
   "A skill named X is already there" and nothing moves.
-- AC-16 On first load after the update, every path in `localStorage["monocode.disabledSkillPaths"]`
+- AC-16 On first load after the update, every path in `localStorage["hari.disabledSkillPaths"]`
   that still exists is turned off by AC-15 once, then the key is removed. Plugin and synced
-  skills in that list stay hidden in MonoCode only (they cannot move) and keep a
-  "Hidden in MonoCode" label.
+  skills in that list stay hidden in Hari only (they cannot move) and keep a
+  "Hidden in Hari" label.
 - AC-17 By step view shows columns Think, Plan, Build, Design, Review, Ship, Tools.
   `guessSkillStep(name, description)` assigns a step; the user's choice (drag a card to
-  another column, or the Step picker) is stored in `~/.monocode/skill-steps.json` and wins.
+  another column, or the Step picker) is stored in `~/.hari/skill-steps.json` and wins.
   Unknown → Tools.
 - AC-18 By provider view groups by source (Claude, Codex, Agents, Grok, plugins…); Most used
   sorts by use count (counted in `applySkillsToTurn` per skill name, stored in
-  `localStorage["monocode.skillUseCounts"]`), zero-use at the bottom.
+  `localStorage["hari.skillUseCounts"]`), zero-use at the bottom.
 - AC-19 The composer's skill picker and `/skill` insertion keep working; off skills do not
   appear there.
 - AC-20 Footer: "Skills on: N · ~K k context loaded into every chat", K from
@@ -222,12 +222,12 @@ Skills (L-474)
   copies each home skill to every target folder in the sync table (Phase 6) where it is missing
   or where the target still matches the manifest hash of the last sync.
 - AC-22 A target copy whose hash differs from the manifest (edited outside) is not overwritten
-  and appears in Fix duplicates under "Edited outside MonoCode".
+  and appears in Fix duplicates under "Edited outside Hari".
 - AC-23 Fix duplicates dialog (`Modal`) has three groups: "Same name, different text"
   (Compare side by side, Keep this one per copy), "Same job, different names" (pairs whose
   `guessSkillStep` match and whose names share a token such as `review`, `creat`; actions:
   Keep one and turn the rest off, Keep all — the pair is remembered as dismissed), "Identical
-  copies" (read-only, informational). Keep moves losers to `~/.monocode/skill-backups/<date>/`
+  copies" (read-only, informational). Keep moves losers to `~/.hari/skill-backups/<date>/`
   (I1) and, for home skills, re-syncs.
 - AC-24 Plugin skills show a "Plugin" badge and synced skills a "Synced" badge; neither has
   on/off move, Delete, Keep, or sync actions.
@@ -241,7 +241,7 @@ Skills (L-474)
       (spawn with an argv array).
 - [ ] Copy writes only user-scope files of the target provider (I3).
 - [ ] Skill moves stay inside home folders: reject any path that canonicalises outside
-      `~/.<root>/skills`, `~/.agents/skills`, project skill roots, or `~/.monocode`.
+      `~/.<root>/skills`, `~/.agents/skills`, project skill roots, or `~/.hari`.
 
 ## Ordering contracts
 
@@ -375,14 +375,14 @@ Phase 3 — One on/off rule
 Phase 4 — Tools, health, context, presets
 4.1 `mcp_probe`: stdio — spawn argv with env, JSON-RPC `initialize` then `tools/list`, 15 s
     timeout, kill; http — POST JSON-RPC to url with headers (no OAuth flow; 401 → "Needs sign
-    in"). Cache `{configHash → probe}` in `~/.monocode/mcp-probe-cache.json`.
-4.2 Context estimate, footer sum, presets file `~/.monocode/mcp-presets.json`.
+    in"). Cache `{configHash → probe}` in `~/.hari/mcp-probe-cache.json`.
+4.2 Context estimate, footer sum, presets file `~/.hari/mcp-presets.json`.
     Check: Rust test with a tiny fake stdio server script (node) answering `tools/list`.
 
 Phase 5 — Skills: real off switch and compact cards (L-474 part 1)
 5.1 `skill_set_enabled` + `skills_disabled_list` (T1, AC-15) with path guard (Security).
 5.2 Migration of the localStorage list (AC-16), run once from `SkillsPage` load and from app
-    start's skills warm-up, guarded by `localStorage["monocode.skillsOffMigrated"]`.
+    start's skills warm-up, guarded by `localStorage["hari.skillsOffMigrated"]`.
 5.3 Compact card list + side panel (`SlidePanel`), "Off" strip, footer (AC-20).
     Check: Rust tests for move/restore/collision/cross-volume fallback; vitest for the page.
 
@@ -403,11 +403,11 @@ Phase 7 — Home, sync, Fix duplicates
     `~/.agents/skills`, no target; otherwise `~/.codex/skills`. Grok `~/.grok/skills` →
     target only if Grok does not read `~/.agents/skills`. Others: not targets.
 7.2 `list_skill_copies`, `skills_sync` (adopt + sync, manifest
-    `~/.monocode/skills-sync.json` `{target path → sha256 of folder}` where folder hash =
+    `~/.hari/skills-sync.json` `{target path → sha256 of folder}` where folder hash =
     sha256 of sorted relative paths + bytes), `skills_duplicates`, `skill_keep`.
 7.3 Banner "Use ~/.agents/skills as home" until adopted; "⚠ N duplicates · Fix" button;
     Fix duplicates `Modal` with Compare (two `SkillDocumentPreview` side by side).
-    Sync runs on Skills page open, after any MonoCode skill edit or create, and at app start
+    Sync runs on Skills page open, after any Hari skill edit or create, and at app start
     (single-flight).
     Check: Rust tests: adopt collapses identical copies; differing copy reported; edited
     target not overwritten; keep moves losers to backups.
@@ -435,7 +435,7 @@ Docs: L-473 and L-474 rows + Index lines in `docs/LOCAL-FEATURES.md`; changelog 
 - Copy: page titles "MCP servers" and "Skills"; MCP subtitle "One row per server. Badges show
   which providers have it. The switch turns it on for this project."; footer "On in this
   project: N servers · ~K k context before your first message"; Skills footer as AC-20;
-  banner "Keep one copy of your skills in ~/.agents/skills and MonoCode copies them to each
+  banner "Keep one copy of your skills in ~/.agents/skills and Hari copies them to each
   provider." [Use as home] [Not now]; duplicates button "⚠ N duplicates · Fix".
 - Components: `SegmentedSwitch`, `SlidePanel`, `Modal`, `Popover`, `icons.tsx`, existing
   switch style from `McpSettings.tsx`; glass surfaces; one icon size per row.
@@ -496,9 +496,9 @@ frontend-ui, desktop-app, testing, spec-implement.
 - Turn a skill off; start a Claude chat and confirm `/skills` (or the skill list) no longer
   shows it; turn it on again.
 - Use ~/.agents/skills as home; edit a skill in ~/.claude/skills by hand; confirm it shows
-  under "Edited outside MonoCode" and was not overwritten.
+  under "Edited outside Hari" and was not overwritten.
 - Fix duplicates: keep the `.agents` frontend-design; confirm the other copy is in
-  `~/.monocode/skill-backups/`.
+  `~/.hari/skill-backups/`.
 
 ## Facts, decisions, assumptions
 
@@ -522,7 +522,7 @@ changed · learnings (max 3).
 
 - Codex reads `~/.agents/skills` itself (its binary contains `.agents/skills`), so it is not a sync target; Grok is unverified, so it is not either. Claude reads only `~/.claude/skills`, so that is the one target (7.1).
 - Per-project MCP switching is verified for Codex (`-c mcp_servers.<n>.enabled=false`). OpenCode 2.2.3's env override is unverified and Antigravity has no launch flag, so both use the T3 fallback: they edit their files and the tooltip says "<Provider>: on or off in every project" (3.1).
-- A turned-off skill is found through `~/.monocode/disabled-skills/index.json`; the move across drives is copy, verify the folder hash, then remove. Only a cross-drive rename error falls back to copy; a locked folder on Windows fails and stays put.
+- A turned-off skill is found through `~/.hari/disabled-skills/index.json`; the move across drives is copy, verify the folder hash, then remove. Only a cross-drive rename error falls back to copy; a locked folder on Windows fails and stays put.
 - Review gap: the implementer report said 3.1 was verified, but only Codex was. OpenCode and Antigravity were never run with a launch override; they use the fallback above until someone checks them.
 - The switch turns off every copy (`skill_set_enabled_everywhere`), since `list_skills` shows one card per name but Claude keeps loading its own copy. Sync skips a target whose folder is in the off index.
 - Every `index.json` read-modify-write holds one lock; Tauri async commands run in parallel, and `Promise.all` of moves dropped entries.

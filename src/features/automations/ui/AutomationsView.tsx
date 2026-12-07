@@ -1530,7 +1530,7 @@ function AutomationEditor({
               <div className="mt-3 divide-y divide-content/7 rounded-md border border-content/10">
                 <SettingsRow
                   label="Operator mode"
-                  hint="Let this run manage MonoCode tasks, sessions, notes and worktrees"
+                  hint="Let this run manage Hari tasks, sessions, notes and worktrees"
                 >
                   <Toggle
                     label="Operator mode"

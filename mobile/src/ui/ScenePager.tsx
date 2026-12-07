@@ -126,7 +126,7 @@ type DrawerActions = {
  *  as it moves. */
 const DrawerActionsContext = createContext<DrawerActions | null>(null);
 const DrawerOpenContext = createContext(false);
-/** Fork (Hari, L-346): whether there is a side menu at all (not in the Monos-only layout). */
+/** Fork (Hari, L-346): whether there is a side menu at all (not in the Sakhas-only layout). */
 const HasDrawerContext = createContext(false);
 
 export function useHasDrawer() {
@@ -391,7 +391,7 @@ export function ScenePagerHost({
 
   const switchState = useMemo(() => ({ switching, swapping }), [switching, swapping]);
 
-  // Fork (Hari, L-422): with no side menu (Monos only, Tabs), a stray open
+  // Fork (Hari, L-422): with no side menu (Sakhas only, Tabs), a stray open
   // would slide the scene aside with nothing beside it.
   const drawerPresent = useRef(!!drawer);
   useEffect(() => {
@@ -510,7 +510,7 @@ export function ScenePagerHost({
   );
 
   const hasDrawer = !!drawer;
-  // The drawer going away (the Monos-only layout) takes its state with it:
+  // The drawer going away (the Sakhas-only layout) takes its state with it:
   // shut at once, with no motion, as the app is reset under a cover, so the
   // scene isn't left aside with nothing beside it.
   if (!hasDrawer && open) setOpen(false);

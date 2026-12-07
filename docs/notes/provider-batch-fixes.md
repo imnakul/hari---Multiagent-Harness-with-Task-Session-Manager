@@ -28,7 +28,7 @@ These fixes come from verified review findings. They are applied in one pass aft
 - `84fbe89` AI helpers (Claude review, 8.5/10): nothing to fix.
 - claude-live-controls patch (Claude review, 8/10, not committed yet): nothing to fix. One thing to watch during manual
   testing: after switching model mid-chat, the app should not show "Claude answered with X instead of Y". If it does
-  every time, the model name Claude reports doesn't match the name MonoCode sends (for example a date suffix).
+  every time, the model name Claude reports doesn't match the name Hari sends (for example a date suffix).
   Loosen the comparison in `handleAssistant` (claude.ts, `expectModel` check). Not verifiable without running Claude.
 - `11981c0` context accuracy (Sol 6.1 Low, Claude review 8.5/10): nothing to fix. Watch during manual check 1:
   if the popover shows "Free space" as a coloured bar segment, Claude doesn't send `kind` on its categories.
@@ -38,7 +38,7 @@ These fixes come from verified review findings. They are applied in one pass aft
 
 ### 3. Claude fork: adopt the id Claude actually reports (NB-1, defensive)
 - Where: `claude.ts`, `handleLine`, the `!live.forkPending && sessionIdFromLine && ...` condition.
-- Today, while a fork is pending, MonoCode keeps the id it passed with `--session-id` and ignores the id in Claude's output.
+- Today, while a fork is pending, Hari keeps the id it passed with `--session-id` and ignores the id in Claude's output.
   That is correct only if Claude honours `--session-id` together with `--fork-session`. If it doesn't, the branch saves
   an id that doesn't exist, and the next resume fails.
 - Fix: store the fork source id on `Live` (for example `forkSourceSessionId`). While `forkPending`, adopt a reported id only

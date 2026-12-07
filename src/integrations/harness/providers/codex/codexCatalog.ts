@@ -15,7 +15,7 @@ import {
 import { asRecord, stringField } from "./codexProtocol";
 import { JsonRpcClient } from "../../core/jsonRpc";
 
-const PROBE_ID = "monocode-codex-probe";
+const PROBE_ID = "hari-codex-probe";
 // Cold start on Windows is slow: node-shim boot + possible OAuth token
 // refresh + paged network list. 12s/15s budgets produced silent "0 models"
 // on loaded machines while the same CLI answered in <1s warm, so budget
@@ -47,7 +47,7 @@ export function refreshCodexCatalog(): Promise<void> {
       // catalog failure here is exceptional (timeout, auth drift, protocol
       // change) and otherwise decays into a silent, unexplained "0 models".
       console.warn(
-        "[monocode] codex catalog failed after successful probe:",
+        "[hari] codex catalog failed after successful probe:",
         error instanceof Error ? error.message : String(error),
       );
     })
@@ -95,8 +95,8 @@ export async function discoverCodexModels(
           "initialize",
           {
             clientInfo: {
-              name: "monocode",
-              title: "MonoCode",
+              name: "hari",
+              title: "Hari",
               version: "0.1.0",
             },
             capabilities: { experimentalApi: true },

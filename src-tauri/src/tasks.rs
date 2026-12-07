@@ -792,13 +792,12 @@ mod tests {
 
     #[test]
     fn tasks_and_deletions_survive_reopening_the_session_database() {
-        let path =
-            std::env::temp_dir().join(format!("monocode-tasks-{}.sqlite", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("hari-tasks-{}.sqlite", uuid::Uuid::new_v4()));
         let expected = {
             let store = SessionStore::open(path.clone()).unwrap();
             let conn = store.lock_conn().unwrap();
             let mut project = input("persistent-project", TaskStatus::Completed);
-            project.project_cwd = Some("C:/Work/Mono".into());
+            project.project_cwd = Some("C:/Work/Sakha".into());
             project.tags = vec!["windows".into()];
             project.source_session_id = Some("source-session".into());
             project.source_block_id = Some("cline:42".into());
@@ -843,7 +842,7 @@ mod tests {
              );
              INSERT INTO tasks VALUES (
                'legacy-task', 'Existing task', '# Keep this Markdown',
-               'C:/Work/Mono', 100, 200, 'keep unknown legacy data'
+               'C:/Work/Sakha', 100, 200, 'keep unknown legacy data'
              );",
         )
         .unwrap();
@@ -851,7 +850,7 @@ mod tests {
         let task = get_task(&conn, "legacy-task").unwrap().unwrap();
         assert_eq!(task.title, "Existing task");
         assert_eq!(task.body, "# Keep this Markdown");
-        assert_eq!(task.project_cwd.as_deref(), Some("C:/Work/Mono"));
+        assert_eq!(task.project_cwd.as_deref(), Some("C:/Work/Sakha"));
         assert_eq!((task.created_at, task.updated_at), (100, 200));
         assert_eq!(task.status, TaskStatus::Todo);
         assert!(task.tags.is_empty());
@@ -884,10 +883,8 @@ mod tests {
 
     #[test]
     fn older_tasks_schema_survives_session_store_startup_and_reopen() {
-        let path = std::env::temp_dir().join(format!(
-            "monocode-legacy-tasks-{}.sqlite",
-            uuid::Uuid::new_v4()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("hari-legacy-tasks-{}.sqlite", uuid::Uuid::new_v4()));
         {
             let store = SessionStore::open(path.clone()).unwrap();
             let conn = store.lock_conn().unwrap();
@@ -901,12 +898,12 @@ mod tests {
                  );
                  INSERT INTO tasks VALUES (
                    'old-task', 'Old task', '| Keep |\n| --- |\n| Table |',
-                   '[\"legacy\"]', 'C:/Work/Mono', 'source-session', 'cline:42', 123, 456, NULL
+                   '[\"legacy\"]', 'C:/Work/Sakha', 'source-session', 'cline:42', 123, 456, NULL
                  );
                  INSERT INTO notes (id, slug, title, body, tags_json, created_at, updated_at)
                    VALUES ('existing-note', 'existing-note', 'Existing note', 'Keep note', '[]', 1, 2);
                  INSERT INTO sessions (id, cwd, harness, model, runtime_mode, title, created_at, updated_at)
-                   VALUES ('existing-session', 'C:/Work/Mono', 'codex', '', 'supervised', 'Keep session', 1, 2);"
+                   VALUES ('existing-session', 'C:/Work/Sakha', 'codex', '', 'supervised', 'Keep session', 1, 2);"
             ).unwrap();
         }
         for _ in 0..2 {
@@ -917,7 +914,7 @@ mod tests {
             assert_eq!(task.body, "| Keep |\n| --- |\n| Table |");
             assert_eq!(task.tags, vec!["legacy"]);
             assert_eq!(task.status, TaskStatus::Todo);
-            assert_eq!(task.project_cwd.as_deref(), Some("C:/Work/Mono"));
+            assert_eq!(task.project_cwd.as_deref(), Some("C:/Work/Sakha"));
             assert_eq!(task.source_session_id.as_deref(), Some("source-session"));
             assert_eq!(task.source_block_id.as_deref(), Some("cline:42"));
             assert_eq!((task.created_at, task.updated_at), (123, 456));

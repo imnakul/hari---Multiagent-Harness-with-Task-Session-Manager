@@ -858,7 +858,7 @@ pub async fn claude_mcp_remove(
     if !matches!(scope.as_str(), "local" | "project" | "user") {
         return Err("Invalid MCP scope".into());
     }
-    // Fork (L-272): a row from a MonoCode Claude account's config is removed
+    // Fork (L-272): a row from a Hari Claude account's config is removed
     // from that account. Only discovered account files are accepted.
     let config_dir = config_path.and_then(|path| {
         crate::mcp::claude_account_configs(&app)
@@ -1155,23 +1155,23 @@ pub fn harness_spawn(
     apply_provider_account(&app, &mut cmd, account.as_ref())?;
     let codex_store = match codex_store.as_deref() {
         None => None,
-        Some("mono")
+        Some("sakha")
             if binary_provider.as_deref() == Some("codex")
                 && account.as_ref().is_some_and(|a| a.provider == "codex")
                 && args.first().is_some_and(|a| a == "app-server") =>
         {
             let store =
-                crate::codex_mono_store::prepare(&app, account.as_ref().map(|a| a.id.as_str()))?;
+                crate::codex_sakha_store::prepare(&app, account.as_ref().map(|a| a.id.as_str()))?;
             let private_path = serde_json::to_string(&store.home).map_err(|e| e.to_string())?;
             // Explicit config takes precedence over CODEX_SQLITE_HOME. Override
-            // both so a user's sqlite_home cannot index Monos in the Codex app.
+            // both so a user's sqlite_home cannot index Sakhas in the Codex app.
             cmd.env("CODEX_HOME", &store.home)
                 .env("CODEX_SQLITE_HOME", &store.home)
                 .args(["-c", &format!("sqlite_home={private_path}")]);
             Some(Arc::new(store))
         }
         Some(_) => {
-            return Err("Private Mono storage is only supported for Codex app-server".into())
+            return Err("Private Sakha storage is only supported for Codex app-server".into())
         }
     };
 
@@ -1844,7 +1844,7 @@ fn probe_provider_binary(provider: &str, path: &Path) -> Result<Option<String>, 
     let version_output = probe_command_output(path, &["--version"], Duration::from_secs(8))?;
     match provider {
         "codex" => require_probe_markers(path, &["app-server", "--help"], &["app-server"])?,
-        // Fork (L-431): MonoCode drives `agy acp` (Agent Client Protocol
+        // Fork (L-431): Hari drives `agy acp` (Agent Client Protocol
         // over stdio). Verified against agy 1.5.21.
         "antigravity-cli" => require_probe_markers(
             path,
@@ -1862,7 +1862,7 @@ fn probe_provider_binary(provider: &str, path: &Path) -> Result<Option<String>, 
             &["serve", "--hostname", "--port"],
         )?,
         // `cline --help` documents `--acp` (Agent Client Protocol over
-        // stdio), the transport MonoCode drives. Verified against 3.0.61.
+        // stdio), the transport Hari drives. Verified against 3.0.61.
         "cline" => require_probe_markers(path, &["--help"], &["--acp"])?,
         _ => unreachable!(),
     }
@@ -1937,7 +1937,7 @@ const KILL_ESCALATE: Duration = Duration::from_secs(2);
 const KILL_ALL_GRACE: Duration = Duration::from_millis(300);
 #[cfg(not(windows))]
 const KILL_ALL_KILL_WAIT: Duration = Duration::from_millis(150);
-const HARNESS_PARENT_ENV: &str = "MONOCODE_HARNESS_PARENT";
+const HARNESS_PARENT_ENV: &str = "HARI_HARNESS_PARENT";
 
 /// A spawn that was cancelled mid-fork. The session it was starting is already
 /// gone or already replaced, so callers must not register this child.
@@ -2193,7 +2193,7 @@ mod windows_spawn_tests {
 
     #[test]
     fn which_in_path_uses_semicolons_quotes_spaces_and_first_hit() {
-        let root = std::env::temp_dir().join(format!("monocode-winpath-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("hari-winpath-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let first = root.join("first dir");
         let second = root.join("second");
@@ -2228,7 +2228,7 @@ mod windows_spawn_tests {
 
     #[test]
     fn which_in_path_matches_extensions_case_insensitively() {
-        let root = std::env::temp_dir().join(format!("monocode-winext-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("hari-winext-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("agy.EXE"), b"MZ").unwrap();
@@ -2246,7 +2246,7 @@ mod windows_spawn_tests {
 
     #[test]
     fn is_executable_file_accepts_shims_and_rejects_unknown() {
-        let root = std::env::temp_dir().join(format!("monocode-winexe-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("hari-winexe-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let exe = root.join("tool.exe");
@@ -2328,7 +2328,7 @@ mod windows_spawn_tests {
         fn no_binary() -> Option<PathBuf> {
             None
         }
-        let root = std::env::temp_dir().join(format!("monocode-winover-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("hari-winover-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let exe = root.join("claude.exe");
@@ -2373,7 +2373,7 @@ mod windows_spawn_tests {
     #[test]
     fn provider_probe_knows_command_code() {
         // L-255 regression: the availability probe used to reject the id outright.
-        let root = std::env::temp_dir().join(format!("monocode-cmdc-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("hari-cmdc-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let exe = root.join(if cfg!(windows) { "cmdc.exe" } else { "cmdc" });
@@ -2421,7 +2421,7 @@ mod windows_spawn_tests {
 
     /// Live validation against the real CLIs on this machine. Ignored by
     /// default (needs installs + network for some catalog calls); run with
-    /// `cargo test -p monocode live_probe -- --ignored --nocapture`.
+    /// `cargo test -p hari live_probe -- --ignored --nocapture`.
     /// This executes the exact resolve+probe path the UI availability uses,
     /// so a FAIL here reproduces a "not found" row 1:1.
     #[test]
@@ -2715,7 +2715,7 @@ struct ProcessSnapshot {
     harness_parent: Option<u32>,
 }
 
-/// Kill harness trees left behind by a previous MonoCode that exited
+/// Kill harness trees left behind by a previous Hari that exited
 /// before SIGKILL ran (crash, force-quit, or the detached escalate thread).
 /// Off-thread: the sweep shells out to `ps` and then waits on a SIGKILL, and
 /// launch would otherwise hold the first window for both. Nothing this run
@@ -3555,7 +3555,7 @@ mod opencode_probe_tests {
         use std::os::unix::fs::PermissionsExt;
 
         let root = std::env::temp_dir().join(format!(
-            "monocode-opencode-probe-{name}-{}",
+            "hari-opencode-probe-{name}-{}",
             uuid::Uuid::new_v4()
         ));
         std::fs::create_dir_all(&root).unwrap();
@@ -3611,7 +3611,7 @@ mod antigravity_cli_tests {
     #[test]
     fn standalone_cli_probes_and_override_require_acp_protocol() {
         use std::os::unix::fs::PermissionsExt;
-        let root = std::env::temp_dir().join(format!("monocode-agy-cli-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-agy-cli-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         let path = root.join("agy");
         std::fs::write(&path, "#!/bin/sh\ncase \"$1\" in\n--version) echo 'Antigravity CLI 1.5.21';;\nacp) echo 'Start the Agent Client Protocol (ACP) stdio server --agent';;\nesac\n").unwrap();
@@ -4194,7 +4194,7 @@ mod windows_launcher_tests {
 
     #[test]
     fn npm_shell_shim_does_not_hide_windows_launcher() {
-        let dir = std::env::temp_dir().join(format!("monocode-launcher-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hari-launcher-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let bare = dir.join("agent");
         let cmd = dir.join("agent.cmd");
@@ -4656,11 +4656,11 @@ fn load_login_shell_env() -> HashMap<String, String> {
         .collect::<Vec<_>>()
         .join(",");
     let script = format!(
-        "$names=@({names}); foreach($name in $names) {{ $value=[Environment]::GetEnvironmentVariable($name,'Process'); if($null -ne $value -and $value.Length -gt 0) {{ Write-Output ('__MONOCODE_ENV__'+$name+'='+$value) }} }}"
+        "$names=@({names}); foreach($name in $names) {{ $value=[Environment]::GetEnvironmentVariable($name,'Process'); if($null -ne $value -and $value.Length -gt 0) {{ Write-Output ('__HARI_ENV__'+$name+'='+$value) }} }}"
     );
     let mut cmd = Command::new(shell);
     cmd.args(["-NoLogo", "-NonInteractive", "-Command", &script]);
-    run_environment_probe(cmd, Some("__MONOCODE_ENV__"))
+    run_environment_probe(cmd, Some("__HARI_ENV__"))
 }
 
 fn command_stem(command: &str) -> String {
@@ -5034,8 +5034,7 @@ mod tests {
     fn mcp_commands_use_active_configured_binaries() {
         use std::os::unix::fs::PermissionsExt;
 
-        let root =
-            std::env::temp_dir().join(format!("monocode-mcp-binaries-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-mcp-binaries-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&root).unwrap();
         let host = HarnessHost::new();
         let mut paths = HashMap::new();
@@ -5134,10 +5133,8 @@ mod tests {
     fn configured_binary_paths_fail_closed_and_stay_exact() {
         use std::os::unix::fs::PermissionsExt;
 
-        let dir = std::env::temp_dir().join(format!(
-            "monocode-configured-binaries-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("hari-configured-binaries-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let codex = dir.join("codex");
@@ -5227,7 +5224,7 @@ mod tests {
     fn which_in_path_takes_the_first_executable_hit() {
         use std::os::unix::fs::PermissionsExt;
 
-        let dir = std::env::temp_dir().join(format!("monocode-which-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hari-which-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let (empty, unreadable, real) = (dir.join("a"), dir.join("b"), dir.join("c"));
         for sub in [&empty, &unreadable, &real] {
@@ -5336,7 +5333,7 @@ mod tests {
     fn resolve_gui_binary_finds_a_binary_on_the_gui_path() {
         use std::os::unix::fs::PermissionsExt;
 
-        let dir = std::env::temp_dir().join(format!("monocode-gui-bin-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hari-gui-bin-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let target = dir.join("gh");
@@ -5351,7 +5348,7 @@ mod tests {
 
     #[test]
     fn cursor_agent_accepts_symlink_named_agent() {
-        let dir = std::env::temp_dir().join(format!("monocode-agent-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hari-agent-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("cursor-agent-pack")).unwrap();
         let target = dir.join("cursor-agent-pack/cursor-agent");
@@ -5365,7 +5362,7 @@ mod tests {
 
     #[test]
     fn pi_accepts_coding_agent_and_rejects_other_pi() {
-        let dir = std::env::temp_dir().join(format!("monocode-pi-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hari-pi-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -5393,7 +5390,7 @@ mod tests {
 
     #[test]
     fn omp_accepts_rpc_capable_binary_and_rejects_other_names() {
-        let dir = std::env::temp_dir().join(format!("monocode-omp-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hari-omp-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -5424,7 +5421,7 @@ mod tests {
 
     #[test]
     fn fx_accepts_vercel_agent_and_rejects_json_viewer() {
-        let dir = std::env::temp_dir().join(format!("monocode-fx-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hari-fx-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -5449,7 +5446,7 @@ mod tests {
     /// missed them and silently fell back to spawning `fx --help`.
     #[test]
     fn fx_marker_is_found_past_the_first_chunk() {
-        let dir = std::env::temp_dir().join(format!("monocode-fx-deep-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hari-fx-deep-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
 
@@ -5471,7 +5468,7 @@ mod tests {
 
     #[test]
     fn grok_accepts_official_install_path_and_markers() {
-        let dir = std::env::temp_dir().join(format!("monocode-grok-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hari-grok-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let home = dir.join(".grok/bin");
         std::fs::create_dir_all(&home).unwrap();
@@ -5668,7 +5665,7 @@ mod windows_binary_tests {
     #[test]
     fn configured_binary_path_accepts_windows_shim_extension() {
         let dir = std::env::temp_dir().join(format!(
-            "monocode-configured-windows-binary-{}",
+            "hari-configured-windows-binary-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);
@@ -5720,7 +5717,7 @@ mod reap_logic_tests {
     #[test]
     fn parse_ps_row_reads_harness_parent_from_env_tail() {
         let parsed = parse_ps_row(
-            " 27129 21504 /Users/n/cursor-agent acp PATH=/usr/bin MONOCODE_HARNESS_PARENT=21504 HOME=/tmp",
+            " 27129 21504 /Users/n/cursor-agent acp PATH=/usr/bin HARI_HARNESS_PARENT=21504 HOME=/tmp",
         )
         .unwrap();
         assert_eq!(parsed.pid, 27129);
@@ -5807,7 +5804,7 @@ mod reap_logic_tests {
     #[test]
     fn parse_ps_pid_command_does_not_treat_the_binary_as_ppid() {
         let (pid, command) = parse_ps_pid_command(
-            " 27129 /Users/n/cursor-agent acp PATH=/usr/bin MONOCODE_HARNESS_PARENT=21504 HOME=/tmp",
+            " 27129 /Users/n/cursor-agent acp PATH=/usr/bin HARI_HARNESS_PARENT=21504 HOME=/tmp",
         )
         .unwrap();
         assert_eq!(pid, 27129);

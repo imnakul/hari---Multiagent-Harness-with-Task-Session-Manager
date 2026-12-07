@@ -53,10 +53,10 @@ const STALE_UPLOAD_MS: u64 = 24 * 60 * 60 * 1000;
 const MAX_ID_CHARS: usize = 128;
 const MAX_NAME_CHARS: usize = 150;
 const FOLDER: &str = "Hari";
-const CHANGE_EVENT: &str = "monocode-share-changed";
+const CHANGE_EVENT: &str = "hari-share-changed";
 /// Clicking an arrival toast opens Share (`handle_click` routes it here).
 pub(crate) const NOTIFICATION_PREFIX: &str = "hari-share:";
-const OPEN_EVENT: &str = "monocode-share-open";
+const OPEN_EVENT: &str = "hari-share-open";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -215,7 +215,7 @@ fn save(share: &Share) {
     let temp = path.with_extension("json.tmp");
     if std::fs::write(&temp, bytes).is_ok() {
         if let Err(error) = std::fs::rename(&temp, path) {
-            eprintln!("monocode: couldn't save the Share history: {error}");
+            eprintln!("hari: couldn't save the Share history: {error}");
         }
     }
 }
@@ -362,7 +362,7 @@ fn toast(app: &AppHandle, id: &str, title: String, body: String) {
         )
         .await
         {
-            eprintln!("monocode: couldn't show the Share toast: {error}");
+            eprintln!("hari: couldn't show the Share toast: {error}");
         }
     });
 }
@@ -594,7 +594,7 @@ fn clear_local(app: &AppHandle) -> Result<u64, String> {
 fn push_meta(app: &AppHandle, payload: Value) {
     for (peer, _) in crate::mobile_access::paired_phones(app) {
         if let Err(error) = crate::mobile_events::push(&peer, "share", payload.clone()) {
-            eprintln!("monocode: couldn't tell the phone about a Share change: {error}");
+            eprintln!("hari: couldn't tell the phone about a Share change: {error}");
         }
     }
 }
@@ -757,7 +757,10 @@ fn set_limit(app: &AppHandle, limit: Option<u64>) -> Result<Value, String> {
     with(|share| {
         share.limit = Some(limit);
         if let Some(path) = share.path.as_ref() {
-            let _ = std::fs::write(path.with_file_name(SETTINGS_FILE), json!({ "limit": limit }).to_string());
+            let _ = std::fs::write(
+                path.with_file_name(SETTINGS_FILE),
+                json!({ "limit": limit }).to_string(),
+            );
         }
         trim(&mut share.entries, limit);
         save(share);

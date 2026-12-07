@@ -25,12 +25,12 @@ type MobileQueue = {
   status: "active" | "paused" | "resuming" | "steering" | "held";
   holdReason?: string;
   sendingId?: string;
-  steer: "steer" | "send-now" | null; // null: no send-now (a Mono's queue)
+  steer: "steer" | "send-now" | null; // null: no send-now (a Sakha's queue)
   messages: { id: string; label: string; text: string; attachments: number; error?: string; canEdit: boolean }[];
 } | null;
 ```
 
-A Mono's queue carries only its session-finished notices, as its desktop pane shows; its own
+A Sakha's queue carries only its session-finished notices, as its desktop pane shows; its own
 queued messages are already bubbles in the transcript.
 
 New phone commands (routed by `conversationId`, allow-listed in `mobile_access.rs`):
@@ -48,7 +48,7 @@ queued, so the phone drops its local bubble once the strip shows it.
 
 ## Phone
 
-- `QueueStrip` above the composer on session and Mono screens.
+- `QueueStrip` above the composer on session and Sakha screens.
 - Edit opens an inline box; a failed save keeps the text and shows the reason.
 - Controls are disabled while disconnected, while the queue steers, and on the item sending.
 - Older desktops send no `queue`: nothing shows, as before. The iOS native transcript path is

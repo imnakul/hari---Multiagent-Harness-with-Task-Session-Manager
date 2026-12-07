@@ -7,7 +7,7 @@ import {
   SAVED_DRAFT_MAX_AGE_MS,
 } from "./draftCache";
 
-const KEY = "monocode.composerDrafts.v1";
+const KEY = "hari.composerDrafts.v1";
 const NOW = 1_800_000_000_000;
 
 let store: Map<string, string>;

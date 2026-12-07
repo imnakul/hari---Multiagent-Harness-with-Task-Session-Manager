@@ -235,15 +235,15 @@ const REVEAL_LABEL = IS_MAC
     : "Open Containing Folder";
 
 function fileLinkMenuItems(
-  canOpenInMonoCode: boolean,
+  canOpenInHari: boolean,
   canCopyRelativePath: boolean,
 ): ExplorerMenuItem[] {
   return [
     {
       kind: "item",
-      id: "open-monocode",
-      label: "Open in MonoCode",
-      disabled: !canOpenInMonoCode,
+      id: "open-hari",
+      label: "Open in Hari",
+      disabled: !canOpenInHari,
     },
     { kind: "item", id: "open-default", label: "Open in Default App" },
     { kind: "item", id: "reveal", label: REVEAL_LABEL },
@@ -376,7 +376,7 @@ function MarkdownLink({
           return;
         }
         event.preventDefault();
-        // Fork (L-220): MonoCode's Browser or the default one, per Settings.
+        // Fork (L-220): Hari's Browser or the default one, per Settings.
         if (href) openWebLink(href);
       }}
       onContextMenu={(event) => {
@@ -1075,7 +1075,7 @@ export const AgentMarkdown = memo(function AgentMarkdown({
     setFileMenu(null);
     setFileActionError(null);
 
-    if (id === "open-monocode") {
+    if (id === "open-hari") {
       if (fileMenu.navigation) onOpenFile?.(path, fileMenu.navigation);
       else onOpenFile?.(path);
       return;

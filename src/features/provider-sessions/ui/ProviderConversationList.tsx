@@ -42,7 +42,7 @@ type Props = {
   openingKey: string | null;
   /** Failure from the last open/archive attempt. */
   actionError: string | null;
-  /** Failure to refresh MonoCode-retained cloud task metadata. */
+  /** Failure to refresh Hari-retained cloud task metadata. */
   cloudError?: string | null;
   cloudRefreshing?: boolean;
   activeSessionId?: string;
@@ -57,7 +57,7 @@ type Props = {
   resumeOnAccounts?: readonly { id: string; label: string }[];
   onResumeOn?: (row: ProviderConversation, accountId: string) => void;
   onDismissActionError: () => void;
-  /** Cloud tasks MonoCode launched for this provider. */
+  /** Cloud tasks Hari launched for this provider. */
   cloudRecords?: readonly CloudSession[];
   onOpenCloud?: (record: CloudSession) => void;
   /** Stacking layer for menus when this list is rendered inside a dialog. */
@@ -157,7 +157,7 @@ export function ProviderConversationList({
           kind: "item",
           id: "archive",
           label: menuRow.archived ? "Unarchive" : "Archive",
-          description: `Hides it in MonoCode only. ${label} keeps the original.`,
+          description: `Hides it in Hari only. ${label} keeps the original.`,
         },
       ]
     : [];
@@ -336,7 +336,7 @@ export function ProviderConversationList({
             </ul>
           </section>
         ) : null}
-        {cloudOnly ? (cloudRecords.length === 0 ? <p className="px-3 py-2 text-[12px] text-content/50">No MonoCode-created {label} cloud sessions.</p> : null) : initialLoading ? (
+        {cloudOnly ? (cloudRecords.length === 0 ? <p className="px-3 py-2 text-[12px] text-content/50">No Hari-created {label} cloud sessions.</p> : null) : initialLoading ? (
           <ListSkeleton label={`Loading ${label} conversations`} />
         ) : showEmpty ? (
           <p className="px-3 py-2 text-[12px] text-content/50">
@@ -360,7 +360,7 @@ export function ProviderConversationList({
                 <SessionCard
                   session={summary}
                   isActive={
-                    !!activeSessionId && row.monocodeSessionId === activeSessionId
+                    !!activeSessionId && row.hariSessionId === activeSessionId
                   }
                   busy={openingKey === row.key}
                   done={false}

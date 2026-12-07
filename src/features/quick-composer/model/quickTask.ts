@@ -3,7 +3,7 @@ import type { TaskStatus, TaskUpsert } from "../../tasks/tasks";
 /** What the floating composer makes: a session (default) or a Task. */
 export type QuickComposerKind = "session" | "task";
 
-const KIND_KEY = "monocode.quickComposer.kind";
+const KIND_KEY = "hari.quickComposer.kind";
 
 /** Task fields the composer collects next to the prompt. */
 export type QuickTaskFields = {

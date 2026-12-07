@@ -535,7 +535,7 @@ fn spawn_windows(
     }
     cmd.env("TERM", "xterm-256color");
     cmd.env("COLORTERM", "truecolor");
-    cmd.env("TERM_PROGRAM", "MonoCode");
+    cmd.env("TERM_PROGRAM", "Hari");
     for (key, value) in extra_env {
         cmd.env(key, value);
     }
@@ -712,7 +712,7 @@ mod windows_pty_tests {
             .expect("DSR reply");
         // `\r` submits the line in both cmd and PowerShell.
         writer
-            .write_all(b"echo monocode-pty-probe-42\r")
+            .write_all(b"echo hari-pty-probe-42\r")
             .and_then(|_| writer.flush())
             .expect("write echo");
 
@@ -742,7 +742,7 @@ mod windows_pty_tests {
             match rx.recv_timeout(Duration::from_millis(500)) {
                 Ok(chunk) => {
                     output = String::from_utf8_lossy(&chunk).into_owned();
-                    if output.contains("monocode-pty-probe-42") {
+                    if output.contains("hari-pty-probe-42") {
                         found = true;
                         break;
                     }
@@ -797,7 +797,7 @@ fn spawn_unix(
         .env("TERM", "xterm-256color")
         .env("COLORTERM", "truecolor")
         .env("COLORFGBG", "15;0")
-        .env("TERM_PROGRAM", "MonoCode")
+        .env("TERM_PROGRAM", "Hari")
         .env("PATH", crate::harness::gui_search_path());
     if let Some(home) = dirs_home() {
         cmd.env("HOME", &home);

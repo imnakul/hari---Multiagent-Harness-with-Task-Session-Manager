@@ -124,7 +124,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         rows: 40,
                         ..Default::default()
                     };
-                    let pair = if let Ok(flags) = std::env::var("MONOCODE_CONPTY_PROBE_FLAGS") {
+                    let pair = if let Ok(flags) = std::env::var("HARI_CONPTY_PROBE_FLAGS") {
                         portable_pty::win::conpty::ConPtySystem::default()
                             .openpty_with_flags(size, flags.parse()?)?
                     } else {
@@ -145,7 +145,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     ] {
                         command.env_remove(name);
                     }
-                    command.env("TERM_PROGRAM", "MonoCode");
+                    command.env("TERM_PROGRAM", "Hari");
                     for (key, value) in &request.env {
                         command.env(key, value);
                     }
@@ -154,7 +154,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     let reader = pair.master.try_clone_reader()?;
                     let mut writer = pair.master.take_writer()?;
                     // Only cursor-inheriting consoles need this pre-answer.
-                    let inherited = std::env::var("MONOCODE_CONPTY_PROBE_FLAGS")
+                    let inherited = std::env::var("HARI_CONPTY_PROBE_FLAGS")
                         .ok()
                         .and_then(|value| value.parse::<u32>().ok())
                         .unwrap_or(7)

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /** Fork (L-381): which project ClickUp is linked to and which lists are shown. Holds no token and no member data. */
 
-export const CLICKUP_CONFIG_KEY = "monocode.clickup.v1";
+export const CLICKUP_CONFIG_KEY = "hari.clickup.v1";
 export const MAX_CLICKUP_LISTS = 10;
 
 export interface ClickupListRef {
@@ -15,7 +15,7 @@ export interface ClickupConfig {
 }
 
 const EMPTY: ClickupConfig = { projectPath: null, lists: [] };
-const CHANGE_EVENT = "monocode:clickup-config";
+const CHANGE_EVENT = "hari:clickup-config";
 
 /** Accepts `…/v/li/<id>`, `…/v/l/<x>-<id>-<y>` or a bare numeric ID; anything else gives null. */
 export function parseClickupListRef(input: string): string | null {

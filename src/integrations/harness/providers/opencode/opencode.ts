@@ -103,7 +103,7 @@ type Live = {
   sessionId: string;
   providerAccountId?: string;
   /**
-   * The server was started by MonoCode for an Operator turn, so its shell has
+   * The server was started by Hari for an Operator turn, so its shell has
    * the app connection (fork, L-193). The shared v2 service never has it.
    */
   appReady: boolean;
@@ -452,7 +452,7 @@ async function ensureLive(
     return existing;
   }
   if (existing) {
-    // Operator needs a server MonoCode started; the chat resumes on it.
+    // Operator needs a server Hari started; the chat resumes on it.
     if (!sameChat) resumeByThread.delete(input.sessionId);
     await stopOpenCodeSession(input.sessionId);
   }
@@ -539,7 +539,7 @@ async function ensureLive(
     if (canResume) {
       await repairUnsupportedFileTurn(client, openCodeSession.id).catch(
         (error: unknown) =>
-          console.debug("[monocode] opencode attachment recovery", error),
+          console.debug("[hari] opencode attachment recovery", error),
       );
     }
 

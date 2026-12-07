@@ -236,7 +236,7 @@ async function runOnce(
   });
 }
 
-/** Turns one run's NDJSON into MonoCode events. Exported for tests. */
+/** Turns one run's NDJSON into Hari events. Exported for tests. */
 export class TurnStream {
   private text = "";
   private thinking = false;

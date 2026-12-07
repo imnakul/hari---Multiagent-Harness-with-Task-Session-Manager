@@ -89,7 +89,7 @@ const DREAM_ANSWER = "No changes.";
 const LOOP_ANSWER =
   "Hari didn't run this chat: it arrived while another Hari chat was working and wasn't sent from the Aside side panel, so it looks like an agent asked Aside to answer itself (`aside exec`). Agents should use Aside's `repl` tool, or `aside exec -m <an Aside model>`. To start a chat yourself, send it from the side panel.";
 
-/** MonoCode's accounts for a harness, as Aside providers name them. */
+/** Hari's accounts for a harness, as Aside providers name them. */
 export function asideAccounts(harness: AsideHarness): AsideAccount[] {
   return supportsAccountProfiles(harness)
     ? providerAccounts(harness).map(({ id, label }) => ({ id, label }))
@@ -189,7 +189,7 @@ function errorText(error: unknown): string {
 
 /**
  * Fork (L-274): answers Aside's "Ask Aside" panel from this window. Each Aside
- * chat runs as a MonoCode session (see `asideConversations`), and its reply
+ * chat runs as a Hari session (see `asideConversations`), and its reply
  * streams back as the session fills in.
  */
 export function useAsideLink(options: Options): void {
@@ -242,7 +242,7 @@ export function useAsideLink(options: Options): void {
       const choice = parseAsideModelId(request.model);
       const model = choice && catalogModel(choice.harness, choice.modelId);
       if (!choice || !model)
-        throw new Error("This model is no longer in MonoCode. Use “Add models to Aside” again.");
+        throw new Error("This model is no longer in Hari. Use “Add models to Aside” again.");
       if (!work.priorTexts.length && !work.fromPanel && live.size > 0) {
         reply.say(LOOP_ANSWER);
         reply.finish();
@@ -255,7 +255,7 @@ ${session}` : request.model;
       let known = work.priorTexts.length
         ? findConversation(store, await conversationKey(scope, work.priorTexts))
         : undefined;
-      // The texts no longer match (a turn MonoCode never saw): find the session
+      // The texts no longer match (a turn Hari never saw): find the session
       // by Aside's chat ID and send only what it missed (L-449).
       let missed: AsideExchange[] = [];
       const chat = session ? findAsideChat(store, session, request.model) : undefined;
@@ -265,7 +265,7 @@ ${session}` : request.model;
       }
       const { files, missing } = await turnFiles(work, session);
       const unread = missing.length
-        ? `\n\n(Aside attached ${missing.join(", ")}, but MonoCode couldn't open it. Ask the user to attach it again.)`
+        ? `\n\n(Aside attached ${missing.join(", ")}, but Hari couldn't open it. Ask the user to attach it again.)`
         : "";
       const requestId = `aside:${id}`;
       let sessionId = known;
@@ -323,7 +323,7 @@ ${session}` : request.model;
       const model =
         body && typeof body === "object" && "model" in body && typeof body.model === "string"
           ? body.model
-          : "monocode";
+          : "hari";
       const reply = new Reply(id, stream, model, () => {
         const turn = live.get(id);
         live.delete(id);
@@ -351,13 +351,13 @@ ${session}` : request.model;
       reply.finish();
     };
 
-    const unlistenRequest = listen<RequestEvent>("monocode-aside-request", (event) => {
+    const unlistenRequest = listen<RequestEvent>("hari-aside-request", (event) => {
       void handle(event.payload);
     });
-    const unlistenResume = listen<ResumeExit>("monocode-aside-resume-exit", (event) =>
+    const unlistenResume = listen<ResumeExit>("hari-aside-resume-exit", (event) =>
       asideResumeExited(event.payload),
     );
-    const unlistenCancel = listen<{ id: string }>("monocode-aside-cancel", (event) => {
+    const unlistenCancel = listen<{ id: string }>("hari-aside-cancel", (event) => {
       const turn = live.get(event.payload.id);
       if (!turn) return;
       live.delete(event.payload.id);
@@ -369,7 +369,7 @@ ${session}` : request.model;
       for (const [id, turn] of live) {
         if (turn.cursor.sawBusy || Date.now() - turn.startedAt < START_LIMIT_MS) continue;
         live.delete(id);
-        turn.reply.say("⚠ MonoCode did not start this turn. Check the CLI project in MonoCode.");
+        turn.reply.say("⚠ Hari did not start this turn. Check the CLI project in Hari.");
         turn.reply.finish();
       }
     }, 5_000);

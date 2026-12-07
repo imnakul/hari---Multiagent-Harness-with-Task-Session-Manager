@@ -161,7 +161,7 @@ beforeEach(async () => {
     return 0;
   });
   stored = new Map<string, string>();
-  stored.set("monocode.cloudEnvironment.codex", "env-quick");
+  stored.set("hari.cloudEnvironment.codex", "env-quick");
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => stored.set(key, value),
@@ -328,7 +328,7 @@ it("does not fall through to local start when Cloud is selected for a worktree",
 
 
 it("shows Cloud before first send and permits an explicit Local override", async () => {
-  stored.set("monocode.newChatExecution", "cloud");
+  stored.set("hari.newChatExecution", "cloud");
   await render({ key: "default-cloud" });
   expect(container.querySelector("[data-work-in]")?.getAttribute("data-work-in")).toBe("cloud");
   await click(container.querySelector<HTMLButtonElement>("[data-work-in]")!);
@@ -342,7 +342,7 @@ it("shows Cloud before first send and permits an explicit Local override", async
 });
 
 it.each([true, false])("shows default Remote and delivers the explicit RC choice %s", async (enabled) => {
-  stored.set("monocode.newChatExecution", "remote");
+  stored.set("hari.newChatExecution", "remote");
   await render({ key: "default-remote", initialLaunch: {
     prompt: "Run once", cwd: "/tmp/project", harness: "claude", model: "test", reveal: false,
   } });
@@ -362,7 +362,7 @@ it.each([true, false])("shows default Remote and delivers the explicit RC choice
 
 
 it("keeps an explicit saved Local choice even when the global default is Cloud", async () => {
-  stored.set("monocode.newChatExecution", "cloud");
+  stored.set("hari.newChatExecution", "cloud");
   await render({ key: "saved-local", initialLaunch: {
     prompt: "Keep local", cwd: "/tmp/project", harness: "claude", model: "test",
     reveal: false, remoteControl: false,

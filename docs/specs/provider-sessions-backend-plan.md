@@ -9,7 +9,7 @@ UI work: separate [frontend handoff](provider-sessions-frontend-plan.md).
 ## Idea
 
 Build the nonvisual foundation for automatic local Claude Code/Codex discovery
-and same-provider native resume, MonoCode-only archives, local Claude Remote
+and same-provider native resume, Hari-only archives, local Claude Remote
 Control, and supported cloud launch/actions. The next agent will connect existing
 UI components to these APIs; this task does not add UI components or layouts.
 
@@ -63,7 +63,7 @@ provider. Retain their IDs/URLs and expose only supported CLI actions.
 
 - Native source identity includes provider, source profile/root and native ID.
   Repeated refresh/open is deduplicated; archives survive refresh/restart.
-- Archive/unarchive changes only MonoCode's record, never provider files or flags.
+- Archive/unarchive changes only Hari's record, never provider files or flags.
 - Discovery reads metadata, not an import/replay of all conversation history.
   Missing/corrupt/unreadable sources produce honest diagnostics.
 - Resume preserves the native ID and original cwd. Never fall back to summary
@@ -72,7 +72,7 @@ provider. Retain their IDs/URLs and expose only supported CLI actions.
   response/process exit. No app-launch process fan-out. Consent gets actionable
   recovery. Rapid actions/stale responses and process exits remain safe.
 - RC prevents idle parking while desired/enabling/on; disabling restores normal
-  parking. Phone-originated results cannot finish a MonoCode turn; sends wait
+  parking. Phone-originated results cannot finish a Hari turn; sends wait
   for an external turn to finish. Existing approvals/cancellation continue working.
 - Cloud action capabilities are provider/CLI-specific. Codex follow-up and
   teleport remain unavailable with reasons. Claude teleport is separate from
@@ -88,7 +88,7 @@ provider. Retain their IDs/URLs and expose only supported CLI actions.
 - [x] Search required frontend skill and record its unavailable source.
 - [x] Write backend and UI handoff specs before source implementation.
 - [x] Inspect discovery/profile formats and source-error behavior.
-- [x] Implement provider-scoped discovery and durable MonoCode archive state.
+- [x] Implement provider-scoped discovery and durable Hari archive state.
 - [x] Implement direct native resume/deduplication and strict failure behavior.
 - [x] Implement Claude RC connection/lifecycle/settings/events.
 - [x] Implement cloud launch/retained records and supported action boundaries.
@@ -108,7 +108,7 @@ explicit verified save path without fake user blocks. Storage scanning occurs
 before taking the main session-store lock. Cloud retention/retry and supervised
 process cleanup have regression tests. One Luna completed RC, including cancel/
 stop during phone-turn waiting and pending-start input validation: 423 focused
-tests and TypeScript pass. Discovery reuses pre-existing MonoCode chat identities
+tests and TypeScript pass. Discovery reuses pre-existing Hari chat identities
 and archive metadata; live-only matching is an optional frontend dependency.
 Eight focused Rust tests and 36 root controller/store tests pass. Final full gate
 passes: 5,365 web tests/488 files; 607 Rust passed/2 ignored; fmt/Clippy/TypeScript.
@@ -118,7 +118,7 @@ failed once during parallel validation (`low,low` versus `low,high`); focused
 repeats pass on this branch and untouched base, and full branch rerun passes.
 No host code/test was changed or weakened. Cause is not confirmed; ordinary
 Codex inputs have no `nativeResume`, so the new strict-resume branches are inactive.
-Diagnostic logs live under `/workspace/monocode-validation/provider-sessions-*`.
+Diagnostic logs live under `/workspace/hari-validation/provider-sessions-*`.
 An initial temporary baseline full run omitted its host pre-build and was
 invalid for the two build-artifact-dependent tests; it is not regression evidence.
 The proper baseline command includes `npm run test:host` and its pre-build.

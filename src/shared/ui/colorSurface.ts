@@ -84,7 +84,7 @@ export function createColorSurfaceSetting(
   save: (style: ColorSurfaceStyle) => void;
   subscribe: (onChange: () => void) => () => void;
 } {
-  const event = `monocode:${key}`;
+  const event = `hari:${key}`;
   return {
     load: () => {
       try {
@@ -111,7 +111,7 @@ export function createColorSurfaceSetting(
   };
 }
 
-const groupSetting = createColorSurfaceSetting("monocode.groupColorStyle", "tint");
+const groupSetting = createColorSurfaceSetting("hari.groupColorStyle", "tint");
 
 /** Session groups and project groups in the sidebars. */
 export const loadGroupColorStyle = groupSetting.load;

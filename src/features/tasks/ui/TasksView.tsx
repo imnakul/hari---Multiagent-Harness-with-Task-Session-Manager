@@ -109,8 +109,8 @@ type TaskMenu = { task: Task; x: number; y: number };
 /** Location value for Personal; project values are absolute paths, never ":"-led. */
 const PERSONAL_LOCATION = ":personal";
 
-const FOCUS_KEY = "monocode.tasks.focus";
-const SHOW_ARCHIVED_KEY = "monocode.tasks.showArchived";
+const FOCUS_KEY = "hari.tasks.focus";
+const SHOW_ARCHIVED_KEY = "hari.tasks.showArchived";
 function loadFlag(key: string): boolean {
   try {
     return localStorage.getItem(key) === "true";

@@ -15,7 +15,7 @@ const APP_SHORTCUTS: [string, string, boolean][] = [
   ["App: Open Project", "o", false],
   ["App: Toggle Sidebar", "b", false],
   ["App: Toggle Session Sidebar", "b", true],
-  ["App: Toggle Mono", "i", false],
+  ["App: Toggle Sakha", "i", false],
   ["App: Toggle Focus", "e", true],
   ["App: Toggle Session Panel", "o", true],
   // Fork (L-207): the Browser side panel beside the chat.

@@ -32,7 +32,7 @@ function row(key: string, extra: Partial<ProviderConversation> = {}): ProviderCo
     cwd: "/Users/dev/acme-app",
     updatedAt: 1_700_000_000,
     archived: false,
-    monocodeSessionId: null,
+    hariSessionId: null,
     ...extra,
   };
 }
@@ -87,7 +87,7 @@ describe("conversationSummary", () => {
 describe("ProviderConversationList", () => {
   it("renders confirmed RC status and saved paused intent without claiming Codex RC", () => {
     const session = { ...newSession("claude", "/repo"), providerSessionId: "on", remoteControlStatus: "on" as const };
-    const state = { status: "ready" as const, rows: [row("on"), row("paused", { monocodeSessionId: "saved" }), row("off")] };
+    const state = { status: "ready" as const, rows: [row("on"), row("paused", { hariSessionId: "saved" }), row("off")] };
     const extra = { sessions: [session], remoteControlDesired: new Set([session.id, "saved"]) };
     const html = render(state, extra);
     // A PC icon only when Remote Control is turned on; nothing when off.
@@ -113,7 +113,7 @@ describe("ProviderConversationList", () => {
   it("renders rows with an archive action and no fake loading", () => {
     const html = render({
       status: "ready",
-      rows: [row("a"), row("b", { monocodeSessionId: "s-1" })],
+      rows: [row("a"), row("b", { hariSessionId: "s-1" })],
     }, { activeSessionId: "s-1" });
     expect(html).toContain("Title a");
     expect(html).toContain("Title b");

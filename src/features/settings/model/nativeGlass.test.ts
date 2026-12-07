@@ -21,7 +21,7 @@ vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
   invoke,
 }));
 
-const BODY_GLASS_KEY = "monocode.bodyGlass";
+const BODY_GLASS_KEY = "hari.bodyGlass";
 
 function hasGlass() {
   return document.documentElement.classList.contains("has-native-glass");
@@ -63,8 +63,8 @@ describe("macOS native tint", () => {
         applyThemePreference,
         loadInsetGlass,
       } = await import("./appearance");
-      localStorage.setItem("monocode.insetLayout", "1");
-      localStorage.setItem("monocode.insetGlass", "0");
+      localStorage.setItem("hari.insetLayout", "1");
+      localStorage.setItem("hari.insetGlass", "0");
       document.documentElement.classList.toggle("layout-inset", mounted);
       activateWindowAppearance();
 

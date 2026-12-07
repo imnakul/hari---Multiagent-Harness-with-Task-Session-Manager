@@ -1,6 +1,6 @@
 //! SQLite storage for activity events, AI notes and period summaries.
 //!
-//! Lives in its own `activity.db` beside `monocode.db`: the tracker never
+//! Lives in its own `activity.db` beside `hari.db`: the tracker never
 //! waits on the lock that saves chats, it can be wiped or trimmed without
 //! touching them, and upstream's session store needs no fork changes.
 
@@ -30,7 +30,7 @@ impl ActivityDb {
             },
             Err(err) => {
                 let reason = format!("Could not open {}: {err}", path.display());
-                eprintln!("monocode: activity: {reason}");
+                eprintln!("hari: activity: {reason}");
                 Self::fallback(reason)
             }
         }
@@ -554,8 +554,8 @@ pub fn phone_cursor(conn: &Connection, device: &str) -> rusqlite::Result<Option<
 }
 
 pub fn phone_devices(conn: &Connection) -> rusqlite::Result<Vec<PhoneDevice>> {
-    let mut stmt = conn
-        .prepare("SELECT device, name, last_sync FROM phone_devices ORDER BY last_sync DESC")?;
+    let mut stmt =
+        conn.prepare("SELECT device, name, last_sync FROM phone_devices ORDER BY last_sync DESC")?;
     let rows = stmt.query_map([], |row| {
         Ok(PhoneDevice {
             device: row.get(0)?,
@@ -678,19 +678,25 @@ mod tests {
         let db = ActivityDb::open_in_memory();
         let conn = db.conn.lock().unwrap();
         let hour = 3_600_000;
-        let first = insert_hourly_note(&conn, 5 * hour + 120_000, 4 * hour, 5 * hour, "- read docs")
-            .unwrap()
-            .expect("inserted");
+        let first =
+            insert_hourly_note(&conn, 5 * hour + 120_000, 4 * hour, 5 * hour, "- read docs")
+                .unwrap()
+                .expect("inserted");
         assert_eq!(first.kind, "hourly");
-        assert!(insert_hourly_note(&conn, 5 * hour + 300_000, 4 * hour, 5 * hour, "- again")
-            .unwrap()
-            .is_none());
+        assert!(
+            insert_hourly_note(&conn, 5 * hour + 300_000, 4 * hour, 5 * hour, "- again")
+                .unwrap()
+                .is_none()
+        );
         assert_eq!(hourly_note_starts(&conn, 0).unwrap(), vec![4 * hour]);
         assert!(hourly_note_starts(&conn, 5 * hour).unwrap().is_empty());
         // An hourly note is not a prompt batch.
         assert_eq!(last_noted_event_id(&conn).unwrap(), 0);
         assert!(latest_note(&conn).unwrap().is_none());
-        assert_eq!(latest_note_any(&conn).unwrap().map(|n| n.body), Some("- read docs".into()));
+        assert_eq!(
+            latest_note_any(&conn).unwrap().map(|n| n.body),
+            Some("- read docs".into())
+        );
         insert_event(&conn, &new_event(4 * hour + 10, "prompt", "x")).unwrap();
         assert_eq!(count_events(&conn, 4 * hour, 5 * hour).unwrap(), 1);
         assert_eq!(count_events(&conn, 5 * hour, 6 * hour).unwrap(), 0);

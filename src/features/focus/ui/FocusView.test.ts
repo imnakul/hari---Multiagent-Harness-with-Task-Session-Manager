@@ -26,9 +26,9 @@ function render(
   layout?: string,
 ): string {
   const store = new Map([
-    ["monocode.focusGroupByProject.v1", groupByProject ? "1" : "0"],
+    ["hari.focusGroupByProject.v1", groupByProject ? "1" : "0"],
   ]);
-  if (layout) store.set("monocode.focusLayout.v1", layout);
+  if (layout) store.set("hari.focusLayout.v1", layout);
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => store.set(key, value),

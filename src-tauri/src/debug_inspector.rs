@@ -34,7 +34,7 @@ pub struct SessionIdentity {
 }
 
 /// Reads bounded identity columns only. In particular, this never invokes the
-/// general session loader or Mono's transcript migration/repair path.
+/// general session loader or Sakha's transcript migration/repair path.
 #[tauri::command]
 pub async fn debug_inspector_session_identity(
     app: tauri::AppHandle,

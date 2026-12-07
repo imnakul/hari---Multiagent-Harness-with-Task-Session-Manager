@@ -1,4 +1,4 @@
-//! Native provider metadata and MonoCode-only visibility/bindings. Never writes provider stores.
+//! Native provider metadata and Hari-only visibility/bindings. Never writes provider stores.
 use crate::session_store::{now_millis, SessionStore};
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -34,7 +34,7 @@ pub struct ProviderConversation {
     pub cwd: String,
     pub updated_at: u64,
     pub archived: bool,
-    pub monocode_session_id: Option<String>,
+    pub hari_session_id: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -69,7 +69,7 @@ pub(crate) fn ensure_table(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS provider_conversation_state (
         source_key TEXT PRIMARY KEY, archived INTEGER NOT NULL DEFAULT 0,
-        monocode_session_id TEXT, source_cwd TEXT, updated_at INTEGER NOT NULL
+        hari_session_id TEXT, source_cwd TEXT, updated_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS provider_cloud_sessions (
         provider TEXT NOT NULL, account_id TEXT NOT NULL, native_id TEXT NOT NULL,
@@ -207,7 +207,7 @@ fn scan_files(
                     cwd: item.cwd,
                     updated_at,
                     archived: false,
-                    monocode_session_id: None,
+                    hari_session_id: None,
                 };
                 if rows
                     .get(&key)
@@ -286,7 +286,7 @@ fn scan_codex_metadata(
                     cwd,
                     updated_at,
                     archived: false,
-                    monocode_session_id: None,
+                    hari_session_id: None,
                 };
                 if rows
                     .get(&key)
@@ -371,7 +371,7 @@ fn page_with_state(
     limit: u32,
     offset: usize,
 ) -> Result<ConversationPage, String> {
-    // Existing MonoCode chats also appear in provider stores. Reuse metadata, never replay blocks.
+    // Existing Hari chats also appear in provider stores. Reuse metadata, never replay blocks.
     if has_session_table(conn).map_err(|e| e.to_string())? {
         let mut query = conn.prepare("SELECT id, harness, provider_session_id, cwd, COALESCE(provider_account_id, 'default'), archived FROM sessions WHERE provider_session_id IS NOT NULL ORDER BY updated_at DESC, id").map_err(|e| e.to_string())?;
         let existing = query
@@ -402,15 +402,13 @@ fn page_with_state(
                 row.provider_account_id.clone(),
             );
             if let Some((id, archived)) = identities.get(&identity) {
-                row.monocode_session_id = Some(id.clone());
+                row.hari_session_id = Some(id.clone());
                 row.archived = *archived;
             }
         }
     }
     let mut query = conn
-        .prepare(
-            "SELECT source_key, archived, monocode_session_id FROM provider_conversation_state",
-        )
+        .prepare("SELECT source_key, archived, hari_session_id FROM provider_conversation_state")
         .map_err(|e| e.to_string())?;
     let saved = query
         .query_map([], |r| {
@@ -426,7 +424,7 @@ fn page_with_state(
         if let Some(item) = rows.get_mut(&key) {
             item.archived = archived;
             if id.is_some() {
-                item.monocode_session_id = id;
+                item.hari_session_id = id;
             }
         }
     }
@@ -566,7 +564,7 @@ pub(crate) fn provider_sessions_find_blocking(
 ) -> Result<ConversationPage, String> {
     let account = account_id.as_deref().unwrap_or("default");
     let root = root_for(&app, &provider, account)?;
-    // Slow provider scans must not block unrelated MonoCode storage writes.
+    // Slow provider scans must not block unrelated Hari storage writes.
     let (rows, diagnostics) = discover_at(provider, &root, account);
     let rows = filter_conversations(
         rows,
@@ -608,7 +606,7 @@ fn resolve_from_rows(
         .into_iter()
         .filter(|(_, row)| row.native_id == native_id)
         .collect();
-    // Include archived chats and retain the existing MonoCode identity. Explicit
+    // Include archived chats and retain the existing Hari identity. Explicit
     // lookup is independent of list pagination and never writes a provider store.
     let mut page = page_with_state(conn, matches, diagnostics, true, 2, 0)?;
     match page.conversations.len() {
@@ -738,7 +736,7 @@ fn bind(
 ) -> Result<String, String> {
     validate_key(key)?;
     if session_id.is_empty() || session_id.len() > 200 || session_id.contains('\0') {
-        return Err("Invalid MonoCode session id".into());
+        return Err("Invalid Hari session id".into());
     }
     if cwd.trim().is_empty() || cwd.contains('\0') {
         return Err("Invalid native conversation folder".into());
@@ -773,11 +771,11 @@ fn bind(
         .map(|(id, _)| id.as_str())
         .unwrap_or(session_id);
     let archived = existing.as_ref().is_some_and(|(_, archived)| *archived);
-    conn.execute("INSERT INTO provider_conversation_state(source_key, monocode_session_id, source_cwd, updated_at, archived) VALUES (?1, ?2, ?3, ?4, ?5)
-        ON CONFLICT(source_key) DO UPDATE SET monocode_session_id=COALESCE(provider_conversation_state.monocode_session_id, excluded.monocode_session_id), source_cwd=COALESCE(provider_conversation_state.source_cwd, excluded.source_cwd), updated_at=excluded.updated_at",
+    conn.execute("INSERT INTO provider_conversation_state(source_key, hari_session_id, source_cwd, updated_at, archived) VALUES (?1, ?2, ?3, ?4, ?5)
+        ON CONFLICT(source_key) DO UPDATE SET hari_session_id=COALESCE(provider_conversation_state.hari_session_id, excluded.hari_session_id), source_cwd=COALESCE(provider_conversation_state.source_cwd, excluded.source_cwd), updated_at=excluded.updated_at",
         params![key, session_id, cwd, now_millis(), archived]).map_err(|e| e.to_string())?;
     conn.query_row(
-        "SELECT monocode_session_id FROM provider_conversation_state WHERE source_key=?1",
+        "SELECT hari_session_id FROM provider_conversation_state WHERE source_key=?1",
         [key],
         |r| r.get(0),
     )
@@ -802,7 +800,7 @@ pub(crate) fn provider_sessions_for_session_blocking(
     store
         .lock_conn()?
         .query_row(
-            "SELECT source_key, source_cwd FROM provider_conversation_state WHERE monocode_session_id=?1",
+            "SELECT source_key, source_cwd FROM provider_conversation_state WHERE hari_session_id=?1",
             [session_id],
             |r| Ok(NativeBinding { key: r.get(0)?, cwd: r.get::<_, Option<String>>(1)?.unwrap_or_default() }),
         )
@@ -825,7 +823,13 @@ pub(crate) fn provider_sessions_unbind_blocking(
     store: State<'_, SessionStore>,
     session_id: String,
 ) -> Result<(), String> {
-    store.lock_conn()?.execute("UPDATE provider_conversation_state SET monocode_session_id=NULL WHERE monocode_session_id=?1", [session_id]).map_err(|e| e.to_string())?;
+    store
+        .lock_conn()?
+        .execute(
+            "UPDATE provider_conversation_state SET hari_session_id=NULL WHERE hari_session_id=?1",
+            [session_id],
+        )
+        .map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -1010,7 +1014,7 @@ fn read_history_at(
         .iter()
         .find_map(|dir| find_transcript(provider, dir, id, 0))
         .ok_or_else(|| {
-            "No transcript file was found for this conversation. Its provider store may use a layout MonoCode cannot read yet.".to_string()
+            "No transcript file was found for this conversation. Its provider store may use a layout Hari cannot read yet.".to_string()
         })?;
     let mut file = std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let len = file.metadata().map_err(|e| e.to_string())?.len();

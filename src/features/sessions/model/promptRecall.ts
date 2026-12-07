@@ -11,7 +11,7 @@ export function sentPrompts(blocks: readonly Block[]): string[] {
   for (let index = blocks.length - 1; index >= 0; index -= 1) {
     const block = blocks[index]!;
     if (block.role !== "user" || block.draft || block.internal) continue;
-    if (block.monoSessionCompletion) continue;
+    if (block.sakhaSessionCompletion) continue;
     const text = block.text.trim();
     if (!text || prompts[prompts.length - 1] === text) continue;
     prompts.push(text);

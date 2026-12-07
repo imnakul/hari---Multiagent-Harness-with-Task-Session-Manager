@@ -368,12 +368,12 @@ describe("view settings", () => {
     });
     try {
       saveSessionPanelView({ open: true, width: 420, tab: "timeline" });
-      const saved = JSON.parse(stored.get("monocode.sessionPanel")!);
+      const saved = JSON.parse(stored.get("hari.sessionPanel")!);
       expect(saved).toEqual({ width: 420, tab: "timeline" });
       saveSessionPanelView({ open: false });
       expect(loadSessionPanelView()).toEqual({ open: false, width: 420, tab: "timeline" });
       // An open flag saved by an older build is ignored.
-      stored.set("monocode.sessionPanel", JSON.stringify({ open: true, width: 300, tab: "files" }));
+      stored.set("hari.sessionPanel", JSON.stringify({ open: true, width: 300, tab: "files" }));
       expect(loadSessionPanelView().open).toBe(false);
     } finally {
       vi.unstubAllGlobals();

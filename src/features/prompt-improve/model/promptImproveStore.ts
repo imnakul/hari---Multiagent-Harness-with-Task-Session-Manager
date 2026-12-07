@@ -66,10 +66,10 @@ const RULES_MAX = 30;
 const SAMPLES_MAX = 8;
 const SAMPLE_CHARS = 1_500;
 
-const SETTINGS_KEY = "monocode.promptImprove";
-const SETTINGS_EVENT = "monocode:prompt-improve-change";
-const MEMORY_KEY = "monocode.promptMemory";
-const MEMORY_EVENT = "monocode:prompt-memory-change";
+const SETTINGS_KEY = "hari.promptImprove";
+const SETTINGS_EVENT = "hari:prompt-improve-change";
+const MEMORY_KEY = "hari.promptMemory";
+const MEMORY_EVENT = "hari:prompt-memory-change";
 
 export const DEFAULT_PROMPT_IMPROVE: PromptImproveSettings = {
   enabled: true,

@@ -13,7 +13,7 @@ They override the earlier "no commits until tested on Hari Dev": the user asked 
    previews, text is Markdown, files wait in the box until Send and go as one group, messages can be
    pinned (bar at the top) and saved (never roll off), storage per device and Delete all.
 2. **Desktop:** Share leaves the sidebar and the full view; the title-bar phone button (also in Zen) opens a
-   right slide-in panel (Monos panel frame). "Send to Share" in right-click menus.
+   right slide-in panel (Sakhas panel frame). "Send to Share" in right-click menus.
 3. **Phone:** side-menu row renamed Share; composer lag fixed; Control tab gains Mic, Camera, Bluetooth,
    Media (now playing, play/pause, volume, output device) and Hibernate on idle; Lock removed; Apps and
    Running apps fold (closed by default, animated); actions show a spinner; Network on one line.
@@ -21,7 +21,7 @@ They override the earlier "no commits until tested on Hari Dev": the user asked 
    Settings → Usage lists every enabled provider and account with refresh.
 5. **Files:** up to 1 GB with resume and a space check; from the computer, files over 10 MB wait for a
    Download tap. Browse the PC's drives from the phone (download); browse the phone's storage from the PC.
-6. **Hibernate on idle** from the phone and the desktop: once no MonoCode session has been working for
+6. **Hibernate on idle** from the phone and the desktop: once no Hari session has been working for
    2 minutes (waiting for approval counts as idle), the PC hibernates.
 
 ## Locked decisions
@@ -64,7 +64,7 @@ They override the earlier "no commits until tested on Hari Dev": the user asked 
 ### B. Desktop Share UI
 
 - Remove the `share` app view (sidebar item, rail, title-bar tab, `ShareView` page). Title-bar phone button
-  toggles `SharePanel` (right slide-in, `MonoSidebar`-style frame, resizable, close button). Zen gets the
+  toggles `SharePanel` (right slide-in, `SakhaSidebar`-style frame, resizable, close button). Zen gets the
   button; there the panel overlays.
 - Bubbles: WhatsApp look — pictures keep aspect ratio (max 280 wide / 360 tall), time inside the corner,
   thin edge, Markdown via the chat renderer, link cards (L-119), copy icon always visible below, faint ×
@@ -128,7 +128,7 @@ They override the earlier "no commits until tested on Hari Dev": the user asked 
 - Bluetooth on/off uses `Windows.Devices.Radios`; Windows may refuse it until radio access is allowed for desktop apps (Settings → Privacy → Radios). The phone then shows the error.
 - The camera switch is the per-user "Let apps access your camera" setting; a policy set by an administrator wins over it.
 - `IdleHibernate.tsx` first imported `isTauri` from `@tauri-apps/api/core`; tests mock that module without it, so 27 bottom-bar tests failed. It now checks `__TAURI_INTERNALS__` like `backendTiming.ts`.
-- The Mono panel left room for 4 title-bar buttons, but the Share button (L-279) made 5. Fixed to 12.5rem; the test now names both Share and Notifications.
+- The Sakha panel left room for 4 title-bar buttons, but the Share button (L-279) made 5. Fixed to 12.5rem; the test now names both Share and Notifications.
 - Rust: `fs::tests::read_only_git_cmd_path_adds_fixed_dirs_to_inherited_path` and `local_git_never_resolves_login_shell_path` fail on Windows (macOS paths); they were failing before this work.
 
 ## Learnings
@@ -146,7 +146,7 @@ They override the earlier "no commits until tested on Hari Dev": the user asked 
 - [ ] Right-click "Send to Share" in a chat selection, a link, the Browser and the Files tree.
 - [ ] Share panel → Phone files lists the phone's storage (after granting All files access in Hari) and pulls a file over.
 - [ ] Bottom bar: Command Code usage chip; moon button arms Hibernate when idle, the 30-second notice appears after 2 minutes with no chat working, Cancel disarms.
-- [ ] A Mono panel's header no longer slides under the title-bar buttons.
+- [ ] A Sakha panel's header no longer slides under the title-bar buttons.
 
 **Phone (Hari)**
 - [ ] Share: same bubbles, pins and saves synced both ways, a file over 10 MB from the computer waits for Download, a 1 GB upload resumes after a drop.

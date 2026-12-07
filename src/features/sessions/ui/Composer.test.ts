@@ -543,7 +543,7 @@ describe("Composer question focus", () => {
   it("opens a searchable MCP picker and sends selected context", async () => {
     const onSubmit = vi.fn();
     const onOpen = vi.fn();
-    window.addEventListener("monocode:open-mcp-settings", onOpen);
+    window.addEventListener("hari:open-mcp-settings", onOpen);
     try {
       await renderComposer(
         undefined,
@@ -618,7 +618,7 @@ describe("Composer question focus", () => {
       expect(onOpen).not.toHaveBeenCalled();
       expect(textarea.value).toBe("");
     } finally {
-      window.removeEventListener("monocode:open-mcp-settings", onOpen);
+      window.removeEventListener("hari:open-mcp-settings", onOpen);
     }
   });
 
@@ -1262,7 +1262,7 @@ describe("Composer question focus", () => {
             id: "operator-turn",
             role: "user" as const,
             text: "Check my tasks",
-            monocode: true,
+            hari: true,
           },
         ],
       };
@@ -1322,7 +1322,7 @@ describe("Composer question focus", () => {
               id: "draft",
               role: "user",
               text: "Check tasks",
-              monocode: true,
+              hari: true,
               draft: true,
             },
           ],
@@ -1340,7 +1340,7 @@ describe("Composer question focus", () => {
     const onDisable = vi.fn();
     const onSubmit = vi.fn(() => true);
     const blocks = [
-      { id: "on", role: "user" as const, text: "Check tasks", monocode: true },
+      { id: "on", role: "user" as const, text: "Check tasks", hari: true },
     ];
     const props = {
       focused: true,
@@ -1416,7 +1416,7 @@ describe("Composer question focus", () => {
             onSubmit: vi.fn(),
             onOperatorDisable: onDisable,
             blocks: [
-              { id: "on", role: "user", text: "Check tasks", monocode: true },
+              { id: "on", role: "user", text: "Check tasks", hari: true },
             ],
             ...active,
           }),
@@ -2329,7 +2329,7 @@ describe("Composer question focus", () => {
   it("opens the MCP picker in Save draft mode and offers Manage", async () => {
     const onSaveDraft = vi.fn();
     const onOpen = vi.fn();
-    window.addEventListener("monocode:open-mcp-settings", onOpen);
+    window.addEventListener("hari:open-mcp-settings", onOpen);
     try {
       await act(async () =>
         root.render(
@@ -2384,7 +2384,7 @@ describe("Composer question focus", () => {
       await act(async () => manage.click());
       expect(onOpen).toHaveBeenCalledOnce();
     } finally {
-      window.removeEventListener("monocode:open-mcp-settings", onOpen);
+      window.removeEventListener("hari:open-mcp-settings", onOpen);
     }
   });
 });

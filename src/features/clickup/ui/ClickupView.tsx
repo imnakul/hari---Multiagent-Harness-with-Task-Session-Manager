@@ -58,7 +58,7 @@ import { TasksViewSwitch } from "../../tasks/ui/TasksViewSwitch";
 import type { FocusChatInfo } from "../../focus/ui/FocusPicker";
 import { ClickupSetup } from "./ClickupSetup";
 import { ClickupTaskForm } from "./ClickupTaskForm";
-import { ClickupTaskPanel, type ClickupMonoChoice } from "./ClickupTaskPanel";
+import { ClickupTaskPanel, type ClickupSakhaChoice } from "./ClickupTaskPanel";
 import { ClickupBoardView, ClickupListView, ClickupTableView } from "./ClickupTaskViews";
 
 const BUTTON =
@@ -66,7 +66,7 @@ const BUTTON =
 const ICON_BUTTON =
   "grid size-8 place-items-center rounded-md text-content/65 transition-colors hover:bg-content/10 hover:text-content active:scale-96 disabled:opacity-40";
 
-export interface ClickupMonoSource {
+export interface ClickupSakhaSource {
   id: string;
   name: string;
   sessionId?: string;
@@ -102,12 +102,12 @@ export function ClickupView({
   compactRail = false,
   projects,
   currentProject,
-  monos,
+  sakhas,
   samePath,
   onClose,
   onToggleSidebar,
   onStartSession,
-  onGiveToMono,
+  onGiveToSakha,
   onContinueSession,
   sessionStatus,
 }: {
@@ -116,13 +116,13 @@ export function ClickupView({
   compactRail?: boolean;
   projects: readonly string[];
   currentProject: string | null;
-  monos: readonly ClickupMonoSource[];
+  sakhas: readonly ClickupSakhaSource[];
   samePath: (a: string, b: string) => boolean;
   onClose: () => void;
   onToggleSidebar?: () => void;
   /** `filePaths`: local copies of the task's files, attached to the composer. */
   onStartSession: (text: string, projectPath: string, filePaths: readonly string[]) => void;
-  onGiveToMono: (monoId: string, text: string, filePaths: readonly string[]) => void;
+  onGiveToSakha: (sakhaId: string, text: string, filePaths: readonly string[]) => void;
   /** Fork (L-389): sends the task into an existing chat, queued while it replies. */
   onContinueSession: (sessionId: string, text: string, filePaths: readonly string[]) => void;
   sessionStatus?: (sessionId: string) => FocusChatInfo["status"];
@@ -271,10 +271,10 @@ export function ClickupView({
   const selectedList = selected ? snapshot.lists[selected.listId] : undefined;
   const linkedProject = config.projectPath;
 
-  const monoChoices: ClickupMonoChoice[] = linkedProject
-    ? monos
-        .filter((mono) => mono.projects.some((path) => samePath(path, linkedProject)))
-        .map((mono) => ({ id: mono.id, name: mono.name, started: Boolean(mono.sessionId) }))
+  const sakhaChoices: ClickupSakhaChoice[] = linkedProject
+    ? sakhas
+        .filter((sakha) => sakha.projects.some((path) => samePath(path, linkedProject)))
+        .map((sakha) => ({ id: sakha.id, name: sakha.name, started: Boolean(sakha.sessionId) }))
     : [];
 
   const tabOptions: SegmentedOption<string>[] = [
@@ -633,7 +633,7 @@ export function ClickupView({
                   members={selectedList?.members ?? []}
                   readOnly={snapshot.readOnlyLists.includes(selected.listId)}
                   saving={snapshot.savingTaskIds.includes(selected.id)}
-                  monos={monoChoices}
+                  sakhas={sakhaChoices}
                   onClose={() => setPanelOpen(false)}
                   onSave={(patch) => clickupStore.updateTask(selected.id, selected.listId, patch)}
                   onNewSession={async () => {
@@ -647,9 +647,9 @@ export function ClickupView({
                     const context = await clickupSessionContext(selected);
                     onContinueSession(sessionId, context.text, context.filePaths);
                   }}
-                  onGiveToMono={async (monoId) => {
+                  onGiveToSakha={async (sakhaId) => {
                     const context = await clickupSessionContext(selected);
-                    onGiveToMono(monoId, context.text, context.filePaths);
+                    onGiveToSakha(sakhaId, context.text, context.filePaths);
                   }}
                 />
               ) : null}

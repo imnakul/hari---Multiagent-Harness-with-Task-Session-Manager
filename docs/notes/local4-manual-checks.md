@@ -34,7 +34,7 @@ Do these four first; they are the ones local5 changes
       The answer names the first turn, not the second. This is the check nothing offline can prove.
 - [ ] NB-3 Codex: repeat NB-1 and NB-2.
 - [ ] NB-4 Cursor (or another non-native provider): Branch behaves as before. The summary appears in the message box.
-- [ ] NB-5 Branch the latest turn, restart MonoCode, then send in the branch. It still keeps the full history.
+- [ ] NB-5 Branch the latest turn, restart Hari, then send in the branch. It still keeps the full history.
 - [ ] Watch: after the branch's first reply, send a second message. It must continue without an error such as
       "session not found" (this is fix 3 in the fix list).
 

@@ -29,7 +29,7 @@ export function subscribeSharePanel(listener: () => void): () => void {
   return () => panelListeners.delete(listener);
 }
 
-const WIDTH_KEY = "monocode.share.panelWidth";
+const WIDTH_KEY = "hari.share.panelWidth";
 export const SHARE_PANEL_MIN = 320;
 export const SHARE_PANEL_DEFAULT = 400;
 
@@ -43,7 +43,7 @@ export function saveSharePanelWidth(width: number): void {
 }
 
 /** Newest arrival the user has seen in Share, for the title-bar dot. */
-const SEEN_KEY = "monocode.share.seenAt";
+const SEEN_KEY = "hari.share.seenAt";
 const seenListeners = new Set<() => void>();
 
 export function readShareSeen(): number {

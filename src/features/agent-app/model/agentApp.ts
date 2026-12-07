@@ -68,8 +68,8 @@ import {
 import {
   CARD_FIELDS,
   parseCard,
-  type MonoCard,
-} from "../../monos/model/monoCards";
+  type SakhaCard,
+} from "../../sakhas/model/sakhaCards";
 import {
   HABITS_MAX,
   checkHabitsNow,
@@ -79,13 +79,13 @@ import {
   newHabit,
   nextHabitRunAt,
   type Habit,
-} from "../../monos/model/monoHabits";
+} from "../../sakhas/model/sakhaHabits";
 import {
   memoryWithinBudget,
-  MonoFileConflict,
+  SakhaFileConflict,
   type AgentFilePath,
-  type MonoFiles,
-} from "../../monos/model/monoFiles";
+  type SakhaFiles,
+} from "../../sakhas/model/sakhaFiles";
 import {
   addMemoryEntry,
   archiveMemoryEntries,
@@ -97,7 +97,7 @@ import {
   sinceDate,
   supersedeMemoryEntry,
   topicName,
-} from "../../monos/model/monoMemory";
+} from "../../sakhas/model/sakhaMemory";
 import {
   parseWhiteboardDrawInput,
   parseWhiteboardReadInput,
@@ -127,7 +127,7 @@ export type AgentAppHost = {
     launch: QuickLaunch,
     id: string,
     placement?: AppSessionPlacement,
-    notifyMonoId?: string,
+    notifySakhaId?: string,
   ): Promise<void>;
   sessions(cwd: string): Promise<AppSessionListing[]>;
   session(id: string): Promise<Session | null>;
@@ -139,7 +139,7 @@ export type AgentAppHost = {
     id: string,
     prompt: string,
     requestId: string,
-    notifyMonoId?: string,
+    notifySakhaId?: string,
   ): Promise<{ alreadySubmitted: boolean }>;
   draft(
     id: string,
@@ -199,38 +199,38 @@ export type AgentAppHost = {
   artifact?(id: string): Promise<Artifact | null>;
   saveArtifact?(artifact: ArtifactUpsert): Promise<Artifact>;
   postArtifact?(sourceSessionId: string, card: ArtifactCard): void | Promise<void>;
-  /** Whether the session is a Mono's own conversation, which owns memory. */
-  isMono(sessionId: string): boolean;
+  /** Whether the session is a Sakha's own conversation, which owns memory. */
+  isSakha(sessionId: string): boolean;
   /**
-   * The Mono a session works for: its own conversation or one of its habit
+   * The Sakha a session works for: its own conversation or one of its habit
    * runs. Its projects are the ones it may name with "project".
    */
-  monoOf?(sessionId: string): {
+  sakhaOf?(sessionId: string): {
     id: string;
     projects: readonly string[];
     showStartedSessionsInSidebar?: boolean;
     /** Files the sessions it starts into a folder named after it. */
     folder?: { name: string; color: string };
   } | undefined;
-  /** A hidden run of one of a Mono's habits: it may remember, not schedule. */
+  /** A hidden run of one of a Sakha's habits: it may remember, not schedule. */
   isHabitRun?(sessionId: string): boolean;
-  /** Puts a card in the Mono's chat, or holds it for a habit run's report. */
-  postCard?(sourceSessionId: string, card: MonoCard): void;
+  /** Puts a card in the Sakha's chat, or holds it for a habit run's report. */
+  postCard?(sourceSessionId: string, card: SakhaCard): void;
   habits?: {
-    load(monoId: string): Promise<Habit[]>;
+    load(sakhaId: string): Promise<Habit[]>;
     update<T>(
-      monoId: string,
+      sakhaId: string,
       change: (habits: Habit[]) => { habits: Habit[]; result: T },
     ): Promise<T>;
   };
-  agentFiles(monoId: string): Promise<MonoFiles>;
+  agentFiles(sakhaId: string): Promise<SakhaFiles>;
   readAgentFile(
-    monoId: string,
+    sakhaId: string,
     path: AgentFilePath,
   ): Promise<{ text: string | null; hash: string }>;
-  /** Throws `MonoFileConflict` when the file moved past `hash`. */
+  /** Throws `SakhaFileConflict` when the file moved past `hash`. */
   writeAgentFile(
-    monoId: string,
+    sakhaId: string,
     path: AgentFilePath,
     text: string,
     hash: string,
@@ -392,17 +392,17 @@ function completionRecipient(
   source: Session,
   input: Record<string, unknown>,
   host: AgentAppHost,
-  defaultForMono = false,
+  defaultForSakha = false,
 ): string | undefined {
   const requested = input.notifyOnComplete;
   if (requested !== undefined && typeof requested !== "boolean")
     throw new Error("notifyOnComplete must be a boolean");
-  const isMono = host.isMono(source.id);
-  if (!(requested ?? (defaultForMono && isMono && !input.draft)))
+  const isSakha = host.isSakha(source.id);
+  if (!(requested ?? (defaultForSakha && isSakha && !input.draft)))
     return undefined;
-  if (!isMono)
+  if (!isSakha)
     throw new Error(
-      "Completion notifications are only available in a Mono's chat",
+      "Completion notifications are only available in a Sakha's chat",
     );
   if (input.draft === true)
     throw new Error("An unsent draft cannot send a completion notification");
@@ -453,7 +453,7 @@ function taskProject(value: unknown): string | null {
 }
 
 /**
- * `project` (path or name) as a task's project, the same way the other Mono
+ * `project` (path or name) as a task's project, the same way the other Sakha
  * actions take it. Undefined when not given; refuses `projectCwd` beside it.
  */
 function taskProjectAlias(
@@ -468,7 +468,7 @@ function taskProjectAlias(
 }
 
 /**
- * The project an action works in. A session works in its own; a Mono works on
+ * The project an action works in. A session works in its own; a Sakha works on
  * several, so it names one with "project" (its path or name), and may leave it
  * out when it has one project or is in one of its own.
  */
@@ -477,43 +477,43 @@ function requireProject(
   input: Record<string, unknown>,
   host: AgentAppHost,
 ): string {
-  const mono = host.monoOf?.(source.id);
+  const sakha = host.sakhaOf?.(source.id);
   const named = optionalString(input.project, "project", 4096);
-  if (!mono) {
-    if (named) throw new Error("project is only for a Mono");
+  if (!sakha) {
+    if (named) throw new Error("project is only for a Sakha");
     if (!looksLikeProject(source.cwd))
       throw new Error("Choose a project folder in this session first");
     return source.cwd;
   }
   const choices = () =>
-    mono.projects.length
-      ? mono.projects.map((path) => `${projectName(path)} (${path})`).join(", ")
+    sakha.projects.length
+      ? sakha.projects.map((path) => `${projectName(path)} (${path})`).join(", ")
       : "none yet; the user adds them from your details panel";
   if (named) {
-    const byPath = mono.projects.find(
+    const byPath = sakha.projects.find(
       (path) => pathKey(path) === pathKey(named),
     );
-    const byName = mono.projects.filter((path) => projectName(path) === named);
+    const byName = sakha.projects.filter((path) => projectName(path) === named);
     const match = byPath ?? (byName.length === 1 ? byName[0] : undefined);
     if (!match)
       throw new Error(`Not one of your projects. Yours: ${choices()}`);
     return match;
   }
-  const own = mono.projects.find(
+  const own = sakha.projects.find(
     (path) => pathKey(path) === pathKey(source.cwd),
   );
   if (own) return own;
-  if (mono.projects.length === 1) return mono.projects[0];
+  if (sakha.projects.length === 1) return sakha.projects[0];
   throw new Error(`Pass "project" to choose one. Yours: ${choices()}`);
 }
 
-/** A Mono's chat lives outside its projects; project access follows its roster. */
+/** A Sakha's chat lives outside its projects; project access follows its roster. */
 export function canAccessAgentAppProject(
   source: Session,
   cwd: string,
-  monoProjects?: readonly string[],
+  sakhaProjects?: readonly string[],
 ): boolean {
-  return (monoProjects ?? [source.cwd]).some(
+  return (sakhaProjects ?? [source.cwd]).some(
     (project) => pathKey(project) === pathKey(cwd),
   );
 }
@@ -530,33 +530,33 @@ function assertTasksOnlyProject(source: Session, task: Task): void {
     throw new Error("This chat can use tasks of its own project only.");
 }
 
-function assertMonoProjectAccess(
+function assertSakhaProjectAccess(
   source: Session,
   cwd: string | null | undefined,
   host: AgentAppHost,
 ): void {
-  const mono = host.monoOf?.(source.id);
-  if (mono && (!cwd || !canAccessAgentAppProject(source, cwd, mono.projects))) {
-    throw new Error("This project is not assigned to your Mono");
+  const sakha = host.sakhaOf?.(source.id);
+  if (sakha && (!cwd || !canAccessAgentAppProject(source, cwd, sakha.projects))) {
+    throw new Error("This project is not assigned to your Sakha");
   }
 }
 
 function defaultAssignedProject(source: Session, host: AgentAppHost): string {
-  const mono = host.monoOf?.(source.id);
-  if (!mono) {
+  const sakha = host.sakhaOf?.(source.id);
+  if (!sakha) {
     if (!looksLikeProject(source.cwd))
       throw new Error("Choose a project folder in this session first");
     return source.cwd;
   }
-  const own = mono.projects.find(
+  const own = sakha.projects.find(
     (path) => pathKey(path) === pathKey(source.cwd),
   );
   if (own) return own;
-  if (mono.projects.length === 1) return mono.projects[0];
+  if (sakha.projects.length === 1) return sakha.projects[0];
   throw new Error(
-    mono.projects.length
+    sakha.projects.length
       ? 'Pass "projectCwd" to choose one of your projects.'
-      : "Your Mono has no assigned projects",
+      : "Your Sakha has no assigned projects",
   );
 }
 
@@ -588,10 +588,10 @@ export function notePreview(body: string): string {
 }
 
 /**
- * Puts a session a Mono started into the sidebar folder named after it,
+ * Puts a session a Sakha started into the sidebar folder named after it,
  * making that folder in its color the first time.
  */
-function fileInMonoFolder(
+function fileInSakhaFolder(
   cwd: string,
   sessionId: string,
   folder: { name: string; color: string },
@@ -623,7 +623,7 @@ function startLaunch(
     throw new Error("Unknown harness; run models.list for available providers");
   const chosenHarness = harness as HarnessId;
   if (!isHarnessAvailable(chosenHarness))
-    throw new Error(`${chosenHarness} is not available in MonoCode`);
+    throw new Error(`${chosenHarness} is not available in Hari`);
   const requestedModel = optionalString(input.model, "model");
   const model = requestedModel
     ? modelsFor(chosenHarness).find((entry) => entry.id === requestedModel)
@@ -679,16 +679,16 @@ function startLaunch(
   const worktreeCwd = optionalString(input.worktreeCwd, "worktreeCwd");
   if (worktreeCwd && workspaceMode !== "current")
     throw new Error("worktreeCwd requires workspaceMode current");
-  const startingMono = host.monoOf?.(source.id);
+  const startingSakha = host.sakhaOf?.(source.id);
   const currentWorktree =
     worktreeCwd ||
     (pathKey(cwd) === pathKey(source.cwd) ? source.worktreeCwd : undefined);
   return {
     cwd,
     prompt,
-    // Only a Mono's own preference hides what it starts. A regular session
-    // with /operator has no Mono, and its launches belong in the sidebar.
-    ...(startingMono && startingMono.showStartedSessionsInSidebar !== true
+    // Only a Sakha's own preference hides what it starts. A regular session
+    // with /operator has no Sakha, and its launches belong in the sidebar.
+    ...(startingSakha && startingSakha.showStartedSessionsInSidebar !== true
       ? { sidebarHidden: true }
       : {}),
     ...(draft ? { draft: true } : {}),
@@ -701,8 +701,8 @@ function startLaunch(
       ...(requestedSettings as Record<string, string>),
     }),
     runtimeMode: runtimeMode as Session["runtimeMode"],
-    // A Mono delegates work without navigating the user out of their chat.
-    reveal: host.isMono(source.id) ? false : reveal,
+    // A Sakha delegates work without navigating the user out of their chat.
+    reveal: host.isSakha(source.id) ? false : reveal,
     workspaceMode,
     ...(workspaceMode === "current" && currentWorktree
       ? { worktreeCwd: currentWorktree }
@@ -723,13 +723,13 @@ async function handleSoul(
   input: Record<string, unknown>,
   host: AgentAppHost,
 ): Promise<unknown> {
-  const monoId = host.isMono(source.id)
-    ? host.monoOf?.(source.id)?.id
+  const sakhaId = host.isSakha(source.id)
+    ? host.sakhaOf?.(source.id)?.id
     : undefined;
-  if (!monoId)
-    throw new Error("Only a Mono's own conversation can manage its soul");
+  if (!sakhaId)
+    throw new Error("Only a Sakha's own conversation can manage its soul");
   if (action === "soul.read") {
-    const files = await host.agentFiles(monoId);
+    const files = await host.agentFiles(sakhaId);
     return { file: "SOUL.md", text: files.soul, hash: files.soulHash };
   }
   if (typeof input.text !== "string" || input.text.length > 240_000)
@@ -737,14 +737,14 @@ async function handleSoul(
   const expectedHash = requiredString(input.expectedHash, "expectedHash", 128);
   try {
     const hash = await host.writeAgentFile(
-      monoId,
+      sakhaId,
       "SOUL.md",
       input.text,
       expectedHash,
     );
     return { file: "SOUL.md", updated: true, hash };
   } catch (error) {
-    if (error instanceof MonoFileConflict)
+    if (error instanceof SakhaFileConflict)
       throw new Error(
         "SOUL.md changed since you read it. Run soul.read and reapply the user's requested changes to the current text before calling soul.update again.",
       );
@@ -758,12 +758,12 @@ async function handleSoul(
  */
 async function editAgentFile<T>(
   host: AgentAppHost,
-  monoId: string,
+  sakhaId: string,
   path: AgentFilePath,
   edit: (text: string) => { text: string; result: T },
 ): Promise<T> {
   for (let attempt = 0; ; attempt++) {
-    const current = await host.readAgentFile(monoId, path);
+    const current = await host.readAgentFile(sakhaId, path);
     const fallback =
       current.text == null && path !== "MEMORY.md"
         ? `# ${path.slice("memory/".length, -".md".length)}\n\n`
@@ -771,10 +771,10 @@ async function editAgentFile<T>(
     const next = edit(current.text ?? fallback);
     try {
       if (next.text !== (current.text ?? ""))
-        await host.writeAgentFile(monoId, path, next.text, current.hash);
+        await host.writeAgentFile(sakhaId, path, next.text, current.hash);
       return next.result;
     } catch (error) {
-      if (!(error instanceof MonoFileConflict) || attempt >= 2) throw error;
+      if (!(error instanceof SakhaFileConflict) || attempt >= 2) throw error;
     }
   }
 }
@@ -786,21 +786,21 @@ async function editAgentFile<T>(
  */
 async function keepMemoryInBudget(
   host: AgentAppHost,
-  monoId: string,
+  sakhaId: string,
   keep: string,
   date: string,
 ): Promise<string[]> {
-  const memory = await host.readAgentFile(monoId, "MEMORY.md");
+  const memory = await host.readAgentFile(sakhaId, "MEMORY.md");
   const fitted = fitMemoryBudget(memory.text ?? "", keep, date);
   if (!fitted.moved.length) return [];
-  await editAgentFile(host, monoId, "memory/archive.md", (archive) => ({
+  await editAgentFile(host, sakhaId, "memory/archive.md", (archive) => ({
     text: archiveMemoryEntries(archive, fitted.moved, date),
     result: undefined,
   }));
   try {
-    await host.writeAgentFile(monoId, "MEMORY.md", fitted.text, memory.hash);
+    await host.writeAgentFile(sakhaId, "MEMORY.md", fitted.text, memory.hash);
   } catch (error) {
-    if (!(error instanceof MonoFileConflict)) throw error;
+    if (!(error instanceof SakhaFileConflict)) throw error;
     return [];
   }
   return fitted.moved;
@@ -812,15 +812,15 @@ async function handleMemory(
   input: Record<string, unknown>,
   host: AgentAppHost,
 ): Promise<unknown> {
-  const monoId = host.monoOf?.(source.id)?.id;
-  if (!monoId) throw new Error("Memory belongs to the Mono's conversation");
+  const sakhaId = host.sakhaOf?.(source.id)?.id;
+  if (!sakhaId) throw new Error("Memory belongs to the Sakha's conversation");
   const path = memoryPath(input.topic);
   const date = memoryDate(host.now?.() ?? new Date());
   const until = optionalString(input.until, "until", 10);
   const report = async (result: Record<string, unknown>, keep?: string) => {
     const moved =
       path === "MEMORY.md" && keep
-        ? await keepMemoryInBudget(host, monoId, keep, date)
+        ? await keepMemoryInBudget(host, sakhaId, keep, date)
         : [];
     return {
       file: path,
@@ -843,7 +843,7 @@ async function handleMemory(
               requiredString(input.since, "since", 20),
               host.now?.() ?? new Date(),
             );
-      const files = await host.agentFiles(monoId);
+      const files = await host.agentFiles(sakhaId);
       const paths: AgentFilePath[] = [
         "MEMORY.md",
         ...files.topics.map((topic) => `memory/${topic}.md` as const),
@@ -855,7 +855,7 @@ async function handleMemory(
           text:
             file === "MEMORY.md"
               ? files.memory
-              : ((await host.readAgentFile(monoId, file)).text ?? ""),
+              : ((await host.readAgentFile(sakhaId, file)).text ?? ""),
         })),
       );
       const hits = searchMemory(texts, query, { since });
@@ -868,11 +868,11 @@ async function handleMemory(
     }
     case "memory.read": {
       if (path !== "MEMORY.md") {
-        const topic = await host.readAgentFile(monoId, path);
+        const topic = await host.readAgentFile(sakhaId, path);
         if (topic.text == null) throw new Error("No such memory topic");
         return { file: path, text: topic.text };
       }
-      const files = await host.agentFiles(monoId);
+      const files = await host.agentFiles(sakhaId);
       const budget = memoryWithinBudget(files.memory);
       return {
         file: path,
@@ -888,7 +888,7 @@ async function handleMemory(
         date,
         until,
       );
-      const added = await editAgentFile(host, monoId, path, (text) => {
+      const added = await editAgentFile(host, sakhaId, path, (text) => {
         const next = addMemoryEntry(text, entry);
         return { text: next.text, result: next.added };
       });
@@ -903,7 +903,7 @@ async function handleMemory(
         date,
         until,
       );
-      await editAgentFile(host, monoId, path, (text) => ({
+      await editAgentFile(host, sakhaId, path, (text) => ({
         text: supersedeMemoryEntry(text, find, entry, date),
         result: undefined,
       }));
@@ -911,7 +911,7 @@ async function handleMemory(
     }
     case "memory.remove": {
       const find = requiredString(input.find, "find", 2000);
-      const removed = await editAgentFile(host, monoId, path, (text) => {
+      const removed = await editAgentFile(host, sakhaId, path, (text) => {
         const next = removeMemoryEntry(text, find);
         return { text: next.text, result: next.removed };
       });
@@ -948,11 +948,11 @@ async function handleHabits(
 ): Promise<unknown> {
   const habits = host.habits;
   // A habit's own run cannot schedule more runs.
-  const monoId = host.isMono(source.id)
-    ? host.monoOf?.(source.id)?.id
+  const sakhaId = host.isSakha(source.id)
+    ? host.sakhaOf?.(source.id)?.id
     : undefined;
-  if (!habits || !monoId)
-    throw new Error("Only a Mono's own conversation can manage its habits");
+  if (!habits || !sakhaId)
+    throw new Error("Only a Sakha's own conversation can manage its habits");
   const now = host.now?.() ?? new Date();
   const find = (list: Habit[]) => {
     const id = requiredString(input.id, "id", 128);
@@ -962,7 +962,7 @@ async function handleHabits(
   };
   switch (action) {
     case "habits.list":
-      return { habits: (await habits.load(monoId)).map(habitView) };
+      return { habits: (await habits.load(sakhaId)).map(habitView) };
     case "habits.add": {
       const name = requiredString(input.name, "name", 80);
       const instructions = requiredString(
@@ -971,9 +971,9 @@ async function handleHabits(
         4_000,
       );
       const schedule = habitSchedule(input.schedule);
-      const habit = await habits.update(monoId, (list) => {
+      const habit = await habits.update(sakhaId, (list) => {
         if (list.length >= HABITS_MAX)
-          throw new Error(`A Mono can have at most ${HABITS_MAX} habits`);
+          throw new Error(`A Sakha can have at most ${HABITS_MAX} habits`);
         const created = newHabit(
           { name, instructions, schedule },
           now.getTime(),
@@ -1002,7 +1002,7 @@ async function handleHabits(
       };
       if (input.enabled !== undefined && typeof input.enabled !== "boolean")
         throw new Error("enabled must be true or false");
-      const habit = await habits.update(monoId, (list) => {
+      const habit = await habits.update(sakhaId, (list) => {
         const current = find(list);
         const next: Habit = {
           ...current,
@@ -1027,7 +1027,7 @@ async function handleHabits(
         throw new Error(
           `That habit is already running (started ${new Date(running).toLocaleTimeString()}); its result will be posted here when it ends`,
         );
-      const habit = await habits.update(monoId, (list) => {
+      const habit = await habits.update(sakhaId, (list) => {
         const next = { ...find(list), runRequested: true };
         return {
           habits: list.map((entry) => (entry.id === next.id ? next : entry)),
@@ -1041,7 +1041,7 @@ async function handleHabits(
       };
     }
     case "habits.remove": {
-      const removed = await habits.update(monoId, (list) => {
+      const removed = await habits.update(sakhaId, (list) => {
         const habit = find(list);
         return {
           habits: list.filter((entry) => entry.id !== habit.id),
@@ -1068,8 +1068,8 @@ async function handleArtifacts(
   input: Record<string, unknown>,
   host: AgentAppHost,
 ): Promise<unknown> {
-  if (!(host.isMono(source.id) || host.isHabitRun?.(source.id)))
-    throw new Error("Only a Mono can create or read artifacts");
+  if (!(host.isSakha(source.id) || host.isHabitRun?.(source.id)))
+    throw new Error("Only a Sakha can create or read artifacts");
   if (!host.artifact) throw new Error("Artifacts are unavailable");
   if (action === "artifacts.list") {
     if (!host.artifacts) throw new Error("Artifacts are unavailable");
@@ -1200,14 +1200,14 @@ export async function handleAgentApp(
   if (action === "chat.card") {
     if (
       !host.postCard ||
-      !(host.isMono(source.id) || host.isHabitRun?.(source.id))
+      !(host.isSakha(source.id) || host.isHabitRun?.(source.id))
     )
-      throw new Error("Only a Mono can put cards in its chat");
+      throw new Error("Only a Sakha can put cards in its chat");
     const card = parseCard(input);
     host.postCard(source.id, card);
     return {
       posted: card.type,
-      note: host.isMono(source.id)
+      note: host.isSakha(source.id)
         ? "It shows in the chat where you are in your reply."
         : "It goes out with your report, after its text; if you stay quiet, it is dropped.",
     };
@@ -1228,9 +1228,9 @@ export async function handleAgentApp(
           : taskProject(input.projectCwd);
       if (projectCwd === null)
         throw new Error("Session Manager Todos require a project");
-      if (host.monoOf?.(source.id)) {
+      if (host.sakhaOf?.(source.id)) {
         projectCwd ??= defaultAssignedProject(source, host);
-        assertMonoProjectAccess(source, projectCwd, host);
+        assertSakhaProjectAccess(source, projectCwd, host);
       }
       const query =
         input.query === undefined
@@ -1264,7 +1264,7 @@ export async function handleAgentApp(
       if (!host.sessionManager)
         throw new Error("Session Manager is unavailable");
       const card = await host.sessionManager.read(taskId(input.id));
-      if (card) assertMonoProjectAccess(source, card.cwd, host);
+      if (card) assertSakhaProjectAccess(source, card.cwd, host);
       return card;
     }
     case "session_manager.write": {
@@ -1276,13 +1276,13 @@ export async function handleAgentApp(
       if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId))
         throw new Error("Invalid request ID");
       const existing = id ? await host.sessionManager.read(id) : undefined;
-      if (existing) assertMonoProjectAccess(source, existing.cwd, host);
+      if (existing) assertSakhaProjectAccess(source, existing.cwd, host);
       let projectCwd =
         input.projectCwd === undefined
           ? (existing?.cwd ?? undefined)
           : taskProject(input.projectCwd);
       projectCwd ??= existing?.cwd ?? defaultAssignedProject(source, host);
-      if (projectCwd) assertMonoProjectAccess(source, projectCwd, host);
+      if (projectCwd) assertSakhaProjectAccess(source, projectCwd, host);
       if (!projectCwd)
         throw new Error("Session Manager Todos require a project");
       const prompt =
@@ -1391,7 +1391,7 @@ export async function handleAgentApp(
         throw new Error("Session Manager is unavailable");
       const id = taskId(input.id);
       const card = await host.sessionManager.read(id);
-      if (card) assertMonoProjectAccess(source, card.cwd, host);
+      if (card) assertSakhaProjectAccess(source, card.cwd, host);
       return host.sessionManager.start(id, true);
     }
     case "session_manager.delete": {
@@ -1399,7 +1399,7 @@ export async function handleAgentApp(
         throw new Error("Session Manager is unavailable");
       const id = taskId(input.id);
       const card = await host.sessionManager.read(id);
-      if (card) assertMonoProjectAccess(source, card.cwd, host);
+      if (card) assertSakhaProjectAccess(source, card.cwd, host);
       return host.sessionManager.delete(id);
     }
     case "session_manager.remove": {
@@ -1407,7 +1407,7 @@ export async function handleAgentApp(
         throw new Error("Session Manager is unavailable");
       const id = taskId(input.id);
       const card = await host.sessionManager.read(id);
-      if (card) assertMonoProjectAccess(source, card.cwd, host);
+      if (card) assertSakhaProjectAccess(source, card.cwd, host);
       return host.sessionManager.remove(
         id,
         requiredString(input.runId, "runId", 512),
@@ -1424,15 +1424,15 @@ export async function handleAgentApp(
           : taskProject(input.projectCwd);
       if (project === null)
         throw new Error("Use a project path or omit projectCwd");
-      if (host.monoOf?.(source.id)) {
+      if (host.sakhaOf?.(source.id)) {
         project ??= defaultAssignedProject(source, host);
-        assertMonoProjectAccess(source, project, host);
+        assertSakhaProjectAccess(source, project, host);
       }
       return host.sessionManager.clear(input.status, project);
     }
     case "models.list":
       return {
-        ...(host.isMono(source.id)
+        ...(host.isSakha(source.id)
           ? {
               claudeSessions:
                 "Claude sessions you start run Interactive (the claude CLI); remote projects run Structured.",
@@ -1460,7 +1460,7 @@ export async function handleAgentApp(
     case "sessions.read": {
       const id = requiredString(input.sessionId, "sessionId", 256);
       const target =
-        id === source.id && host.isMono?.(id)
+        id === source.id && host.isSakha?.(id)
           ? source
           : await projectSession(source, id, input, host);
       const options = {
@@ -1475,7 +1475,7 @@ export async function handleAgentApp(
     case "sessions.send": {
       const id = requiredString(input.sessionId, "sessionId", 256);
       const prompt = agentPrompt(input.prompt);
-      const notifyMonoId = completionRecipient(source, input, host);
+      const notifySakhaId = completionRecipient(source, input, host);
       if (id === source.id)
         throw new Error(
           "Use the current conversation to continue this session",
@@ -1487,13 +1487,13 @@ export async function handleAgentApp(
         id,
         prompt,
         `app-${source.id}-${requestId}`,
-        ...(notifyMonoId ? [notifyMonoId] : []),
+        ...(notifySakhaId ? [notifySakhaId] : []),
       );
       return {
         sessionId: id,
         submitted: true,
         ...result,
-        ...(notifyMonoId ? { notifyOnComplete: true } : {}),
+        ...(notifySakhaId ? { notifyOnComplete: true } : {}),
       };
     }
     case "sessions.draft": {
@@ -1522,7 +1522,7 @@ export async function handleAgentApp(
       const target = await projectSession(source, id, input, host);
       if (
         target.orchestrationLeadId ||
-        host.isMono(id) ||
+        host.isSakha(id) ||
         host.isHabitRun?.(id)
       )
         throw new Error("Only regular project sessions can be managed here");
@@ -1543,17 +1543,17 @@ export async function handleAgentApp(
           "request ID must use letters, digits, underscores or hyphens",
         );
       const launch = startLaunch(source, input, host);
-      // Fork (L-382): a Mono's Claude sessions run Interactive (the real
+      // Fork (L-382): a Sakha's Claude sessions run Interactive (the real
       // Claude app); remote projects cannot, so they stay Structured. Applied
       // here, not in startLaunch, so session_manager.write is unchanged.
-      const monoClaude = host.isMono(source.id) && launch.harness === "claude";
-      const claudeRemote = monoClaude && isRemoteProjectPath(launch.cwd);
-      if (monoClaude && !claudeRemote)
+      const sakhaClaude = host.isSakha(source.id) && launch.harness === "claude";
+      const claudeRemote = sakhaClaude && isRemoteProjectPath(launch.cwd);
+      if (sakhaClaude && !claudeRemote)
         launch.modelSettings = {
           ...launch.modelSettings,
           claudeExecution: "interactive",
         };
-      const notifyMonoId = completionRecipient(source, input, host, true);
+      const notifySakhaId = completionRecipient(source, input, host, true);
       if (input.worktreeCwd !== undefined) {
         const chosen = (await host.worktrees(launch.cwd)).worktrees.find(
           (tree) =>
@@ -1585,14 +1585,14 @@ export async function handleAgentApp(
           launch,
           id,
           { direction: placement as SplitDir, besideSessionId },
-          ...(notifyMonoId ? [notifyMonoId] : []),
+          ...(notifySakhaId ? [notifySakhaId] : []),
         );
-      else if (notifyMonoId)
-        await host.start(launch, id, undefined, notifyMonoId);
+      else if (notifySakhaId)
+        await host.start(launch, id, undefined, notifySakhaId);
       else await host.start(launch, id);
-      const folder = host.monoOf?.(source.id)?.folder;
+      const folder = host.sakhaOf?.(source.id)?.folder;
       if (folder && !launch.sidebarHidden)
-        fileInMonoFolder(launch.cwd, id, folder);
+        fileInSakhaFolder(launch.cwd, id, folder);
       return {
         id,
         cwd: launch.cwd,
@@ -1600,7 +1600,7 @@ export async function handleAgentApp(
         model: launch.model,
         submitted: !launch.draft,
         draft: !!launch.draft,
-        ...(monoClaude
+        ...(sakhaClaude
           ? {
               claudeExecution: claudeRemote ? "structured" : "interactive",
               ...(claudeRemote
@@ -1608,7 +1608,7 @@ export async function handleAgentApp(
                 : {}),
             }
           : {}),
-        ...(notifyMonoId ? { notifyOnComplete: true } : {}),
+        ...(notifySakhaId ? { notifyOnComplete: true } : {}),
       };
     }
     case "worktrees.list":
@@ -1688,9 +1688,9 @@ export async function handleAgentApp(
       if (aliasedProject) filters.projectCwd = aliasedProject;
       if (input.projectCwd !== undefined) {
         const projectCwd = taskProject(input.projectCwd);
-        if (projectCwd === null && host.monoOf?.(source.id))
-          throw new Error("Mono task access requires an assigned project");
-        if (projectCwd) assertMonoProjectAccess(source, projectCwd, host);
+        if (projectCwd === null && host.sakhaOf?.(source.id))
+          throw new Error("Sakha task access requires an assigned project");
+        if (projectCwd) assertSakhaProjectAccess(source, projectCwd, host);
         filters.projectCwd = projectCwd;
       }
       if (tasksOnly) filters.projectCwd = tasksOnlyProject(source);
@@ -1724,12 +1724,12 @@ export async function handleAgentApp(
       if (!Number.isInteger(offset) || (offset as number) < 0)
         throw new Error("offset must be a non-negative integer");
       let rows = filterTasks(await host.tasks(), filters);
-      const mono = host.monoOf?.(source.id);
-      if (mono && input.projectCwd === undefined && !aliasedProject) {
+      const sakha = host.sakhaOf?.(source.id);
+      if (sakha && input.projectCwd === undefined && !aliasedProject) {
         rows = rows.filter(
           (task) =>
             !!task.projectCwd &&
-            canAccessAgentAppProject(source, task.projectCwd, mono.projects),
+            canAccessAgentAppProject(source, task.projectCwd, sakha.projects),
         );
       }
       return {
@@ -1750,9 +1750,9 @@ export async function handleAgentApp(
       const linked = host.clickup?.linkedProject() ?? null;
       if (!host.clickup) throw new Error("ClickUp is unavailable in this app");
       if (linked) {
-        const mono = host.monoOf?.(source.id);
-        const allowed = mono
-          ? canAccessAgentAppProject(source, linked, mono.projects)
+        const sakha = host.sakhaOf?.(source.id);
+        const allowed = sakha
+          ? canAccessAgentAppProject(source, linked, sakha.projects)
           : sameProjectPath(source.cwd, linked);
         if (!allowed) {
           const name = linked.split(/[\/]/).filter(Boolean).pop() ?? linked;
@@ -1784,7 +1784,7 @@ export async function handleAgentApp(
       if (!host.task) throw new Error("Tasks are unavailable in this app");
       const task = await host.task(taskId(input.id));
       if (!task) throw new Error("Task was not found");
-      assertMonoProjectAccess(source, task.projectCwd, host);
+      assertSakhaProjectAccess(source, task.projectCwd, host);
       if (tasksOnly) assertTasksOnlyProject(source, task);
       return task;
     }
@@ -1794,7 +1794,7 @@ export async function handleAgentApp(
       const id = taskId(input.id);
       const task = await host.task(id);
       if (!task) throw new Error("Task was not found");
-      assertMonoProjectAccess(source, task.projectCwd, host);
+      assertSakhaProjectAccess(source, task.projectCwd, host);
       if (tasksOnly) {
         assertTasksOnlyProject(source, task);
         if (task.sourceSessionId !== source.id)
@@ -1809,7 +1809,7 @@ export async function handleAgentApp(
       const id = input.id === undefined ? undefined : taskId(input.id);
       const existing = id ? await host.task(id) : undefined;
       if (id && !existing) throw new Error("Task was not found");
-      if (existing) assertMonoProjectAccess(source, existing.projectCwd, host);
+      if (existing) assertSakhaProjectAccess(source, existing.projectCwd, host);
       if (tasksOnly && existing) assertTasksOnlyProject(source, existing);
       const changes: TaskChanges = {};
       if (input.title !== undefined)
@@ -1846,7 +1846,7 @@ export async function handleAgentApp(
       if (aliasedProject) changes.projectCwd = aliasedProject;
       if (input.projectCwd !== undefined) {
         changes.projectCwd = taskProject(input.projectCwd);
-        assertMonoProjectAccess(source, changes.projectCwd, host);
+        assertSakhaProjectAccess(source, changes.projectCwd, host);
       }
       if (
         tasksOnly &&
@@ -1892,7 +1892,7 @@ export async function handleAgentApp(
           changes.projectCwd === null
             ? undefined
             : (changes.projectCwd ??
-              (host.monoOf?.(source.id)
+              (host.sakhaOf?.(source.id)
                 ? defaultAssignedProject(source, host)
                 : looksLikeProject(source.cwd)
                   ? source.cwd

@@ -48,7 +48,7 @@ Windows expected means Inferred from shared UI/backend and code paths, not a ver
 | U-023 | Persistent remote sessions and workspaces over SSH | v0.5.0 | 2515c15, 22358b5, a04624f, 8bba3cc, 6e58a42; `.gitattributes @ 43aac9d`; `.github/workflows/ci.yml @ 43aac9d`; `.github/workflows/release.yml @ 43aac9d`; `README.md @ 43aac9d` | Verified Windows bootstrap/ACL/tests exist; runtime Not checked | new host/ TS build/package, SSH pair/tunnel, native remote bridge, Connections settings, remote persistence, CI host assets | duplicates planned/local feature/remote-chat; L-03,L-04 provider support gap | Verified release description; source declarations reviewed; Windows expectation Inferred |
 | U-024 | Help menu opens website, repository and issue links | v0.5.0 | a28a998; `src-tauri/src/menu.rs @ 43aac9d` | Cross-platform in-app menu; Windows expected | opener links and menu commands | L-02 menu ownership | Verified release description; source declarations reviewed; Windows expectation Inferred |
 | U-025 | Cancel generated Git commit messages | v0.5.0 | a7e1f3d; `src/features/source-control/ui/GitChangesPanel.tsx @ 43aac9d`; `src/features/source-control/ui/SwitchBranchDialog.tsx @ 43aac9d`; `src/integrations/harness/core/registry.ts @ 43aac9d`; `src/integrations/harness/core/textHarness.ts @ 43aac9d` | Cross-platform async UI; Windows expected | abort and superseded-result guards | L-19 helper pipeline cancellation overlap | Verified release description; source declarations reviewed; Windows expectation Inferred |
-| U-026 | Copy MonoCode or provider session ID | v0.6.0 | 16e9fea; `host/store.ts @ 43aac9d`; `src/app/shell/Sidebar.tsx @ 43aac9d`; `src/features/connections/model/protocol.ts @ 43aac9d` | Cross-platform clipboard; Windows expected | session summary native-ID cache and menu actions | L-25 native fork identity and summary fields | Verified release description; source declarations reviewed; Windows expectation Inferred |
+| U-026 | Copy Hari or provider session ID | v0.6.0 | 16e9fea; `host/store.ts @ 43aac9d`; `src/app/shell/Sidebar.tsx @ 43aac9d`; `src/features/connections/model/protocol.ts @ 43aac9d` | Cross-platform clipboard; Windows expected | session summary native-ID cache and menu actions | L-25 native fork identity and summary fields | Verified release description; source declarations reviewed; Windows expectation Inferred |
 | U-027 | Provider usage shows remaining percentage by default | v0.6.0 | d0943b1; `src/app/shell/UsageProviderChip.tsx @ 43aac9d`; `src/features/providers/ui/ProviderAccountUsage.tsx @ 43aac9d` | Cross-platform rate-limit math; Windows expected | meter format/default and tests | duplicates/competes L-12 remaining quota preference | Verified release description; source declarations reviewed; Windows expectation Inferred |
 | U-028 | Editor Autosave after one idle second, off by default | v0.6.0 | 71fd1b5, 0f71918; `src-tauri/src/lib.rs @ 43aac9d`; `src-tauri/src/menu.rs @ 43aac9d`; `src/app/App.tsx @ 43aac9d`; `src/app/shell/MenuBar.tsx @ 43aac9d` | Cross-platform timers; Windows expected | autosave storage, Format on save and disk-conflict guard | L-27 editor preservation | Verified release description; source declarations reviewed; Windows expectation Inferred |
 | U-029 | In-app CLI updates with installed-version verification | v0.6.0 | 1595870, 378adad; `src-tauri/src/harness.rs @ 43aac9d`; `src-tauri/src/harness_updates.rs @ 43aac9d`; `src-tauri/src/lib.rs @ 43aac9d`; `src/app/App.tsx @ 43aac9d` | Backend Windows install paths/child helper; runtime Not checked | harness_updates commands, update methods, cross-window model refresh | duplicates L-18 lightweight update toasts; L-13 binaries; L-19 helpers | Verified release description; source declarations reviewed; Windows expectation Inferred |
@@ -95,7 +95,7 @@ Verified commit identity and changed declarations; subjects alone are not proof 
 | U-063 | v0.3.0 | Release v0.3.0 | c9cdc57 | Verified diff-panel declarations; `CHANGELOG.md @ 43aac9d`; runtime Not checked |
 | U-064 | v0.4.0 | perf: bound and cancel work across search hot paths (#462) | 04da09f | Verified diff-panel declarations; `src-tauri/Cargo.toml @ 43aac9d`; runtime Not checked |
 | U-065 | v0.4.0 | Clear terminal on Cmd+K when App: Search is disabled or rebound (#491) | bef7c90 | Verified diff-panel declarations; `src/features/terminal/model/terminalKeys.test.ts @ 43aac9d`; runtime Not checked |
-| U-066 | v0.4.0 | Let git find gpg when MonoCode is launched from Finder (#484) | 4f6c17e | Verified diff-panel declarations; `src-tauri/src/fs.rs @ 43aac9d`; runtime Not checked |
+| U-066 | v0.4.0 | Let git find gpg when Hari is launched from Finder (#484) | 4f6c17e | Verified diff-panel declarations; `src-tauri/src/fs.rs @ 43aac9d`; runtime Not checked |
 | U-067 | v0.4.0 | Fedora rpm packaging (#362) | 52640dc | Verified diff-panel declarations; `.github/workflows/ci.yml @ 43aac9d`; runtime Not checked |
 | U-068 | v0.4.0 | Disable persisted checkout credentials in release workflow | f8769ee | Verified diff-panel declarations; `.github/workflows/release.yml @ 43aac9d`; runtime Not checked |
 | U-069 | v0.4.0 | Keep Claude versioned models on their full native ids (#488) | 6b8376f | Verified diff-panel declarations; `src/features/sessions/model/models.test.ts @ 43aac9d`; runtime Not checked |
@@ -170,12 +170,12 @@ Verified: one row per commit; **128 rows**; `git rev-list --count 3344bea..43aac
 | 796e03ab20dd7c8cdcbc2b8aabc902638cd452a6 | v0.2.0 | U-008 | Embed BTW controls within transcript metadata |
 | dc5345a20b2d5794c7148e0b7a418c97fad20949 | v0.2.0 | U-044 | Fix model selection when resuming interrupted sessions (#422) |
 | 762f1f820b7b1ffdc71e217616578da0a9172b5f | v0.2.0 | U-045 | fix: exit app when last window closes on Linux (#419) |
-| b6f56e6883bf047816247e52c7cb59f6e288ba47 | v0.2.0 | U-009 | Add opt-in MonoCode app CLI for agent sessions (#423) |
+| b6f56e6883bf047816247e52c7cb59f6e288ba47 | v0.2.0 | U-009 | Add opt-in Hari app CLI for agent sessions (#423) |
 | 8257a975e83b3ba03cb35a313581bac26435a197 | v0.2.0 | U-046 | Remember the selected sidebar tab per project |
 | 2242bcd75932f61b5271f54777f4e459ea39e696 | v0.2.0 | U-047 | Defer Escape handling past later keydown listeners |
 | bb46e56aca5e199809209b66f52bbcb148f00d15 | v0.2.0 | U-011 | Add usage limit handling with auto-resume option |
 | e611f0091b7795c6cee6b11c4838b5f5b9fc6254 | v0.2.0 | U-008 | Refine metrics badge and BTW popover button styling |
-| 69f602db40b5eb7dae0ff1d16bcba632378860aa | v0.2.0 | U-009 | Rename the MonoCode command to /operator |
+| 69f602db40b5eb7dae0ff1d16bcba632378860aa | v0.2.0 | U-009 | Rename the Hari command to /operator |
 | b3034f16fd84a6a2c55fc8973fb42036fc0a3333 | v0.2.0 | U-007 | Add customizable Quick Composer global shortcut |
 | 5725987fe0968bc2787086a9f2349937f83ca51c | v0.2.0 | U-048 | Add stableDiff utilities to prevent unnecessary re-renders |
 | 19b992283debd03664dd5eb07aa820c5034b6338 | v0.2.0 | U-049 | Release v0.2.0 |
@@ -206,7 +206,7 @@ Verified: one row per commit; **128 rows**; `git rev-list --count 3344bea..43aac
 | d836e225e3c8fd17d5602a1b2d2af8dc6107de78 | v0.4.0 | U-017 | Paste a screenshot into the composer, and attach a copied file or folder (#479) |
 | bef7c90bb9730f0af0bdb4cf5820c8a1070e38db | v0.4.0 | U-065 | Clear terminal on Cmd+K when App: Search is disabled or rebound (#491) |
 | 76465752fb6cf255f416e6d57d7b4370779dd0b9 | v0.4.0 | U-010 | Show per-account usage and readiness in Settings and the footer picker (#492) |
-| 4f6c17ea835a593a4003ebdfa63f2e13bcca7355 | v0.4.0 | U-066 | Let git find gpg when MonoCode is launched from Finder (#484) |
+| 4f6c17ea835a593a4003ebdfa63f2e13bcca7355 | v0.4.0 | U-066 | Let git find gpg when Hari is launched from Finder (#484) |
 | daaa9537f395cacfc66ea7253139686efd3851b7 | v0.4.0 | U-018 | Support splitting new sessions into adjacent panes |
 | 52640dcaa67cf1dd85f95b13d9742c8dbdbbfa1a | v0.4.0 | U-067 | Fedora rpm packaging (#362) |
 | 312f781243a162922bbb509a1ebc143338db0d00 | v0.4.0 | U-010 | Cache provider rate limits across views and remounts |

@@ -14,7 +14,7 @@ const METHODS: [&str; 4] = [
     "notifications.read",
     "notifications.clear",
 ];
-const CHANGE_EVENT: &str = "monocode-mobile-notifications";
+const CHANGE_EVENT: &str = "hari-mobile-notifications";
 /// The bell keeps 100; anything past that is not the bell's list.
 const MAX_ITEMS: usize = 100;
 const MAX_ID_CHARS: usize = 128;

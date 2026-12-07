@@ -30,7 +30,7 @@ import { tabOfRoute, type TabName } from "./tabsMemory";
 export const TAB_META: Record<TabName, { label: string; icon: IconName }> = {
   sessions: { label: "Sessions", icon: "chat" },
   share: { label: "Share", icon: "share" },
-  monos: { label: "Monos", icon: "sparkle" },
+  sakhas: { label: "Sakhas", icon: "sparkle" },
   computer: { label: "Computer", icon: "computer" },
   running: { label: "Recent", icon: "recent" },
   more: { label: "More", icon: "more" },
@@ -53,8 +53,8 @@ const ARC_LIFT = 34;
 /** Room above the bar for the arc and the fade behind it. */
 const ARC_LAYER = ARC_HEIGHT + 32 + ARC_LIFT;
 
-/** Whether the tab is on the bar. Fork (Hari, L-422): Monos opens from More. */
-const listed = (name: string) => name !== "monos";
+/** Whether the tab is on the bar. Fork (Hari, L-422): Sakhas opens from More. */
+const listed = (name: string) => name !== "sakhas";
 
 /**
  * Fork (Hari, L-412): the Tabs layout's bar. A glass pill (or a bar across
@@ -76,9 +76,9 @@ export function HariTabBar({ state, navigation }: BottomTabBarProps) {
   const routes = state.routes.filter((route) => listed(route.name));
   const count = routes.length;
   const activeRoute = state.routes[state.index];
-  // Monos, opened from More, lights More.
+  // Sakhas, opened from More, lights More.
   const activeKey =
-    activeRoute?.name === "monos" ? routes.find((route) => route.name === "more")?.key : activeRoute?.key;
+    activeRoute?.name === "sakhas" ? routes.find((route) => route.name === "more")?.key : activeRoute?.key;
   const active = Math.max(0, routes.findIndex((route) => route.key === activeKey));
 
   const [rowWidth, setRowWidth] = useState(0);
@@ -121,7 +121,7 @@ export function HariTabBar({ state, navigation }: BottomTabBarProps) {
     const focused = route.key === activeRoute?.key;
     const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
     if (focused) return;
-    // On Monos, More is lit already: a tap on it goes back to its list.
+    // On Sakhas, More is lit already: a tap on it goes back to its list.
     if (index === active) {
       if (!event.defaultPrevented) switchTo(route);
       return;
@@ -141,9 +141,9 @@ export function HariTabBar({ state, navigation }: BottomTabBarProps) {
     position.set(withTiming(index * tabWidth, reduceMotion ? { duration: 0 } : HIGHLIGHT_GLIDE));
   };
   const pickMore = (to: MoreDestination) => {
-    if (to === "monos") {
-      beginTabSwitch("monos");
-      navigation.navigate("monos");
+    if (to === "sakhas") {
+      beginTabSwitch("sakhas");
+      navigation.navigate("sakhas");
     } else router.push(to);
   };
   const tick = () => void Haptics.selectionAsync();

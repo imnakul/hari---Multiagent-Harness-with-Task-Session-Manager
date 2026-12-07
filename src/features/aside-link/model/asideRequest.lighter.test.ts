@@ -88,7 +88,7 @@ describe("Aside prompts (L-449)", () => {
     expect(splitAsidePrompt("plain")).toEqual({ text: "plain", history: false });
   });
 
-  it("sends only the exchanges after the last user text MonoCode saw", () => {
+  it("sends only the exchanges after the last user text Hari saw", () => {
     const exchanges = [
       { role: "user" as const, text: "a" },
       { role: "assistant" as const, text: "A" },

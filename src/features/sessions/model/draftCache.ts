@@ -21,7 +21,7 @@
 import type { McpTag } from "./mcpPicker";
 import type { Attachment } from "./session";
 
-export const COMPOSER_INPUT_RESTORE_EVENT = "monocode:restore-composer-input";
+export const COMPOSER_INPUT_RESTORE_EVENT = "hari:restore-composer-input";
 
 export type ComposerInputRestore = {
   sessionId: string;
@@ -40,7 +40,7 @@ export function restoreComposerInput(input: ComposerInputRestore): void {
   );
 }
 
-const DRAFTS_STORAGE_KEY = "monocode.composerDrafts.v1";
+const DRAFTS_STORAGE_KEY = "hari.composerDrafts.v1";
 export const MAX_SAVED_DRAFTS = 50;
 export const MAX_SAVED_DRAFT_CHARS = 100_000;
 export const SAVED_DRAFT_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;

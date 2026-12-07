@@ -97,7 +97,7 @@ Scope: the `src/` reorganize, Automations, Antigravity, editor language modes, s
 
 ### Upstream check (23 Sept 2026, read-only ls-remote)
 
-`hardbeat920/monocode` has **v0.1.55** tagged - one release past our 0.1.54 base (round 2 covers up to v0.1.54). Nothing above v0.1.55. Plan: land round 2 first (staged + gates green), then a small v0.1.55 round. Not fetched yet (needs the word).
+`imnakul/hari` has **v0.1.55** tagged - one release past our 0.1.54 base (round 2 covers up to v0.1.54). Nothing above v0.1.55. Plan: land round 2 first (staged + gates green), then a small v0.1.55 round. Not fetched yet (needs the word).
 
 ### Hover-pill provenance (for the record)
 

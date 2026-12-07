@@ -57,7 +57,7 @@ export function PairingLinkSheet({
           <TextInput
             ref={input}
             accessibilityLabel="Pairing link"
-            placeholder="monocode://pair…"
+            placeholder="hari://pair…"
             placeholderTextColor={colors.muted}
             value={link}
             onChangeText={setLink}

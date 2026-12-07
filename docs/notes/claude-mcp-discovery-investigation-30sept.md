@@ -8,7 +8,7 @@
 Normal Claude chat launch inherits user/project/local settings. Empty strict
 MCP config is applied only to isolated helper/catalog spawns in
 claudeProtocol.ts:269-279. Normal launchOptions does not set a tools allowlist
-or disable plugins. Claude Code owns MCP discovery and execution; MonoCode
+or disable plugins. Claude Code owns MCP discovery and execution; Hari
 handles permission requests and renders events, rather than needing to load
 each deferred tool itself.
 
@@ -43,7 +43,7 @@ sanitized errors only. No indexing changes, source edits or builds.
 - Confirm selected provider account/config profile and cwd. Named Claude
 accounts use isolated configuration directories (harness.rs:785), so the
 external default CLI's plugin installation may not prove this account has it.
-- Confirm whether MonoCode native Plan mode was active. Writing a spec in a
+- Confirm whether Hari native Plan mode was active. Writing a spec in a
 normal chat does not imply live.planning=true.
 - No duplicate SocratiCode prefix pair was observed in this session.
 

@@ -3,8 +3,7 @@ use super::*;
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
-        let path =
-            std::env::temp_dir().join(format!("monocode-mcp-controls-{}", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("hari-mcp-controls-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(path.join("home")).unwrap();
         std::fs::create_dir_all(path.join("project/.git")).unwrap();
         Self(path)
@@ -524,7 +523,7 @@ fn antigravity_cli_rejects_invalid_flags_and_undiscovered_paths() {
 
 #[test]
 fn claude_account_configs_are_listed_and_toggled_in_their_own_file() {
-    // Fork (L-272): MonoCode Claude accounts keep MCP servers in their own config.
+    // Fork (L-272): Hari Claude accounts keep MCP servers in their own config.
     let fixture = Fixture::new();
     let accounts = fixture.0.join("app/provider-accounts/claude");
     let account = accounts.join("account-a/.claude.json");
@@ -558,7 +557,7 @@ fn claude_account_configs_are_listed_and_toggled_in_their_own_file() {
     assert!(account_rows
         .iter()
         .all(|row| row.provider == "claude" && row.scope == "user"));
-    // Fork (L-362): user-scope servers switch on and off in MonoCode's list.
+    // Fork (L-362): user-scope servers switch on and off in Hari's list.
     for (name, on) in [("aside", true), ("aside-cu", true), ("aside-cu", false)] {
         set_enabled(
             &fixture.home(),

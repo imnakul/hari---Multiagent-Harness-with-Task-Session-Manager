@@ -55,7 +55,7 @@ describe("automation schedules", () => {
     expect(automationSubmissionPrompt({ operatorMode: true }, "Check open tasks")).toBe("/operator Check open tasks");
     expect(automationSubmissionPrompt({ operatorMode: true }, "Issue opened\nCheck open tasks")).toBe("/operator Issue opened\nCheck open tasks");
     expect(automationSubmissionPrompt({ operatorMode: true }, "/operator Check open tasks")).toBe("/operator Check open tasks");
-    expect(automationSubmissionPrompt({ operatorMode: true }, "/mono Check tasks")).toBe("/mono Check tasks");
+    expect(automationSubmissionPrompt({ operatorMode: true }, "/sakha Check tasks")).toBe("/sakha Check tasks");
     expect(automationSubmissionPrompt({ operatorMode: false }, "Check open tasks")).toBe("Check open tasks");
     expect(newAutomationDraft("/repo", "codex", "model").operatorMode).toBe(false);
   });

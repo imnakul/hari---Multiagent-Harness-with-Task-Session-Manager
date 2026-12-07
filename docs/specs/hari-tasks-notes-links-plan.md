@@ -25,8 +25,8 @@ Tasks and Notes, can't save a reply as a note or task, and shows web links as pl
 
 - Tasks and notes live in the desktop database (`src-tauri/src/tasks.rs`, `notes.rs`) with
   blocking helpers (`tasks_*_blocking`, `notes_*_blocking`). Desktop windows refresh tasks on the
-  Tauri event `monocode://tasks-changed`; notes only on a DOM event, so a Tauri event
-  `monocode://notes-changed` is added.
+  Tauri event `hari://tasks-changed`; notes only on a DOM event, so a Tauri event
+  `hari://notes-changed` is added.
 - Phone requests reach `mobile_access::handle`, which sends most methods to the window that owns
   the project or session. Tasks, notes and link previews belong to no window, so the desktop
   service answers them itself (new `src-tauri/src/mobile_tools.rs`).
@@ -43,7 +43,7 @@ Tasks and Notes, can't save a reply as a note or task, and shows web links as pl
    thread; emits the changed events. `notes.save` takes the `updatedAt` the phone started from
    and answers `{conflict, note}` instead of saving when it differs, unless `force`.
 2. **Desktop window** — catalog adds `linkPreviews: {mode, cardStyle}`; Notes view listens to
-   `monocode://notes-changed`.
+   `hari://notes-changed`.
 3. **Phone** — `features/tools/` (API, task and note helpers), routes `/tasks` and `/notes`
    (list + note editor) as modals, drawer rows for both, reply footer buttons, link cards in
    finished replies.

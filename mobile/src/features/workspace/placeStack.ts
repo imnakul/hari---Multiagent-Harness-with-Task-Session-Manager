@@ -68,7 +68,7 @@ function snapshot(stack: NavState, desktop: string | undefined) {
 
 /**
  * Fork (Hari, L-343): takes off every screen over the place at the bottom of
- * the app's stack (a project or a Mono): sessions, files, sheets. A switch
+ * the app's stack (a project or a Sakha): sessions, files, sheets. A switch
  * from the side menu otherwise changed only the project underneath, and the
  * sessions on top stayed in front of it. L-347: what the place had open is
  * remembered first.

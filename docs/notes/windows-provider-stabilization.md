@@ -1,10 +1,10 @@
 # Windows provider stabilization — Codex / Claude / OpenCode / Antigravity
 
-This document records the full Windows port/stabilization work on MonoCode's
+This document records the full Windows port/stabilization work on Hari's
 provider layer: what the earlier agent implemented, what was verified and
 finished afterwards, and how to test each provider today.
 
-Working repo: `E:\Developing\OpenSource\mono-clone`
+Working repo: `E:\Developing\OpenSource\hari`
 Reference only (never modified): `E:\Developing\OpenSource\hari-orchaestrator-t3code`
 (T3/HARI fork — lent the Windows resolver, spawn, and Antigravity ideas.)
 
@@ -13,7 +13,7 @@ Reference only (never modified): `E:\Developing\OpenSource\hari-orchaestrator-t3
 ## 1. Goal (and non-goals)
 
 **Goal:** one GUI app where the user's existing CLI subscriptions work
-directly — install the provider CLI normally, log in normally, open MonoCode,
+directly — install the provider CLI normally, log in normally, open Hari,
 and have it discover and use the CLI. No manual binary picking in the normal
 case; no breakage on ordinary CLI upgrades.
 
@@ -194,7 +194,7 @@ non-target providers' adapters, macOS/Linux resolution paths.
 
 ### 5.1 Rust unit tests — `src-tauri/src/harness.rs`
 
-Run: `cargo test -p monocode harness` (from `src-tauri/`).
+Run: `cargo test -p hari harness` (from `src-tauri/`).
 
 | Suite | Covers | Result |
 |---|---|---|
@@ -202,10 +202,10 @@ Run: `cargo test -p monocode harness` (from `src-tauri/`).
 | `exec_allowlist_tests` (2) | catalog arg allow-list incl. all three AGY model forms; rejects `--help`, `-c id`, extras | pass |
 | `reap_logic_tests` + misc harness tests | orphan-marker parsing, reap decisions, spawn-stamp races, `which_in_path`, GUI path order | pass |
 
-Full `cargo test -p monocode`: 155 pass, **13 fail — all pre-existing
+Full `cargo test -p hari`: 155 pass, **13 fail — all pre-existing
 Windows CRLF failures** in `checkpoint`/`fs`/`skills`
 (`"beta\r\n"` vs `"beta\n"`), unrelated to providers.
-`cargo check -p monocode` is clean (only pre-existing warnings).
+`cargo check -p hari` is clean (only pre-existing warnings).
 
 ### 5.2 TypeScript tests — `src/lib/harness/`
 
@@ -245,23 +245,23 @@ design); `agy` → `Local\agy\bin\agy.EXE`.
 
 ### 6.1 How each provider talks (simple version)
 
-| Provider | How MonoCode talks to it | Plain English |
+| Provider | How Hari talks to it | Plain English |
 |---|---|---|
 | **Codex** | `codex app-server` over JSON-RPC | A permanent background helper both sides chat with in structured messages. Not copy-pasted terminal text. |
-| **Claude** | `claude` CLI with `--output-format stream-json --verbose --input-format stream-json` | MonoCode sends your message as structured JSON and reads back a stream of JSON events (text pieces, tool calls, final answer). Not the Agent SDK — the CLI you already installed. |
-| **OpenCode** | `opencode serve` (local web server) + HTTP | MonoCode starts a tiny server on your own machine (`127.0.0.1`, random free port) and talks to it like a website that only your PC can reach. |
+| **Claude** | `claude` CLI with `--output-format stream-json --verbose --input-format stream-json` | Hari sends your message as structured JSON and reads back a stream of JSON events (text pieces, tool calls, final answer). Not the Agent SDK — the CLI you already installed. |
+| **OpenCode** | `opencode serve` (local web server) + HTTP | Hari starts a tiny server on your own machine (`127.0.0.1`, random free port) and talks to it like a website that only your PC can reach. |
 | **Antigravity** | `agy` CLI with `--input-format stream-json --output-format stream-json` | Same idea as Claude: one message in as a JSON line, a stream of JSON lines back (`init`, progress updates, final `result`). The old `--prompt "..."` mode that just scraped text is gone. |
 
 ### 6.2 What is ready for manual testing
 
-- **Antigravity — ready.** Install/login `agy` normally, open MonoCode →
+- **Antigravity — ready.** Install/login `agy` normally, open Hari →
   it appears as installed. Chat, watch streaming + tool activity, start a
   second message in the same thread (it resumes the conversation). For
   anything that touches files/commands, use **Full Access** (maps to
   `--dangerously-skip-permissions`); in normal mode a permission error tells
   you to retry in Full Access instead of hanging on a fake approval popup.
 - **OpenCode — ready.** Install via npm/Setup normally (`opencode auth
-  login`), open MonoCode → installed. Chat works through the local server.
+  login`), open Hari → installed. Chat works through the local server.
   The `.cmd` shim case (the common npm-on-Windows install) is handled.
 - **Claude — ready in code, blocked on login on this PC.** The integration
   works (probe passes, structured events flow), but this machine's OAuth
@@ -270,13 +270,13 @@ design); `agy` → `Local\agy\bin\agy.EXE`.
 - **Codex — waiting on an install.** There is no standalone Codex CLI on
   this machine (only the Windows Store app, which Windows does not let
   outside programs use). Install it with the official Codex installer, run
-  `codex login`, restart MonoCode → it will be discovered automatically.
+  `codex login`, restart Hari → it will be discovered automatically.
   This is honest behavior: previously the app pointed at an internal helper
   that crashed; now it says "not found" instead of crashing.
 
 ### 6.3 How to test manually in the GUI (no code needed)
 
-1. Open MonoCode → **Settings → Providers**. Each row shows either
+1. Open Hari → **Settings → Providers**. Each row shows either
    `N models available` (working) or an install hint (not found).
 2. If a row says installed, go to the chat **model picker**, pick that
    provider's model, and send `Reply exactly with OK.` — the simplest
@@ -284,7 +284,7 @@ design); `agy` → `Local\agy\bin\agy.EXE`.
 3. Advanced override only: `Choose binary…` lets you point at a custom exe
    (nightly build, second install). It still has to pass validation, and
    `Reset` returns to auto-detection. You should never need this normally.
-4. If you install a CLI while MonoCode is open, change/clear a binary, or
+4. If you install a CLI while Hari is open, change/clear a binary, or
    just want a fresh answer, the Providers page re-probes (also automatic
    roughly every 30 seconds).
 
@@ -328,11 +328,11 @@ installed app was open; dev build seemed unaffected.
 
 **Root cause — a different app: `T3 Code (Alpha).exe` (the HARI reference
 app) running side-by-side.** Two process watches proved it — first a
-60-second watch (92 births) while `monocode.exe` happened to be closed, then
+60-second watch (92 births) while `hari.exe` happened to be closed, then
 the decisive one: 45 seconds at 1-second cadence **with the fresh installed
-MonoCode (PID 44216) running**, logging every newborn
+Hari (PID 44216) running**, logging every newborn
 `cmd`/`conhost`/`taskkill`/`powershell`/`node` with its parent executable.
-59 births, **zero from MonoCode**; every attributable spawn parented to
+59 births, **zero from Hari**; every attributable spawn parented to
 `T3 Code (Alpha).exe` (PID 38356):
 
 - `powershell.exe -NoProfile -NonInteractive -Command
@@ -343,29 +343,29 @@ MonoCode (PID 44216) running**, logging every newborn
 - `cmd.exe /d /s /c "^"C:\...\opencode.CMD^" ^"models^" ^"--verbose^""`
   and `... ^"agent^" ^"list^""` — T3's provider catalog probing through
   **visible** `cmd.exe` (note T3's signature: `^`-escaping plus uppercase
-  `.CMD`, vs MonoCode's lowercase `opencode.cmd`);
+  `.CMD`, vs Hari's lowercase `opencode.cmd`);
 - `cmd.exe /C ...\npx.cmd mcp-remote ...` / `figma-console-mcp` windows —
   MCP servers spawned visibly by active `claude.exe` sessions (Claude/Node
   set no hidden-window flag; no parent app can force grandchildren's
   windows hidden). Scattered `gh`/`git` conhosts are background tooling.
 
 The user's "Terminal using 3.6 GB with 2 tabs" is the accumulation of these
-conhosts over hours (T3 polling + MCP/git activity), not MonoCode.
+conhosts over hours (T3 polling + MCP/git activity), not Hari.
 
 - `cmd.exe /d /s /c "^"C:\...\opencode.CMD^" ^"models^" ^"--verbose^""`
   and `... ^"agent^" ^"list^""` — T3's provider catalog probing through
   **visible** `cmd.exe` (note T3's signature: `^`-escaping plus uppercase
-  `.CMD`, vs MonoCode's lowercase `opencode.cmd`).
+  `.CMD`, vs Hari's lowercase `opencode.cmd`).
 - `powershell.exe -NoProfile -NonInteractive -Command "Get-NetTCPConnection
   ..."` — T3's recurring port scans, also visible.
 - `cmd.exe /C ...\npx.cmd mcp-remote ...` / `figma-console-mcp@latest` —
   MCP servers spawned visibly by active `claude.exe` sessions (Claude/Node
   set no hidden-window flag; no app can control grandchildren's windows).
 
-Earlier suspicion of a stale MonoCode instance was wrong: PID numbers had
+Earlier suspicion of a stale Hari instance was wrong: PID numbers had
 been reused across days, and the old `sandbox-bin` chat text was persisted
 conversation history, not fresh output. Verified installed
-`monocode.exe` == just-built `monocode.exe` (same size/timestamp, no
+`hari.exe` == just-built `hari.exe` (same size/timestamp, no
 `sandbox-bin` string in the binary), and a 20s idle watch of the fresh
 installed instance showed zero `cmd`/`taskkill`/`powershell` spawns —
 `CREATE_NO_WINDOW` coverage (audited on every production Windows spawn
@@ -376,14 +376,14 @@ session had left behind (port 8766 freed).
 
 **Rule going forward:** when diagnosing flashing terminals, resolve the
 **parent executable** first (`ParentProcessId` → exe name) — on a machine
-running MonoCode, T3/HARI, Claude Code, and MCP servers side-by-side, any
+running Hari, T3/HARI, Claude Code, and MCP servers side-by-side, any
 of them can own the console window. Do not blame a build without a PID
-chain. To confirm: quit `T3 Code (Alpha)` and the flashing stops; MonoCode
+chain. To confirm: quit `T3 Code (Alpha)` and the flashing stops; Hari
 (dev or installed) is not the source.
 
 ---
 
-## 9. Polling: T3 vs MonoCode, and the OpenCode SDK question
+## 9. Polling: T3 vs Hari, and the OpenCode SDK question
 
 **Why T3 polls OpenCode.** T3 re-runs `checkOpenCodeProviderStatus`
 (`apps/server/src/provider/Layers/OpenCodeProvider.ts:325`) through its
@@ -395,7 +395,7 @@ plus its preview `PortScanner` (`Get-NetTCPConnection` PowerShell) and its
 own `taskkill` supervision loop. That is the observed storm. (Reference
 repo — diagnosed, not modified.)
 
-**MonoCode does not poll like that.** Catalog discovery (`--version`,
+**Hari does not poll like that.** Catalog discovery (`--version`,
 `models --verbose`, `agent list`) runs only on demand — app boot for needed
 harnesses, a Providers-page row with no models yet, ModelPicker tab,
 SecondOpinion — guarded by `hasLiveCatalog` + inflight dedupe
@@ -409,7 +409,7 @@ build → zero `cmd`/`taskkill`/`powershell` births.
 
 **Why not the OpenCode SDK?** `@opencode-ai/sdk` (T3 uses
 `@opencode-ai/sdk/v2`, `createOpencodeClient`) is the official typed client
-for the *same localhost HTTP API* MonoCode already calls by hand. Adopting
+for the *same localhost HTTP API* Hari already calls by hand. Adopting
 it is a small maintainability cleanup (npm dep + swap ~245 lines of
 `opencodeClient.ts` + SSE/loopback-guard rework), not a bug fix: it changes
 call style, not process behavior, so it would not have affected the
@@ -423,7 +423,7 @@ whichever client you use.
 
 **Symptom:** terminal panel fills with repeated red
 "Terminals are supported on macOS and Linux." lines, UI pegs and becomes
-unusable; conhost count jumps (~32 → ~42) at MonoCode launch and keeps
+unusable; conhost count jumps (~32 → ~42) at Hari launch and keeps
 toggling.
 
 **Root cause:** `src/surfaces/TerminalView.tsx` `applySize()` called
@@ -449,8 +449,8 @@ never at fault — it errors without spawning anything.
   was simply the one path that never consulted the flag.
 - Tests: `src/lib/pty.test.ts` pins `PTY_SUPPORTED === !IS_WINDOWS` and the
   message string against backend drift. `tsc` clean, 240/240 harness+pty
-  tests pass. Rebuilt + reinstalled (`MonoCode_0.1.29_x64-setup.exe`,
-  silent `/S` to `E:\Installed\MonoCode`).
+  tests pass. Rebuilt + reinstalled (`Hari_0.1.29_x64-setup.exe`,
+  silent `/S` to `E:\Installed\Hari`).
 
 **Follow-up: repeated single lines from remounts.** The latch kills the
 infinite loop, but each true remount (tab switches, layout restores create a
@@ -462,7 +462,7 @@ unit test (`pty.test.ts`: first call true, repeats false, per-id
 independent). Unix behavior untouched.
 
 **Install-verification lesson (same day):** a SHA256 mismatch between
-`E:\Installed\MonoCode\monocode.exe` and `target\release\monocode.exe`
+`E:\Installed\Hari\hari.exe` and `target\release\hari.exe`
 caused a false "stale install" alarm — the bytes differ only because Tauri
 patches bundle-type metadata into the binary *after* bundling
 (`Patching ... with bundle type information: nsis` in the build log).
@@ -487,7 +487,7 @@ these.
 ## 11. Unhidden git/gh spawns across the backend (fixed)
 
 **Symptom (user's Task Manager screenshot):** dozens of `gh.exe` + `git.exe`
-processes while MonoCode runs; visible consoles piling to "5+ open all the
+processes while Hari runs; visible consoles piling to "5+ open all the
 time," stealing focus until the screen is unusable. Cascade screenshots
 confirmed ~10 deep stacks of console windows.
 
@@ -509,7 +509,7 @@ elsewhere; `isolate_child` now routes through it), called at all 9
 production sites. `cargo fmt --check` clean, `cargo check` clean, full suite
 shows only the 13 pre-existing CRLF failures. Rebuilt + reinstalled with
 the app fully closed (NSIS silently skips a locked exe while reporting
-success — kill `monocode.exe` first, then verify via the dist asset-hash
+success — kill `hari.exe` first, then verify via the dist asset-hash
 fingerprint, not SHA256, since Tauri patches bundle metadata post-build).
 
 **Answer to "do CLIs already have per-OS flags":** yes for everything the

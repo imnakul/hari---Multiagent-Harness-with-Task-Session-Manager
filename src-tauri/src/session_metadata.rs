@@ -11,7 +11,7 @@ use tauri::{AppHandle, Emitter, State};
 use crate::session_store::{now_millis, validate_id, SessionStore};
 
 /// Every window refreshes its labels on this event.
-pub(crate) const CHANGED: &str = "monocode:session-metadata-changed";
+pub(crate) const CHANGED: &str = "hari:session-metadata-changed";
 const LABEL_MAX: usize = 120;
 const NOTES_MAX: usize = 100_000;
 

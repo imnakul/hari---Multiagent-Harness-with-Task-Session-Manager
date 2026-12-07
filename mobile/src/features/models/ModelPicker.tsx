@@ -69,9 +69,9 @@ function useModelPicker(
 ) {
   const { projects } = useWorkspace();
   const project = projectForRoute(projects, projectId);
-  // A Mono's conversation needs no project: the desktop answers for it alone.
-  const mono = sessionId?.startsWith("mono:") ? sessionId.slice("mono:".length) : undefined;
-  const { catalog, error } = useModelCatalog(project?.id ?? (mono && sessionId), sessionId);
+  // A Sakha's conversation needs no project: the desktop answers for it alone.
+  const sakha = sessionId?.startsWith("sakha:") ? sessionId.slice("sakha:".length) : undefined;
+  const { catalog, error } = useModelCatalog(project?.id ?? (sakha && sessionId), sessionId);
   const { chosen, access, accounts, pickModel, pickAccess, pickAccount } =
     useSessionChoice(project, sessionId);
 
@@ -94,10 +94,10 @@ function useModelPicker(
       "default")
     : "default";
   const selectAccount = (id: string) => {
-    if (!choice || (!project && !mono) || id === accountId) return;
+    if (!choice || (!project && !sakha) || id === accountId) return;
     const name = model?.name ?? choice.model;
     pickAccount(choice, name, id);
-    if (mono) router.dismissTo({ pathname: "/mono/[monoId]", params: { monoId: mono } });
+    if (sakha) router.dismissTo({ pathname: "/sakha/[sakhaId]", params: { sakhaId: sakha } });
     else if (sessionId && project)
       router.dismissTo({
         pathname: "/project/[projectId]",

@@ -229,7 +229,7 @@ export function interactiveClaudeBinding(id: string): Binding | undefined {
 export function hasInteractiveClaude(id: string): boolean {
   return lives.has(id);
 }
-/** The turn Claude is working on that MonoCode did not send, if any (L-186). */
+/** The turn Claude is working on that Hari did not send, if any (L-186). */
 export function interactiveClaudeExternalTurn(id: string): string | undefined {
   return lives.get(id)?.external;
 }
@@ -322,7 +322,7 @@ function fail(live: Live, message: string): void {
 }
 
 /**
- * Ends the turn MonoCode did not send (L-124). Calls `onEvent` directly, not
+ * Ends the turn Hari did not send (L-124). Calls `onEvent` directly, not
  * `emit`: Stop marks the live stopped first, and the chat must still leave
  * Working.
  */
@@ -450,7 +450,7 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
       return;
     }
     // A new prompt means Claude finished whatever it was doing. End a turn
-    // MonoCode did not send before starting the next one, or the chat would
+    // Hari did not send before starting the next one, or the chat would
     // keep waiting on it and never send its queue (L-186).
     finishExternal(live);
     // Native acceptance, rather than process creation, establishes resumable history.
@@ -1158,12 +1158,12 @@ export async function sendInteractiveClaude(
       : live.pending || live.external || live.phase !== "ready"
         ? "Claude has not reached an idle conversation state."
         : reason === "no-output" || reason === "starting"
-          ? "Claude started, but no terminal output reached MonoCode."
+          ? "Claude started, but no terminal output reached Hari."
           : reason === "settling" || reason === "parsing"
             ? "Claude's terminal output did not settle before the startup timeout."
             : reason === "native-dialog" || snapshot.terminal.dialogOnScreen
               ? "Claude is showing a native menu or setup dialog (a new account first asks whether to trust this folder)."
-              : "MonoCode could not recognize Claude's empty input prompt.";
+              : "Hari could not recognize Claude's empty input prompt.";
     throw new HarnessNeedsAttentionError(
       `${explanation} Open the model picker → Open native terminal. Use Return to chat once its prompt is empty; if it is already empty, Copy diagnostics there. No prompt was sent.`,
     );

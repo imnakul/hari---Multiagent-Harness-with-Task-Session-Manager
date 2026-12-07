@@ -4,12 +4,12 @@ Created 2026-10-21 16:47 IST. Tier: Medium. Windows only for the recovery; draft
 
 ## Goal
 
-On Windows the MonoCode window sometimes goes blank and stays blank, and any unsent prompt is
+On Windows the Hari window sometimes goes blank and stays blank, and any unsent prompt is
 lost. Evidence on Nakul's PC (21 Oct 2026):
 
-- WebView2 crash dumps in `%LOCALAPPDATA%\com.monocode.desktop\EBWebView\Crashpad\reports`
+- WebView2 crash dumps in `%LOCALAPPDATA%\com.imnakul.hari.desktop\EBWebView\Crashpad\reports`
   (20 Oct 11:15, 20:24; 21 Oct 11:22).
-- Windows Application log: `msedgewebview2.exe` and `monocode.exe` faulting with exception
+- Windows Application log: `msedgewebview2.exe` and `hari.exe` faulting with exception
   `0xe0000008` (Chromium's out-of-memory code) on 20 Oct; one `0xc00000fd` (stack overflow)
   on 15 Oct.
 - At the time of checking, only 7.6 GB of the 54 GB commit limit was free.
@@ -23,13 +23,13 @@ This change makes the crash recoverable; it does not find a renderer memory leak
 
 ## User story
 
-As a MonoCode user on Windows, when the page crashes I want the window to come back by
+As a Hari user on Windows, when the page crashes I want the window to come back by
 itself with my unsent prompt still in the composer, so a crash costs seconds, not work.
 
 ## Acceptance criteria
 
 1. Typing in any chat composer saves the draft to `localStorage`
-   (`monocode.composerDrafts.v1`) within ~400 ms; a reload or crash restores it when that
+   (`hari.composerDrafts.v1`) within ~400 ms; a reload or crash restores it when that
    chat's composer opens.
 2. Sending (or clearing) the composer removes the saved draft.
 3. Saved drafts are bounded: at most 50 chats (the most recently edited are kept) and
@@ -42,7 +42,7 @@ itself with my unsent prompt still in the composer, so a crash costs seconds, no
    logs, so a page that crashes on load cannot loop forever.
 6. Every WebView2 process failure is appended to `webview-crashes.log` in the app's data
    folder (time, window label, kind, exit code, what we did), and printed with `eprintln!`.
-7. After an automatic reload the page shows a short notice: "MonoCode reloaded after its
+7. After an automatic reload the page shows a short notice: "Hari reloaded after its
    display crashed. Unsent text was kept." It dismisses on click or after 8 s.
 8. macOS and Linux behaviour is unchanged apart from criteria 1–3 and 9.
 9. Toggling Focus mode in or out keeps the text typed in a chat's composer. The hidden
@@ -88,10 +88,10 @@ itself with my unsent prompt still in the composer, so a crash costs seconds, no
 
 - `Reload()` after a crash loses in-memory UI state (open panels, scroll). Sessions and,
   now, drafts are on disk/storage, so the loss is cosmetic.
-- An `0xe0000008` in `monocode.exe` itself (20 Oct 20:24) kills the whole app; this change
+- An `0xe0000008` in `hari.exe` itself (20 Oct 20:24) kills the whole app; this change
   cannot help that case.
 
-## Desktop checklist (manual, not for an agent in MonoCode)
+## Desktop checklist (manual, not for an agent in Hari)
 
 1. Type a prompt, don't send, press Ctrl+R (or reload from the debug inspector): the text
    comes back.
@@ -99,4 +99,4 @@ itself with my unsent prompt still in the composer, so a crash costs seconds, no
 3. Kill the WebView2 renderer for the main window in Task Manager (the `msedgewebview2.exe`
    child with the largest memory, "renderer" in Details > command line): the window reloads
    within a few seconds, the notice shows, and the unsent text is back.
-4. `%APPDATA%\com.monocode.desktop\webview-crashes.log` has a line for step 3.
+4. `%APPDATA%\com.imnakul.hari.desktop\webview-crashes.log` has a line for step 3.

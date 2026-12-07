@@ -36,7 +36,7 @@ longer apply. Measured for the one merge: 80 conflicting files, 231 conflict spo
 Neither blocks the merge.
 
 - **E. The scratch copy.** While researching, Codex made a second copy of the repository in
-  `mono-clone-scratch\intake-trial-20261001-1849` (about 63 MB) so it could try the merge without touching
+  `hari-scratch\intake-trial-20261001-1849` (about 63 MB) so it could try the merge without touching
   our real folder. Keep it until the merge is finished (the worker can look at how each conflict appeared
   there), or delete it now? Suggestion: keep it until the merge is done, then delete. It is removed only
   when Nakul says so.

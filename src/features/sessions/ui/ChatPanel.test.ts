@@ -174,7 +174,7 @@ describe("ChatPanel shared-hover continuity", () => {
     };
 
     localStorage.setItem(
-      "monocode.sessionFolders",
+      "hari.sessionFolders",
       JSON.stringify({
         chats: [mockFolder],
       }),
@@ -190,7 +190,7 @@ describe("ChatPanel shared-hover continuity", () => {
       }),
     );
 
-    localStorage.removeItem("monocode.sessionFolders");
+    localStorage.removeItem("hari.sessionFolders");
 
     // Folder members list has continuity
     expect(markup).toMatch(

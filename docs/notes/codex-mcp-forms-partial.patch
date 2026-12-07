@@ -1822,7 +1822,7 @@ index 623ed0b..a01931e 100644
 +    reply.kind === "submit" &&
 +    !isValidMcpFormContent(pending.event.fields, reply.content)
 +  ) {
-+    console.debug("[monocode] codex form rejected invalid reply", { requestId });
++    console.debug("[hari] codex form rejected invalid reply", { requestId });
 +    return;
 +  }
 +  pending.resolve(reply);
@@ -1891,7 +1891,7 @@ index 623ed0b..a01931e 100644
 -      if (!live.cancelled && !live.muteUpdates)
 -        live.onEvent({
 -          type: "status",
--          text: "This MCP server requested a form or browser sign-in that MonoCode does not support yet. Complete it in the server's own interface.",
+-          text: "This MCP server requested a form or browser sign-in that Hari does not support yet. Complete it in the server's own interface.",
 -        });
 +    if (live.cancelled || live.muteUpdates) {
        await live.rpc.respond(id, {
@@ -2111,15 +2111,15 @@ index 623ed0b..a01931e 100644
 +): string {
 +  switch (reason) {
 +    case "url":
-+      return `${serverName} asked for a browser sign-in. MonoCode can't show that here, so the request was cancelled. Complete it in the server's own interface.`;
++      return `${serverName} asked for a browser sign-in. Hari can't show that here, so the request was cancelled. Complete it in the server's own interface.`;
 +    case "secret":
-+      return `${serverName} asked for a password or secret. MonoCode doesn't collect secrets in forms, so the request was cancelled. Enter it in the server's own interface.`;
++      return `${serverName} asked for a password or secret. Hari doesn't collect secrets in forms, so the request was cancelled. Enter it in the server's own interface.`;
 +    case "field-type":
-+      return `${serverName} sent a form with a field type MonoCode can't show yet, so the request was cancelled. Complete it in the server's own interface.`;
++      return `${serverName} sent a form with a field type Hari can't show yet, so the request was cancelled. Complete it in the server's own interface.`;
 +    case "too-many":
 +      return `${serverName} sent a form with more than 20 fields, so the request was cancelled. Complete it in the server's own interface.`;
 +    case "shape":
-+      return `${serverName} sent a form MonoCode couldn't read, so the request was cancelled. Complete it in the server's own interface.`;
++      return `${serverName} sent a form Hari couldn't read, so the request was cancelled. Complete it in the server's own interface.`;
 +  }
 +}
 +
@@ -3136,7 +3136,7 @@ index 867ef41..f651845 100644
 +    });
 +
 +    expect(debug).toHaveBeenCalledWith(
-+      "[monocode] codex form rejected invalid reply",
++      "[hari] codex form rejected invalid reply",
 +      { requestId: form.requestId },
 +    );
 +    expect(parse().some((message) => message.id === 91)).toBe(false);

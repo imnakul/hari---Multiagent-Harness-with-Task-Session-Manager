@@ -216,7 +216,7 @@ describe("parseOpenCodeVersion / compareSemver", () => {
       "Upgrade to v2.0.15",
     );
     expect(() => assertSupportedOpenCodeVersion("3.0.0")).toThrow(
-      "MonoCode supports OpenCode v1 and v2",
+      "Hari supports OpenCode v1 and v2",
     );
   });
 });

@@ -16,7 +16,7 @@ export function nextWatchLink(link: WatchLink, connected: boolean, now: number):
 
 /**
  * Fork (Hari, L-367): whether the always-on "Watching your computer" service
- * should run. Only while MonoCode answers: with no computer to hear from it
+ * should run. Only while Hari answers: with no computer to hear from it
  * can show nothing, so it only costs battery. A short drop (Wi-Fi switching,
  * the phone waking) is waited out for as long as the session cards wait
  * (`LOST_AFTER_MS`). Once it stops, Android won't let it start again from

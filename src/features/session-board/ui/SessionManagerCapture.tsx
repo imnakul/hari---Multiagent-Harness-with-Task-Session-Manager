@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 import { MessageMultiple } from "../../../shared/ui/icons";
 import type { QuickLaunch } from "../../quick-composer/model/quickComposer";
 
-export const SESSION_MANAGER_COMPOSE_EVENT = "monocode.sessionManager.compose";
+export const SESSION_MANAGER_COMPOSE_EVENT = "hari.sessionManager.compose";
 export const SessionManagerCaptureContext = createContext<
   ((text: string) => void) | undefined
 >(undefined);

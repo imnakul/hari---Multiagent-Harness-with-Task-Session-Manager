@@ -6,7 +6,7 @@
 - Dirty source at build: none intended (`src-tauri/Cargo.toml` line endings only, restored; `opencode.json` and `.opencode.json.lock` untracked and unrelated).
 
 ## Installer
-- `E:\Developing\Installable versions\MonoCode_0.10.0-local2-upstream-sync_x64-setup.exe`
+- `E:\Developing\Installable versions\Hari_0.10.0-local2-upstream-sync_x64-setup.exe`
 - 12,387,402 bytes, SHA-256 `E3287791CDC4087D55EEF50997EB7D7E8481987054F67020D41286FBE113759B` (source and archive equal)
 - FileVersion/ProductVersion `0.10.0-local2-upstream-sync`; Authenticode NotSigned (ordinary local build).
 

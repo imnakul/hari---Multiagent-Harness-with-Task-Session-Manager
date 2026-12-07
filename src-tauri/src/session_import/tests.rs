@@ -106,7 +106,7 @@ fn limit_caps_total_sessions_newest_first() {
 
 #[test]
 fn missing_stores_yield_empty_lists() {
-    let missing = PathBuf::from("/definitely/not/here/monocode-test");
+    let missing = PathBuf::from("/definitely/not/here/hari-test");
     assert!(scan_external_sessions_from_paths(
         &missing.join("projects"),
         &missing.join("sessions"),
@@ -435,7 +435,7 @@ fn claude_reads_saved_title_metadata_from_bounded_tail_after_line_cap() {
 
 /// Live validation against this machine's real agent stores. Ignored by
 /// default (needs the installs); run with
-/// `cargo test -p monocode session_import_live -- --ignored --nocapture`.
+/// `cargo test -p hari session_import_live -- --ignored --nocapture`.
 /// Machine-specific: asserts the developer machine's known stores scan.
 #[test]
 #[ignore]
@@ -492,10 +492,8 @@ fn session_import_live() {
 }
 
 fn temp_case(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "monocode-session-import-{name}-{}",
-        std::process::id()
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("hari-session-import-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("temp case dir");
     dir
@@ -571,7 +569,7 @@ fn normalizes_workspace_separators() {
 
 #[test]
 fn missing_databases_scan_empty() {
-    let missing = PathBuf::from("/definitely/not/here/monocode-test.db");
+    let missing = PathBuf::from("/definitely/not/here/hari-test.db");
     let mut out = Vec::new();
     scan_opencode_db(&missing, &mut out);
     scan_zcode_db(&missing, &mut out);
@@ -625,10 +623,7 @@ fn scans_agy_conversations() {
 #[test]
 fn missing_agy_dir_scans_empty() {
     let mut out = Vec::new();
-    scan_agy_dir(
-        &PathBuf::from("/definitely/not/here/monocode-test"),
-        &mut out,
-    );
+    scan_agy_dir(&PathBuf::from("/definitely/not/here/hari-test"), &mut out);
     assert!(out.is_empty());
 }
 

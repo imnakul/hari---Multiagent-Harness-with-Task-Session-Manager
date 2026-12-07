@@ -42,21 +42,21 @@ import {
   mobileProjectId,
   mobileQuestionReply,
 } from "../features/mobile/model/mobileWorkspace";
-import { readMonoConversation } from "../features/monos/model/monoConversation";
+import { readSakhaConversation } from "../features/sakhas/model/sakhaConversation";
 import {
-  resumeMonoUsageLimit,
-  switchMonoUsageLimitAccount,
-} from "../features/monos/model/monoUsageLimit";
+  resumeSakhaUsageLimit,
+  switchSakhaUsageLimitAccount,
+} from "../features/sakhas/model/sakhaUsageLimit";
 import {
-  acknowledgeMonoMessage,
-  enqueueMonoMessage,
-} from "../features/monos/model/monoMessaging";
+  acknowledgeSakhaMessage,
+  enqueueSakhaMessage,
+} from "../features/sakhas/model/sakhaMessaging";
 import {
-  dismissQueuedMonoSessionCompletion,
-  enqueueMonoSessionCompletion,
-  monoSessionCompletionResult,
-  MonoSessionCompletionBatches,
-} from "../features/monos/model/monoSessionCompletion";
+  dismissQueuedSakhaSessionCompletion,
+  enqueueSakhaSessionCompletion,
+  sakhaSessionCompletionResult,
+  SakhaSessionCompletionBatches,
+} from "../features/sakhas/model/sakhaSessionCompletion";
 import { acceptQuickLaunch } from "./model/quickLaunchSession";
 import { useWorkspaceNavigation } from "./hooks/useWorkspaceNavigation";
 import { useIdleSessionDetach } from "./hooks/useIdleSessionDetach";
@@ -172,7 +172,7 @@ import { WebviewRecoveryNotice } from "./shell/WebviewRecoveryNotice";
 import { WhatsNewDialog } from "./shell/WhatsNewDialog";
 import { ProviderSignInDialog } from "../features/sessions/ui/ProviderSignInDialog";
 import {
-  MonoViewActions,
+  SakhaViewActions,
   TitleBar,
   type Tab as TitleTab,
 } from "./shell/TitleBar";
@@ -181,8 +181,8 @@ import {
   appViewForTab,
   appViewTabId,
   isViewTab,
-  monoForTab,
-  monoTabId,
+  sakhaForTab,
+  sakhaTabId,
   newTabViews,
   nextDisplayedTabAfterClose,
   reconcileTitleTabOrder,
@@ -192,23 +192,23 @@ import { usageFooterVisible } from "./model/usageFooterVisibility";
 import { AppViewSurface } from "../features/workspace/ui/AppViewSurface";
 import { WindowControls } from "./shell/WindowControls";
 import {
-  MonoOverview,
-  type MonoOverviewTab,
-} from "../features/monos/ui/MonoOverview";
-import { MonoSettingsDialog } from "../features/monos/ui/MonoSettingsDialog";
-import { MonoActivityView } from "../features/monos/ui/MonoActivityView";
+  SakhaOverview,
+  type SakhaOverviewTab,
+} from "../features/sakhas/ui/SakhaOverview";
+import { SakhaSettingsDialog } from "../features/sakhas/ui/SakhaSettingsDialog";
+import { SakhaActivityView } from "../features/sakhas/ui/SakhaActivityView";
 import {
   launchedSessionState,
-  monoSpawnedSessions,
-  recordMonoSpawnedSession,
+  sakhaSpawnedSessions,
+  recordSakhaSpawnedSession,
   type LaunchedSessionState,
   type LaunchedSessionView,
-} from "../features/monos/model/monoSpawnedSessions";
-import { groupMonoTurns } from "../features/sessions/model/transcriptActivity";
+} from "../features/sakhas/model/sakhaSpawnedSessions";
+import { groupSakhaTurns } from "../features/sessions/model/transcriptActivity";
 import {
-  resolveMonoActivity,
-  type MonoActivitySelection,
-} from "../features/monos/model/monoActivity";
+  resolveSakhaActivity,
+  type SakhaActivitySelection,
+} from "../features/sakhas/model/sakhaActivity";
 import { MenuBar } from "./shell/MenuBar";
 import { FilePicker } from "../features/files/ui/FilePicker";
 import {
@@ -437,7 +437,7 @@ import {
   forgetHarnessSession,
   generateHelperTitle,
   generateHarnessBranchName,
-  migrateMonoCodexSession,
+  migrateSakhaCodexSession,
   isLiveHarness,
   registerBuiltinHarnesses,
   respondHarnessApproval,
@@ -690,7 +690,7 @@ import {
   type QueuedMessage,
   type RuntimeMode,
   type SecondOpinionMeta,
-  type MonoSpawnedSession,
+  type SakhaSpawnedSession,
   type Session,
   type UsageLimit,
   type WorkspaceMode,
@@ -830,37 +830,37 @@ import {
   type GoOnRun,
 } from "../features/tasks/goOn";
 import {
-  createMono,
-  findMono,
-  monoWorksOn,
-  isMonoSession,
-  listMonos,
-  loadOpenMono,
-  monoForSession,
-  monoLook,
-  monosSnapshot,
-  monoState,
-  removeMono,
-  saveOpenMono,
-  subscribeMonos,
-  type MonoState,
-} from "../features/monos/model/mono";
+  createSakha,
+  findSakha,
+  sakhaWorksOn,
+  isSakhaSession,
+  listSakhas,
+  loadOpenSakha,
+  sakhaForSession,
+  sakhaLook,
+  sakhasSnapshot,
+  sakhaState,
+  removeSakha,
+  saveOpenSakha,
+  subscribeSakhas,
+  type SakhaState,
+} from "../features/sakhas/model/sakha";
 import {
-  loadMonoFiles,
-  MONO_PROMPT_VERSION,
+  loadSakhaFiles,
+  SAKHA_PROMPT_VERSION,
   planAgentContext,
-  monoContext,
-  monoTurn,
+  sakhaContext,
+  sakhaTurn,
   readAgentFile,
   recordAgentContext,
   writeAgentFile,
-} from "../features/monos/model/monoFiles";
-import { useMonoHabits } from "./hooks/useMonoHabits";
-import { useFloatingMono } from "./hooks/useFloatingMono";
+} from "../features/sakhas/model/sakhaFiles";
+import { useSakhaHabits } from "./hooks/useSakhaHabits";
+import { useFloatingSakha } from "./hooks/useFloatingSakha";
 import {
   dropRelays,
   habitPostsContext,
-  habitRunMono,
+  habitRunSakha,
   isHabitRun,
   noteHabitRunLaunch,
   relayApproval,
@@ -868,18 +868,18 @@ import {
   loadHabits,
   unseenHabitPosts,
   updateHabits,
-} from "../features/monos/model/monoHabits";
+} from "../features/sakhas/model/sakhaHabits";
 import {
-  loadMonoRotation,
+  loadSakhaRotation,
   planRotation,
   rotationReason,
-  saveMonoRotation,
-} from "../features/monos/model/monoRotation";
+  saveSakhaRotation,
+} from "../features/sakhas/model/sakhaRotation";
 import {
-  detachMonoTabs,
-  ensureMonoSession,
-  resetMonoSession,
-} from "../features/monos/model/monoWorkspace";
+  detachSakhaTabs,
+  ensureSakhaSession,
+  resetSakhaSession,
+} from "../features/sakhas/model/sakhaWorkspace";
 import {
   warmNativeSkills,
   isNativeCommandPrompt,
@@ -909,7 +909,7 @@ import {
   removeArtifactCard,
   ARTIFACT_DELETED_EVENT,
 } from "../features/artifacts/artifacts";
-import type { MonoChangesRequest } from "../features/monos/ui/MonoChangesView";
+import type { SakhaChangesRequest } from "../features/sakhas/ui/SakhaChangesView";
 import {
   claimDueAutomations,
   listAutomations,
@@ -959,7 +959,7 @@ import {
 } from "../features/focus/model/focusGrid";
 import { focusAfterClose } from "../features/focus/model/focusGroups";
 import { FocusView } from "../features/focus/ui/FocusView";
-import { ZenMonoChat } from "../features/zen/ui/ZenMonos";
+import { ZenSakhaChat } from "../features/zen/ui/ZenSakhas";
 import { ZenView } from "../features/zen/ui/ZenView";
 import {
   EMPTY_ZEN_GRID,
@@ -1108,8 +1108,8 @@ import {
   loadLiveAgentsEnabled,
   loadNotesEnabled,
   loadSessionManagerInSidebar,
-  loadMonosEnabled,
-  subscribeMonosEnabled,
+  loadSakhasEnabled,
+  subscribeSakhasEnabled,
   loadDiffViewer,
   loadFollowUpBehavior,
   loadIdleAgentLimit,
@@ -1327,7 +1327,7 @@ type SubmitOptions = ComposerTurnOptions & {
   appRequestId?: string;
   /** An app request that may arrive mid-turn, steering or queuing as one typed here would. */
   followsUp?: boolean;
-  monoSessionCompletion?: Block["monoSessionCompletion"];
+  sakhaSessionCompletion?: Block["sakhaSessionCompletion"];
   onSettled?: (outcome: ControlOutcome) => void;
   /** Generate a fresh title even when this is not the session's first turn. */
   refreshTitle?: boolean;
@@ -1340,7 +1340,7 @@ type SubmitOptions = ComposerTurnOptions & {
   };
 };
 
-/** Submit options a plain typed message may carry; anything else stays in MonoCode (L-449). */
+/** Submit options a plain typed message may carry; anything else stays in Hari (L-449). */
 const ASIDE_PLAIN_SEND = new Set(["appRequestId", "followsUp", "intent", "followUpBehavior", "queuedMessageId"]);
 
 type Submit = (
@@ -1431,14 +1431,14 @@ function withPlanBuildTarget(
   return next;
 }
 
-/** Chats Focus mode adds by itself: not Monos, workers, hidden or temporary runs. */
+/** Chats Focus mode adds by itself: not Sakhas, workers, hidden or temporary runs. */
 function isFocusEligible(session: Session): boolean {
   return (
     !session.ephemeral &&
     !session.inboxAsk &&
     !session.sidebarHidden &&
     !session.orchestrationLeadId &&
-    !isMonoSession(session.id)
+    !isSakhaSession(session.id)
   );
 }
 
@@ -1469,12 +1469,12 @@ function filesInWorkspaceTabs(tabs: readonly WorkspaceTab[]): FilePaneTab[] {
   ]);
 }
 
-/** Stable empty tab list for the title bar while a Mono is in full view. */
+/** Stable empty tab list for the title bar while a Sakha is in full view. */
 const NO_TITLE_TABS: [] = [];
 
 /** Native sheet. `window.confirm` is swallowed when a macOS menu accelerator fires. */
 function confirmDiscardUnsaved(message: string): Promise<boolean> {
-  return ask(message, { title: "MonoCode", kind: "warning" });
+  return ask(message, { title: "Hari", kind: "warning" });
 }
 
 function titleTabsEqual(a: TitleTab[], b: TitleTab[]): boolean {
@@ -1485,9 +1485,9 @@ function titleTabsEqual(a: TitleTab[], b: TitleTab[]): boolean {
       other != null &&
       tab.id === other.id &&
       tab.appView === other.appView &&
-      tab.mono?.mascot === other.mono?.mascot &&
-      tab.mono?.color === other.mono?.color &&
-      tab.mono?.status === other.mono?.status &&
+      tab.sakha?.mascot === other.sakha?.mascot &&
+      tab.sakha?.color === other.sakha?.color &&
+      tab.sakha?.status === other.sakha?.status &&
       tab.project === other.project &&
       tab.title === other.title &&
       tab.sessionCount === other.sessionCount &&
@@ -1628,28 +1628,28 @@ function Workspace({
   const [activeTabId, setActiveTabIdState] = useState(
     () => windowTransfer?.activeTabId ?? resumed?.activeTabId ?? seed.tab.id,
   );
-  const [monoViewId, setMonoViewId] = useState<string | null>(null);
-  // A Mono opens with its overview beside the chat until it is hidden.
-  const [monoOverviewOpen, setMonoOverviewOpen] = useState(true);
-  const [monoOverviewTab, setMonoOverviewTab] =
-    useState<MonoOverviewTab>("sessions");
-  const monoOverviewOpenRef = useRef(monoOverviewOpen);
-  monoOverviewOpenRef.current = monoOverviewOpen;
-  const monoOverviewTabRef = useRef(monoOverviewTab);
-  monoOverviewTabRef.current = monoOverviewTab;
-  // The Mono whose settings dialog is open; another Mono's view closes it.
-  const [monoSettingsFor, setMonoSettingsFor] = useState<string | null>(null);
+  const [sakhaViewId, setSakhaViewId] = useState<string | null>(null);
+  // A Sakha opens with its overview beside the chat until it is hidden.
+  const [sakhaOverviewOpen, setSakhaOverviewOpen] = useState(true);
+  const [sakhaOverviewTab, setSakhaOverviewTab] =
+    useState<SakhaOverviewTab>("sessions");
+  const sakhaOverviewOpenRef = useRef(sakhaOverviewOpen);
+  sakhaOverviewOpenRef.current = sakhaOverviewOpen;
+  const sakhaOverviewTabRef = useRef(sakhaOverviewTab);
+  sakhaOverviewTabRef.current = sakhaOverviewTab;
+  // The Sakha whose settings dialog is open; another Sakha's view closes it.
+  const [sakhaSettingsFor, setSakhaSettingsFor] = useState<string | null>(null);
   // A document opened from the chat shows on the overview's Documents tab,
   // the same page the tab opens it on.
-  const onOpenMonoArtifact = useCallback((_sessionId: string, id: string) => {
-    setMonoShownSession(null);
-    setMonoOverviewDocument(id);
-    setMonoOverviewTab("documents");
-    setMonoOverviewOpen(true);
+  const onOpenSakhaArtifact = useCallback((_sessionId: string, id: string) => {
+    setSakhaShownSession(null);
+    setSakhaOverviewDocument(id);
+    setSakhaOverviewTab("documents");
+    setSakhaOverviewOpen(true);
   }, []);
   // What the overview's Changes tab was last asked to show.
-  const [monoChangesRequest, setMonoChangesRequest] =
-    useState<MonoChangesRequest>({});
+  const [sakhaChangesRequest, setSakhaChangesRequest] =
+    useState<SakhaChangesRequest>({});
   useEffect(() => {
     const listening = listen<string>(
       ARTIFACT_DELETED_EVENT,
@@ -1662,46 +1662,46 @@ function Workspace({
           sessionsRef.current = updated;
           setSessions(updated);
         }
-        setMonoOverviewDocument((current) => (current === id ? null : current));
+        setSakhaOverviewDocument((current) => (current === id ? null : current));
       },
     );
     return () => {
       void listening.then((unlisten) => unlisten());
     };
   }, []);
-  const [monoActivity, setMonoActivity] =
-    useState<MonoActivitySelection | null>(null);
+  const [sakhaActivity, setSakhaActivity] =
+    useState<SakhaActivitySelection | null>(null);
   // A launched session or a document open over the overview's list. Hiding
   // the overview leaves them, so it opens on its list again.
-  const [monoShownSession, setMonoShownSession] = useState<string | null>(null);
-  const [monoOverviewDocument, setMonoOverviewDocument] = useState<
+  const [sakhaShownSession, setSakhaShownSession] = useState<string | null>(null);
+  const [sakhaOverviewDocument, setSakhaOverviewDocument] = useState<
     string | null
   >(null);
   useEffect(() => {
-    if (monoOverviewOpen) return;
-    setMonoShownSession(null);
-    setMonoOverviewDocument(null);
-  }, [monoOverviewOpen]);
-  // Whether the shown session, rather than the Mono's chat, holds focus.
-  const [monoShownSessionFocused, setMonoShownSessionFocused] = useState(false);
-  const shownMonoSessionId =
-    monoViewId && monoOverviewOpen && monoShownSession
-      ? monoShownSession
+    if (sakhaOverviewOpen) return;
+    setSakhaShownSession(null);
+    setSakhaOverviewDocument(null);
+  }, [sakhaOverviewOpen]);
+  // Whether the shown session, rather than the Sakha's chat, holds focus.
+  const [sakhaShownSessionFocused, setSakhaShownSessionFocused] = useState(false);
+  const shownSakhaSessionId =
+    sakhaViewId && sakhaOverviewOpen && sakhaShownSession
+      ? sakhaShownSession
       : undefined;
-  const shownMonoSessionIdRef = useRef(shownMonoSessionId);
-  shownMonoSessionIdRef.current = shownMonoSessionId;
+  const shownSakhaSessionIdRef = useRef(shownSakhaSessionId);
+  shownSakhaSessionIdRef.current = shownSakhaSessionId;
   // A turn's activity shows on the overview's Activity tab; picking the shown
   // one again clears it.
-  const onShowMonoActivity = useCallback(
+  const onShowSakhaActivity = useCallback(
     (sessionId: string, turnId: string, blocks: Block[]) => {
       const shown =
-        monoOverviewOpenRef.current &&
-        monoOverviewTabRef.current === "activity";
-      setMonoShownSession(null);
-      setMonoOverviewDocument(null);
-      setMonoOverviewTab("activity");
-      setMonoOverviewOpen(true);
-      setMonoActivity((previous) =>
+        sakhaOverviewOpenRef.current &&
+        sakhaOverviewTabRef.current === "activity";
+      setSakhaShownSession(null);
+      setSakhaOverviewDocument(null);
+      setSakhaOverviewTab("activity");
+      setSakhaOverviewOpen(true);
+      setSakhaActivity((previous) =>
         shown && previous?.sessionId === sessionId && previous.turnId === turnId
           ? null
           : { sessionId, turnId, blocks },
@@ -1709,21 +1709,21 @@ function Workspace({
     },
     [],
   );
-  const onShowMonoSessions = useCallback((_sessionId: string, _turnId: string, _blocks: Block[]): void => {
-    setMonoShownSession(null);
-    setMonoOverviewDocument(null);
-    setMonoOverviewTab("sessions");
-    setMonoOverviewOpen(true);
+  const onShowSakhaSessions = useCallback((_sessionId: string, _turnId: string, _blocks: Block[]): void => {
+    setSakhaShownSession(null);
+    setSakhaOverviewDocument(null);
+    setSakhaOverviewTab("sessions");
+    setSakhaOverviewOpen(true);
   }, []);
-  const monoViewIdRef = useRef(monoViewId);
-  monoViewIdRef.current = monoViewId;
-  const monoViewRequest = useRef(0);
-  const closeMonoView = useCallback(() => {
-    monoViewRequest.current += 1;
-    monoViewIdRef.current = null;
-    saveOpenMono(undefined);
-    setMonoViewId(null);
-    setMonoActivity(null);
+  const sakhaViewIdRef = useRef(sakhaViewId);
+  sakhaViewIdRef.current = sakhaViewId;
+  const sakhaViewRequest = useRef(0);
+  const closeSakhaView = useCallback(() => {
+    sakhaViewRequest.current += 1;
+    sakhaViewIdRef.current = null;
+    saveOpenSakha(undefined);
+    setSakhaViewId(null);
+    setSakhaActivity(null);
   }, []);
   const [composerFocused, setComposerFocused] = useState(() => {
     if (windowTransfer) return true;
@@ -1754,8 +1754,8 @@ function Workspace({
   const [zenPinned, setZenPinned] = useState(loadZenPinned);
   const zenPinnedRef = useRef(zenPinned);
   zenPinnedRef.current = zenPinned;
-  const [zenMonoId, setZenMonoId] = useState<string | null>(null);
-  const [zenMonoSessionId, setZenMonoSessionId] = useState<string | null>(
+  const [zenSakhaId, setZenSakhaId] = useState<string | null>(null);
+  const [zenSakhaSessionId, setZenSakhaSessionId] = useState<string | null>(
     null,
   );
   /** True while the window is changing size, so presses don't overlap. */
@@ -1913,8 +1913,8 @@ function Workspace({
     useState(browserPanelOpen);
   if (browserPanelOpen && !browserPanelMounted) setBrowserPanelMounted(true);
   const [openAppViews, setOpenAppViews] = useState<AppView[]>([]);
-  // Monos open as title tabs in the inset layout, by Mono id.
-  const [openMonoTabs, setOpenMonoTabs] = useState<string[]>([]);
+  // Sakhas open as title tabs in the inset layout, by Sakha id.
+  const [openSakhaTabs, setOpenSakhaTabs] = useState<string[]>([]);
   const [titleTabOrder, setTitleTabOrder] = useState(() =>
     tabs.map((tab) => tab.id),
   );
@@ -2067,21 +2067,21 @@ function Workspace({
   });
   const [updateNotice, setUpdateNotice] = useState(installedUpdate);
   const [whatsNewVersion, setWhatsNewVersion] = useState<string | null>(null);
-  const monosEnabled = useSyncExternalStore(
-    subscribeMonosEnabled,
-    loadMonosEnabled,
+  const sakhasEnabled = useSyncExternalStore(
+    subscribeSakhasEnabled,
+    loadSakhasEnabled,
     () => true,
   );
-  const monosSnap = useSyncExternalStore(subscribeMonos, monosSnapshot);
-  // A deleted Mono, or Monos turned off, drop their tabs.
-  const shownMonoTabs = useMemo(
+  const sakhasSnap = useSyncExternalStore(subscribeSakhas, sakhasSnapshot);
+  // A deleted Sakha, or Sakhas turned off, drop their tabs.
+  const shownSakhaTabs = useMemo(
     () =>
-      insetLayout && monosEnabled
-        ? openMonoTabs.filter((monoId) => findMono(monoId))
+      insetLayout && sakhasEnabled
+        ? openSakhaTabs.filter((sakhaId) => findSakha(sakhaId))
         : [],
     // The roster is read through its snapshot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [insetLayout, monosEnabled, openMonoTabs, monosSnap],
+    [insetLayout, sakhasEnabled, openSakhaTabs, sakhasSnap],
   );
   useLayoutEffect(() => {
     if (!insetLayout) return;
@@ -2089,14 +2089,14 @@ function Workspace({
       reconcileTitleTabOrder(order, [
         ...tabs.map((tab) => tab.id),
         ...openAppViews.map(appViewTabId),
-        ...shownMonoTabs.map(monoTabId),
+        ...shownSakhaTabs.map(sakhaTabId),
       ]),
     );
-  }, [insetLayout, tabs, openAppViews, shownMonoTabs]);
-  /** A Mono hides the terminal, so reaching for one leaves it. */
-  const leaveCoveringMono = useCallback(() => {
-    if (monoViewIdRef.current) closeMonoView();
-  }, [closeMonoView]);
+  }, [insetLayout, tabs, openAppViews, shownSakhaTabs]);
+  /** A Sakha hides the terminal, so reaching for one leaves it. */
+  const leaveCoveringSakha = useCallback(() => {
+    if (sakhaViewIdRef.current) closeSakhaView();
+  }, [closeSakhaView]);
   const [providerSignInRequest, setProviderSignInRequest] = useState<{
     key: string;
     sessionId: string;
@@ -2207,7 +2207,7 @@ function Workspace({
   useLayoutEffect(() => commitTabSwitch(activeTabId), [activeTabId]);
 
   useLayoutEffect(() => {
-    const migration = detachMonoTabs(
+    const migration = detachSakhaTabs(
       tabs,
       sessions,
       activeTabId,
@@ -2221,8 +2221,8 @@ function Workspace({
     setSessions(sessionsRef.current);
     setActiveTabIdState(migration.activeTabId);
     if (migration.agentViewId) {
-      monoViewIdRef.current = migration.agentViewId;
-      setMonoViewId(migration.agentViewId);
+      sakhaViewIdRef.current = migration.agentViewId;
+      setSakhaViewId(migration.agentViewId);
     }
   }, [tabs, sessions, activeTabId, projectCwd]);
 
@@ -2287,7 +2287,7 @@ function Workspace({
         activateTab(id, undefined, "workspace");
       } else {
         // A newly created tab has not rendered into tabsRef yet.
-        closeMonoView();
+        closeSakhaView();
         setActiveTabIdState(id);
         setComposerFocused(true);
       }
@@ -2299,10 +2299,10 @@ function Workspace({
   const setActiveTabId = useCallback(
     (id: string) => {
       workspaceNavigation.cancel();
-      closeMonoView();
+      closeSakhaView();
       setActiveTabIdState(id);
     },
-    [workspaceNavigation.cancel, closeMonoView],
+    [workspaceNavigation.cancel, closeSakhaView],
   );
 
   const projectCwdRef = useRef(projectCwd);
@@ -2314,7 +2314,7 @@ function Workspace({
   const foregroundSurfaceRef = useRef<{
     workspaceVisible: boolean;
     standaloneSessionId?: string;
-    /** A session shown beside the Mono's chat. */
+    /** A session shown beside the Sakha's chat. */
     sideSessionId?: string;
   }>({ workspaceVisible: true });
   foregroundSurfaceRef.current = {
@@ -2328,7 +2328,7 @@ function Workspace({
       !shareViewOpen &&
       !browserViewOpen &&
       !settingsOpen &&
-      !monoViewId,
+      !sakhaViewId,
     standaloneSessionId: inboxViewOpen
       ? inboxAskPortal?.sessionId
       : !searchViewOpen &&
@@ -2339,7 +2339,7 @@ function Workspace({
           !shareViewOpen &&
           !browserViewOpen &&
           !settingsOpen
-        ? (monoViewId ?? undefined)
+        ? (sakhaViewId ?? undefined)
         : undefined,
     sideSessionId:
       !inboxViewOpen &&
@@ -2351,7 +2351,7 @@ function Workspace({
       !shareViewOpen &&
       !browserViewOpen &&
       !settingsOpen
-        ? shownMonoSessionId
+        ? shownSakhaSessionId
         : undefined,
   };
   const boardPaneVisibleRef = useRef(false);
@@ -2380,7 +2380,7 @@ function Workspace({
     clickupViewOpen ||
     shareViewOpen ||
     browserViewOpen ||
-    Boolean(monoViewId);
+    Boolean(sakhaViewId);
   const anyAppViewOpenRef = useRef(anyAppViewOpen);
   anyAppViewOpenRef.current = anyAppViewOpen;
   const settingsOpenRef = useRef(settingsOpen);
@@ -2712,17 +2712,17 @@ function Workspace({
     sessions.find(
       (session) => activeTab && leafIds(activeTab.layout).includes(session.id),
     );
-  const monoViewSession = monoViewId
-    ? sessions.find((session) => session.id === monoViewId)
+  const sakhaViewSession = sakhaViewId
+    ? sessions.find((session) => session.id === sakhaViewId)
     : undefined;
-  const monoCovers = !!monoViewId;
-  // The open Mono's title tab, in the inset layout.
-  const monoViewTabId = useMemo(() => {
-    const monoId = monoViewId ? monoForSession(monoViewId)?.id : undefined;
-    return monoId ? monoTabId(monoId) : undefined;
+  const sakhaCovers = !!sakhaViewId;
+  // The open Sakha's title tab, in the inset layout.
+  const sakhaViewTabId = useMemo(() => {
+    const sakhaId = sakhaViewId ? sakhaForSession(sakhaViewId)?.id : undefined;
+    return sakhaId ? sakhaTabId(sakhaId) : undefined;
     // The roster is read through its snapshot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [monoViewId, monosSnap]);
+  }, [sakhaViewId, sakhasSnap]);
   const activeTabSessionIds = activeTab ? leafIds(activeTab.layout) : [];
   const activeLinkedWorkItemPanel = activeTab
     ? (linkedWorkItemPanels.get(activeTab.focusedId) ??
@@ -2789,7 +2789,7 @@ function Workspace({
   }, [activeSkillCwd, active?.id, active?.harness]);
 
   const activeFile = activeTab ? focusedFileTab(activeTab) : undefined;
-  // A Mono belongs to no project, so its view keeps the project in place.
+  // A Sakha belongs to no project, so its view keeps the project in place.
   const sidebarCwd =
     activeFile?.projectCwd ?? activeFile?.cwd ?? active?.cwd ?? projectCwd;
   const sidebarCwdRef = useRef(sidebarCwd);
@@ -2924,11 +2924,11 @@ function Workspace({
   }, [activeHarness]);
 
   // The footer's usage follows what is in view: under the inset layout a
-  // Mono's tab keeps the footer, which then reads the Mono's model.
+  // Sakha's tab keeps the footer, which then reads the Sakha's model.
   // Focus mode's footer reads the focused pane's chat (L-136).
   const usageSource =
     focusPaneSession ??
-    (insetLayout && monoViewSession ? monoViewSession : active);
+    (insetLayout && sakhaViewSession ? sakhaViewSession : active);
   const usageProviders = useMemo(() => {
     if (
       usageSource?.harness === "claude" ||
@@ -3035,14 +3035,14 @@ function Workspace({
     ? focusPaneId
     : inboxViewOpen
     ? inboxAskPortal?.sessionId
-    : shownMonoSessionId && monoShownSessionFocused
-      ? shownMonoSessionId
-      : (monoViewSession?.id ?? (boardOpen && !boardPaneVisible ? undefined : active?.id));
+    : shownSakhaSessionId && sakhaShownSessionFocused
+      ? shownSakhaSessionId
+      : (sakhaViewSession?.id ?? (boardOpen && !boardPaneVisible ? undefined : active?.id));
   const activeSessionIdRef = useRef(activeSessionId);
   activeSessionIdRef.current = activeSessionId;
 
   // Sessions that belong in the UI: a habit's hidden run is not one of them,
-  // and asks through its Mono's chat rather than on its own.
+  // and asks through its Sakha's chat rather than on its own.
   const promptableSessions = useMemo(
     () => sessions.filter((session) => !session.ephemeral),
     [sessions],
@@ -3058,17 +3058,17 @@ function Workspace({
     busySessionIds,
     activeSessionId,
   );
-  const monoSessionIds = useMemo(
+  const sakhaSessionIds = useMemo(
     () =>
       new Set(
-        listMonos().flatMap((mono) => (mono.sessionId ? [mono.sessionId] : [])),
+        listSakhas().flatMap((sakha) => (sakha.sessionId ? [sakha.sessionId] : [])),
       ),
     // The roster is read through its snapshot.
-    [monosSnap],
+    [sakhasSnap],
   );
-  // How many replies each Mono has that the user has not read, for the rail.
-  const monoReplies = useUnseenReplyCounts(
-    monoSessionIds,
+  // How many replies each Sakha has that the user has not read, for the rail.
+  const sakhaReplies = useUnseenReplyCounts(
+    sakhaSessionIds,
     busySessionIds,
     activeSessionId,
   );
@@ -3090,8 +3090,8 @@ function Workspace({
             promptableSessions.filter((session) => !session.sidechat),
             unseenFinishedIds,
             new Set(
-              listMonos().flatMap((mono) =>
-                mono.sessionId ? [mono.sessionId] : [],
+              listSakhas().flatMap((sakha) =>
+                sakha.sessionId ? [sakha.sessionId] : [],
               ),
             ),
           ).filter(
@@ -3103,7 +3103,7 @@ function Workspace({
       liveAgentsEnabled,
       promptableSessions,
       unseenFinishedIds,
-      monosSnap,
+      sakhasSnap,
       dismissedLiveRuns,
     ],
   );
@@ -3113,10 +3113,10 @@ function Workspace({
   const hiddenApprovalToasts = useMemo(
     () =>
       hiddenApprovalNotices(
-        monoViewId
-          ? promptableSessions.filter((session) => session.id !== monoViewId)
+        sakhaViewId
+          ? promptableSessions.filter((session) => session.id !== sakhaViewId)
           : promptableSessions,
-        monoCovers ? "" : activeTabId,
+        sakhaCovers ? "" : activeTabId,
         tabs,
         composerFocused,
       ),
@@ -3125,8 +3125,8 @@ function Workspace({
       activeTabId,
       tabs,
       composerFocused,
-      monoViewId,
-      monoCovers,
+      sakhaViewId,
+      sakhaCovers,
     ],
   );
   const [reminderNoticesHeight, setReminderNoticesHeight] = useState(0);
@@ -3188,10 +3188,10 @@ function Workspace({
     flushForegroundHarnessEvents();
   }, [
     activeTabId,
-    monoViewId,
+    sakhaViewId,
     inboxViewOpen,
     inboxAskPortal?.sessionId,
-    shownMonoSessionId,
+    shownSakhaSessionId,
     searchViewOpen,
     recordsViewOpen,
     automationsViewOpen,
@@ -3223,7 +3223,7 @@ function Workspace({
         event.preventDefault();
         if (
           IS_MAC &&
-          (await invoke<boolean>("mono_chat_keep_alive").catch(() => false))
+          (await invoke<boolean>("sakha_chat_keep_alive").catch(() => false))
         ) {
           flushHarnessEvents();
           void persistLiveTranscripts(sessionsRef.current);
@@ -3577,7 +3577,7 @@ function Workspace({
       reason: "session" | "workspace" = "session",
     ) => {
       if (id !== activeTabIdRef.current) beginTabSwitch(id);
-      closeMonoView();
+      closeSakhaView();
       const tab = tabsRef.current.find((entry) => entry.id === id);
       const nextFocusedId =
         tab &&
@@ -3724,7 +3724,7 @@ function Workspace({
             `Couldn't copy the original chat to ${providerAccountLabel("claude", accountId)}: ${
               reason instanceof Error ? reason.message : String(reason)
             }`,
-            { title: "MonoCode", kind: "warning" },
+            { title: "Hari", kind: "warning" },
           );
           setContinueOffer({ sessionId: source.id, accountId });
           return;
@@ -3836,7 +3836,7 @@ function Workspace({
       } catch (reason) {
         void message(
           reason instanceof Error ? reason.message : String(reason),
-          { title: "MonoCode", kind: "warning" },
+          { title: "Hari", kind: "warning" },
         );
       }
     },
@@ -3856,7 +3856,7 @@ function Workspace({
     if (!document) {
       void message(
         "Release notes for this version are not available in this build.",
-        { title: "MonoCode" },
+        { title: "Hari" },
       );
       return;
     }
@@ -4011,7 +4011,7 @@ function Workspace({
     (imported: Session[]) => {
       if (imported.length === 0) return;
       // Register every project imported into: sessions for an existing
-      // MonoCode project land there, otherwise remembering the directory
+      // Hari project land there, otherwise remembering the directory
       // creates the project entry. Mirrors the inbox-start flow afterwards.
       const cwds = [
         ...new Set(
@@ -4154,7 +4154,7 @@ function Workspace({
 
   const onSplit = useCallback(
     (dir: SplitDir) => {
-      closeMonoView();
+      closeSakhaView();
       if (!activeTab) return;
       const session = newDefaultSession(
         sessionDefaults?.cwd ?? projectCwd,
@@ -4278,7 +4278,7 @@ function Workspace({
   }, [terminalCwd, onOpenTerminal]);
 
   const onShowProjectTerminal = useCallback(() => {
-    leaveCoveringMono();
+    leaveCoveringSakha();
     const dock = findProjectTerminal(projectTerminalsRef.current, projectCwd);
     if (dock && dock.pane.files.length > 0) {
       if (!dock.open) {
@@ -4297,7 +4297,7 @@ function Workspace({
   }, [
     terminalCwd,
     focusProjectTerminal,
-    leaveCoveringMono,
+    leaveCoveringSakha,
     onOpenTerminal,
     projectCwd,
   ]);
@@ -4318,7 +4318,7 @@ function Workspace({
 
   const onToggleProjectTerminal = useCallback(() => {
     if (!isLocalProject(projectCwd)) return;
-    leaveCoveringMono();
+    leaveCoveringSakha();
     const dock = findProjectTerminal(projectTerminalsRef.current, projectCwd);
     if (!dock) {
       openProjectTerminal(terminalCwd);
@@ -4337,7 +4337,7 @@ function Workspace({
   }, [
     terminalCwd,
     focusProjectTerminal,
-    leaveCoveringMono,
+    leaveCoveringSakha,
     openProjectTerminal,
     projectCwd,
   ]);
@@ -4357,10 +4357,10 @@ function Workspace({
         onToggleProjectTerminal();
         return;
       }
-      leaveCoveringMono();
+      leaveCoveringSakha();
       openProjectTerminal(sessionWorkCwd(session));
     },
-    [leaveCoveringMono, onToggleProjectTerminal, openProjectTerminal],
+    [leaveCoveringSakha, onToggleProjectTerminal, openProjectTerminal],
   );
 
   const onHideProjectTerminal = useCallback(() => {
@@ -4618,9 +4618,9 @@ function Workspace({
         const close = () => {
           setTabs(next);
           // View tabs still need a valid workspace to return to underneath;
-          // a Mono's opens over it, so it moves there without revealing it.
+          // a Sakha's opens over it, so it moves there without revealing it.
           if (nextActiveTabId) {
-            if (nextId && monoForTab(nextId)) {
+            if (nextId && sakhaForTab(nextId)) {
               setActiveTabIdState(nextActiveTabId);
             } else if (!nextId || appViewForTab(nextId)) {
               activateTab(nextActiveTabId);
@@ -5163,7 +5163,7 @@ function Workspace({
   );
 
   const onCloseAllTabs = useCallback(() => {
-    closeMonoView();
+    closeSakhaView();
     const tab = tabsRef.current.find(
       (entry) => entry.id === activeTabIdRef.current,
     );
@@ -5235,8 +5235,8 @@ function Workspace({
 
   const onClosePane = useCallback(
     (sessionId?: string) => {
-      if (monoViewIdRef.current) {
-        closeMonoView();
+      if (sakhaViewIdRef.current) {
+        closeSakhaView();
         setComposerFocused(true);
         return;
       }
@@ -5302,7 +5302,7 @@ function Workspace({
     },
     [
       activeTab,
-      closeMonoView,
+      closeSakhaView,
       onCloseFile,
       onCloseProjectTerminal,
       onCloseTab,
@@ -5343,9 +5343,9 @@ function Workspace({
 
   const onCloseTitleTab = useCallback(
     (id: string) => {
-      // The inset layout shows a Mono as its own tab, which closing another
+      // The inset layout shows a Sakha as its own tab, which closing another
       // tab leaves alone.
-      if (!insetLayoutRef.current) closeMonoView();
+      if (!insetLayoutRef.current) closeSakhaView();
       const closePlan = planWorkspaceTabClose({
         tabs: tabsRef.current,
         sessions: sessionsRef.current,
@@ -5403,7 +5403,7 @@ function Workspace({
   ]);
 
   const onNext = useCallback(() => {
-    if (monoViewIdRef.current) {
+    if (sakhaViewIdRef.current) {
       activateTab(activeTabId);
       return;
     }
@@ -5413,7 +5413,7 @@ function Workspace({
   }, [activateTab, activeTabId, deckProjectTabs]);
 
   const onPrev = useCallback(() => {
-    if (monoViewIdRef.current) {
+    if (sakhaViewIdRef.current) {
       activateTab(activeTabId);
       return;
     }
@@ -5428,7 +5428,7 @@ function Workspace({
   }, [activateTab, activeTabId, deckProjectTabs]);
 
   const onVisitBack = useCallback(() => {
-    if (monoViewIdRef.current) {
+    if (sakhaViewIdRef.current) {
       activateTab(activeTabIdRef.current);
       return;
     }
@@ -5446,7 +5446,7 @@ function Workspace({
   }, [activateTab, commitTabVisit]);
 
   const onVisitForward = useCallback(() => {
-    if (monoViewIdRef.current) {
+    if (sakhaViewIdRef.current) {
       activateTab(activeTabIdRef.current);
       return;
     }
@@ -5476,27 +5476,27 @@ function Workspace({
 
   const onFocusPane = useCallback(
     (paneId: string) => {
-      if (paneId === monoViewIdRef.current) {
-        setMonoShownSessionFocused(false);
+      if (paneId === sakhaViewIdRef.current) {
+        setSakhaShownSessionFocused(false);
         setProjectTerminalFocused(false);
         setComposerFocused(true);
         return;
       }
-      if (paneId === shownMonoSessionIdRef.current) {
-        setMonoShownSessionFocused(true);
+      if (paneId === shownSakhaSessionIdRef.current) {
+        setSakhaShownSessionFocused(true);
         setProjectTerminalFocused(false);
         setComposerFocused(true);
         return;
       }
-      // Over the Mono, only its sidebar holds panes outside the workspace: a
+      // Over the Sakha, only its sidebar holds panes outside the workspace: a
       // launched session sliding away as another opens. Its late focus must
-      // not close the Mono and send that session to its project.
+      // not close the Sakha and send that session to its project.
       if (
-        monoViewIdRef.current &&
+        sakhaViewIdRef.current &&
         !tabsRef.current.some((tab) => leafIds(tab.layout).includes(paneId))
       )
         return;
-      closeMonoView();
+      closeSakhaView();
       if (
         tabsRef.current.find((tab) => tab.id === activeTabIdRef.current)
           ?.focusedId !== paneId
@@ -5519,7 +5519,7 @@ function Workspace({
         sessionsRef.current.some((session) => session.id === paneId),
       );
     },
-    [inboxAskPortal, closeMonoView],
+    [inboxAskPortal, closeSakhaView],
   );
 
   const onOpenDiff = useCallback(
@@ -5601,28 +5601,28 @@ function Workspace({
     [activeTabId],
   );
 
-  // A Mono view covers the workspace, so its session changes open on the
+  // A Sakha view covers the workspace, so its session changes open on the
   // overview's Changes tab instead of in a project tab hidden behind it.
-  const openMonoChanges = useCallback((request: MonoChangesRequest) => {
-    setMonoShownSession(null);
-    setMonoOverviewDocument(null);
-    setMonoChangesRequest(request);
-    setMonoOverviewTab("changes");
-    setMonoOverviewOpen(true);
+  const openSakhaChanges = useCallback((request: SakhaChangesRequest) => {
+    setSakhaShownSession(null);
+    setSakhaOverviewDocument(null);
+    setSakhaChangesRequest(request);
+    setSakhaOverviewTab("changes");
+    setSakhaOverviewOpen(true);
   }, []);
-  const onOpenMonoDiff = useCallback(
+  const onOpenSakhaDiff = useCallback(
     (path?: string, session?: { sessionId: string; cwd: string }) => {
       if (!session) {
         onOpenDiff(path);
         return;
       }
-      openMonoChanges({ path });
+      openSakhaChanges({ path });
     },
-    [onOpenDiff, openMonoChanges],
+    [onOpenDiff, openSakhaChanges],
   );
-  const onCommitMonoChanges = useCallback(
-    () => openMonoChanges({}),
-    [openMonoChanges],
+  const onCommitSakhaChanges = useCallback(
+    () => openSakhaChanges({}),
+    [openSakhaChanges],
   );
 
   const onOpenWorkingTreeDiff = useCallback(
@@ -6367,15 +6367,15 @@ function Workspace({
     setComposerFocused(true);
   }, [inboxAskPortal, inboxViewOpen]);
 
-  /** The last Mono opened, which the shortcut brings back. */
-  const lastMonoIdRef = useRef<string | undefined>(undefined);
+  /** The last Sakha opened, which the shortcut brings back. */
+  const lastSakhaIdRef = useRef<string | undefined>(undefined);
 
-  /** A Mono's conversation is a view over the existing workspace tabs. */
-  const onOpenMono = useCallback(
-    async (monoId: string) => {
-      setMonoActivity(null);
+  /** A Sakha's conversation is a view over the existing workspace tabs. */
+  const onOpenSakha = useCallback(
+    async (sakhaId: string) => {
+      setSakhaActivity(null);
       workspaceNavigation.cancel();
-      const request = ++monoViewRequest.current;
+      const request = ++sakhaViewRequest.current;
       setSearchViewOpen(false);
       setInboxViewOpen(false);
       setRecordsViewOpen(false);
@@ -6383,8 +6383,8 @@ function Workspace({
       setWhiteboardViewOpen(false);
       setClickupViewOpen(false);
       setBrowserViewOpen(false);
-      lastMonoIdRef.current = monoId;
-      const session = await ensureMonoSession(monoId, {
+      lastSakhaIdRef.current = sakhaId;
+      const session = await ensureSakhaSession(sakhaId, {
         home: homeDir,
         load: ensureOpenSession,
         create: (path) => newDefaultSession(path),
@@ -6393,17 +6393,17 @@ function Workspace({
           setSessions(sessionsRef.current);
         },
       });
-      if (!session || request !== monoViewRequest.current) return;
-      // What the last Mono had open over its overview is its own; another
-      // Mono opens on its list.
-      if (monoViewIdRef.current !== session.id) {
-        setMonoShownSession(null);
-        setMonoShownSessionFocused(false);
-        setMonoOverviewDocument(null);
+      if (!session || request !== sakhaViewRequest.current) return;
+      // What the last Sakha had open over its overview is its own; another
+      // Sakha opens on its list.
+      if (sakhaViewIdRef.current !== session.id) {
+        setSakhaShownSession(null);
+        setSakhaShownSessionFocused(false);
+        setSakhaOverviewDocument(null);
       }
-      monoViewIdRef.current = session.id;
-      saveOpenMono(monoId);
-      // App views close with the Mono's arrival, not before the await, so
+      sakhaViewIdRef.current = session.id;
+      saveOpenSakha(sakhaId);
+      // App views close with the Sakha's arrival, not before the await, so
       // the workspace tab never shows between them.
       setSearchViewOpen(false);
       setInboxViewOpen(false);
@@ -6412,10 +6412,10 @@ function Workspace({
       setWhiteboardViewOpen(false);
       setClickupViewOpen(false);
       setBrowserViewOpen(false);
-      setMonoViewId(session.id);
+      setSakhaViewId(session.id);
       if (insetLayoutRef.current) {
-        setOpenMonoTabs((current) =>
-          current.includes(monoId) ? current : [...current, monoId],
+        setOpenSakhaTabs((current) =>
+          current.includes(sakhaId) ? current : [...current, sakhaId],
         );
       }
       setProjectTerminalFocused(false);
@@ -6470,7 +6470,7 @@ function Workspace({
           );
         },
         hiddenId: (id) =>
-          isMonoSession(id) ||
+          isSakhaSession(id) ||
           isActivityAskSession(id) ||
           isWhiteboardChatSession(id),
       }),
@@ -6567,8 +6567,8 @@ function Workspace({
       ),
     );
     setZenTool("chat");
-    setZenMonoId(null);
-    setZenMonoSessionId(null);
+    setZenSakhaId(null);
+    setZenSakhaSessionId(null);
     setProjectTerminalFocused(false);
     setComposerFocused(true);
     setComposerFocusToken((token) => token + 1);
@@ -6628,8 +6628,8 @@ function Workspace({
     const shown = zenIds(focusGridRef.current);
     focusSeenIds.current.clear();
     setZenMode(false);
-    setZenMonoId(null);
-    setZenMonoSessionId(null);
+    setZenSakhaId(null);
+    setZenSakhaSessionId(null);
     if (zenWasFocus.current && !toWorkspace) {
       // Back in Focus, Zen's chats are among its panes.
       setFocusModeGrid((grid) =>
@@ -6716,13 +6716,13 @@ function Workspace({
     [sessionDefaults?.runtimeMode, sessionsRef, setSessions, sidebarCwd],
   );
 
-  const zenMonoRequest = useRef(0);
-  const onZenOpenMono = useCallback(
-    async (monoId: string) => {
-      const request = ++zenMonoRequest.current;
-      setZenMonoId(monoId);
-      setZenMonoSessionId(null);
-      const session = await ensureMonoSession(monoId, {
+  const zenSakhaRequest = useRef(0);
+  const onZenOpenSakha = useCallback(
+    async (sakhaId: string) => {
+      const request = ++zenSakhaRequest.current;
+      setZenSakhaId(sakhaId);
+      setZenSakhaSessionId(null);
+      const session = await ensureSakhaSession(sakhaId, {
         home: homeDir,
         load: ensureOpenSession,
         create: (path) => newDefaultSession(path),
@@ -6731,8 +6731,8 @@ function Workspace({
           setSessions(sessionsRef.current);
         },
       }).catch(() => null);
-      if (session && request === zenMonoRequest.current)
-        setZenMonoSessionId(session.id);
+      if (session && request === zenSakhaRequest.current)
+        setZenSakhaSessionId(session.id);
     },
     [ensureOpenSession],
   );
@@ -6847,46 +6847,46 @@ function Workspace({
     ),
   );
 
-  // A Mono open when the app last closed opens again; a moved window keeps
+  // A Sakha open when the app last closed opens again; a moved window keeps
   // what it carried.
-  const reopenedMono = useRef(false);
+  const reopenedSakha = useRef(false);
   useEffect(() => {
-    if (reopenedMono.current) return;
-    reopenedMono.current = true;
-    if (windowTransfer || !monosEnabled) return;
-    const monoId = loadOpenMono();
-    if (monoId && findMono(monoId)) void onOpenMono(monoId);
-    else if (monoId) saveOpenMono(undefined);
-  }, [monosEnabled, onOpenMono, windowTransfer]);
+    if (reopenedSakha.current) return;
+    reopenedSakha.current = true;
+    if (windowTransfer || !sakhasEnabled) return;
+    const sakhaId = loadOpenSakha();
+    if (sakhaId && findSakha(sakhaId)) void onOpenSakha(sakhaId);
+    else if (sakhaId) saveOpenSakha(undefined);
+  }, [sakhasEnabled, onOpenSakha, windowTransfer]);
 
-  /** The shortcut opens the last Mono, or the first on the rail. */
-  const onToggleMono = useCallback(() => {
-    if (monoViewIdRef.current) {
-      closeMonoView();
+  /** The shortcut opens the last Sakha, or the first on the rail. */
+  const onToggleSakha = useCallback(() => {
+    if (sakhaViewIdRef.current) {
+      closeSakhaView();
       setComposerFocused(true);
       return;
     }
-    if (!monosEnabled) return;
-    const last = lastMonoIdRef.current;
-    const monoId =
-      (last && findMono(last) ? last : undefined) ?? listMonos()[0]?.id;
-    if (monoId) void onOpenMono(monoId);
-  }, [closeMonoView, monosEnabled, onOpenMono]);
+    if (!sakhasEnabled) return;
+    const last = lastSakhaIdRef.current;
+    const sakhaId =
+      (last && findSakha(last) ? last : undefined) ?? listSakhas()[0]?.id;
+    if (sakhaId) void onOpenSakha(sakhaId);
+  }, [closeSakhaView, sakhasEnabled, onOpenSakha]);
 
-  /** A new Mono opens straight away, ready to be told what it works on. */
-  const onCreateMono = useCallback((projects?: readonly string[]) => {
-    const monoId = createMono(projects).id;
-    setMonoSettingsFor(monoId);
-    void onOpenMono(monoId);
-  }, [onOpenMono]);
+  /** A new Sakha opens straight away, ready to be told what it works on. */
+  const onCreateSakha = useCallback((projects?: readonly string[]) => {
+    const sakhaId = createSakha(projects).id;
+    setSakhaSettingsFor(sakhaId);
+    void onOpenSakha(sakhaId);
+  }, [onOpenSakha]);
 
-  const onResetMono = useCallback(
+  const onResetSakha = useCallback(
     async (sessionId: string): Promise<void> => {
       const current = sessionsRef.current.find(
         (session) => session.id === sessionId,
       );
-      if (!current || !isMonoSession(sessionId))
-        throw new Error("This Mono's conversation is no longer available.");
+      if (!current || !isSakhaSession(sessionId))
+        throw new Error("This Sakha's conversation is no longer available.");
       if (removingSessionIds.current.has(sessionId))
         throw new Error("This conversation is already being reset.");
 
@@ -6894,7 +6894,7 @@ function Workspace({
       pendingPersist.current.delete(sessionId);
       invalidateLoadedSession(sessionId);
       try {
-        await resetMonoSession(current, {
+        await resetSakhaSession(current, {
           stop: async (id) => {
             const latest = (await stopSessionForRemoval(id)) ?? current;
             const stopped = {
@@ -6937,10 +6937,10 @@ function Workspace({
             setStoredLinkedSessions((history) =>
               history.filter((entry) => entry.id !== sessionId),
             );
-            if (monoViewIdRef.current === sessionId) {
-              monoViewRequest.current += 1;
-              monoViewIdRef.current = fresh.id;
-              setMonoViewId(fresh.id);
+            if (sakhaViewIdRef.current === sessionId) {
+              sakhaViewRequest.current += 1;
+              sakhaViewIdRef.current = fresh.id;
+              setSakhaViewId(fresh.id);
               setComposerFocused(true);
               setComposerFocusToken((token) => token + 1);
             }
@@ -6961,9 +6961,9 @@ function Workspace({
       workspaceNavigation.cancel();
       let session = await ensureOpenSession(sessionId);
       if (!session || session.inboxAsk) return;
-      const mono = monoForSession(session.id);
-      if (mono) {
-        await onOpenMono(mono.id);
+      const sakha = sakhaForSession(session.id);
+      if (sakha) {
+        await onOpenSakha(sakha.id);
         return;
       }
       const parentId =
@@ -7034,60 +7034,60 @@ function Workspace({
     [
       appendTab,
       ensureOpenSession,
-      onOpenMono,
+      onOpenSakha,
       focusOpenSession,
       replaceBlankPaneWithSession,
       revealLinkedSessionUpdate,
     ],
   );
 
-  const onOpenMonoLaunchedSession = useCallback(
+  const onOpenSakhaLaunchedSession = useCallback(
     async (sessionId: string) => {
       const session = await ensureOpenSession(sessionId);
       if (!session) throw new Error("This session is no longer available.");
-      closeMonoView();
+      closeSakhaView();
       setSidebarTab("sessions", session.cwd);
       await onSelectHistorySession(sessionId);
     },
-    [ensureOpenSession, closeMonoView, setSidebarTab, onSelectHistorySession],
+    [ensureOpenSession, closeSakhaView, setSidebarTab, onSelectHistorySession],
   );
 
   // A launched session opens over the overview, where it can be followed,
   // answered or stopped without leaving the chat. Back lands on every session
-  // the Mono started; opening the one already shown hides it again.
-  const showMonoLaunchedSession = useCallback(
-    async (monoSessionId: string, launchedId: string) => {
-      if (shownMonoSessionIdRef.current === launchedId) {
-        setMonoShownSession(null);
+  // the Sakha started; opening the one already shown hides it again.
+  const showSakhaLaunchedSession = useCallback(
+    async (sakhaSessionId: string, launchedId: string) => {
+      if (shownSakhaSessionIdRef.current === launchedId) {
+        setSakhaShownSession(null);
         return;
       }
       // Load it first, then switch in one step: the overview goes straight
       // from what it shows to this session, never through the list.
       const session = await ensureOpenSession(launchedId).catch(() => null);
-      if (monoViewIdRef.current !== monoSessionId) return;
-      setMonoOverviewTab("sessions");
-      setMonoOverviewDocument(null);
-      setMonoOverviewOpen(true);
+      if (sakhaViewIdRef.current !== sakhaSessionId) return;
+      setSakhaOverviewTab("sessions");
+      setSakhaOverviewDocument(null);
+      setSakhaOverviewOpen(true);
       // One that is gone leaves the sessions list open, which says so.
       if (!session) {
-        setMonoShownSession(null);
+        setSakhaShownSession(null);
         return;
       }
-      setMonoShownSession(launchedId);
-      setMonoShownSessionFocused(true);
+      setSakhaShownSession(launchedId);
+      setSakhaShownSessionFocused(true);
       setProjectTerminalFocused(false);
       setComposerFocused(true);
     },
     [ensureOpenSession],
   );
-  const onOpenMonoSession = useCallback(
+  const onOpenSakhaSession = useCallback(
     (
-      monoSessionId: string,
+      sakhaSessionId: string,
       _turnId: string,
       _blocks: Block[],
       launchedId: string,
-    ) => showMonoLaunchedSession(monoSessionId, launchedId),
-    [showMonoLaunchedSession],
+    ) => showSakhaLaunchedSession(sakhaSessionId, launchedId),
+    [showSakhaLaunchedSession],
   );
 
   const openReminderSession = useCallback(
@@ -7727,7 +7727,7 @@ function Workspace({
           } catch (error) {
             void message(
               `The conversation was deleted, but its link to the provider conversation could not be cleared.\n\n${String(error)}`,
-              { title: "MonoCode", kind: "warning" },
+              { title: "Hari", kind: "warning" },
             );
           }
         }
@@ -7737,7 +7737,7 @@ function Workspace({
           } catch (error) {
             void message(
               `The session was deleted. Its worktree was kept.\n\n${String(error)}\n\nYou can manage it in Settings → Worktrees.`,
-              { title: "MonoCode", kind: "warning" },
+              { title: "Hari", kind: "warning" },
             );
           }
         }
@@ -7746,7 +7746,7 @@ function Workspace({
         if (origin === "cli") throw error;
         const detail = error instanceof Error ? error.message : String(error);
         void message(`Could not ${mode} this conversation.\n\n${detail}`, {
-          title: "MonoCode",
+          title: "Hari",
           kind: "error",
         });
         return false;
@@ -7785,7 +7785,7 @@ function Workspace({
         void message(
           `Could not unarchive this conversation.\n\n${String(error)}`,
           {
-            title: "MonoCode",
+            title: "Hari",
             kind: "error",
           },
         );
@@ -7805,7 +7805,7 @@ function Workspace({
           sessions: sessionsRef.current,
           projectTerminalFocused: projectTerminalFocusedRef.current,
           surfaceOpen: Boolean(
-            monoViewIdRef.current ||
+            sakhaViewIdRef.current ||
             searchViewOpenRef.current ||
             inboxViewOpenRef.current ||
             (recordsViewOpenRef.current && !boardPaneVisibleRef.current) ||
@@ -7947,7 +7947,7 @@ function Workspace({
           void refreshHistory(sidebarCwd);
           void message(
             `Could not update this conversation's GitHub link.\n\n${String(error)}`,
-            { title: "MonoCode", kind: "error" },
+            { title: "Hari", kind: "error" },
           );
         },
       );
@@ -8229,15 +8229,15 @@ function Workspace({
 
   const onResumeNativeSession = useCallback(
     async (row: ProviderConversation): Promise<void> => {
-      const previouslyStored = row.monocodeSessionId
-        ? await getSession(row.monocodeSessionId)
+      const previouslyStored = row.hariSessionId
+        ? await getSession(row.hariSessionId)
         : null;
       const dependencies = liveNativeDependencies({
         liveSessions: () => sessionsRef.current,
         getStored: getSession,
         saveNative: upsertNativeResumeSession,
       });
-      // Never rebind/reload a running MonoCode chat underneath its stream.
+      // Never rebind/reload a running Hari chat underneath its stream.
       const live = await dependencies.findNativeSession?.(row);
       const newlyAttached = !live && !previouslyStored;
       const session = live?.busy
@@ -8245,7 +8245,7 @@ function Workspace({
         : await openProviderConversation(row, dependencies);
       if (row.archived) {
         if (!(await onArchiveHistorySession(session.id, false)))
-          throw new Error("Could not restore the archived MonoCode session.");
+          throw new Error("Could not restore the archived Hari session.");
         await setProviderConversationArchived(row.key, false);
       }
       if (!session.busy) nativeHistoryStore.forget(session.id);
@@ -8468,7 +8468,7 @@ function Workspace({
     async (id: string): Promise<void> => {
       if (!isActivityAskSession(id)) return;
       const confirmed = await ask("Delete this Ask chat? This can’t be undone.", {
-        title: "MonoCode",
+        title: "Hari",
         kind: "warning",
       });
       if (!confirmed) return;
@@ -8482,37 +8482,37 @@ function Workspace({
     },
     [onAskOpen, onRemoveHistorySession],
   );
-  /** Deletes the Mono's conversation, then the Mono. Its files stay on disk. */
-  const onDeleteMono = useCallback(
-    async (monoId: string) => {
-      const mono = findMono(monoId);
-      if (!mono) return;
-      const { name } = monoLook(mono);
+  /** Deletes the Sakha's conversation, then the Sakha. Its files stay on disk. */
+  const onDeleteSakha = useCallback(
+    async (sakhaId: string) => {
+      const sakha = findSakha(sakhaId);
+      if (!sakha) return;
+      const { name } = sakhaLook(sakha);
       const confirmed = await ask(
         `Delete ${name}? Its conversation will be deleted and its habits stop. This can’t be undone.`,
-        { title: "MonoCode", kind: "warning" },
+        { title: "Hari", kind: "warning" },
       );
       if (!confirmed) return;
-      if (mono.sessionId) {
-        if (monoViewIdRef.current === mono.sessionId) closeMonoView();
+      if (sakha.sessionId) {
+        if (sakhaViewIdRef.current === sakha.sessionId) closeSakhaView();
         if (
           sessionsRef.current.some(
-            (session) => session.id === mono.sessionId,
+            (session) => session.id === sakha.sessionId,
           ) ||
-          history.some((entry) => entry.id === mono.sessionId)
+          history.some((entry) => entry.id === sakha.sessionId)
         ) {
           const removed = await onRemoveHistorySession(
-            mono.sessionId,
+            sakha.sessionId,
             "delete",
             true,
           );
           if (!removed) return;
         }
       }
-      removeMono(monoId);
-      if (lastMonoIdRef.current === monoId) lastMonoIdRef.current = undefined;
+      removeSakha(sakhaId);
+      if (lastSakhaIdRef.current === sakhaId) lastSakhaIdRef.current = undefined;
     },
-    [closeMonoView, history, onRemoveHistorySession],
+    [closeSakhaView, history, onRemoveHistorySession],
   );
 
   const onDeleteHistorySessions = useCallback(
@@ -8888,11 +8888,11 @@ function Workspace({
 
   const onSelectWorkspace = useCallback(
     (focus?: WorktreeFocus) => {
-      closeMonoView();
+      closeSakhaView();
       setProjectCwd(sidebarCwdRef.current);
       workspaceNavigation.selectWorkspace(sidebarCwdRef.current, focus);
     },
-    [workspaceNavigation.selectWorkspace, closeMonoView],
+    [workspaceNavigation.selectWorkspace, closeSakhaView],
   );
 
   /**
@@ -8980,14 +8980,14 @@ function Workspace({
 
   const onSelectProject = useCallback(
     (path: string) => {
-      closeMonoView();
+      closeSakhaView();
       workspaceNavigation.cancel();
       openProjects([path]);
       workspaceNavigation.selectProject(path);
     },
     [
       openProjects,
-      closeMonoView,
+      closeSakhaView,
       workspaceNavigation.cancel,
       workspaceNavigation.selectProject,
     ],
@@ -9294,7 +9294,7 @@ function Workspace({
 
   const onOpenFile = useCallback<OpenFileFn>(
     (path, navigation, options) => {
-      closeMonoView();
+      closeSakhaView();
       void (async () => {
         const fileCwd = gitCwdRef.current;
         const fileProjectCwd = sidebarCwdRef.current;
@@ -9381,7 +9381,7 @@ function Workspace({
         setComposerFocused(false);
       })();
     },
-    [activateTab, insertBesideActive, closeMonoView],
+    [activateTab, insertBesideActive, closeSakhaView],
   );
 
   /** Opens a task as a pinned tab beside the session, like a file. */
@@ -9523,7 +9523,7 @@ function Workspace({
         )
       : undefined;
     if (file?.terminal) startTerminal(fileId);
-    closeMonoView();
+    closeSakhaView();
     setTabs((prev) =>
       prev.map((tab) => {
         const found = findSurfacePane(tab, paneId);
@@ -9606,8 +9606,8 @@ function Workspace({
             next = { ...next, pendingSwitch: undefined };
           }
           return recoverLimit
-            ? isMonoSession(sessionId)
-              ? resumeMonoUsageLimit(next)
+            ? isSakhaSession(sessionId)
+              ? resumeSakhaUsageLimit(next)
               : resumeUsageLimitedSession(next)
             : next;
         }),
@@ -10023,10 +10023,10 @@ function Workspace({
         flushHarnessEvents();
         return false;
       }
-      // The Mono has app access in every turn, without the command.
-      const mono = isMonoSession(sessionId);
-      const queuedMonoMessage =
-        mono && options?.queuedMessageId
+      // The Sakha has app access in every turn, without the command.
+      const sakha = isSakhaSession(sessionId);
+      const queuedSakhaMessage =
+        sakha && options?.queuedMessageId
           ? current.queuedMessages?.find(
               (message) => message.id === options.queuedMessageId,
             )
@@ -10036,13 +10036,13 @@ function Workspace({
       const whiteboardSheet = whiteboardChatSheet(sessionId);
       const operatorAccess =
         operatorCommand.matched ||
-        mono ||
+        sakha ||
         activityAsk ||
         whiteboardSheet !== null ||
         operatorEnabledInThread(current.blocks);
       // Fork (L-437): Tasks mode lends the app CLI for tasks.* only.
       const tasksMode =
-        !mono &&
+        !sakha &&
         !activityAsk &&
         whiteboardSheet === null &&
         tasksEnabledInThread(current.blocks);
@@ -10051,14 +10051,14 @@ function Workspace({
         !activityAsk &&
         whiteboardSheet === null &&
         visualEnabledInThread(current.blocks);
-      const monoFirstTurn =
-        mono &&
+      const sakhaFirstTurn =
+        sakha &&
         !current.blocks.some((block) => block.role === "user" && !block.draft);
       const promptText = operatorCommand.matched
         ? operatorCommand.text.trim() ||
           (operatorCommand.whiteboard
             ? "Ask me what I would like drawn on the Whiteboard."
-            : "Explain what you can do in MonoCode with the app CLI.")
+            : "Explain what you can do in Hari with the app CLI.")
         : sendText;
       const rawCommand =
         !operatorCommand.matched &&
@@ -10070,24 +10070,24 @@ function Workspace({
 
       const pendingSwitch = pendingComposerSwitch(current);
 
-      const diagnosticPurpose = mono ? "Mono" : current.sidechat ? "sidechat" : options?.managed ? "automation" : "chat";
+      const diagnosticPurpose = sakha ? "Sakha" : current.sidechat ? "sidechat" : options?.managed ? "automation" : "chat";
       const observeSubmission = (identity: string, state: string): void => {
         recordTrace({ ...sessionContext({ ...current, sessionId, providerAccountId }, current.harness, diagnosticPurpose,
           { submissionId: identity, turnId: identity }), authorship: options?.managed ? "automation" : "user" }, "submission", identity,
-          { source: "accepted MonoCode submission", state });
+          { source: "accepted Hari submission", state });
       };
 
-      // A Mono accepts consecutive messages before its provider is connected.
+      // A Sakha accepts consecutive messages before its provider is connected.
       // The pending head is delivered once ready; later messages cannot overtake it.
       if (
-        mono &&
+        sakha &&
         !options?.queuedMessageId &&
         (current.busy || current.queuedMessages?.length)
       ) {
         const queuedSubmissionId = crypto.randomUUID();
         const next = sessionsRef.current.map((session) =>
           session.id === sessionId
-            ? enqueueMonoMessage(
+            ? enqueueSakhaMessage(
                 {
                   ...session,
                   inboxCard: rawCommand ? session.inboxCard : undefined,
@@ -10113,7 +10113,7 @@ function Workspace({
         return true;
       }
 
-      if (mono && current.busy && options?.queuedMessageId) {
+      if (sakha && current.busy && options?.queuedMessageId) {
         const message = current.queuedMessages?.find(
           (entry) => entry.id === options.queuedMessageId,
         );
@@ -10171,7 +10171,7 @@ function Workspace({
             }),
           delivered: () => {
             change((session) =>
-              acknowledgeMonoMessage(session, message, {
+              acknowledgeSakhaMessage(session, message, {
                 mode: "follow-up",
                 text: submittedText,
                 attachments: displayAttachments(attachments),
@@ -10225,9 +10225,9 @@ function Workspace({
               // behind it, so hand it to the agent now.
               current.backgroundTasks?.length
               ? "steer"
-              : // Messaging a Mono mid-reply is like texting a friend twice:
+              : // Messaging a Sakha mid-reply is like texting a friend twice:
                 // it reads the new message now, or right after if it can't.
-                mono
+                sakha
                 ? steerable
                   ? "steer"
                   : "queue"
@@ -10431,18 +10431,18 @@ function Workspace({
         });
       }
 
-      // A Mono's chat never ends, but the provider session behind it does:
+      // A Sakha's chat never ends, but the provider session behind it does:
       // once it fills most of the model's context window, this turn starts
       // a fresh one, briefed on where the conversation was.
-      const monoRotationReason =
-        mono && !pendingSwitch && !editedResend
+      const sakhaRotationReason =
+        sakha && !pendingSwitch && !editedResend
           ? rotationReason(current)
           : undefined;
-      const monoRotation = monoRotationReason
+      const sakhaRotation = sakhaRotationReason
         ? planRotation(
             current.blocks,
-            loadMonoRotation(sessionId),
-            monoRotationReason,
+            loadSakhaRotation(sessionId),
+            sakhaRotationReason,
             Date.now(),
           )
         : undefined;
@@ -10504,17 +10504,17 @@ function Workspace({
       const cards = {
         ...(rawCommand ? undefined : userTurnCards(noteCard, card)),
         ...(ciContext ? { ciContext } : {}),
-        ...(operatorCommand.matched ? { monocode: true } : {}),
+        ...(operatorCommand.matched ? { hari: true } : {}),
         ...(intent === "plan" || intent === "orchestrate" ? { intent } : {}),
         ...(options?.appRequestId
           ? { appRequestId: options.appRequestId }
           : {}),
         // The orchestrator writes these turns, not the user; hide them.
-        ...(options?.managed || options?.monoSessionCompletion
+        ...(options?.managed || options?.sakhaSessionCompletion
           ? { internal: true }
           : {}),
-        ...(options?.monoSessionCompletion
-          ? { monoSessionCompletion: options.monoSessionCompletion }
+        ...(options?.sakhaSessionCompletion
+          ? { sakhaSessionCompletion: options.sakhaSessionCompletion }
           : {}),
       };
       const live = isLiveHarness(current.harness);
@@ -10588,7 +10588,7 @@ function Workspace({
                 busy: false,
                 blocks: [
                   ...next.blocks,
-                  ...(queuedMonoMessage?.blockId
+                  ...(queuedSakhaMessage?.blockId
                     ? []
                     : [
                         {
@@ -10621,8 +10621,8 @@ function Workspace({
                 pendingSwitch.from,
                 next.harness,
               );
-              return queuedMonoMessage
-                ? acknowledgeMonoMessage(prepared, queuedMonoMessage, {
+              return queuedSakhaMessage
+                ? acknowledgeSakhaMessage(prepared, queuedSakhaMessage, {
                     mode: "new-turn",
                     text: visibleText,
                     attachments: visible,
@@ -10630,10 +10630,10 @@ function Workspace({
                   })
                 : appendUser(prepared, visibleText, visible, cards);
             }
-            return queuedMonoMessage
-              ? acknowledgeMonoMessage(
+            return queuedSakhaMessage
+              ? acknowledgeSakhaMessage(
                   { ...next, title: titled },
-                  queuedMonoMessage,
+                  queuedSakhaMessage,
                   {
                     mode: "new-turn",
                     text: visibleText,
@@ -11039,7 +11039,7 @@ function Workspace({
                 providerAccountId,
                 runtimeMode: current.runtimeMode,
                 ephemeral: current.ephemeral === true,
-                codexStore: mono ? "mono" : undefined,
+                codexStore: sakha ? "sakha" : undefined,
                 controlsAgents: operatorAccess ||
                   orchestrator.run(sessionId)?.status === "active",
                 leadsAgents: orchestrator.run(sessionId)?.status === "active",
@@ -11109,7 +11109,7 @@ function Workspace({
                 providerAccountId,
                 runtimeMode: current.runtimeMode,
                 ephemeral: current.ephemeral === true,
-                codexStore: mono ? "mono" : undefined,
+                codexStore: sakha ? "sakha" : undefined,
                 intent: intent === "orchestrate" ? "plan" : intent,
                 // A /operator user turn enables app access for this thread;
                 // orchestration leads retain their separate control access.
@@ -11140,12 +11140,12 @@ function Workspace({
                 },
               });
             if (turnGen.current.get(sessionId) !== gen) return;
-            if (mono && current.harness === "codex") {
+            if (sakha && current.harness === "codex") {
               const threadId =
                 nativeInput.nativeResume?.providerSessionId ??
                 current.providerSessionId;
               if (threadId) {
-                await migrateMonoCodexSession({
+                await migrateSakhaCodexSession({
                   sessionId,
                   threadId,
                   cwd: sessionWorkCwd(current),
@@ -11193,10 +11193,10 @@ function Workspace({
           );
           const canPrefixBranch =
             !wrap && !current.inboxAsk && sendText === turnPrompt;
-          if (monoRotation) {
+          if (sakhaRotation) {
             if (turnGen.current.get(sessionId) !== gen) return;
             if (current.harness === "codex" && current.providerSessionId) {
-              await migrateMonoCodexSession({
+              await migrateSakhaCodexSession({
                 sessionId,
                 threadId: current.providerSessionId,
                 cwd: sessionWorkCwd(current),
@@ -11217,14 +11217,14 @@ function Workspace({
             current = fresh(current);
             sessionsRef.current = sessionsRef.current.map(fresh);
             setSessions((prev) => prev.map(fresh));
-            saveMonoRotation(sessionId, monoRotation.rotation);
+            saveSakhaRotation(sessionId, sakhaRotation.rotation);
           }
           // The agent's soul and memory live in its folder. A native session
           // is handed them once, and memory again only when it changes.
-          const monoRecord = mono ? monoForSession(sessionId) : undefined;
-          const agentLook = monoRecord ? monoLook(monoRecord) : undefined;
-          const agentFiles = monoRecord
-            ? await loadMonoFiles(monoRecord.id).catch(() => undefined)
+          const sakhaRecord = sakha ? sakhaForSession(sessionId) : undefined;
+          const agentLook = sakhaRecord ? sakhaLook(sakhaRecord) : undefined;
+          const agentFiles = sakhaRecord
+            ? await loadSakhaFiles(sakhaRecord.id).catch(() => undefined)
             : undefined;
           // Who it is counts as part of its soul: a rename or a change to its
           // projects is handed over too, and so is a change to the fixed rules.
@@ -11233,7 +11233,7 @@ function Workspace({
               ...agentFiles,
               soulHash: `${agentFiles.soulHash}:${agentLook.name}:${agentLook.projects
                 .map((project) => project.path)
-                .join("|")}:${MONO_PROMPT_VERSION}`,
+                .join("|")}:${SAKHA_PROMPT_VERSION}`,
             };
           const agentPlan = handedFiles
             ? planAgentContext(
@@ -11242,15 +11242,15 @@ function Workspace({
                 handedFiles,
               )
             : undefined;
-          const handAgent = agentPlan ? agentPlan.soul : monoFirstTurn;
+          const handAgent = agentPlan ? agentPlan.soul : sakhaFirstTurn;
           // What the app adds to the user's message rather than them.
           const appContext: string[] = [];
-          if (monoRotation) {
-            appContext.push(monoRotation.brief(sessionId));
+          if (sakhaRotation) {
+            appContext.push(sakhaRotation.brief(sessionId));
           }
-          // Habit posts land in the chat outside any turn, so the Mono's
+          // Habit posts land in the chat outside any turn, so the Sakha's
           // session has not seen them; the next message carries them once.
-          const habitPosts = mono ? unseenHabitPosts(current.blocks) : [];
+          const habitPosts = sakha ? unseenHabitPosts(current.blocks) : [];
           if (habitPosts.length) {
             appContext.push(habitPostsContext(habitPosts));
           }
@@ -11260,7 +11260,7 @@ function Workspace({
             agentPlan &&
             (agentPlan.soul || agentPlan.memory)
           ) {
-            appContext.push(monoContext(agentLook, agentFiles, agentPlan));
+            appContext.push(sakhaContext(agentLook, agentFiles, agentPlan));
           }
           if (activityAsk) {
             const cli = `${shellPath(await invoke<string>("app_cli_path"))} app`;
@@ -11273,7 +11273,7 @@ function Workspace({
           } else if (operatorCommand.matched || handAgent) {
             const cli = `${shellPath(await invoke<string>("app_cli_path"))} app`;
             appContext.push(
-              `<monocode_app>\n${handAgent ? "App access is always enabled in this thread, limited to your assigned projects." : "The user's Operator command enables app access in this thread, including later turns without the command."} You can start session tabs or split session panes right or down, list and create project worktrees, choose a new session's checkout, read, continue, stop, archive or delete other in-scope project sessions, save unsent drafts, organize session folders, read or write saved notes and Tasks, and draw diagrams on the Whiteboard (whiteboard.draw) through the local CLI. Use the supported CLI/API to create, submit and track sessions. Never insert or edit MonoCode internal SQLite database rows: that bypasses live agents, request receipts and the Session Manager run ledger, and stored assistant text is not proof a worker ran. Session Manager supports prepared Todos with session_manager.list/read/write/delete/start, plus run-scoped remove/clear of done and stopped cards (both shown in the Done column). Saving a Todo does not launch an agent; start it explicitly. Todos preserve project, provider/model/settings/effort, permissions, prompt, files/images, and workspace/base. Operator can manage Todos across local projects via projectCwd; Monos and habit runs must stay within their assigned projects. Task Manager uses the existing tasks.* actions. Tasks support status, tags, Personal/project association, source links, completion and deletion; tasks.list filters by status/statuses, tags (all or any), projectCwd and query with pagination. Only stop, archive, or delete eligible project sessions returned by sessions.list; never target this caller session, a Mono, a habit run, or an orchestrator session. Run \`${cli} --help\` for exact commands and JSON fields, then use it as needed for the user's request. When reading another session, start with its latest two or three user/assistant exchanges. Request older exchanges with nextBefore or a larger excerpt only if needed. The CLI uses a session credential already in your environment; never print it. New sessions inherit this session's permission mode unless runtimeMode is set explicitly. For a new session with a draft, call sessions.start with its prompt and draft:true; do not submit a seed prompt. Sessions you start appear in the sidebar under this session without opening; set placement right/down or reveal:true only when the user asks to see them. The returned ID can be used as besideSessionId to split its pane again or moved into a folder immediately. A normal sessions.start submits its prompt but returns after acceptance, so do not wait for that agent to finish before organizing it.\n</monocode_app>`,
+              `<hari_app>\n${handAgent ? "App access is always enabled in this thread, limited to your assigned projects." : "The user's Operator command enables app access in this thread, including later turns without the command."} You can start session tabs or split session panes right or down, list and create project worktrees, choose a new session's checkout, read, continue, stop, archive or delete other in-scope project sessions, save unsent drafts, organize session folders, read or write saved notes and Tasks, and draw diagrams on the Whiteboard (whiteboard.draw) through the local CLI. Use the supported CLI/API to create, submit and track sessions. Never insert or edit Hari internal SQLite database rows: that bypasses live agents, request receipts and the Session Manager run ledger, and stored assistant text is not proof a worker ran. Session Manager supports prepared Todos with session_manager.list/read/write/delete/start, plus run-scoped remove/clear of done and stopped cards (both shown in the Done column). Saving a Todo does not launch an agent; start it explicitly. Todos preserve project, provider/model/settings/effort, permissions, prompt, files/images, and workspace/base. Operator can manage Todos across local projects via projectCwd; Sakhas and habit runs must stay within their assigned projects. Task Manager uses the existing tasks.* actions. Tasks support status, tags, Personal/project association, source links, completion and deletion; tasks.list filters by status/statuses, tags (all or any), projectCwd and query with pagination. Only stop, archive, or delete eligible project sessions returned by sessions.list; never target this caller session, a Sakha, a habit run, or an orchestrator session. Run \`${cli} --help\` for exact commands and JSON fields, then use it as needed for the user's request. When reading another session, start with its latest two or three user/assistant exchanges. Request older exchanges with nextBefore or a larger excerpt only if needed. The CLI uses a session credential already in your environment; never print it. New sessions inherit this session's permission mode unless runtimeMode is set explicitly. For a new session with a draft, call sessions.start with its prompt and draft:true; do not submit a seed prompt. Sessions you start appear in the sidebar under this session without opening; set placement right/down or reveal:true only when the user asks to see them. The returned ID can be used as besideSessionId to split its pane again or moved into a folder immediately. A normal sessions.start submits its prompt but returns after acceptance, so do not wait for that agent to finish before organizing it.\n</hari_app>`,
             );
             // Fork (L-394): the composer's Whiteboard item asks for a drawing.
             if (operatorCommand.whiteboard) appContext.push(whiteboardToolContext(cli));
@@ -11300,9 +11300,9 @@ function Workspace({
               current.providerSessionId,
             );
           if (handVisual) appContext.push(visualModeContext());
-          // A Mono reads who it is ahead of the message, so it never takes it
+          // A Sakha reads who it is ahead of the message, so it never takes it
           // for something the user pasted. A command must stay first.
-          if (mono && !rawCommand) sendText = monoTurn(sendText, appContext);
+          if (sakha && !rawCommand) sendText = sakhaTurn(sendText, appContext);
           else if (appContext.length)
             sendText += `\n\n${appContext.join("\n\n")}`;
           // Branch handling owns this submission, including ordinary turns.
@@ -11517,7 +11517,7 @@ function Workspace({
               (s) => s.id === sessionId,
             );
             const visible = sessionId === activeSessionIdRef.current;
-            // A habit's hidden run speaks through its Mono's chat instead.
+            // A habit's hidden run speaks through its Sakha's chat instead.
             if (finished && !isHabitRun(sessionId))
               void announceSessionFinished(finished, visible);
           }, 0);
@@ -11614,44 +11614,44 @@ function Workspace({
   );
 
   // onApproval is created once; it reaches the current helper through this.
-  const decideMonoBlockRef = useRef<
+  const decideSakhaBlockRef = useRef<
     (
-      monoId: string,
+      sakhaId: string,
       blockId: string,
       decided: "allow" | "deny" | "cancelled",
     ) => void
   >(() => {});
-  /** Adds a block to a Mono's chat outside any turn, once no reply is streaming. */
-  const appendToMono = (
-    monoId: string,
+  /** Adds a block to a Sakha's chat outside any turn, once no reply is streaming. */
+  const appendToSakha = (
+    sakhaId: string,
     block: Block,
-    then?: (mono: Session) => void,
+    then?: (sakha: Session) => void,
     attempt = 0,
   ) => {
-    const mono = sessionsRef.current.find((session) => session.id === monoId);
-    if (!mono) return;
-    if (mono.busy && attempt < 120) {
+    const sakha = sessionsRef.current.find((session) => session.id === sakhaId);
+    if (!sakha) return;
+    if (sakha.busy && attempt < 120) {
       window.setTimeout(
-        () => appendToMono(monoId, block, then, attempt + 1),
+        () => appendToSakha(sakhaId, block, then, attempt + 1),
         5_000,
       );
       return;
     }
-    const next: Session = { ...mono, blocks: [...mono.blocks, block] };
+    const next: Session = { ...sakha, blocks: [...sakha.blocks, block] };
     sessionsRef.current = sessionsRef.current.map((session) =>
-      session.id === monoId ? next : session,
+      session.id === sakhaId ? next : session,
     );
     setSessions(sessionsRef.current);
     persistSession(next);
     then?.(next);
   };
-  const decideMonoBlock = (
-    monoId: string,
+  const decideSakhaBlock = (
+    sakhaId: string,
     blockId: string,
     decided: "allow" | "deny" | "cancelled",
   ) => {
     const decide = (session: Session) =>
-      session.id === monoId
+      session.id === sakhaId
         ? {
             ...session,
             blocks: session.blocks.map((block) =>
@@ -11664,12 +11664,12 @@ function Workspace({
     sessionsRef.current = sessionsRef.current.map(decide);
     setSessions(sessionsRef.current);
     persistSession(
-      sessionsRef.current.find((session) => session.id === monoId),
+      sessionsRef.current.find((session) => session.id === sakhaId),
     );
   };
-  decideMonoBlockRef.current = decideMonoBlock;
+  decideSakhaBlockRef.current = decideSakhaBlock;
 
-  useMonoHabits({
+  useSakhaHabits({
     sessions: () => sessionsRef.current,
     open: async (id) => (await ensureOpenSession(id)) ?? undefined,
     add: (session) => {
@@ -11698,47 +11698,47 @@ function Workspace({
       );
       setSessions(sessionsRef.current);
     },
-    post: (monoId, habit, text, name, artifacts, launches) =>
-      appendToMono(
-        monoId,
+    post: (sakhaId, habit, text, name, artifacts, launches) =>
+      appendToSakha(
+        sakhaId,
         {
           id: crypto.randomUUID(),
           role: "assistant",
           text,
-          monoHabit: { id: habit.id, name: habit.name, at: Date.now() },
+          sakhaHabit: { id: habit.id, name: habit.name, at: Date.now() },
           ...(artifacts?.length ? { artifactCards: artifacts } : {}),
-          ...(launches?.length ? { monoSpawnedSessions: launches } : {}),
+          ...(launches?.length ? { sakhaSpawnedSessions: launches } : {}),
         },
         (posted) => {
-          monoReplies.noteReply(monoId);
+          sakhaReplies.noteReply(sakhaId);
           void announceSessionFinished(
             { ...posted, title: name },
-            monoId === activeSessionIdRef.current,
+            sakhaId === activeSessionIdRef.current,
           );
         },
       ),
     // The chat shows it like any approval, and the usual approval banner
-    // fires for the Mono; the answer is routed back in onApproval.
-    askApproval: (monoId, habit, runId, block) => {
+    // fires for the Sakha; the answer is routed back in onApproval.
+    askApproval: (sakhaId, habit, runId, block) => {
       const blockId = crypto.randomUUID();
       const requestId = relayApproval({
-        monoId,
+        sakhaId,
         runId,
         requestId: block.approval!.requestId,
         blockId,
       });
-      appendToMono(monoId, {
+      appendToSakha(sakhaId, {
         id: blockId,
         role: "approval",
         text: block.text,
         ...(block.tool ? { tool: block.tool } : {}),
         approval: { requestId },
-        monoHabit: { id: habit.id, name: habit.name, at: Date.now() },
+        sakhaHabit: { id: habit.id, name: habit.name, at: Date.now() },
       });
     },
     endApprovals: (runId) => {
       for (const relay of dropRelays(runId))
-        decideMonoBlock(relay.monoId, relay.blockId, "cancelled");
+        decideSakhaBlock(relay.sakhaId, relay.blockId, "cancelled");
     },
   });
 
@@ -11911,25 +11911,25 @@ function Workspace({
     [appendTab, focusOpenSession, submitSession],
   );
 
-  const queueMonoSessionCompletion = useCallback(
+  const queueSakhaSessionCompletion = useCallback(
     async (
-      monoId: string,
+      sakhaId: string,
       message: QueuedMessage,
       current: () => QueuedMessage | undefined = () => message,
     ) => {
-      if (!isMonoSession(monoId) || removingSessionIds.current.has(monoId))
+      if (!isSakhaSession(sakhaId) || removingSessionIds.current.has(sakhaId))
         return;
       if (
-        !(await ensureOpenSession(monoId)) ||
-        removingSessionIds.current.has(monoId)
+        !(await ensureOpenSession(sakhaId)) ||
+        removingSessionIds.current.has(sakhaId)
       )
         return;
       setSessions((previous) => {
         const latest = current();
         return latest
           ? previous.map((session) =>
-              session.id === monoId
-                ? enqueueMonoSessionCompletion(session, latest)
+              session.id === sakhaId
+                ? enqueueSakhaSessionCompletion(session, latest)
                 : session,
             )
           : previous;
@@ -11937,21 +11937,21 @@ function Workspace({
     },
     [ensureOpenSession],
   );
-  const queueMonoSessionCompletionRef = useRef(queueMonoSessionCompletion);
-  queueMonoSessionCompletionRef.current = queueMonoSessionCompletion;
-  const monoCompletionBatches = useRef<MonoSessionCompletionBatches | null>(
+  const queueSakhaSessionCompletionRef = useRef(queueSakhaSessionCompletion);
+  queueSakhaSessionCompletionRef.current = queueSakhaSessionCompletion;
+  const sakhaCompletionBatches = useRef<SakhaSessionCompletionBatches | null>(
     null,
   );
-  if (!monoCompletionBatches.current) {
-    monoCompletionBatches.current = new MonoSessionCompletionBatches(
-      (monoId, message, current) =>
-        queueMonoSessionCompletionRef.current(monoId, message, current),
+  if (!sakhaCompletionBatches.current) {
+    sakhaCompletionBatches.current = new SakhaSessionCompletionBatches(
+      (sakhaId, message, current) =>
+        queueSakhaSessionCompletionRef.current(sakhaId, message, current),
     );
   }
   useEffect(() => {
-    monoCompletionBatches.current!.closeInactive(({ monoId, turn }) => {
-      const mono = sessionsRef.current.find((session) => session.id === monoId);
-      return !!mono?.busy && turnGen.current.get(monoId) === turn;
+    sakhaCompletionBatches.current!.closeInactive(({ sakhaId, turn }) => {
+      const sakha = sessionsRef.current.find((session) => session.id === sakhaId);
+      return !!sakha?.busy && turnGen.current.get(sakhaId) === turn;
     });
   }, [sessions]);
 
@@ -12343,7 +12343,7 @@ function Workspace({
         // Fork (Hari, L-469): a chat with no project gets its own hidden
         // folder, made when it first runs, as the sidebar's New chat does.
         const chat = params.projectId === MOBILE_CHATS_PROJECT_ID;
-        const paths = [...loadRecents().map((project) => project.path), ...loadPinnedProjects(), ...listMonos().flatMap((mono) => mono.projects)];
+        const paths = [...loadRecents().map((project) => project.path), ...loadPinnedProjects(), ...listSakhas().flatMap((sakha) => sakha.projects)];
         const cwd = chat
           ? await scratchChatPath(id)
           : paths.find((path) => mobileProjectId(path) === params.projectId);
@@ -12369,13 +12369,13 @@ function Workspace({
         return { sessionId: session.id };
       }
       const conversationId = String(params.conversationId ?? "");
-      const mono = conversationId.startsWith("mono:") ? findMono(conversationId.slice(5)) : undefined;
-      if (conversationId.startsWith("mono:") && !mono) throw new Error("Mono is no longer available");
+      const sakha = conversationId.startsWith("sakha:") ? findSakha(conversationId.slice(5)) : undefined;
+      if (conversationId.startsWith("sakha:") && !sakha) throw new Error("Sakha is no longer available");
       if (method === "session.rename") {
         // As the sidebar's rename, which also renames a session that isn't open.
         const title = typeof params.title === "string" ? params.title.trim() : "";
         if (!title || title.length > 200) throw new Error("Enter a title under 200 characters");
-        if (mono) throw new Error("A Mono's conversation can't be renamed");
+        if (sakha) throw new Error("A Sakha's conversation can't be renamed");
         await onRenameHistorySession(conversationId, title);
         return { sessionId: conversationId };
       }
@@ -12383,21 +12383,21 @@ function Workspace({
         // As the CLI's delete and archive: no desktop dialogs, and the worktree stays.
         const mode = method === "session.archive" ? "archive" : "delete";
         const verb = mode === "archive" ? "archived" : "deleted";
-        const target = mono ? undefined : await ensureOpenSessionRef.current(conversationId);
-        if (!target || target.orchestrationLeadId || isMonoSession(target.id) || isHabitRun(target.id))
+        const target = sakha ? undefined : await ensureOpenSessionRef.current(conversationId);
+        if (!target || target.orchestrationLeadId || isSakhaSession(target.id) || isHabitRun(target.id))
           throw new Error(`This session can't be ${verb} from the phone`);
         if (!(await onRemoveHistorySession(target.id, mode, true, "cli")))
           throw new Error(`Session could not be ${verb}; another session operation is in progress`);
         return { sessionId: target.id };
       }
-      const monoSession = mono ? await ensureMonoSession(mono.id, {
+      const sakhaSession = sakha ? await ensureSakhaSession(sakha.id, {
         home: homeDir,
         load: ensureOpenSessionRef.current,
         create: (path) => newDefaultSession(path),
         add: (created) => updateSessionState(sessionsRef, setSessions, (current) => [...current, created]),
       }) : undefined;
-      const sessionId = monoSession?.id ?? conversationId;
-      const session = monoSession ?? await ensureOpenSessionRef.current(sessionId);
+      const sessionId = sakhaSession?.id ?? conversationId;
+      const session = sakhaSession ?? await ensureOpenSessionRef.current(sessionId);
       if (!session) throw new Error("Session is no longer available");
       if (method === "session.resumeUsage" || method === "session.resumeUsageAtReset") {
         await recoverMobileUsage({
@@ -12452,7 +12452,7 @@ function Workspace({
           "session.queueSteer": "steer",
           "session.queueResume": "resume",
         } as const)[method];
-        const text = checkMobileQueueAction(live, action, params, !!mono);
+        const text = checkMobileQueueAction(live, action, params, !!sakha);
         const messageId = String(params.messageId ?? "");
         const actions = mobileQueueActions.current!;
         if (action === "delete") actions.remove(session.id, messageId);
@@ -12506,7 +12506,7 @@ function Workspace({
       if (session.blocks.some((block) => block.appRequestId === commandId))
         return { sessionId: session.id };
       if (session.queuedMessages?.some((message) => message.id === commandId))
-        return { sessionId: session.id, ...(mono ? {} : { queued: commandId }) };
+        return { sessionId: session.id, ...(sakha ? {} : { queued: commandId }) };
       const attachments = await mobileAttachments(params.attachments);
       // Mid-turn it steers or queues, as a message typed in the composer would.
       if (!submitSessionRef.current(session.id, text, attachments, { appRequestId: commandId, followsUp: true }))
@@ -12514,7 +12514,7 @@ function Workspace({
       const accepted = sessionsRef.current.find(current => current.id === session.id) ?? session;
       await upsertSession(accepted);
       // Queued: the phone shows it in its queue strip, not as a sent bubble (L-238).
-      const queued = !mono && accepted.queuedMessages?.some((message) => message.id === commandId);
+      const queued = !sakha && accepted.queuedMessages?.some((message) => message.id === commandId);
       return { sessionId: session.id, ...(queued ? { queued: commandId } : {}) };
     },
   });
@@ -12549,7 +12549,7 @@ function Workspace({
       updateSessionState(sessionsRef, setSessions, (current) => [...current, session]);
       const files = choice.files.length ? await mobileAttachments(choice.files) : [];
       if (!(await submitSessionRef.current(session.id, choice.text, files, { appRequestId: choice.requestId })))
-        throw new Error("MonoCode could not start this chat");
+        throw new Error("Hari could not start this chat");
       await upsertSession(sessionsRef.current.find((current) => current.id === session.id) ?? session);
     },
     send: async (sessionId, text, requestId, files) => {
@@ -12736,7 +12736,7 @@ function Workspace({
       if (
         !(
           canDispatchQueuedHead(session) ||
-          (monoForSession(session.id) &&
+          (sakhaForSession(session.id) &&
             canSteerQueuedHead(session) &&
             canSteerSession(session) &&
             !consumeOperatorCommand(queued[0].text).matched)
@@ -12763,7 +12763,7 @@ function Workspace({
             head.id !== next.id ||
             !(
               canDispatchQueuedHead(latest) ||
-              (monoForSession(latest.id) &&
+              (sakhaForSession(latest.id) &&
                 canSteerQueuedHead(latest) &&
                 canSteerSession(latest) &&
                 !consumeOperatorCommand(head.text).matched)
@@ -12792,16 +12792,16 @@ function Workspace({
                 noteCard: head.noteCard,
                 handoffCard: head.handoffCard,
                 intent: head.intent,
-                ...(head.monoSessionCompletion
+                ...(head.sakhaSessionCompletion
                   ? {
-                      monoSessionCompletion: head.monoSessionCompletion,
+                      sakhaSessionCompletion: head.sakhaSessionCompletion,
                       appRequestId: head.id,
                     }
                   : {}),
               },
             );
             // A preflight rejection must not repeatedly retry or hide the message.
-            if (!accepted && monoForSession(session.id)) {
+            if (!accepted && sakhaForSession(session.id)) {
               const current = sessionsRef.current.find(
                 (entry) => entry.id === session.id,
               );
@@ -13061,7 +13061,7 @@ function Workspace({
       if (
         !session ||
         (session.busy &&
-          (!monoForSession(sessionId) || session.queueStatus === "held")) ||
+          (!sakhaForSession(sessionId) || session.queueStatus === "held")) ||
         (session.queueStatus !== "paused" && session.queueStatus !== "held") ||
         !session.queuedMessages?.length
       ) {
@@ -13096,12 +13096,12 @@ function Workspace({
         noteQueueWaitsOnClaude(session);
         return;
       }
-      if (monoForSession(sessionId)) {
+      if (sakhaForSession(sessionId)) {
         setSessions((prev) =>
           prev.map((entry) =>
             entry.id === sessionId
               ? entry.usageLimit
-                ? resumeMonoUsageLimit(entry)
+                ? resumeSakhaUsageLimit(entry)
                 : {
                     ...entry,
                     queueStatus: "active",
@@ -13161,9 +13161,9 @@ function Workspace({
     async (sessionId: string): Promise<boolean> => {
       const session = clearStaleExternalTurn(sessionId);
       if (!session?.usageLimit || session.busy) return false;
-      if (isMonoSession(sessionId)) {
+      if (isSakhaSession(sessionId)) {
         updateSessionState(sessionsRef, setSessions, (prev) =>
-          prev.map((entry) => entry.id === sessionId ? resumeMonoUsageLimit(entry) : entry),
+          prev.map((entry) => entry.id === sessionId ? resumeSakhaUsageLimit(entry) : entry),
         );
         return true;
       }
@@ -13211,7 +13211,7 @@ function Workspace({
         usageLimitSwitching.current.has(sessionId)
       )
         return;
-      if (session.harness === "claude" && !isMonoSession(sessionId)) {
+      if (session.harness === "claude" && !isSakhaSession(sessionId)) {
         await continueOnAccountWithNotice(sessionId, accountId);
         return;
       }
@@ -13219,15 +13219,15 @@ function Workspace({
       if (blocked) { await message(blocked, {title: "Continue on another account", kind: "warning"}); return; }
       const label = providerAccountLabel(session.harness, accountId);
       if (!(await ask(continueCostNote(label), {title: `Continue on ${label}?`, kind: "warning", okLabel: "Continue", cancelLabel: "Cancel"}))) return;
-      const mono = isMonoSession(sessionId);
+      const sakha = isSakhaSession(sessionId);
       let carryError = "This provider conversation cannot be copied to the selected account.";
       // Copy the native transcript so the other account resumes the very same
-      // provider session. Mono Codex threads live in a private store instead.
+      // provider session. Sakha Codex threads live in a private store instead.
       let carried = false;
       if (
         session.providerSessionId &&
         (session.harness === "claude" ||
-          (session.harness === "codex" && !mono))
+          (session.harness === "codex" && !sakha))
       ) {
         usageLimitSwitching.current.add(sessionId);
         try {
@@ -13262,11 +13262,11 @@ function Workspace({
           return;
       }
       if (!carried && !(await ask(`${carryError}\n\nContinue with a handoff summary instead? This starts a new native conversation and does not preserve the full history or prompt cache.`, {title: "History could not be copied", kind: "warning", okLabel: "Use handoff summary", cancelLabel: "Keep current account"}))) return;
-      if (mono) {
+      if (sakha) {
         updateSessionState(sessionsRef, setSessions, (sessions) =>
           sessions.map((entry) =>
             entry.id === sessionId
-              ? switchMonoUsageLimitAccount(entry, accountId, carried)
+              ? switchSakhaUsageLimitAccount(entry, accountId, carried)
               : entry,
           ),
         );
@@ -13286,11 +13286,11 @@ function Workspace({
   usageLimitAccountChangeRef.current = onUsageLimitAccountChange;
 
   /**
-   * Fork (L-210): a Mono keeps one long conversation, so picking another account
+   * Fork (L-210): a Sakha keeps one long conversation, so picking another account
    * moves it there instead of opening a new chat. Claude carries its native
-   * transcript; otherwise the Mono continues from a handoff summary, after asking.
+   * transcript; otherwise the Sakha continues from a handoff summary, after asking.
    */
-  const onMonoAccountChange = useCallback(
+  const onSakhaAccountChange = useCallback(
     async (sessionId: string, accountId: string) => {
       const session = sessionsRef.current.find((entry) => entry.id === sessionId);
       if (
@@ -13355,7 +13355,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       )
         return;
       const latest = sessionsRef.current.find((entry) => entry.id === sessionId);
-      // The Mono moved on while the transcript was copied.
+      // The Sakha moved on while the transcript was copied.
       if (
         !latest ||
         latest.busy ||
@@ -13703,7 +13703,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
         model: model || undefined,
         modelSettings: input.thread.modelSettings ?? input.source.modelSettings,
         ephemeral: false,
-        codexStore: isMonoSession(input.source.id) ? "mono" : undefined,
+        codexStore: isSakhaSession(input.source.id) ? "sakha" : undefined,
         threadId: input.thread.providerThreadId,
         onThreadId: (providerThreadId) => {
           if (controller.signal.aborted) return;
@@ -14237,9 +14237,9 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                 : undefined,
               runtimeMode: current.runtimeMode,
               ephemeral: current.ephemeral === true,
-              codexStore: isMonoSession(sessionId) ? "mono" : undefined,
+              codexStore: isSakhaSession(sessionId) ? "sakha" : undefined,
               controlsAgents:
-                isMonoSession(sessionId) ||
+                isSakhaSession(sessionId) ||
                 operatorEnabledInThread(current.blocks) ||
                 orchestrator.run(sessionId)?.status === "active",
               leadsAgents: orchestrator.run(sessionId)?.status === "active",
@@ -14589,7 +14589,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   useEffect(() => {
     const onEscape = (event: KeyboardEvent) => {
       const focusedBusySessionId = () => {
-        const agentId = monoViewIdRef.current;
+        const agentId = sakhaViewIdRef.current;
         if (agentId) {
           return sessionsRef.current.find((session) => session.id === agentId)
             ?.busy
@@ -14604,7 +14604,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
         );
       };
       const target = event.target instanceof Element ? event.target : null;
-      const inTerminal = Boolean(target?.closest(".monocode-terminal"));
+      const inTerminal = Boolean(target?.closest(".hari-terminal"));
       const activeTabId = activeTabIdRef.current;
       const sessionId = focusedBusySessionId();
       if (
@@ -14645,10 +14645,10 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       const session = sessionsRef.current.find((s) => s.id === sessionId);
       if (!session || session.worktreeRemoved) return;
       // An approval a habit's hidden run asked for, put to the user in the
-      // Mono's chat: answer the run, and settle the question in the chat.
-      if (isMonoSession(sessionId)) {
+      // Sakha's chat: answer the run, and settle the question in the chat.
+      if (isSakhaSession(sessionId)) {
         const asked = session.blocks.find(
-          (block) => block.monoHabit && block.approval?.requestId === requestId,
+          (block) => block.sakhaHabit && block.approval?.requestId === requestId,
         );
         if (asked) {
           const relay = takeRelayedApproval(sessionId, requestId);
@@ -14663,7 +14663,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
               decision,
               scope,
             );
-          decideMonoBlockRef.current(
+          decideSakhaBlockRef.current(
             sessionId,
             asked.id,
             relay && run
@@ -15149,7 +15149,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       requestId: string;
       action: string;
       input: Record<string, unknown>;
-    }>("monocode-control-request", ({ payload }) => {
+    }>("hari-control-request", ({ payload }) => {
       const handle = async () => {
         if (payload.namespace === "control") {
           return orchestrator.handle(
@@ -15166,7 +15166,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
         );
         if (
           !source ||
-          (!isMonoSession(source.id) &&
+          (!isSakhaSession(source.id) &&
             !operatorEnabledInThread(source.blocks) &&
             !tasksEnabledInThread(source.blocks)) ||
           operatorRevocations.current.has(source.id) ||
@@ -15174,7 +15174,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           source.orchestrationLeadId ||
           orchestrator.run(source.id)
         )
-          throw new Error("This session cannot use the MonoCode app CLI");
+          throw new Error("This session cannot use the Hari app CLI");
         const key = `${source.id}:${payload.requestId}`;
         const signature = JSON.stringify([payload.action, payload.input]);
         const previous = appReceipts.current.get(key);
@@ -15183,18 +15183,18 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
             throw new Error("Request ID was already used with different input");
           return previous.promise;
         }
-        const sourceMono =
-          monoForSession(source.id) ?? findMono(habitRunMono(source.id) ?? "");
+        const sourceSakha =
+          sakhaForSession(source.id) ?? findSakha(habitRunSakha(source.id) ?? "");
         const canAccessProject = (cwd: string) =>
-          canAccessAgentAppProject(source, cwd, sourceMono?.projects);
+          canAccessAgentAppProject(source, cwd, sourceSakha?.projects);
         const sourceTurn = turnGen.current.get(source.id) ?? 0;
-        const sourceTurns = isMonoSession(source.id)
-          ? groupMonoTurns(source.blocks)
+        const sourceTurns = isSakhaSession(source.id)
+          ? groupSakhaTurns(source.blocks)
           : [];
         const sourceTurnId = sourceTurns[sourceTurns.length - 1]?.[0]?.id;
-        const rememberSession = (entry: MonoSpawnedSession) => {
+        const rememberSession = (entry: SakhaSpawnedSession) => {
           // A habit run is thrown away when it ends; its launches go on the
-          // report it posts to the Mono's chat instead.
+          // report it posts to the Sakha's chat instead.
           if (isHabitRun(source.id)) {
             noteHabitRunLaunch(source.id, entry);
             return;
@@ -15202,7 +15202,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           if (!sourceTurnId) return;
           const next = sessionsRef.current.map((session) =>
             session.id === source.id
-              ? recordMonoSpawnedSession(session, sourceTurnId, entry)
+              ? recordSakhaSpawnedSession(session, sourceTurnId, entry)
               : session,
           );
           if (
@@ -15215,14 +15215,14 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           setSessions(next);
         };
         const monitorCompletion = (
-          monoId: string,
+          sakhaId: string,
           sessionId: string,
           requestId: string,
           project: string,
           prompt: string,
         ) => {
-          const settle = monoCompletionBatches.current!.watch(
-            { monoId, turn: sourceTurn },
+          const settle = sakhaCompletionBatches.current!.watch(
+            { sakhaId, turn: sourceTurn },
             requestId,
             sessionId,
             { awaitAcceptance: true },
@@ -15230,7 +15230,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           return Object.assign(
             (outcome: ControlOutcome) =>
               settle(
-                monoSessionCompletionResult({
+                sakhaSessionCompletionResult({
                   requestId,
                   sessionId,
                   project,
@@ -15245,13 +15245,13 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           );
         };
         const dismissCompletion = (sessionId: string) => {
-          if (!isMonoSession(source.id)) return;
-          monoCompletionBatches.current!.dismissSession(source.id, sessionId);
+          if (!isSakhaSession(source.id)) return;
+          sakhaCompletionBatches.current!.dismissSession(source.id, sessionId);
           flushSync(() =>
             setSessions((previous) =>
               previous.map((session) =>
                 session.id === source.id
-                  ? dismissQueuedMonoSessionCompletion(session, sessionId)
+                  ? dismissQueuedSakhaSessionCompletion(session, sessionId)
                   : session,
               ),
             ),
@@ -15263,7 +15263,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           payload.action,
           payload.input,
           {
-            start: async (launch, id, placement, notifyMonoId) => {
+            start: async (launch, id, placement, notifySakhaId) => {
               const rememberLaunch = () => {
                 const created =
                   sessionsRef.current.find((session) => session.id === id) ??
@@ -15307,9 +15307,9 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
               }
               if (existing && sessionDraftBlock(existing))
                 throw new Error("Session ID already has a different draft");
-              const onSettled = notifyMonoId
+              const onSettled = notifySakhaId
                 ? monitorCompletion(
-                    notifyMonoId,
+                    notifySakhaId,
                     id,
                     id,
                     launch.cwd,
@@ -15326,7 +15326,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                   id,
                   placement,
                   onSettled,
-                  !!placement || (!isMonoSession(source.id) && launch.reveal),
+                  !!placement || (!isSakhaSession(source.id) && launch.reveal),
                 );
                 rememberLaunch();
                 onSettled?.accept();
@@ -15340,7 +15340,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
               const chat = sessionsRef.current.find((session) => session.id === id);
               return (
                 !!chat &&
-                !isMonoSession(id) &&
+                !isSakhaSession(id) &&
                 !operatorEnabledInThread(chat.blocks) &&
                 tasksEnabledInThread(chat.blocks)
               );
@@ -15438,10 +15438,10 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                 : null;
             },
             readConversation: async (target, options) =>
-              isMonoSession(target.id)
-                ? readMonoConversation(target, options)
+              isSakhaSession(target.id)
+                ? readSakhaConversation(target, options)
                 : sessionConversationPage(target, options),
-            send: async (id, prompt, requestId, notifyMonoId) => {
+            send: async (id, prompt, requestId, notifySakhaId) => {
               const target = await ensureOpenSessionRef.current(id);
               if (
                 !target ||
@@ -15481,9 +15481,9 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                 throw new Error(
                   "Session already has a draft; send or remove it first",
                 );
-              const onSettled = notifyMonoId
+              const onSettled = notifySakhaId
                 ? monitorCompletion(
-                    notifyMonoId,
+                    notifySakhaId,
                     id,
                     requestId,
                     target.cwd,
@@ -15561,7 +15561,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
               if (
                 target.orchestrationLeadId ||
                 !canAccessProject(target.cwd) ||
-                isMonoSession(id) ||
+                isSakhaSession(id) ||
                 isHabitRun(id)
               )
                 throw new Error("Session is unavailable in this project");
@@ -15575,7 +15575,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                 !target ||
                 target.orchestrationLeadId ||
                 !canAccessProject(target.cwd) ||
-                isMonoSession(id) ||
+                isSakhaSession(id) ||
                 isHabitRun(id)
               )
                 throw new Error("Session is unavailable in this project");
@@ -15635,22 +15635,22 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
               setSessions(sessionsRef.current);
               if (!isHabitRun(sessionId)) await upsertSession(updated);
             },
-            isMono: (id) => isMonoSession(id),
+            isSakha: (id) => isSakhaSession(id),
             isHabitRun: (id) => isHabitRun(id),
-            monoOf: (id) => {
-              const mono =
-                monoForSession(id) ?? findMono(habitRunMono(id) ?? "");
+            sakhaOf: (id) => {
+              const sakha =
+                sakhaForSession(id) ?? findSakha(habitRunSakha(id) ?? "");
               return (
-                mono && {
-                  id: mono.id,
-                  projects: mono.projects,
+                sakha && {
+                  id: sakha.id,
+                  projects: sakha.projects,
                   showStartedSessionsInSidebar:
-                    mono.showStartedSessionsInSidebar,
-                  ...(mono.useSidebarFolders
+                    sakha.showStartedSessionsInSidebar,
+                  ...(sakha.useSidebarFolders
                     ? {
                         folder: {
-                          name: monoLook(mono).name,
-                          color: mono.color,
+                          name: sakhaLook(sakha).name,
+                          color: sakha.color,
                         },
                       }
                     : {}),
@@ -15658,10 +15658,10 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
               );
             },
             habits: { load: loadHabits, update: updateHabits },
-            agentFiles: (monoId) => loadMonoFiles(monoId),
-            readAgentFile: (monoId, path) => readAgentFile(monoId, path),
-            writeAgentFile: (monoId, path, text, hash) =>
-              writeAgentFile(monoId, path, text, hash),
+            agentFiles: (sakhaId) => loadSakhaFiles(sakhaId),
+            readAgentFile: (sakhaId, path) => readAgentFile(sakhaId, path),
+            writeAgentFile: (sakhaId, path, text, hash) =>
+              writeAgentFile(sakhaId, path, text, hash),
           },
         );
         appReceipts.current.set(key, { signature, promise });
@@ -15926,22 +15926,22 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
               files: [],
             }))
         : []),
-      ...shownMonoTabs.flatMap((monoId): TitleTab[] => {
-        const mono = findMono(monoId);
-        // Like the sidebar's Monos, a Mono's tab shows in the projects it
+      ...shownSakhaTabs.flatMap((sakhaId): TitleTab[] => {
+        const sakha = findSakha(sakhaId);
+        // Like the sidebar's Sakhas, a Sakha's tab shows in the projects it
         // works on; it keeps its place for when the project comes back.
-        if (!mono || !monoWorksOn(mono, sidebarCwd)) return [];
-        const look = monoLook(mono);
-        const session = mono.sessionId
-          ? sessions.find((entry) => entry.id === mono.sessionId)
+        if (!sakha || !sakhaWorksOn(sakha, sidebarCwd)) return [];
+        const look = sakhaLook(sakha);
+        const session = sakha.sessionId
+          ? sessions.find((entry) => entry.id === sakha.sessionId)
           : undefined;
         return [
           {
-            id: monoTabId(monoId),
-            mono: {
+            id: sakhaTabId(sakhaId),
+            sakha: {
               mascot: look.mascot,
               color: look.color,
-              status: session ? monoState(session).status : "idle",
+              status: session ? sakhaState(session).status : "idle",
             },
             project: "",
             title: look.name,
@@ -15956,13 +15956,13 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     ],
     insetLayout ? titleTabOrder : [],
   );
-  // Like a browser, a Mono or app tab can be the only tab. The project's lone
+  // Like a browser, a Sakha or app tab can be the only tab. The project's lone
   // blank session tab stays underneath, out of the strip, until closing the
   // last of them shows it again.
   const shownViewTabId = settingsOpen
     ? undefined
-    : monoCovers
-      ? monoViewTabId
+    : sakhaCovers
+      ? sakhaViewTabId
       : activeAppView
         ? appViewTabId(activeAppView)
         : undefined;
@@ -16258,9 +16258,9 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const onOpenSearch = useCallback(() => {
     workspaceNavigation.cancel();
     startTransition(() => {
-      // With the Mono closed in the same commit, no frame shows the
+      // With the Sakha closed in the same commit, no frame shows the
       // workspace tab between the two views.
-      closeMonoView();
+      closeSakhaView();
       rememberAppView("search");
       setFilePickerOpen(false);
       setSettingsOpen(false);
@@ -16282,7 +16282,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const onOpenInbox = useCallback(() => {
     workspaceNavigation.cancel();
     startTransition(() => {
-      closeMonoView();
+      closeSakhaView();
       rememberAppView("inbox");
       setFilePickerOpen(false);
       setSettingsOpen(false);
@@ -16447,7 +16447,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     workspaceNavigation.cancel();
     if (!loadNotesEnabled()) return;
     startTransition(() => {
-      closeMonoView();
+      closeSakhaView();
       rememberAppView("notes");
       setFilePickerOpen(false);
       setSettingsOpen(false);
@@ -16465,7 +16465,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const onOpenTasks = useCallback(() => {
     workspaceNavigation.cancel();
     startTransition(() => {
-      closeMonoView();
+      closeSakhaView();
       rememberAppView("tasks");
       setFilePickerOpen(false);
       setSettingsOpen(false);
@@ -16483,7 +16483,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const onOpenKanban = useCallback(() => {
     workspaceNavigation.cancel();
     startTransition(() => {
-      closeMonoView();
+      closeSakhaView();
       rememberAppView("kanban");
       setFilePickerOpen(false);
       setSettingsOpen(false);
@@ -16502,7 +16502,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     workspaceNavigation.cancel();
     if (!loadTrackerEnabled()) return;
     startTransition(() => {
-      closeMonoView();
+      closeSakhaView();
       rememberAppView("activity");
       setFilePickerOpen(false);
       setSettingsOpen(false);
@@ -16533,7 +16533,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const onOpenAutomations = useCallback(() => {
     workspaceNavigation.cancel();
     startTransition(() => {
-      closeMonoView();
+      closeSakhaView();
       rememberAppView("automations");
       setFilePickerOpen(false);
       setSettingsOpen(false);
@@ -16554,7 +16554,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const onOpenWhiteboard = useCallback(() => {
     workspaceNavigation.cancel();
     startTransition(() => {
-      closeMonoView();
+      closeSakhaView();
       rememberAppView("whiteboard");
       setFilePickerOpen(false);
       setSettingsOpen(false);
@@ -16576,7 +16576,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const onOpenClickup = useCallback(() => {
     workspaceNavigation.cancel();
     startTransition(() => {
-      closeMonoView();
+      closeSakhaView();
       rememberAppView("clickup");
       setFilePickerOpen(false);
       setSettingsOpen(false);
@@ -16594,17 +16594,17 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     setClickupViewOpen(false);
   }, []);
 
-  const clickupMonos = useMemo(
+  const clickupSakhas = useMemo(
     () =>
-      listMonos().map((mono) => ({
-        id: mono.id,
-        name: monoLook(mono).name,
-        sessionId: mono.sessionId,
-        projects: mono.projects,
+      listSakhas().map((sakha) => ({
+        id: sakha.id,
+        name: sakhaLook(sakha).name,
+        sessionId: sakha.sessionId,
+        projects: sakha.projects,
       })),
     // The roster is read through its snapshot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [monosSnap],
+    [sakhasSnap],
   );
   // New session: an unsent draft of the task in the linked project, shown right away.
   const onClickupStartSession = useCallback(
@@ -16631,26 +16631,26 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     },
     [launchQuickSession],
   );
-  // Give to a Mono: an unsent draft in that Mono's conversation, then open it.
-  const onClickupGiveToMono = useCallback(
-    (monoId: string, text: string, filePaths: readonly string[]) => {
-      const mono = findMono(monoId);
-      if (!mono?.sessionId) return;
-      const sessionId = mono.sessionId;
+  // Give to a Sakha: an unsent draft in that Sakha's conversation, then open it.
+  const onClickupGiveToSakha = useCallback(
+    (sakhaId: string, text: string, filePaths: readonly string[]) => {
+      const sakha = findSakha(sakhaId);
+      if (!sakha?.sessionId) return;
+      const sessionId = sakha.sessionId;
       void (async () => {
         const attachments = await attachmentsFromPaths([...filePaths]);
         const target = await ensureOpenSessionRef.current(sessionId);
         if (!target || target.busy || sessionDraftBlock(target)) {
-          console.warn("ClickUp: that Mono is busy or already has a draft");
+          console.warn("ClickUp: that Sakha is busy or already has a draft");
         } else {
           flushSync(() =>
             saveDraftRef.current(sessionId, text, attachments, crypto.randomUUID()),
           );
         }
-        void onOpenMono(monoId);
-      })().catch((error: unknown) => console.warn("ClickUp: could not give the task to a Mono", error));
+        void onOpenSakha(sakhaId);
+      })().catch((error: unknown) => console.warn("ClickUp: could not give the task to a Sakha", error));
     },
-    [onOpenMono],
+    [onOpenSakha],
   );
 
   // Fork (L-389): continue a ClickUp task in an existing chat. Opens the chat
@@ -16713,7 +16713,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     }
     workspaceNavigation.cancel();
     startTransition(() => {
-      closeMonoView();
+      closeSakhaView();
       rememberAppView("browser");
       setFilePickerOpen(false);
       setSettingsOpen(false);
@@ -16836,9 +16836,9 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
 
   useEffect(() => {
     const onOpenMcp = () => openSettings("mcp");
-    window.addEventListener("monocode:open-mcp-settings", onOpenMcp);
+    window.addEventListener("hari:open-mcp-settings", onOpenMcp);
     return () =>
-      window.removeEventListener("monocode:open-mcp-settings", onOpenMcp);
+      window.removeEventListener("hari:open-mcp-settings", onOpenMcp);
   }, [openSettings]);
 
   const onOpenNotificationSettings = useCallback(
@@ -16970,8 +16970,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       setBrowserViewOpen(false);
       return;
     }
-    if (monoViewIdRef.current) {
-      closeMonoView();
+    if (sakhaViewIdRef.current) {
+      closeSakhaView();
       setComposerFocused(true);
       return;
     }
@@ -16979,7 +16979,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   }, [
     onCloseSettings,
     onVisitBack,
-    closeMonoView,
+    closeSakhaView,
     searchViewOpen,
     settingsOpen,
     inboxViewOpen,
@@ -17127,9 +17127,9 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
 
   const onSelectTitleTab = useCallback(
     (id: string) => {
-      const monoId = monoForTab(id);
-      if (monoId) {
-        void onOpenMono(monoId);
+      const sakhaId = sakhaForTab(id);
+      if (sakhaId) {
+        void onOpenSakha(sakhaId);
         return;
       }
       const view = appViewForTab(id);
@@ -17162,7 +17162,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     },
     [
       activateTab,
-      onOpenMono,
+      onOpenSakha,
       onOpenSearch,
       onOpenInbox,
       onOpenNotes,
@@ -17180,8 +17180,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     tabs: insetLayout ? titleTabs : [],
     activeId: settingsOpen
       ? ""
-      : monoCovers
-        ? (monoViewTabId ?? "")
+      : sakhaCovers
+        ? (sakhaViewTabId ?? "")
         : activeAppView
           ? appViewTabId(activeAppView)
           : activeTabId,
@@ -17218,35 +17218,35 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       if (nextId) navigation.select?.(nextId);
     });
   }, []);
-  /** Closing a Mono's tab puts its view away when it is the one shown. */
-  const onCloseMonoTab = useCallback(
-    (monoId: string, selectNeighbor = true) => {
+  /** Closing a Sakha's tab puts its view away when it is the one shown. */
+  const onCloseSakhaTab = useCallback(
+    (sakhaId: string, selectNeighbor = true) => {
       const navigation = displayedTabNavigation.current;
-      const id = monoTabId(monoId);
+      const id = sakhaTabId(sakhaId);
       const showing = navigation.activeId === id;
       const nextId =
         selectNeighbor && showing
           ? nextDisplayedTabAfterClose(navigation.tabs, navigation.activeId, id)
           : undefined;
       startTransition(() => {
-        setOpenMonoTabs((current) =>
-          current.filter((entry) => entry !== monoId),
+        setOpenSakhaTabs((current) =>
+          current.filter((entry) => entry !== sakhaId),
         );
         setTitleTabOrder((current) => current.filter((entry) => entry !== id));
         if (nextId) navigation.select?.(nextId);
-        else if (showing) closeMonoView();
+        else if (showing) closeSakhaView();
       });
     },
-    [closeMonoView],
+    [closeSakhaView],
   );
   const closeViewTab = useCallback(
     (id: string, selectNeighbor?: boolean) => {
       const view = appViewForTab(id);
       if (view) onCloseAppView(view, selectNeighbor);
-      const monoId = monoForTab(id);
-      if (monoId) onCloseMonoTab(monoId, selectNeighbor);
+      const sakhaId = sakhaForTab(id);
+      if (sakhaId) onCloseSakhaTab(sakhaId, selectNeighbor);
     },
-    [onCloseAppView, onCloseMonoTab],
+    [onCloseAppView, onCloseSakhaTab],
   );
   const onCloseDisplayedTab = useCallback(
     (id: string) => {
@@ -17314,13 +17314,13 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     [onReorderTabs],
   );
   const onCloseVisibleTab = useCallback(() => {
-    if (insetLayout && monoCovers && monoViewTabId) closeViewTab(monoViewTabId);
+    if (insetLayout && sakhaCovers && sakhaViewTabId) closeViewTab(sakhaViewTabId);
     else if (insetLayout && activeAppView) onCloseAppView(activeAppView);
     else onCloseFocused();
   }, [
     insetLayout,
-    monoCovers,
-    monoViewTabId,
+    sakhaCovers,
+    sakhaViewTabId,
     activeAppView,
     closeViewTab,
     onCloseAppView,
@@ -17333,8 +17333,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
         return;
       }
       const current =
-        monoCovers && monoViewTabId
-          ? monoViewTabId
+        sakhaCovers && sakhaViewTabId
+          ? sakhaViewTabId
           : activeAppView
             ? appViewTabId(activeAppView)
             : activeTabId;
@@ -17345,8 +17345,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     },
     [
       insetLayout,
-      monoCovers,
-      monoViewTabId,
+      sakhaCovers,
+      sakhaViewTabId,
       activeAppView,
       activeTabId,
       titleTabs,
@@ -17406,7 +17406,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     onFocusDir,
     onToggleSidebar,
     onToggleSessionSidebar: onToggleSessionSidebarShortcut,
-    onToggleMono,
+    onToggleSakha,
     onToggleFocusMode,
     onToggleZenMode,
     onFocusNewChat,
@@ -17443,7 +17443,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     onFocusDir,
     onToggleSidebar,
     onToggleSessionSidebar: onToggleSessionSidebarShortcut,
-    onToggleMono,
+    onToggleSakha,
     onToggleFocusMode,
     onToggleZenMode,
     onFocusNewChat,
@@ -17545,7 +17545,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
         if (listNavigation) {
           const blockedTarget = Boolean(
             target?.closest(
-              'input, textarea, select, [contenteditable="true"], .cm-editor, .monocode-terminal, [role="dialog"], [data-model-picker], [data-file-picker], [data-branch-picker], [data-skill-picker], [data-mention-picker], [data-app-search]',
+              'input, textarea, select, [contenteditable="true"], .cm-editor, .hari-terminal, [role="dialog"], [data-model-picker], [data-file-picker], [data-branch-picker], [data-skill-picker], [data-mention-picker], [data-app-search]',
             ),
           );
           const emptyComposerTarget = Boolean(
@@ -17574,7 +17574,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           }
         }
         if (
-          target?.closest(".monocode-terminal") &&
+          target?.closest(".hari-terminal") &&
           e.ctrlKey &&
           !e.metaKey &&
           (cmd === "back" ||
@@ -17677,7 +17677,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
         if (
           shortcut === "App: Search" &&
           e.target instanceof Element &&
-          e.target.closest(".monocode-terminal") &&
+          e.target.closest(".hari-terminal") &&
           e.ctrlKey &&
           !e.metaKey
         ) {
@@ -17694,8 +17694,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           run("toggle_sidebar", a.onToggleSidebar);
         else if (shortcut === "App: Toggle Session Sidebar")
           run("toggle_session_sidebar", a.onToggleSessionSidebar);
-        else if (shortcut === "App: Toggle Mono")
-          run("toggle_mono", a.onToggleMono);
+        else if (shortcut === "App: Toggle Sakha")
+          run("toggle_sakha", a.onToggleSakha);
         else if (shortcut === "App: Toggle Focus")
           run("toggle_focus", a.onToggleFocusMode);
         else if (shortcut === "App: Zen Mode")
@@ -17840,7 +17840,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       projectCwdRef.current,
     );
     const el = dockGridRef.current;
-    if (!dock || !el || monoViewIdRef.current) return;
+    if (!dock || !el || sakhaViewIdRef.current) return;
     dockDragSize.current = size;
     applyDockGridStyle(el, dock.side, size);
   }, []);
@@ -17860,21 +17860,21 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const [dockClosing, setDockClosing] = useState<string | null>(null);
   const dockClosingShown =
     dockClosing != null &&
-    !monoCovers &&
+    !sakhaCovers &&
     !!currentProjectDock &&
     !currentProjectDock.open &&
     sameProjectPath(dockClosing, projectCwd);
   useLayoutEffect(() => {
-    if (monoCovers) dockDragSize.current = null;
+    if (sakhaCovers) dockDragSize.current = null;
     if (dockDragSize.current != null) return;
     const el = dockGridRef.current;
     if (!el) return;
     const dock = currentProjectDock;
-    const open = dockVisible && !monoCovers && !!dock;
+    const open = dockVisible && !sakhaCovers && !!dock;
     const side = dock && (open || dockClosingShown) ? dock.side : null;
     const size = dock?.size ?? 0;
     // Only a dock opening or closing in place slides; a project switch or a
-    // mono covering the workspace shows or hides it at once.
+    // sakha covering the workspace shows or hides it at once.
     const previous = dockWasOpen.current;
     // Moving between the workspace and Focus's grid shows it at once too.
     const sameGrid = dockGridEl.current === el;
@@ -17899,7 +17899,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       previous.open &&
       !open &&
       dock &&
-      !monoCovers
+      !sakhaCovers
     ) {
       setDockClosing(projectCwd);
       return;
@@ -17968,7 +17968,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     currentProjectDock,
     dockVisible,
     dockClosingShown,
-    monoCovers,
+    sakhaCovers,
     insetLayout,
     projectCwd,
     focusMode,
@@ -18041,9 +18041,9 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     [openSettings],
   );
 
-  useFloatingMono(sessions, monosSnap, monosEnabled, {
-    open: (monoId) =>
-      ensureMonoSession(monoId, {
+  useFloatingSakha(sessions, sakhasSnap, sakhasEnabled, {
+    open: (sakhaId) =>
+      ensureSakhaSession(sakhaId, {
         home: homeDir,
         load: ensureOpenSession,
         create: newDefaultSession,
@@ -18057,21 +18057,21 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     approval: onApproval,
     question: onQuestionReply,
     questionInteraction: onQuestionInteraction,
-    reveal: onOpenMono,
-    openArtifact: async (monoId, id) => {
-      await onOpenMono(monoId);
-      const sessionId = findMono(monoId)?.sessionId;
-      if (sessionId) onOpenMonoArtifact(sessionId, id);
+    reveal: onOpenSakha,
+    openArtifact: async (sakhaId, id) => {
+      await onOpenSakha(sakhaId);
+      const sessionId = findSakha(sakhaId)?.sessionId;
+      if (sessionId) onOpenSakhaArtifact(sessionId, id);
     },
     openFile: onOpenFile,
     resume: onUsageLimitResume,
-    create: () => createMono().id,
+    create: () => createSakha().id,
   });
 
   const sessionPaneProps = {
     onToggleChatTerminal,
     terminalOpenProject:
-      !monoCovers && currentProjectDock?.open ? projectCwd : undefined,
+      !sakhaCovers && currentProjectDock?.open ? projectCwd : undefined,
     workspaceSwitchingSessionId: workspaceNavigation.pending
       ? active?.id
       : undefined,
@@ -18150,62 +18150,62 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   };
 
   // Renames, mascot picks and new projects show up on the rail.
-  const monoViewMono = monoViewId ? monoForSession(monoViewId) : undefined;
-  const selectedMonoActivity = resolveMonoActivity(
-    monoActivity,
-    monoViewSession,
+  const sakhaViewSakha = sakhaViewId ? sakhaForSession(sakhaViewId) : undefined;
+  const selectedSakhaActivity = resolveSakhaActivity(
+    sakhaActivity,
+    sakhaViewSession,
   );
   // The chat marks the turn whose activity the overview is showing.
-  const monoActivityShownTurnId =
-    monoOverviewOpen && monoOverviewTab === "activity"
-      ? selectedMonoActivity?.turnId
+  const sakhaActivityShownTurnId =
+    sakhaOverviewOpen && sakhaOverviewTab === "activity"
+      ? selectedSakhaActivity?.turnId
       : undefined;
-  const monoViewBlocks = monoViewSession?.blocks;
-  const monoViewBusy = !!monoViewSession?.busy;
-  const monoViewCwd = monoViewSession ? sessionWorkCwd(monoViewSession) : "";
-  const monoEditedPaths = useMemo(
+  const sakhaViewBlocks = sakhaViewSession?.blocks;
+  const sakhaViewBusy = !!sakhaViewSession?.busy;
+  const sakhaViewCwd = sakhaViewSession ? sessionWorkCwd(sakhaViewSession) : "";
+  const sakhaEditedPaths = useMemo(
     () =>
-      monoViewBlocks && !monoViewBusy
-        ? sessionEditPaths(monoViewBlocks)
+      sakhaViewBlocks && !sakhaViewBusy
+        ? sessionEditPaths(sakhaViewBlocks)
         : undefined,
-    [monoViewBlocks, monoViewBusy],
+    [sakhaViewBlocks, sakhaViewBusy],
   );
   // The session's changes, on the overview's tab instead of under a message.
-  const monoChangeTotals = useSessionChangeTotals(
-    monoViewSession?.id ?? "",
-    monoViewCwd,
+  const sakhaChangeTotals = useSessionChangeTotals(
+    sakhaViewSession?.id ?? "",
+    sakhaViewCwd,
     {
-      enabled: !monoViewSession?.worktreeRemoved,
-      busy: monoViewBusy,
-      editedPaths: monoEditedPaths,
+      enabled: !sakhaViewSession?.worktreeRemoved,
+      busy: sakhaViewBusy,
+      editedPaths: sakhaEditedPaths,
     },
   );
-  const monoLaunches = useMemo(
-    () => (monoViewBlocks ? monoSpawnedSessions(monoViewBlocks) : []),
-    [monoViewBlocks],
+  const sakhaLaunches = useMemo(
+    () => (sakhaViewBlocks ? sakhaSpawnedSessions(sakhaViewBlocks) : []),
+    [sakhaViewBlocks],
   );
-  const monoDocuments = useMemo(
-    () => (monoViewBlocks ? artifactCards(monoViewBlocks) : []),
-    [monoViewBlocks],
+  const sakhaDocuments = useMemo(
+    () => (sakhaViewBlocks ? artifactCards(sakhaViewBlocks) : []),
+    [sakhaViewBlocks],
   );
-  const monoActivityView =
-    monoViewSession && selectedMonoActivity ? (
-      <MonoActivityView
-        key={selectedMonoActivity.turnId}
-        blocks={selectedMonoActivity.blocks}
-        live={selectedMonoActivity.live}
-        cwd={sessionWorkCwd(monoViewSession)}
+  const sakhaActivityView =
+    sakhaViewSession && selectedSakhaActivity ? (
+      <SakhaActivityView
+        key={selectedSakhaActivity.turnId}
+        blocks={selectedSakhaActivity.blocks}
+        live={selectedSakhaActivity.live}
+        cwd={sessionWorkCwd(sakhaViewSession)}
         onApproval={
-          monoViewSession.worktreeRemoved
+          sakhaViewSession.worktreeRemoved
             ? undefined
             : (requestId, decision) =>
-                onApproval(monoViewSession.id, requestId, decision)
+                onApproval(sakhaViewSession.id, requestId, decision)
         }
         onOpenFile={onOpenFile}
         onOpenDiff={onOpenDiff}
       />
     ) : null;
-  // Status for the cards of the sessions the open Mono launched, rebuilt only
+  // Status for the cards of the sessions the open Sakha launched, rebuilt only
   // when one changes state or title rather than on every streamed token. One
   // that is no longer open cannot be running, so it reads as done.
   // A card names its session as the sidebar does. One that is not open has
@@ -18215,7 +18215,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     ReadonlyMap<string, string>
   >(() => new Map());
   const unopenedLaunchesKey = JSON.stringify(
-    monoLaunches.flatMap((launch) =>
+    sakhaLaunches.flatMap((launch) =>
       storedLaunchTitles.has(launch.sessionId) ||
       sessions.some((entry) => entry.id === launch.sessionId)
         ? []
@@ -18242,8 +18242,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       current = false;
     };
   }, [unopenedLaunchesKey]);
-  const monoLaunchesKey = JSON.stringify(
-    monoLaunches.map((launch) => {
+  const sakhaLaunchesKey = JSON.stringify(
+    sakhaLaunches.map((launch) => {
       const live = sessions.find((entry) => entry.id === launch.sessionId);
       return live
         ? [launch.sessionId, launchedSessionState(live), live.title]
@@ -18254,49 +18254,49 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           ];
     }),
   );
-  const monoLaunchedSessions = useMemo(
+  const sakhaLaunchedSessions = useMemo(
     () =>
       new Map<string, LaunchedSessionView>(
         (
-          JSON.parse(monoLaunchesKey) as [
+          JSON.parse(sakhaLaunchesKey) as [
             string,
             LaunchedSessionState,
             string,
           ][]
         ).map(([id, state, title]) => [id, { state, title }]),
       ),
-    [monoLaunchesKey],
+    [sakhaLaunchesKey],
   );
-  const monoShownSessionPane = shownMonoSessionId
-    ? sessions.find((session) => session.id === shownMonoSessionId)
+  const sakhaShownSessionPane = shownSakhaSessionId
+    ? sessions.find((session) => session.id === shownSakhaSessionId)
     : undefined;
-  const monoShownSessionActive =
-    !!monoShownSessionPane && monoShownSessionFocused;
-  const monoShownSessionView = monoShownSessionPane
+  const sakhaShownSessionActive =
+    !!sakhaShownSessionPane && sakhaShownSessionFocused;
+  const sakhaShownSessionView = sakhaShownSessionPane
     ? {
-        sessionId: monoShownSessionPane.id,
+        sessionId: sakhaShownSessionPane.id,
         title: sessionDisplayTitle(
-          monoShownSessionPane.title,
-          monoShownSessionPane.harness,
+          sakhaShownSessionPane.title,
+          sakhaShownSessionPane.harness,
         ),
         pane: (
           <SessionPane
             {...sessionPaneProps}
-            session={monoShownSessionPane}
-            // The Mono view covers the workspace, so a review opens
+            session={sakhaShownSessionPane}
+            // The Sakha view covers the workspace, so a review opens
             // beside the chat rather than in a hidden tab.
-            onOpenDiff={onOpenMonoDiff}
-            // The Mono runs this session; handing it off or asking for a
+            onOpenDiff={onOpenSakhaDiff}
+            // The Sakha runs this session; handing it off or asking for a
             // second opinion belongs in its own tab.
             onSecondOpinion={undefined}
             onHandoff={undefined}
             onContinue={undefined}
-            visible={monoCovers && !focusMode}
-            focused={monoShownSessionActive && !projectTerminalFocused}
+            visible={sakhaCovers && !focusMode}
+            focused={sakhaShownSessionActive && !projectTerminalFocused}
             inSplit={false}
             addToChatTarget={false}
             composerFocused={
-              monoShownSessionActive &&
+              sakhaShownSessionActive &&
               composerFocused &&
               !projectTerminalFocused &&
               !focusMode
@@ -18306,141 +18306,141 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
         ),
       }
     : undefined;
-  const monoOverviewPanel =
-    monoViewMono && monoViewSession ? (
-      <MonoOverview
-        key={monoViewMono.id}
-        open={monoOverviewOpen}
-        monoId={monoViewMono.id}
-        cwd={monoViewSession.cwd}
-        agent={monoLook(monoViewMono)}
-        state={monoState(monoViewSession)}
-        launches={monoLaunches}
+  const sakhaOverviewPanel =
+    sakhaViewSakha && sakhaViewSession ? (
+      <SakhaOverview
+        key={sakhaViewSakha.id}
+        open={sakhaOverviewOpen}
+        sakhaId={sakhaViewSakha.id}
+        cwd={sakhaViewSession.cwd}
+        agent={sakhaLook(sakhaViewSakha)}
+        state={sakhaState(sakhaViewSession)}
+        launches={sakhaLaunches}
         sessions={sessions}
         history={history}
-        documents={monoDocuments}
-        activity={monoActivityView}
+        documents={sakhaDocuments}
+        activity={sakhaActivityView}
         changes={{
-          sessionId: monoViewSession.id,
-          cwd: monoViewCwd,
-          totals: monoChangeTotals,
-          request: monoChangesRequest,
-          textHarness: monoViewSession.harness,
-          projects: monoViewMono.projects,
+          sessionId: sakhaViewSession.id,
+          cwd: sakhaViewCwd,
+          totals: sakhaChangeTotals,
+          request: sakhaChangesRequest,
+          textHarness: sakhaViewSession.harness,
+          projects: sakhaViewSakha.projects,
         }}
-        tab={monoOverviewTab}
-        onTabChange={setMonoOverviewTab}
+        tab={sakhaOverviewTab}
+        onTabChange={setSakhaOverviewTab}
         onOpenSession={(sessionId) =>
-          showMonoLaunchedSession(monoViewSession.id, sessionId)
+          showSakhaLaunchedSession(sakhaViewSession.id, sessionId)
         }
-        shownSession={monoShownSessionView}
+        shownSession={sakhaShownSessionView}
         // Back lands on every session it started.
         onBackFromSession={() => {
-          setMonoShownSession(null);
-          setMonoShownSessionFocused(false);
+          setSakhaShownSession(null);
+          setSakhaShownSessionFocused(false);
         }}
-        onOpenSessionInWorkspace={onOpenMonoLaunchedSession}
+        onOpenSessionInWorkspace={onOpenSakhaLaunchedSession}
         onOpenDocument={(id) => {
-          setMonoShownSession(null);
-          setMonoOverviewDocument(id);
+          setSakhaShownSession(null);
+          setSakhaOverviewDocument(id);
         }}
-        shownDocumentId={monoOverviewDocument ?? undefined}
-        onBackFromDocument={() => setMonoOverviewDocument(null)}
+        shownDocumentId={sakhaOverviewDocument ?? undefined}
+        onBackFromDocument={() => setSakhaOverviewDocument(null)}
         onOpenFile={onOpenFile}
-        onClose={() => setMonoOverviewOpen(false)}
-        windowControls={monoCovers && !IS_MAC ? <WindowControls /> : undefined}
+        onClose={() => setSakhaOverviewOpen(false)}
+        windowControls={sakhaCovers && !IS_MAC ? <WindowControls /> : undefined}
       />
     ) : null;
-  const monoSettingsDialog =
-    monoCovers &&
-    monoViewMono &&
-    monoViewSession &&
-    monoSettingsFor === monoViewMono.id ? (
-      <MonoSettingsDialog
-        key={monoViewMono.id}
-        monoId={monoViewMono.id}
-        agent={monoLook(monoViewMono)}
-        status={monoState(monoViewSession).status}
-        cwd={monoViewSession.cwd}
-        harness={monoViewSession.harness}
-        model={monoViewSession.model}
-        modelSettings={monoViewSession.modelSettings}
-        runtimeMode={monoViewSession.runtimeMode}
+  const sakhaSettingsDialog =
+    sakhaCovers &&
+    sakhaViewSakha &&
+    sakhaViewSession &&
+    sakhaSettingsFor === sakhaViewSakha.id ? (
+      <SakhaSettingsDialog
+        key={sakhaViewSakha.id}
+        sakhaId={sakhaViewSakha.id}
+        agent={sakhaLook(sakhaViewSakha)}
+        status={sakhaState(sakhaViewSession).status}
+        cwd={sakhaViewSession.cwd}
+        harness={sakhaViewSession.harness}
+        model={sakhaViewSession.model}
+        modelSettings={sakhaViewSession.modelSettings}
+        runtimeMode={sakhaViewSession.runtimeMode}
         providerAccount={
-          supportsProviderAccounts(monoViewSession.harness)
+          supportsProviderAccounts(sakhaViewSession.harness)
             ? {
                 accountId:
-                  monoViewSession.providerAccountId ??
-                  selectedProviderAccountId(monoViewSession.harness, monoViewSession.cwd),
+                  sakhaViewSession.providerAccountId ??
+                  selectedProviderAccountId(sakhaViewSession.harness, sakhaViewSession.cwd),
                 opensNewChat: false,
                 onSelect: (accountId) =>
-                  void onMonoAccountChange(monoViewSession.id, accountId),
+                  void onSakhaAccountChange(sakhaViewSession.id, accountId),
               }
             : undefined
         }
-        busy={!!monoViewSession.busy}
+        busy={!!sakhaViewSession.busy}
         onModelChange={(harness, model, switchChoice) =>
-          onModelChange(monoViewSession.id, harness, model, switchChoice)
+          onModelChange(sakhaViewSession.id, harness, model, switchChoice)
         }
         onModelSettingsChange={(settings) =>
-          onModelSettingsChange(monoViewSession.id, settings)
+          onModelSettingsChange(sakhaViewSession.id, settings)
         }
         onRuntimeModeChange={(mode) =>
-          onRuntimeModeChange(monoViewSession.id, mode)
+          onRuntimeModeChange(sakhaViewSession.id, mode)
         }
-        onReset={() => onResetMono(monoViewSession.id)}
-        onClose={() => setMonoSettingsFor(null)}
+        onReset={() => onResetSakha(sakhaViewSession.id)}
+        onClose={() => setSakhaSettingsFor(null)}
       />
     ) : null;
-  const monoRailState = useMemo(() => {
-    const states = new Map<string, MonoState>();
+  const sakhaRailState = useMemo(() => {
+    const states = new Map<string, SakhaState>();
     const unseen = new Map<string, number>();
-    for (const mono of listMonos()) {
-      const session = mono.sessionId
-        ? sessions.find((entry) => entry.id === mono.sessionId)
+    for (const sakha of listSakhas()) {
+      const session = sakha.sessionId
+        ? sessions.find((entry) => entry.id === sakha.sessionId)
         : undefined;
-      if (session) states.set(mono.id, monoState(session));
-      const count = mono.sessionId
-        ? monoReplies.counts.get(mono.sessionId)
+      if (session) states.set(sakha.id, sakhaState(session));
+      const count = sakha.sessionId
+        ? sakhaReplies.counts.get(sakha.sessionId)
         : undefined;
-      if (count) unseen.set(mono.id, count);
+      if (count) unseen.set(sakha.id, count);
     }
     return { states, unseen };
     // The roster is read through its snapshot.
-  }, [monosSnap, sessions, monoReplies.counts]);
-  const monoRail = useStableValue(monoRailState);
+  }, [sakhasSnap, sessions, sakhaReplies.counts]);
+  const sakhaRail = useStableValue(sakhaRailState);
   // Includes turns the app did not send, like the sidebar session list (L-122).
   const busyProjectPaths = useStableValue(
     workingProjectPaths(promptableSessions),
   );
-  const onOpenRailMono = useCallback(
-    (monoId: string) => void onOpenMono(monoId),
-    [onOpenMono],
+  const onOpenRailSakha = useCallback(
+    (sakhaId: string) => void onOpenSakha(sakhaId),
+    [onOpenSakha],
   );
-  const onDeleteRailMono = useCallback(
-    (monoId: string) => void onDeleteMono(monoId),
-    [onDeleteMono],
+  const onDeleteRailSakha = useCallback(
+    (sakhaId: string) => void onDeleteSakha(sakhaId),
+    [onDeleteSakha],
   );
   // The memoized sidebar only skips a streamed batch if this keeps identity.
-  const sidebarMonos = useMemo(
+  const sidebarSakhas = useMemo(
     () =>
-      monosEnabled
+      sakhasEnabled
         ? {
-            activeId: monoViewMono?.id,
-            states: monoRail.states,
-            unseenCounts: monoRail.unseen,
-            onOpen: onOpenRailMono,
-            onCreate: onCreateMono,
-            onDelete: onDeleteRailMono,
+            activeId: sakhaViewSakha?.id,
+            states: sakhaRail.states,
+            unseenCounts: sakhaRail.unseen,
+            onOpen: onOpenRailSakha,
+            onCreate: onCreateSakha,
+            onDelete: onDeleteRailSakha,
           }
         : undefined,
     [
-      monosEnabled,
-      monoViewMono?.id,
-      monoRail,
-      onOpenRailMono,
-      onCreateMono,
-      onDeleteRailMono,
+      sakhasEnabled,
+      sakhaViewSakha?.id,
+      sakhaRail,
+      onOpenRailSakha,
+      onCreateSakha,
+      onDeleteRailSakha,
     ],
   );
   const onDismissUpdate = useCallback(() => setUpdateNotice(null), []);
@@ -18459,7 +18459,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const compactRailActive = compactProjectRail && !projectRailOpen;
   const compactTitleNavigation =
     IS_MAC && compactRailActive && !chromeSurfaceOpen;
-  const compactTitleBar = compactTitleNavigation && !monoCovers;
+  const compactTitleBar = compactTitleNavigation && !sakhaCovers;
   // The inset layout keeps its tabs across the top of the window at all
   // times, with the rail and the card below them.
   const titleBarSpansWindow = insetLayout || compactTitleBar;
@@ -18469,7 +18469,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     insetLayout &&
     (rightPanelOpen || rightPanelClosing) &&
     !settingsOpen &&
-    !monoCovers &&
+    !sakhaCovers &&
     !activeAppView &&
     looksLikeProject(sidebarCwd);
   // The right panel grows from the card's edge and pushes the workspace. Its
@@ -18543,20 +18543,20 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const showRightPanelToggle =
     insetLayout && !settingsOpen && looksLikeProject(sidebarCwd);
   rightPanelToggleRef.current =
-    showRightPanelToggle && !(monoCovers && monoViewMono) && !activeAppView
+    showRightPanelToggle && !(sakhaCovers && sakhaViewSakha) && !activeAppView
       ? onToggleRightPanel
       : null;
   const rightPanelChanges = useProjectDiffStats(
     gitCwd || sidebarCwd,
     showRightPanelToggle && isLocalProject(sidebarCwd),
   );
-  const onToggleMonoOverview = () => setMonoOverviewOpen(!monoOverviewOpen);
-  const onOpenMonoViewSettings = monoViewMono
-    ? () => setMonoSettingsFor(monoViewMono.id)
+  const onToggleSakhaOverview = () => setSakhaOverviewOpen(!sakhaOverviewOpen);
+  const onOpenSakhaViewSettings = sakhaViewSakha
+    ? () => setSakhaSettingsFor(sakhaViewSakha.id)
     : undefined;
-  // A new session takes over from a Mono in view.
+  // A new session takes over from a Sakha in view.
   const onNewFromTitleBar = () => {
-    if (monoViewIdRef.current) closeMonoView();
+    if (sakhaViewIdRef.current) closeSakhaView();
     onNew();
   };
   // Fork (L-206): the arrow beside the tab strip's + opens these views.
@@ -18568,9 +18568,9 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const onOpenViewFromTitleBar = (view: AppView) => sidebarPages[view]();
   const workspaceTitleBar = (
     <TitleBar
-      // A Mono in full view stands apart from the project's tabs, except
+      // A Sakha in full view stands apart from the project's tabs, except
       // in the inset layout, where it is one of them.
-      tabs={monoCovers && !insetLayout ? NO_TITLE_TABS : titleTabs}
+      tabs={sakhaCovers && !insetLayout ? NO_TITLE_TABS : titleTabs}
       content={
         insetLayout && settingsOpen ? (
           <div
@@ -18580,24 +18580,24 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           />
         ) : undefined
       }
-      mono={
-        monoCovers && monoViewMono && monoViewSession
-          ? { look: monoLook(monoViewMono), state: monoState(monoViewSession) }
+      sakha={
+        sakhaCovers && sakhaViewSakha && sakhaViewSession
+          ? { look: sakhaLook(sakhaViewSakha), state: sakhaState(sakhaViewSession) }
           : undefined
       }
-      // The inset layout keeps these in the Mono's pane, under its tab.
-      onToggleMonoOverview={
-        monoCovers && !insetLayout ? onToggleMonoOverview : undefined
+      // The inset layout keeps these in the Sakha's pane, under its tab.
+      onToggleSakhaOverview={
+        sakhaCovers && !insetLayout ? onToggleSakhaOverview : undefined
       }
-      monoOverviewOpen={monoOverviewOpen}
-      onOpenMonoSettings={
-        monoCovers && !insetLayout ? onOpenMonoViewSettings : undefined
+      sakhaOverviewOpen={sakhaOverviewOpen}
+      onOpenSakhaSettings={
+        sakhaCovers && !insetLayout ? onOpenSakhaViewSettings : undefined
       }
-      hideWindowControls={monoCovers && monoOverviewOpen && !!monoOverviewPanel}
+      hideWindowControls={sakhaCovers && sakhaOverviewOpen && !!sakhaOverviewPanel}
       activeId={
-        monoViewSession
+        sakhaViewSession
           ? insetLayout
-            ? (monoViewTabId ?? "")
+            ? (sakhaViewTabId ?? "")
             : ""
           : insetLayout && activeAppView
             ? appViewTabId(activeAppView)
@@ -18614,7 +18614,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       }
       rightPanelDot={(rightPanelChanges?.files ?? 0) > 0}
       rightPanelUnavailable={!!activeAppView}
-      canGoBack={!!monoViewId || tabVisitNav.canBack}
+      canGoBack={!!sakhaViewId || tabVisitNav.canBack}
       canGoForward={tabVisitNav.canForward}
       onGoBack={onRailBack}
       onGoForward={onRailForward}
@@ -18708,7 +18708,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       tab={insetLayout ? "sessions" : sidebarTab}
       onTabChange={setSidebarTab}
       rightPanel={
-        insetLayout && !settingsOpen && !monoCovers
+        insetLayout && !settingsOpen && !sakhaCovers
           ? {
               host: rightPanelHost,
               open: rightPanelOpen || rightPanelClosing,
@@ -18750,7 +18750,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       onFileMoved={onFileMoved}
       onFileDeleted={onFileDeleted}
       canGoBack={
-        !!monoViewId ||
+        !!sakhaViewId ||
         tabVisitNav.canBack ||
         searchViewOpen ||
         settingsOpen ||
@@ -18782,8 +18782,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       onSelectProject={onSelectProjectFromRail}
       onOpenProject={pickProject}
       onRemoveProject={onRemoveProject}
-      monos={sidebarMonos}
-      monoViewActive={monoCovers}
+      sakhas={sidebarSakhas}
+      sakhaViewActive={sakhaCovers}
       onNew={onNew}
       openSessions={openProjectSessions}
       onNewTerminal={onNewTerminal}
@@ -18833,37 +18833,37 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
 
   const usageFooter = !usageFooterVisible(
     insetLayout,
-    settingsOpen ? "settings" : monoCovers ? "mono" : activeAppView ?? "workspace",
+    settingsOpen ? "settings" : sakhaCovers ? "sakha" : activeAppView ?? "workspace",
   ) ? null : (
       <UsageFooter
         processSessions={sessions}
         processMetadata={sidebarHistory}
         onStopProcess={onStop}
-        onShowTerminal={!monoCovers && isLocalProject(projectCwd) ? onShowProjectTerminal : undefined}
+        onShowTerminal={!sakhaCovers && isLocalProject(projectCwd) ? onShowProjectTerminal : undefined}
         onPressureChange={transcriptPool.setResourcePressure}
         providers={usageProviders}
         session={usageSession}
         project={usageSource?.cwd ?? projectCwd}
         onSelectAccount={onSelectProviderAccount}
         onManageAccounts={() => openSettings("providers", "provider-accounts")}
-        // A Mono in full view has no terminal of its own.
-        terminals={monoCovers ? undefined : runningTerminals}
-        terminalOpen={!monoCovers && runningTerminalOpen}
+        // A Sakha in full view has no terminal of its own.
+        terminals={sakhaCovers ? undefined : runningTerminals}
+        terminalOpen={!sakhaCovers && runningTerminalOpen}
         onToggleTerminal={onToggleRunningTerminal}
         onNewTerminal={
-          !monoCovers && isLocalProject(projectCwd) ? onNewTerminal : undefined
+          !sakhaCovers && isLocalProject(projectCwd) ? onNewTerminal : undefined
         }
         onToggleProjectTerminal={
-          !monoCovers && isLocalProject(projectCwd)
+          !sakhaCovers && isLocalProject(projectCwd)
             ? onToggleProjectTerminal
             : undefined
         }
         projectTerminalActive={
-          !monoCovers &&
+          !sakhaCovers &&
           !!currentProjectDock &&
           currentProjectDock.pane.files.length > 0
         }
-        projectTerminalOpen={!monoCovers && !!currentProjectDock?.open}
+        projectTerminalOpen={!sakhaCovers && !!currentProjectDock?.open}
         inset={insetLayout}
       />
     );
@@ -18874,7 +18874,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const projectDockHosts = projectTerminals.map((dock) => {
     const show =
       (dock.open || dockClosingShown) &&
-      !monoCovers &&
+      !sakhaCovers &&
       sameProjectPath(dock.projectPath, projectCwd);
     return (
       <div
@@ -18961,8 +18961,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   ) : null;
 
   const zenBackToChat = (): void => setZenTool("chat");
-  const zenMonoSession = zenMonoSessionId
-    ? sessions.find((session) => session.id === zenMonoSessionId)
+  const zenSakhaSession = zenSakhaSessionId
+    ? sessions.find((session) => session.id === zenSakhaSessionId)
     : undefined;
   const zenView = zenMode ? (
     <ZenView
@@ -18974,12 +18974,12 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       focusedId={focusPaneId}
       tool={zenTool}
       onToolChange={setZenTool}
-      monoId={zenMonoId}
-      showMonos={monosEnabled}
-      onOpenMono={(monoId) => {
-        setZenTool("monos");
-        // Coming back to the open Mono keeps its chat as it was.
-        if (monoId !== zenMonoId) void onZenOpenMono(monoId);
+      sakhaId={zenSakhaId}
+      showSakhas={sakhasEnabled}
+      onOpenSakha={(sakhaId) => {
+        setZenTool("sakhas");
+        // Coming back to the open Sakha keeps its chat as it was.
+        if (sakhaId !== zenSakhaId) void onZenOpenSakha(sakhaId);
       }}
       pinned={zenPinned}
       onTogglePin={onToggleZenPin}
@@ -19049,23 +19049,23 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           );
         if (tool === "phone") return <ShareTab onClose={zenBackToChat} />;
         return (
-          <ZenMonoChat
-            name={(zenMonoId && findMono(zenMonoId)?.name) || "Mono"}
+          <ZenSakhaChat
+            name={(zenSakhaId && findSakha(zenSakhaId)?.name) || "Sakha"}
             chat={
-              zenMonoSession ? (
+              zenSakhaSession ? (
                 <SessionPane
                   {...sessionPaneProps}
-                  session={zenMonoSession}
+                  session={zenSakhaSession}
                   visible
                   focused={!projectTerminalFocused}
                   inSplit={false}
                   addToChatTarget={false}
                   composerFocused={composerFocused && !projectTerminalFocused}
                   composerFocusToken={composerFocusToken}
-                  onOpenMonoSession={(sessionId) =>
+                  onOpenSakhaSession={(sessionId) =>
                     void onZenShow(0, sessionId)
                   }
-                  monoComposerUsage
+                  sakhaComposerUsage
                 />
               ) : null
             }
@@ -19310,7 +19310,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                     ) : null}
                     <div className="flex min-h-0 min-w-0 flex-1">
                       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                        {boardOpen && !monoCovers ? null : titleBarInBody && !focusMode ? workspaceTitleBar : null}
+                        {boardOpen && !sakhaCovers ? null : titleBarInBody && !focusMode ? workspaceTitleBar : null}
 
                         <main className="relative flex min-h-0 min-w-0 flex-1">
                           <div
@@ -19328,10 +19328,10 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                                     key={tab.id}
                                     data-workspace-tab={tab.id}
                                     aria-hidden={
-                                      tab.id !== activeTabId || monoCovers
+                                      tab.id !== activeTabId || sakhaCovers
                                     }
                                     className={
-                                      tab.id === activeTabId && !monoCovers
+                                      tab.id === activeTabId && !sakhaCovers
                                         ? "absolute inset-0 flex h-full min-h-0 flex-col"
                                         : "hidden"
                                     }
@@ -19342,7 +19342,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                                         visible={
                                           tab.id === activeTabId &&
                                           !inboxViewOpen &&
-                                          !monoCovers &&
+                                          !sakhaCovers &&
                                           !focusMode &&
                                           (!boardOpen || boardPaneVisible)
                                         }
@@ -19356,7 +19356,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                                         fileErrorCounts={fileErrorCounts}
                                         focusedId={
                                           tab.id === activeTabId &&
-                                          !monoViewId &&
+                                          !sakhaViewId &&
                                           !inboxViewOpen &&
                                           !tab.diffFocused &&
                                           !projectTerminalFocused
@@ -19371,7 +19371,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                                         composerFocused={
                                           composerFocused &&
                                           !projectTerminalFocused &&
-                                          !monoViewId &&
+                                          !sakhaViewId &&
                                           !focusMode
                                         }
                                         composerFocusToken={composerFocusToken}
@@ -19401,14 +19401,14 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                                 ))}
                                 {sessions
                                   .filter((session) =>
-                                    isMonoSession(session.id),
+                                    isSakhaSession(session.id),
                                   )
                                   .map((session) => {
-                                    const visible = monoViewId === session.id && !focusMode;
+                                    const visible = sakhaViewId === session.id && !focusMode;
                                     return (
                                       <div
                                         key={session.id}
-                                        data-mono-view={session.id}
+                                        data-sakha-view={session.id}
                                         aria-hidden={!visible}
                                         inert={!visible || undefined}
                                         className={
@@ -19419,15 +19419,15 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                                       >
                                         {insetLayout &&
                                         visible &&
-                                        monoViewMono ? (
-                                          <MonoViewActions
-                                            name={monoLook(monoViewMono).name}
-                                            overviewOpen={monoOverviewOpen}
+                                        sakhaViewSakha ? (
+                                          <SakhaViewActions
+                                            name={sakhaLook(sakhaViewSakha).name}
+                                            overviewOpen={sakhaOverviewOpen}
                                             onToggleOverview={
-                                              onToggleMonoOverview
+                                              onToggleSakhaOverview
                                             }
                                             onOpenSettings={
-                                              onOpenMonoViewSettings
+                                              onOpenSakhaViewSettings
                                             }
                                             // The overview header's row, so both share a centre line.
                                             className="absolute right-2.5 top-0 z-10 h-10"
@@ -19440,7 +19440,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                                           focused={
                                             visible &&
                                             !projectTerminalFocused &&
-                                            !monoShownSessionActive
+                                            !sakhaShownSessionActive
                                           }
                                           inSplit={false}
                                           addToChatTarget={visible}
@@ -19448,31 +19448,31 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                                             visible &&
                                             composerFocused &&
                                             !projectTerminalFocused &&
-                                            !monoShownSessionActive
+                                            !sakhaShownSessionActive
                                           }
                                           composerFocusToken={
                                             composerFocusToken
                                           }
-                                          onShowMonoSessions={onShowMonoSessions}
-                                          onShowMonoActivity={
-                                            onShowMonoActivity
+                                          onShowSakhaSessions={onShowSakhaSessions}
+                                          onShowSakhaActivity={
+                                            onShowSakhaActivity
                                           }
-                                          onOpenArtifact={onOpenMonoArtifact}
-                                          onOpenDiff={onOpenMonoDiff}
-                                          onCommitChanges={onCommitMonoChanges}
-                                          monoActivityTurnId={
-                                            monoActivityShownTurnId
+                                          onOpenArtifact={onOpenSakhaArtifact}
+                                          onOpenDiff={onOpenSakhaDiff}
+                                          onCommitChanges={onCommitSakhaChanges}
+                                          sakhaActivityTurnId={
+                                            sakhaActivityShownTurnId
                                           }
-                                          onOpenMonoSession={onOpenMonoSession}
-                                          monoLaunchedSessions={
+                                          onOpenSakhaSession={onOpenSakhaSession}
+                                          sakhaLaunchedSessions={
                                             visible
-                                              ? monoLaunchedSessions
+                                              ? sakhaLaunchedSessions
                                               : undefined
                                           }
-                                          openMonoSessionId={shownMonoSessionId}
+                                          openSakhaSessionId={shownSakhaSessionId}
                                           // The inset footer stays under a
-                                          // Mono and shows its usage.
-                                          monoComposerUsage={!insetLayout}
+                                          // Sakha and shows its usage.
+                                          sakhaComposerUsage={!insetLayout}
                                         />
                                       </div>
                                     );
@@ -19502,7 +19502,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                                 !clickupViewOpen &&
                                 !shareViewOpen &&
                                 !browserViewOpen &&
-                                !monoViewId &&
+                                !sakhaViewId &&
                                 activeLinkedWorkItemPanel?.sessionId ===
                                   panel.sessionId
                               }
@@ -19525,8 +19525,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                           {!focusMode && !anyAppViewOpen ? <SharePanel /> : null}
                         </main>
                       </div>
-                      {monoCovers ? monoOverviewPanel : null}
-                      {monoSettingsDialog}
+                      {sakhaCovers ? sakhaOverviewPanel : null}
+                      {sakhaSettingsDialog}
                     </div>
                   </div>
                     </SessionSurface>
@@ -19827,12 +19827,12 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                         compactRail={!insetLayout && compactRailActive}
                         projects={recents.map((recent) => recent.path)}
                         currentProject={projectCwd === "~" ? null : projectCwd}
-                        monos={clickupMonos}
+                        sakhas={clickupSakhas}
                         samePath={sameProjectPath}
                         onClose={onLeaveClickup}
                         onToggleSidebar={onToggleSidebar}
                         onStartSession={onClickupStartSession}
-                        onGiveToMono={onClickupGiveToMono}
+                        onGiveToSakha={onClickupGiveToSakha}
                         onContinueSession={onClickupContinueSession}
                         sessionStatus={clickupSessionStatus}
                       />

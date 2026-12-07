@@ -1,6 +1,6 @@
-# Progress — Aside link: Ask Aside runs on MonoCode's CLIs ("Hari" in Aside)
+# Progress — Aside link: Ask Aside runs on Hari's CLIs ("Hari" in Aside)
 
-- Branch: `feature/aside-hari` (worktree `E:\Developing\OpenSource\mono-clone-aside`)
+- Branch: `feature/aside-hari` (worktree `E:\Developing\OpenSource\hari-aside`)
 - Base commit: `62a2a762`
 - Created: 2026-11-14 05:56 IST
 - Tier: Large
@@ -8,16 +8,16 @@
 ## Idea
 
 Aside's "Ask Aside" side panel only runs Aside's own subscription or API-key models. Nakul already pays for and
-runs Claude Code, Command Code and Antigravity CLI inside MonoCode. Let Ask Aside use them: MonoCode serves a
+runs Claude Code, Command Code and Antigravity CLI inside Hari. Let Ask Aside use them: Hari serves a
 local OpenAI-compatible endpoint, Aside lists its models as "Hari · Claude" and so on, and each Ask Aside chat
-becomes a MonoCode session in a project named **CLI**, so it can be read and continued from MonoCode's sidebar.
+becomes a Hari session in a project named **CLI**, so it can be read and continued from Hari's sidebar.
 
 - User story: As Nakul, I want to pick "Hari · Claude" in Ask Aside so that my Claude Code subscription answers,
-  and I can open the same chat later in MonoCode.
+  and I can open the same chat later in Hari.
 
 ## Research
 
-Reverse engineered from Aside 1.26 (daemon `aside-daemon.exe`, a Node SEA bundling pi-mono) with a probe
+Reverse engineered from Aside 1.26 (daemon `aside-daemon.exe`, a Node SEA bundling pi-sakha) with a probe
 endpoint (`E:\Developing\Temptesting\aside-bridge-probe\server.mjs`):
 
 - Custom providers live in `~/.aside/u/<n>/models.json` and are picked up live:
@@ -42,14 +42,14 @@ Thin Rust transport, all logic in pure TypeScript with tests.
 
 - `src-tauri/src/aside_link.rs` — `tiny_http` server on `127.0.0.1:<port>` (default 4518), bearer key (random,
   kept in app data `aside-link.json`, never sent to the webview). `GET /v1/models`; `POST /v1/chat/completions`
-  (16 MB cap, 8 in flight) is emitted as `monocode-aside-request` to the attached workspace window. The reply
+  (16 MB cap, 8 in flight) is emitted as `hari-aside-request` to the attached workspace window. The reply
   streams from `aside_link_push` / `aside_link_finish` as SSE, with keepalive comments every 5 s. A failed write
-  means Aside stopped or closed the chat: `monocode-aside-cancel` reaches the window, which stops the turn.
-  `aside_link_write_models` merges `monocode-*` providers into every `~/.aside/u/*/models.json` (one-time
+  means Aside stopped or closed the chat: `hari-aside-cancel` reaches the window, which stops the turn.
+  `aside_link_write_models` merges `hari-*` providers into every `~/.aside/u/*/models.json` (one-time
   backup, atomic write). The CLI project folder `<app data>/aside-link/CLI` gets `.claude/settings.json`
   denying `mcp__aside__exec`.
 - `src/features/aside-link/model/` — request validation and classification, conversation keys, title answer,
-  SSE chunks, reply progress from a session, Aside provider entries from MonoCode's model catalog.
+  SSE chunks, reply progress from a session, Aside provider entries from Hari's model catalog.
 - `src/features/aside-link/hooks/useAsideLink.ts` — attaches the window, answers requests, maps Aside chats to
   sessions, streams progress, stops on cancel.
 - `App.tsx` — wires the hook beside `useMobileWorkspace` with start/send/stop callbacks; pins the CLI project.
@@ -63,11 +63,11 @@ Thin Rust transport, all logic in pure TypeScript with tests.
 4. A first turn starts a new session in the CLI project with the chosen harness, model and effort (Claude in
    Interactive mode) and streams the assistant's text back; tool steps stream as thinking lines.
 5. The next turn of the same Aside chat continues the same session; a new Aside chat starts a new session.
-6. Editing or regenerating an earlier message, or a chat MonoCode never saw, starts a new session that carries
+6. Editing or regenerating an earlier message, or a chat Hari never saw, starts a new session that carries
    the earlier Aside history as context.
-7. Stopping in Aside stops the MonoCode turn.
-8. "Add models to Aside" adds `monocode-claude`, `monocode-command-code` and `monocode-antigravity-cli` to every
-   Aside account's models.json without touching other providers, and replaces older `monocode-*` entries.
+7. Stopping in Aside stops the Hari turn.
+8. "Add models to Aside" adds `hari-claude`, `hari-command-code` and `hari-antigravity-cli` to every
+   Aside account's models.json without touching other providers, and replaces older `hari-*` entries.
 9. Turning the link off stops the server; the key never reaches the webview or logs.
 
 ### States
@@ -101,10 +101,10 @@ harnesses; account switching per model (default account per harness).
   `browser_view.rs`, `claude_interactive.rs`, `fs.rs`, `session_panel.rs`, `webview_recovery.rs`, and the
   base's `mod` order in `lib.rs`). `aside_link.rs` is formatted.
 
-- 2026-11-14 (L-283): Aside's picker shows the provider **key**, not its `name`, so `monocode-claude` read as "monocode". Keys are now `hari-claude-interactive` (per account when there are several), `hari-command-code`, `hari-antigravity`.
-- 2026-11-14 (L-283): a Command Code session in the CLI project ran `aside exec "…"` in a shell. Without `-m`, Aside uses its default model (a Hari one), so each call came back as a new MonoCode chat and some delegated again; the parent hit Command Code's 30-minute turn limit. A new chat without the side panel note that arrives while another link turn runs is now refused with a message, and the guide forbids `aside exec`/`aside task` without `-m`.
+- 2026-11-14 (L-283): Aside's picker shows the provider **key**, not its `name`, so `hari-claude` read as "hari". Keys are now `hari-claude-interactive` (per account when there are several), `hari-command-code`, `hari-antigravity`.
+- 2026-11-14 (L-283): a Command Code session in the CLI project ran `aside exec "…"` in a shell. Without `-m`, Aside uses its default model (a Hari one), so each call came back as a new Hari chat and some delegated again; the parent hit Command Code's 30-minute turn limit. A new chat without the side panel note that arrives while another link turn runs is now refused with a message, and the guide forbids `aside exec`/`aside task` without `-m`.
 - 2026-11-14 (L-283): Aside's background pass `aside:aux:memory-dream` ("You are Aside's memory dreaming pass.") was starting sessions; it is answered "No changes." locally. Models now set `compat.sendSessionAffinityHeaders`, so the daemon sends `x-session-affinity` (Aside's chat ID), which scopes the conversation key.
-- Limitation (lifted by L-449, [aside-link-sync-plan.md](aside-link-sync-plan.md)): a message sent from MonoCode into an Aside chat's session did not appear in Aside. It now goes through `aside session resume`.
+- Limitation (lifted by L-449, [aside-link-sync-plan.md](aside-link-sync-plan.md)): a message sent from Hari into an Aside chat's session did not appear in Aside. It now goes through `aside session resume`.
 - Not Aside: "Antigravity CLI returned a different conversation while resuming" on a normal session came from agy no longer holding that conversation locally (older conversations were gone from `~/.gemini/antigravity-cli/`); follow-up proposed separately.
 
 ## Learnings

@@ -1,4 +1,4 @@
-# Fork (L-429): every day-to-day command for mono-clone in one place.
+# Fork (L-429): every day-to-day command for hari in one place.
 # Run `just` to list them. Recipes run in Windows PowerShell (this fork is built on Windows).
 #
 # Settings you can override with environment variables:
@@ -14,10 +14,10 @@ pc_ip := env("PC_IP", "192.168.1.7")
 metro_port := env("METRO_PORT", "8082")
 
 adb := if phone == "" { "adb" } else { "adb -s " + phone }
-dev_package := "com.hardbeat920.monocodemobile.dev"
-release_package := "com.hardbeat920.monocodemobile"
-fork_remote := "nakul-fork"
-fork_repo := "imnakul/hari---Multiagent-Harness-with-Task-Session-Manager"
+dev_package := "com.imnakul.hari.dev"
+release_package := "com.imnakul.hari"
+fork_remote := "origin"
+fork_repo := "imnakul/hari"
 
 # List every command
 default:
@@ -31,14 +31,14 @@ install:
     npm install
     npm install --prefix mobile
 
-# ─── Desktop (MonoCode / Hari for Windows) ──────────────────────────
+# ─── Desktop (Hari for Windows) ─────────────────────────────────
 
 # Run the desktop app with hot reload (data shared with the installed app)
 [group('desktop')]
 app:
     npm run tauri dev
 
-# Run the desktop app as "MonoCode Dev" with its own data, beside the installed one
+# Run the desktop app as "Hari Dev" with its own data, beside the installed one
 [group('desktop')]
 app-dev:
     npm run tauri:dev-profile
@@ -207,12 +207,12 @@ phone-reverse:
 # Open Hari Dev straight into Metro over adb
 [group('phone')]
 phone-open:
-    {{adb}} shell am start -a android.intent.action.VIEW -d "'exp+monocode-mobile://expo-development-client/?url=http%3A%2F%2Flocalhost%3A{{metro_port}}'" {{dev_package}}
+    {{adb}} shell am start -a android.intent.action.VIEW -d "'exp+hari-mobile://expo-development-client/?url=http%3A%2F%2Flocalhost%3A{{metro_port}}'" {{dev_package}}
 
 # Open Hari Dev into Metro over Wi-Fi (no adb reverse needed)
 [group('phone')]
 phone-open-wifi:
-    {{adb}} shell am start -a android.intent.action.VIEW -d "'exp+monocode-mobile://expo-development-client/?url=http%3A%2F%2F{{pc_ip}}%3A{{metro_port}}'" {{dev_package}}
+    {{adb}} shell am start -a android.intent.action.VIEW -d "'exp+hari-mobile://expo-development-client/?url=http%3A%2F%2F{{pc_ip}}%3A{{metro_port}}'" {{dev_package}}
 
 # Fix a blank Hari Dev: forward Metro, close the app, open it again
 [group('phone')]
@@ -279,36 +279,29 @@ phone-versions:
 version:
     @node -p "require('./package.json').version"
 
-# Set the version in all five version files (e.g. `just bump 0.16.0-local80`)
+# Set an exact version in all five version files (e.g. `just bump 0.17.0`)
 [group('release')]
-[script("node")]
-[extension(".mjs")]
 bump new:
-    import { readFileSync, writeFileSync } from "node:fs";
-    const next = "{{new}}";
-    if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(next)) throw new Error(`Not a version: ${next}`);
-    const old = JSON.parse(readFileSync("package.json", "utf8")).version;
-    for (const file of ["package.json", "package-lock.json", "Cargo.toml", "Cargo.lock", "src-tauri/tauri.conf.json"]) {
-      const text = readFileSync(file, "utf8");
-      if (!text.includes(old)) throw new Error(`${old} not found in ${file}`);
-      writeFileSync(file, text.split(old).join(next));
-    }
-    console.log(`${old} -> ${next}. Add a changelog entry, commit, then: just release`);
+    node scripts/bump-version.mjs {{new}}
 
-# Tag the current version and push the branch and tag (starts the Hari release build)
+# Show the version the next release would get: build, minor or major
 [group('release')]
-[confirm('Push the branch and tag this version to start a release?')]
+next-version level="build":
+    node scripts/bump-version.mjs --next {{level}}
+
+# Release: push main. CI bumps BUILD (or MINOR/MAJOR with #minor/#major in the
+# commit message), tags hari-v<version> and publishes the installer and APK.
+[group('release')]
+[confirm('Push main to start a release?')]
 [script("powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File")]
 [extension(".ps1")]
 release:
     $ErrorActionPreference = "Stop"
     if (git status --porcelain) { throw "Commit your changes first." }
-    $version = node -p "require('./package.json').version"
     $branch = git branch --show-current
-    git tag "hari-v$version"
-    if ($LASTEXITCODE -ne 0) { throw "Tag hari-v$version already exists." }
-    git push {{fork_remote}} $branch "hari-v$version"
-    "Started the release of $version. Follow it with: just release-status"
+    if ($branch -ne "main") { throw "Releases come from main; you are on $branch." }
+    git push {{fork_remote}} main
+    "Pushed main. The Hari release workflow bumps the version and builds. Follow it with: just release-status"
 
 # Show the latest release builds and releases
 [group('release')]
@@ -318,26 +311,26 @@ release-status:
 
 # ─── Backups ─────────────────────────────────────────────────────────
 
-# Safe copy of MonoCode's databases to a folder (or MONOCODE_BACKUP_DIR); keeps the newest 7
+# Safe copy of Hari's databases to a folder (or HARI_BACKUP_DIR); keeps the newest 7
 [group('backup')]
 [script("node", "--no-warnings")]
 [extension(".mjs")]
-backup-db dest=env("MONOCODE_BACKUP_DIR", ""):
+backup-db dest=env("HARI_BACKUP_DIR", ""):
     import { DatabaseSync, backup } from "node:sqlite";
     import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
     import { join } from "node:path";
     const dest = String.raw`{{dest}}`;
-    if (!dest) throw new Error("Give a folder: just backup-db D:\\Backups\\MonoCode (or set MONOCODE_BACKUP_DIR)");
-    const source = join(process.env.APPDATA, "com.monocode.desktop");
+    if (!dest) throw new Error("Give a folder: just backup-db D:\\Backups\\Hari (or set HARI_BACKUP_DIR)");
+    const source = join(process.env.APPDATA, "com.imnakul.hari.desktop");
     const pad = (n) => String(n).padStart(2, "0");
     const now = new Date();
     const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
     const folder = join(dest, stamp);
     mkdirSync(folder, { recursive: true });
-    for (const name of ["monocode.db", "activity.db"]) {
+    for (const name of ["hari.db", "activity.db"]) {
       const from = join(source, name);
       if (!existsSync(from)) continue;
-      // SQLite's online backup: a consistent copy even while MonoCode writes (WAL mode).
+      // SQLite's online backup: a consistent copy even while Hari writes (WAL mode).
       const db = new DatabaseSync(from, { readOnly: true });
       try {
         await backup(db, join(folder, name));
@@ -350,28 +343,28 @@ backup-db dest=env("MONOCODE_BACKUP_DIR", ""):
     for (const old of copies.slice(0, -7)) rmSync(join(dest, old), { recursive: true, force: true });
     console.log(`Saved to ${folder} (${Math.min(copies.length, 7)} copies kept)`);
 
-# Save MonoCode's config to the private config-backups repo (chezmoi) and push it
+# Save Hari's config to the private config-backups repo (chezmoi) and push it
 [group('backup')]
-[confirm('Add MonoCode config changes to config-backups and push to GitHub?')]
+[confirm('Add Hari config changes to config-backups and push to GitHub?')]
 [script("powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File")]
 [extension(".ps1")]
 backup-config:
     $ErrorActionPreference = "Stop"
-    # winget tools (chezmoi) live on the user PATH, which a MonoCode terminal may not have.
+    # winget tools (chezmoi) live on the user PATH, which a Hari terminal may not have.
     $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
-    $base = Join-Path $env:APPDATA "com.monocode.desktop"
+    $base = Join-Path $env:APPDATA "com.imnakul.hari.desktop"
     $account = Get-ChildItem (Join-Path $base "provider-accounts\claude") -Directory | Select-Object -First 1
     # Sign-in files are never added: .credentials.json, .claude.json, Codex auth.json, aside-link.json, mobile-access.json.
     $paths = @(
       "CLAUDE.md", "settings.json", "settings.local.json", "memory", "session-backups" | ForEach-Object { Join-Path $account.FullName $_ }
     ) + (Get-ChildItem (Join-Path $account.FullName "skills") -Directory | Where-Object Name -ne ".trash" | ForEach-Object FullName) + (
-      "monos", "share-settings.json", "phone-apps.json", "phone-minimal.json", "share-bar.json", "wallpaper", "backgrounds", "project-logos", "note-assets" | ForEach-Object { Join-Path $base $_ }
+      "sakhas", "share-settings.json", "phone-apps.json", "phone-minimal.json", "share-bar.json", "wallpaper", "backgrounds", "project-logos", "note-assets" | ForEach-Object { Join-Path $base $_ }
     )
     foreach ($path in $paths) { if (Test-Path $path) { chezmoi add $path } }
     $repo = chezmoi source-path
     git -C $repo add -A
     if (-not (git -C $repo status --porcelain)) { "Nothing changed."; exit 0 }
-    git -C $repo commit -q -m "Update MonoCode config $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+    git -C $repo commit -q -m "Update Hari config $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
     git -C $repo push -q origin HEAD
     "Pushed: $(git -C $repo log --oneline -1)"
 

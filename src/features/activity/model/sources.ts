@@ -1,16 +1,16 @@
 import type { ActivityLog, AwSummary } from "./activity";
 
 /**
- * Fork (L-398): which sources the Activity page shows. MonoCode is the agent
+ * Fork (L-398): which sources the Activity page shows. Hari is the agent
  * log, Browser the sites and browser apps, Other apps the rest of the desktop
  * (apps, meetings, hourly notes), Phone the Hari screen time. Stored per
  * machine; at least one stays on.
  */
-export type ActivitySource = "monocode" | "browser" | "other" | "phone";
+export type ActivitySource = "hari" | "browser" | "other" | "phone";
 
-export const ACTIVITY_SOURCES_KEY = "monocode.activity.sources.v1";
-export const ALL_SOURCES: readonly ActivitySource[] = ["monocode", "browser", "other", "phone"];
-export const DEFAULT_SOURCES: readonly ActivitySource[] = ["monocode", "browser", "other"];
+export const ACTIVITY_SOURCES_KEY = "hari.activity.sources.v1";
+export const ALL_SOURCES: readonly ActivitySource[] = ["hari", "browser", "other", "phone"];
+export const DEFAULT_SOURCES: readonly ActivitySource[] = ["hari", "browser", "other"];
 
 const BROWSER_APP = /^(google[ -]chrome|chrome|chromium|msedge|microsoft[ -]edge|firefox|brave|opera|vivaldi|arc|zen)(\s.*)?$/i;
 
@@ -67,12 +67,12 @@ export function filterAw(aw: AwSummary, sources: readonly ActivitySource[]): AwS
   };
 }
 
-/** The log narrowed to the chosen sources: agent events and prompt notes need MonoCode, hourly notes Browser or Other apps. */
+/** The log narrowed to the chosen sources: agent events and prompt notes need Hari, hourly notes Browser or Other apps. */
 export function filterLog(log: ActivityLog, sources: readonly ActivitySource[]): ActivityLog {
-  const monocode = sources.includes("monocode");
+  const hari = sources.includes("hari");
   const desktop = sources.includes("browser") || sources.includes("other");
   return {
-    events: monocode ? log.events : [],
-    notes: log.notes.filter((note) => (note.kind === "hourly" ? desktop : monocode)),
+    events: hari ? log.events : [],
+    notes: log.notes.filter((note) => (note.kind === "hourly" ? desktop : hari)),
   };
 }

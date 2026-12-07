@@ -48,7 +48,7 @@ export function QuotaPanel({
   return (
     <div className="space-y-4">
       <p className="text-sm leading-relaxed text-content/55">
-        Only quota readings already obtained by normal MonoCode activity appear
+        Only quota readings already obtained by normal Hari activity appear
         here. The inspector never refreshes provider quota. Compare two
         observations for the same account and reset window.
       </p>

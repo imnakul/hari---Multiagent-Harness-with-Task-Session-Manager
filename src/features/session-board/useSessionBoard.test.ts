@@ -24,7 +24,7 @@ const onPaneVisible = vi.fn();
 const session = (overrides: Partial<Session> = {}): Session => ({
   id: "running",
   title: "Already running",
-  cwd: "E:/Projects/monocode",
+  cwd: "E:/Projects/hari",
   harness: "claude",
   model: "model",
   runtimeMode: "supervised",
@@ -119,7 +119,7 @@ it("captures an already-running session after StrictMode effect replay without a
         option.querySelector("[data-option-label]") ?? option
       ).textContent?.trim(),
     ),
-  ).toContain("monocode");
+  ).toContain("hari");
   await act(async () => projectTrigger.click());
 });
 

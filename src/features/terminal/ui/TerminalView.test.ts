@@ -14,7 +14,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 vi.mock("@tauri-apps/plugin-opener", () => ({
   openUrl: vi.fn(async () => {}),
 }));
-const browser = vi.hoisted(() => ({ openInMonoBrowser: vi.fn() }));
+const browser = vi.hoisted(() => ({ openInSakhaBrowser: vi.fn() }));
 vi.mock("../../browser/model/browserRequest", () => browser);
 
 const pty = vi.hoisted(() => ({
@@ -96,7 +96,7 @@ beforeEach(() => {
     setItem: (key: string, value: string) => void storage.set(key, value),
     removeItem: (key: string) => void storage.delete(key),
   });
-  browser.openInMonoBrowser.mockClear();
+  browser.openInSakhaBrowser.mockClear();
   vi.mocked(openUrl).mockClear();
 });
 
@@ -106,7 +106,7 @@ function setup() {
   return { host, root: createRoot(host) };
 }
 
-it("detects plain HTTP(S) URLs and opens them in MonoCode's Browser by default", async () => {
+it("detects plain HTTP(S) URLs and opens them in Hari's Browser by default", async () => {
   const { host, root } = setup();
   startTerminal("plain-links");
   const { Terminal } =
@@ -149,14 +149,14 @@ it("detects plain HTTP(S) URLs and opens them in MonoCode's Browser by default",
     for (const link of links!) {
       link.activate(new MouseEvent("click"), link.text);
     }
-    expect(browser.openInMonoBrowser.mock.calls).toEqual(urls.map((url) => [url]));
+    expect(browser.openInSakhaBrowser.mock.calls).toEqual(urls.map((url) => [url]));
     expect(openUrl).not.toHaveBeenCalled();
-    browser.openInMonoBrowser.mockClear();
+    browser.openInSakhaBrowser.mockClear();
     // Exercise the callback's guard even if a provider dispatches another scheme.
     for (const uri of blocked) {
       links![0].activate(new MouseEvent("click"), uri);
     }
-    expect(browser.openInMonoBrowser).not.toHaveBeenCalled();
+    expect(browser.openInSakhaBrowser).not.toHaveBeenCalled();
     expect(openUrl).not.toHaveBeenCalled();
   } finally {
     addon?.dispose();
@@ -202,7 +202,7 @@ it("opens only HTTP(S) URLs dispatched by the OSC 8 link handler, in the default
       handler.activate(new MouseEvent("click"), uri, undefined);
     }
     expect(openUrl).not.toHaveBeenCalled();
-    expect(browser.openInMonoBrowser).not.toHaveBeenCalled();
+    expect(browser.openInSakhaBrowser).not.toHaveBeenCalled();
   } finally {
     await act(async () => {
       root.unmount();

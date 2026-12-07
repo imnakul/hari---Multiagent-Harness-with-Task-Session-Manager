@@ -27,7 +27,7 @@ describe("visual answers context", () => {
   });
 
   it("ignores a damaged store", () => {
-    localStorage.setItem("monocode.visualContext", "[1,2]");
+    localStorage.setItem("hari.visualContext", "[1,2]");
     expect(visualContextReceipt("s1")).toBeUndefined();
   });
 

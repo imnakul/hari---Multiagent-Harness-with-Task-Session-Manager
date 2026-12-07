@@ -18,7 +18,7 @@ function row(extra: Partial<ProviderConversation> = {}): ProviderConversation {
     cwd: "/work",
     updatedAt: 1,
     archived: false,
-    monocodeSessionId: null,
+    hariSessionId: null,
     ...extra,
   };
 }
@@ -78,7 +78,7 @@ describe("liveNativeDependencies", () => {
 });
 
 describe("archiveProviderConversationRow", () => {
-  it("flips MonoCode-only visibility and keeps the list in step", async () => {
+  it("flips Hari-only visibility and keeps the list in step", async () => {
     const store = await loadedStore([row()]);
     const setArchived = vi.fn(async () => undefined);
     const syncSession = vi.fn(async () => true);
@@ -89,8 +89,8 @@ describe("archiveProviderConversationRow", () => {
     expect(store.getSnapshot().claude.rows).toHaveLength(0);
   });
 
-  it("synchronizes an existing MonoCode chat through the archive flow", async () => {
-    const linked = row({ monocodeSessionId: "s-9" });
+  it("synchronizes an existing Hari chat through the archive flow", async () => {
+    const linked = row({ hariSessionId: "s-9" });
     const store = await loadedStore([linked]);
     const syncSession = vi.fn(async () => true);
     const error = await archiveProviderConversationRow({ store, setArchived: async () => undefined, syncSession, row: linked, archived: true });
@@ -111,8 +111,8 @@ describe("archiveProviderConversationRow", () => {
     expect(store.getSnapshot().claude.rows).toHaveLength(1);
   });
 
-  it("undoes the provider flag when the MonoCode chat cannot follow", async () => {
-    const linked = row({ monocodeSessionId: "s-9" });
+  it("undoes the provider flag when the Hari chat cannot follow", async () => {
+    const linked = row({ hariSessionId: "s-9" });
     const store = await loadedStore([linked]);
     const setArchived = vi.fn(async () => undefined);
     const error = await archiveProviderConversationRow({ store, setArchived, syncSession: async () => false, row: linked, archived: true });
@@ -122,7 +122,7 @@ describe("archiveProviderConversationRow", () => {
   });
 
   it("reports a partial failure when even the undo fails", async () => {
-    const linked = row({ monocodeSessionId: "s-9" });
+    const linked = row({ hariSessionId: "s-9" });
     const store = await loadedStore([linked]);
     let calls = 0;
     const error = await archiveProviderConversationRow({

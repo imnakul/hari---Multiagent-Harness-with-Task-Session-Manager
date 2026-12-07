@@ -42,7 +42,7 @@ import {
 import { flushSync } from "react-dom";
 import { AttachmentChip } from "./AttachmentChip";
 import { GeneratedImage } from "./GeneratedImage";
-import { MonocodeSparkles } from "./MonocodeSparkles";
+import { HariSparkles } from "./HariSparkles";
 import { OrchestratorConstellation } from "./OrchestratorConstellation";
 import { PlanStepsBurst } from "./PlanStepsBurst";
 import { settleCatchUpFades } from "./wordFade";
@@ -85,16 +85,16 @@ import type {
   ApprovalScope,
 } from "../../../integrations/harness";
 import { PixelMascot } from "../../projects/ui/PixelMascot";
-import type { MonoLook } from "../../monos/model/mono";
+import type { SakhaLook } from "../../sakhas/model/sakha";
 import {
   launchAnchors,
-  monoSpawnedSessions,
+  sakhaSpawnedSessions,
   type LaunchedSessionView,
-} from "../../monos/model/monoSpawnedSessions";
-import type { MonoSpawnedSession } from "../model/session";
-import { LaunchedSessionCard } from "../../monos/ui/LaunchedSessionCard";
-import type { MessageDelivery } from "../../monos/model/monoMessaging";
-import { monoReactionBlocks } from "../../monos/model/monoReaction";
+} from "../../sakhas/model/sakhaSpawnedSessions";
+import type { SakhaSpawnedSession } from "../model/session";
+import { LaunchedSessionCard } from "../../sakhas/ui/LaunchedSessionCard";
+import type { MessageDelivery } from "../../sakhas/model/sakhaMessaging";
+import { sakhaReactionBlocks } from "../../sakhas/model/sakhaReaction";
 import {
   isHarnessAuthError,
   supportsHarnessLogin,
@@ -140,8 +140,8 @@ import { useTranscriptSelection } from "../hooks/useTranscriptSelection";
 import type { TranscriptLayout } from "../../settings/model/appearance";
 import { AgentMarkdown } from "./AgentMarkdown";
 import { MarkdownTableContext } from "./MarkdownTable";
-import { MonoWorkTicker } from "./MonoWorkTicker";
-import { monoWorkStatus } from "../model/monoWorkStatus";
+import { SakhaWorkTicker } from "./SakhaWorkTicker";
+import { sakhaWorkStatus } from "../model/sakhaWorkStatus";
 import { isEmojiOnlyMessage } from "../model/emojiMessage";
 import { attachmentPreviewSrc } from "../model/attachments";
 import { TranscriptSelectionMenu } from "./TranscriptSelectionMenu";
@@ -175,8 +175,8 @@ import {
   workKind,
   workSummaryLine,
   joinedTurnStart,
-  monoTurnLatestStart,
-  monoTurnRuns,
+  sakhaTurnLatestStart,
+  sakhaTurnRuns,
   opensNewStretch,
   type ActivityPhase,
   type ActivityPhaseKind,
@@ -186,10 +186,10 @@ import {
 import { lastUserTurnBlock } from "../model/editLastTurn";
 import { type ReviewIssue } from "../../inbox/model/githubTasks";
 import {
-  monoCodeToolCall,
-  monoCodeWorkSummary,
-  type MonoCodeToolCall,
-} from "../model/monocodeToolCall";
+  hariToolCall,
+  hariWorkSummary,
+  type HariToolCall,
+} from "../model/hariToolCall";
 import {
   isOperatorUserTurn,
   operatorEnabledInThread,
@@ -247,27 +247,27 @@ type Props = {
   onLoadEarlier?: (beforePrepend: () => void) => Promise<void>;
   onReturnToLatest?: () => void;
   busy?: boolean;
-  /** Provider activity started outside MonoCode, which may precede a queued local turn. */
+  /** Provider activity started outside Hari, which may precede a queued local turn. */
   externalTurnId?: string;
   cwd?: string;
-  /** Who the turns are by, in place of the model: a Mono's name. */
+  /** Who the turns are by, in place of the model: a Sakha's name. */
   agentName?: string;
-  /** A Mono's mascot and color, in place of the provider's mark. */
-  agentMascot?: Pick<MonoLook, "mascot" | "color">;
+  /** A Sakha's mascot and color, in place of the provider's mark. */
+  agentMascot?: Pick<SakhaLook, "mascot" | "color">;
   /** Keeps short conversations at the bottom and skips prompt-to-top anchoring. */
   bottomAligned?: boolean;
   /** Keeps process in the activity trail, with live progress in the header. */
   inlineWork?: boolean;
   messageDeliveries?: ReadonlyMap<string, MessageDelivery>;
   onRetryMessage?: (blockId: string) => void;
-  /** Fork (L-386): sends a waiting Mono message now, stopping the reply if the provider cannot steer. */
+  /** Fork (L-386): sends a waiting Sakha message now, stopping the reply if the provider cannot steer. */
   onSendMessageNow?: (blockId: string) => void;
-  /** Inspect a Mono turn in the activity sidebar. */
+  /** Inspect a Sakha turn in the activity sidebar. */
   onShowWork?: (turnId: string, blocks: Block[]) => void;
   activeWorkTurnId?: string;
   onShowSessions?: (turnId: string, blocks: Block[]) => void;
   activeSessionsTurnId?: string;
-  /** Open one of a Mono turn's launched sessions in the sidebar. */
+  /** Open one of a Sakha turn's launched sessions in the sidebar. */
   onOpenSession?: (turnId: string, blocks: Block[], sessionId: string) => void;
   /** Launched sessions' live status by id, where this window tracks it. */
   launchedSessions?: ReadonlyMap<string, LaunchedSessionView>;
@@ -428,11 +428,11 @@ function AgentTranscriptComponent({
   managed = false,
   sessionId,
 }: Props) {
-  const isMonoChat = !!agentMascot;
+  const isSakhaChat = !!agentMascot;
   const blocks = useMemo(() => {
-    // A Mono's reaction sits on the message it answers, not in a bubble.
-    const chatBlocks = isMonoChat
-      ? monoReactionBlocks(sourceBlocks)
+    // A Sakha's reaction sits on the message it answers, not in a bubble.
+    const chatBlocks = isSakhaChat
+      ? sakhaReactionBlocks(sourceBlocks)
       : sourceBlocks;
     if (!harness || !supportsHarnessLogin(harness)) return chatBlocks;
     const visibleBlocks = chatBlocks.filter(
@@ -446,7 +446,7 @@ function AgentTranscriptComponent({
     return visibleBlocks.length === chatBlocks.length
       ? chatBlocks
       : visibleBlocks;
-  }, [harness, isMonoChat, sourceBlocks]);
+  }, [harness, isSakhaChat, sourceBlocks]);
   const continueOperatorOn = useMemo(
     () => operatorEnabledInThread(sourceBlocks),
     [sourceBlocks],
@@ -626,7 +626,7 @@ function AgentTranscriptComponent({
     (el: HTMLDivElement | null) => {
       scroller.current = el;
       setScrollerEl(el);
-      // The Mono already has overscroll-none. Prefer native scrolling where
+      // The Sakha already has overscroll-none. Prefer native scrolling where
       // supported so its first wheel event need not wait on a blocking listener.
       const nativeOverscroll =
         bottomAligned && CSS.supports?.("overscroll-behavior", "none");
@@ -896,7 +896,7 @@ function AgentTranscriptComponent({
     ? externalTurnIndex
     : turns.reduce(
     (latest, turn, index) =>
-      turn[0].monoHabit || turn[0].role === "handoff" ? latest : index,
+      turn[0].sakhaHabit || turn[0].role === "handoff" ? latest : index,
     -1,
   );
   const firstVisibleTurn = Math.max(0, turns.length - visibleTurnCount);
@@ -1277,7 +1277,7 @@ function AgentTranscriptComponent({
       <MarkdownTableContext.Provider value={tableActions}>
     <div
       ref={setScroller}
-      className={`agent-transcript h-full overflow-y-auto overscroll-none [overflow-anchor:none] font-mono text-[13px] leading-5${bottomAligned ? " mono-transcript-fades scrollbar-none" : ""}`}
+      className={`agent-transcript h-full overflow-y-auto overscroll-none [overflow-anchor:none] font-mono text-[13px] leading-5${bottomAligned ? " sakha-transcript-fades scrollbar-none" : ""}`}
     >
       <TranscriptContent bottomAligned={bottomAligned}>
         {onReturnToLatest ? (
@@ -1328,21 +1328,21 @@ function AgentTranscriptComponent({
         ) : null}
         {visibleTurns.map((turn, turnIndex) => {
           const isLastTurn = firstVisibleTurn + turnIndex === turns.length - 1;
-          // A Mono's own follow-up replies join the turn they follow; each
+          // A Sakha's own follow-up replies join the turn they follow; each
           // run keeps its prompt, but the turn reads as one message.
-          const runs = inlineWork ? monoTurnRuns(turn) : [turn];
+          const runs = inlineWork ? sakhaTurnRuns(turn) : [turn];
           const userBlock = inlineWork
-            ? monoTurnUserBlock(runs[0], messageDeliveries)
+            ? sakhaTurnUserBlock(runs[0], messageDeliveries)
             : turnUserBlock(turn, managed);
           const lastRun =
             runs.length > 1
-              ? monoTurnUserBlock(runs[runs.length - 1], messageDeliveries)
+              ? sakhaTurnUserBlock(runs[runs.length - 1], messageDeliveries)
               : userBlock;
-          const habit = turn[0].monoHabit;
+          const habit = turn[0].sakhaHabit;
           const externalTurnActive =
             !!externalTurnId &&
             turn.some((block) => block.externalTurnId === externalTurnId);
-          // Older saved reports may have lost their habit tag. A Mono's
+          // Older saved reports may have lost their habit tag. A Sakha's
           // standalone reply still needs its identity and response actions.
           const standaloneReply =
             !userBlock && !!(agentName || habit) && turn.some(isProseBlock);
@@ -1351,7 +1351,7 @@ function AgentTranscriptComponent({
               ? sumDurations(
                   runs.map(
                     (run) =>
-                      monoTurnUserBlock(run, messageDeliveries)?.durationMs,
+                      sakhaTurnUserBlock(run, messageDeliveries)?.durationMs,
                   ),
                 )
               : userBlock?.durationMs;
@@ -1383,9 +1383,9 @@ function AgentTranscriptComponent({
           const previousAt = !previousTurn
             ? undefined
             : inlineWork
-              ? monoTurnLatestStart(previousTurn)
+              ? sakhaTurnLatestStart(previousTurn)
               : (turnUserBlock(previousTurn, managed)?.startedAt ??
-                previousTurn[0].monoHabit?.at ??
+                previousTurn[0].sakhaHabit?.at ??
                 previousTurn[0].startedAt);
           const stampAt =
             daySeparators &&
@@ -1419,10 +1419,10 @@ function AgentTranscriptComponent({
           // Work the turn has already answered for folds away behind one line,
           // leaving the prompt and the answer to it.
           const turnId = turn[0].id;
-          const spawnedSessions = inlineWork ? monoSpawnedSessions(turn) : [];
+          const spawnedSessions = inlineWork ? sakhaSpawnedSessions(turn) : [];
           const launchCards = launchAnchors(items, spawnedSessions);
           const renderLaunches = (
-            launches: readonly MonoSpawnedSession[],
+            launches: readonly SakhaSpawnedSession[],
             key: string,
             spacing: string,
           ) => (
@@ -1458,7 +1458,7 @@ function AgentTranscriptComponent({
           // the last: the mark, and the clock beside it. It never moves, so a
           // turn settling does not shuffle the layout around the answer.
           const live = visible && !settled && !preparingHandoff;
-          // A Mono's turns are its own, whichever model ran them.
+          // A Sakha's turns are its own, whichever model ran them.
           const turnModelName =
             agentName ??
             (turnModel?.settings?.effort
@@ -1486,7 +1486,7 @@ function AgentTranscriptComponent({
                 modelName={turnModelName}
               />
             ) : agentMascot && agentName ? (
-              // A Mono signs its settled turns with just its mascot and name.
+              // A Sakha signs its settled turns with just its mascot and name.
               <span className="font-medium text-content/80">{agentName}</span>
             ) : durationMs != null ? (
               agentName
@@ -1497,7 +1497,7 @@ function AgentTranscriptComponent({
             ) : (
               workSummaryLine(summarizedWork)
             );
-          // A Mono that only reacted answered on the message itself.
+          // A Sakha that only reacted answered on the message itself.
           const reactedOnly =
             inlineWork &&
             !live &&
@@ -1505,7 +1505,7 @@ function AgentTranscriptComponent({
               (item) => item.type === "block" && item.block.role === "user",
             ) &&
             items.some(
-              (item) => item.type === "block" && !!item.block.monoReaction,
+              (item) => item.type === "block" && !!item.block.sakhaReaction,
             );
           const showFoldLine =
             !reactedOnly &&
@@ -1577,7 +1577,7 @@ function AgentTranscriptComponent({
               />
             ) : item.type !== "block" ? (
               inlineWork ? (
-                <MonoWorkApprovals
+                <SakhaWorkApprovals
                   key={item.blocks[0].id}
                   blocks={item.blocks}
                   cwd={cwd}
@@ -1686,7 +1686,7 @@ function AgentTranscriptComponent({
           const foldLineRow = (
             <TurnRow key="work-fold" folded={!showFoldLine}>
               {inlineWork ? (
-                <MonoTurnHeader
+                <SakhaTurnHeader
                   blocks={turn}
                   title={foldTitle}
                   name={turnModelName}
@@ -1733,7 +1733,7 @@ function AgentTranscriptComponent({
               id={turnId}
               // A stacked message sits as close as one in the same turn, so
               // the gap between turns gives way.
-              className={`transcript-turn flex min-w-0 flex-col${inlineWork && !reactedOnly ? " transcript-turn-mono" : ""}${stacksIntoNextTurn ? " -mb-1" : ""}${
+              className={`transcript-turn flex min-w-0 flex-col${inlineWork && !reactedOnly ? " transcript-turn-sakha" : ""}${stacksIntoNextTurn ? " -mb-1" : ""}${
                 isLastTurn ? " transcript-turn-live" : ""
               }${
                 promptAnchor && anchorTurn && isLastTurn && userBlock
@@ -2219,7 +2219,7 @@ function TurnDuration({
   elapsedMs: number | null;
   label?: string;
   metrics?: TurnMetrics;
-  /** Hide repeated Mono run time when the fold line already shows it. */
+  /** Hide repeated Sakha run time when the fold line already shows it. */
   labelHidden?: boolean;
   modelName?: string;
   completedAt?: number;
@@ -2696,7 +2696,7 @@ const TranscriptBlock = memo(function TranscriptBlock({
   stackedOnPrevious?: boolean;
   delivery?: MessageDelivery;
   onRetryMessage?: (blockId: string) => void;
-  /** Fork (L-386): sends a waiting Mono message now, stopping the reply if the provider cannot steer. */
+  /** Fork (L-386): sends a waiting Sakha message now, stopping the reply if the provider cannot steer. */
   onSendMessageNow?: (blockId: string) => void;
   visible?: boolean;
   revealOnMount?: boolean;
@@ -2918,16 +2918,16 @@ function ReviewReportBlock({
 }
 
 /**
- * A Mono's emoji answer, on the corner of the message it answers. The top
+ * A Sakha's emoji answer, on the corner of the message it answers. The top
  * left keeps it clear of the hover actions below.
  */
-function MonoReactionBadge({ emoji, live }: { emoji: string; live: boolean }) {
+function SakhaReactionBadge({ emoji, live }: { emoji: string; live: boolean }) {
   return (
     <span
       role="img"
       aria-label={`Reacted ${emoji}`}
-      data-mono-reaction={emoji}
-      className={`${live ? "mono-reaction-in " : ""}mono-reaction-badge absolute -top-2.5 -left-2.5 z-[1] grid h-[22px] place-items-center rounded-[8px] px-[7px] font-sans text-[11px] leading-none`}
+      data-sakha-reaction={emoji}
+      className={`${live ? "sakha-reaction-in " : ""}sakha-reaction-badge absolute -top-2.5 -left-2.5 z-[1] grid h-[22px] place-items-center rounded-[8px] px-[7px] font-sans text-[11px] leading-none`}
     >
       {emoji}
     </span>
@@ -2969,7 +2969,7 @@ function UserMessageBlock({
   stackedOnPrevious?: boolean;
   delivery?: MessageDelivery;
   onRetryMessage?: (blockId: string) => void;
-  /** Fork (L-386): sends a waiting Mono message now, stopping the reply if the provider cannot steer. */
+  /** Fork (L-386): sends a waiting Sakha message now, stopping the reply if the provider cannot steer. */
   onSendMessageNow?: (blockId: string) => void;
   visible: boolean;
   stickyIndex: number;
@@ -2986,11 +2986,11 @@ function UserMessageBlock({
   const [overflows, setOverflows] = useState(false);
   const [singleLine, setSingleLine] = useState(false);
   // Only a reaction that arrives while the chat is open pops in.
-  const [reactionAtMount] = useState(block.monoReaction);
+  const [reactionAtMount] = useState(block.sakhaReaction);
   const textRef = useRef<HTMLElement>(null);
   const card = block.secondOpinion;
   const note = block.noteCard;
-  const monocode = isOperatorUserTurn(block);
+  const hari = isOperatorUserTurn(block);
   // Fork (L-449): an Aside turn shows its page and earlier chat as chips.
   const aside = block.appRequestId?.startsWith("aside:")
     ? splitAsidePrompt(block.text)
@@ -3000,7 +3000,7 @@ function UserMessageBlock({
       ? ""
       : aside
         ? aside.text
-        : visibleUserPrompt(monocode ? operatorUserPrompt(block) : block.text);
+        : visibleUserPrompt(hari ? operatorUserPrompt(block) : block.text);
   const messageLink = text ? parseUserMessageLink(text) : null;
   const displayText = messageLink
     ? `${messageLink.beforeText}${messageLink.afterText}`
@@ -3012,7 +3012,7 @@ function UserMessageBlock({
     : bubbleTail && (block.sentAt != null || stackedOnPrevious)
       ? "pt-1 pb-5"
       : "pt-1.5 pb-5";
-  // A Mono's chat shows sent images above the bubble, like photos in a
+  // A Sakha's chat shows sent images above the bubble, like photos in a
   // messaging app; only other files stay inside it.
   const photos =
     bubbleTail && chat && !block.draft
@@ -3135,13 +3135,13 @@ function UserMessageBlock({
         ) : null}
       </div>
     ) : null;
-  // In a Mono's chat a few emoji stand alone, like a reaction: no bubble,
+  // In a Sakha's chat a few emoji stand alone, like a reaction: no bubble,
   // time or actions.
   if (
     bubbleTail &&
     chat &&
     textOnly &&
-    !monocode &&
+    !hari &&
     !messageLink &&
     isEmojiOnlyMessage(displayText)
   ) {
@@ -3158,10 +3158,10 @@ function UserMessageBlock({
           className="relative select-none font-sans text-6xl leading-none"
         >
           {displayText.trim()}
-          {block.monoReaction ? (
-            <MonoReactionBadge
-              emoji={block.monoReaction}
-              live={block.monoReaction !== reactionAtMount}
+          {block.sakhaReaction ? (
+            <SakhaReactionBadge
+              emoji={block.sakhaReaction}
+              live={block.sakhaReaction !== reactionAtMount}
             />
           ) : null}
         </div>
@@ -3205,7 +3205,7 @@ function UserMessageBlock({
           {bubbleEmpty ? null : (
             <div
               data-draft={block.draft ? "true" : undefined}
-              data-monocode={monocode ? "true" : undefined}
+              data-hari={hari ? "true" : undefined}
               data-chat-message={photos.length ? undefined : block.id}
               data-chat-message-role={photos.length ? undefined : "user"}
               className={`user-message-bubble relative min-w-0 px-3 py-2 font-sans text-content transition-[background-color] duration-200 ${
@@ -3347,8 +3347,8 @@ function UserMessageBlock({
                   </span>
                 </div>
               ) : null}
-              {monocode ? (
-                <MonocodeSparkles
+              {hari ? (
+                <HariSparkles
                   blockId={block.id}
                   startedAt={block.startedAt}
                 />
@@ -3363,10 +3363,10 @@ function UserMessageBlock({
                   startedAt={block.startedAt}
                 />
               ) : null}
-              {block.monoReaction ? (
-                <MonoReactionBadge
-                  emoji={block.monoReaction}
-                  live={block.monoReaction !== reactionAtMount}
+              {block.sakhaReaction ? (
+                <SakhaReactionBadge
+                  emoji={block.sakhaReaction}
+                  live={block.sakhaReaction !== reactionAtMount}
                 />
               ) : null}
             </div>
@@ -3550,13 +3550,13 @@ function WorkFoldLine({
       {title}
     </span>
   );
-  // A settled Mono turn signs off in a pill, like the day separators.
+  // A settled Sakha turn signs off in a pill, like the day separators.
   const content =
     agentMascot && !live ? (
-      <MonoSignaturePill>
+      <SakhaSignaturePill>
         {icon}
         {label}
-      </MonoSignaturePill>
+      </SakhaSignaturePill>
     ) : (
       <>
         {icon}
@@ -3592,7 +3592,7 @@ function WorkFoldLine({
   );
 }
 
-function MonoSignaturePill({ children }: { children: ReactNode }) {
+function SakhaSignaturePill({ children }: { children: ReactNode }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5 rounded-full bg-content/[0.07] py-0.5 pr-3 pl-2">
       {children}
@@ -3817,7 +3817,7 @@ function markScrollEdges(el: HTMLElement) {
 }
 
 /** The live ticker shares the identity line instead of adding a work row. */
-function MonoTurnHeader({
+function SakhaTurnHeader({
   blocks,
   title,
   name,
@@ -3849,7 +3849,7 @@ function MonoTurnHeader({
     [blocks],
   );
   let status = useMemo(
-    () => monoWorkStatus(activity, active),
+    () => sakhaWorkStatus(activity, active),
     [activity, active],
   );
   if (active && waitingForAnswers && !activity.some(needsApproval)) {
@@ -3877,11 +3877,11 @@ function MonoTurnHeader({
     <ActivityPhaseIcon kind={status.kind} />
   );
   const ticker = (
-    <MonoWorkTicker status={{ ...status, active: live }} showIcon={false} />
+    <SakhaWorkTicker status={{ ...status, active: live }} showIcon={false} />
   );
   return (
     <div
-      data-mono-work
+      data-sakha-work
       data-transcript-search-item
       data-transcript-search-current={searchCurrent || undefined}
       className="flex min-w-0 items-center gap-1.5 px-4 py-1 font-sans text-sm text-content/50"
@@ -3889,18 +3889,18 @@ function MonoTurnHeader({
       {active ? (
         <>
           {agentMascot ? (
-            // The pill holds the Mono's signature from the first token on;
+            // The pill holds the Sakha's signature from the first token on;
             // the ticker runs beside it.
             <>
               <span className="max-w-[45%] shrink-0">
-                <MonoSignaturePill>
+                <SakhaSignaturePill>
                   {mark}
                   {name ? (
                     <span className="min-w-0 truncate font-medium text-content/80">
                       {name}
                     </span>
                   ) : null}
-                </MonoSignaturePill>
+                </SakhaSignaturePill>
               </span>
               <span aria-hidden className="shrink-0 text-content/25">
                 ·
@@ -3935,10 +3935,10 @@ function MonoTurnHeader({
           )}
         </>
       ) : agentMascot ? (
-        <MonoSignaturePill>
+        <SakhaSignaturePill>
           {mark}
           <span className="min-w-0 truncate">{title}</span>
-        </MonoSignaturePill>
+        </SakhaSignaturePill>
       ) : (
         <>
           {mark}
@@ -3949,19 +3949,19 @@ function MonoTurnHeader({
   );
 }
 
-type MonoWorkApprovalsProps = Pick<
+type SakhaWorkApprovalsProps = Pick<
   ActivityPhasesProps,
   "blocks" | "cwd" | "onApproval" | "onOpenFile" | "onOpenDiff"
 >;
 
 /** Pending approvals stay actionable while the rest of the work is hidden. */
-const MonoWorkApprovals = memo(function MonoWorkApprovals({
+const SakhaWorkApprovals = memo(function SakhaWorkApprovals({
   blocks,
   cwd,
   onApproval,
   onOpenFile,
   onOpenDiff,
-}: MonoWorkApprovalsProps) {
+}: SakhaWorkApprovalsProps) {
   return (
     <div className="flex min-w-0 flex-col px-4">
       {blocks.filter(needsApproval).map((block) => (
@@ -3980,7 +3980,7 @@ const MonoWorkApprovals = memo(function MonoWorkApprovals({
 }, sameActivity);
 
 /** Full turn activity in transcript order, without the chat's work folding. */
-export function MonoActivityTrail({
+export function SakhaActivityTrail({
   blocks,
   live = false,
   cwd,
@@ -4019,14 +4019,14 @@ export function MonoActivityTrail({
           return (
             <li
               key={first.id}
-              data-mono-activity-block={first.id}
-              className="mono-activity-prose min-w-0 px-1 text-content/80"
+              data-sakha-activity-block={first.id}
+              className="sakha-activity-prose min-w-0 px-1 text-content/80"
             >
               <AgentMarkdown
                 text={first.text}
                 cwd={cwd}
                 onOpenFile={onOpenFile}
-                className="mono-run-report"
+                className="sakha-run-report"
                 linkPreviews
               />
             </li>
@@ -4034,12 +4034,12 @@ export function MonoActivityTrail({
         return (
           <li
             key={first.id}
-            className="mono-activity-steps flex min-w-0 flex-col px-1"
+            className="sakha-activity-steps flex min-w-0 flex-col px-1"
           >
             {segment.blocks.map((block, step) => (
               <div
                 key={block.id}
-                data-mono-activity-block={block.id}
+                data-sakha-activity-block={block.id}
                 className="relative min-w-0 pl-4"
               >
                 {/* The rail runs between the steps' dots, not past the ends. */}
@@ -4142,7 +4142,7 @@ function ActivityPhaseGroup({
   }, [phase.steps]);
   const turnFor = useStepQueue();
   const title = activityPhaseTitle(phase, active);
-  const monoCodePhase = !!monoCodeWorkSummary(phase.steps, active);
+  const hariPhase = !!hariWorkSummary(phase.steps, active);
   // Opening a group on purpose is also how you read the line that titled it,
   // whole. The auto-open while it runs is a live view, not a reading one, and
   // a one-line note the header already shows in full has nothing to add.
@@ -4157,7 +4157,7 @@ function ActivityPhaseGroup({
   if (!phase.headline && phase.steps.length === 1) {
     return (
       <div className="flex min-w-0 items-start gap-1.5">
-        {monoCodePhase ? null : (
+        {hariPhase ? null : (
           <ActivityPhaseIcon kind={phase.kind} className="mt-[7px]" />
         )}
         <div className="min-w-0 flex-1">
@@ -4212,8 +4212,8 @@ function ActivityPhaseGroup({
          * between them leaves both half-drawn on top of each other.
          */}
         <span className="relative flex size-3.5 shrink-0 items-center justify-center">
-          {monoCodePhase ? (
-            <MonoCodeMark className="size-3.5 group-hover:opacity-0" />
+          {hariPhase ? (
+            <HariMark className="size-3.5 group-hover:opacity-0" />
           ) : (
             <ActivityPhaseIcon
               kind={phase.kind}
@@ -5041,10 +5041,10 @@ function ActivityToolRow({
 }) {
   const [errorOpen, setErrorOpen] = useState(false);
   const output = useToolDetail(block, errorOpen);
-  const appCall = monoCodeToolCall(block);
+  const appCall = hariToolCall(block);
   if (appCall) {
     return (
-      <MonoCodeCallRow block={block} call={appCall} onApproval={onApproval} />
+      <HariCallRow block={block} call={appCall} onApproval={onApproval} />
     );
   }
   const label = toolCallLabel(block, cwd);
@@ -5124,18 +5124,18 @@ function ActivityToolRow({
   );
 }
 
-function MonoCodeMark({ className = "size-4" }: { className?: string }) {
-  return <img src="/monocode.png" alt="" className={`shrink-0 ${className}`} />;
+function HariMark({ className = "size-4" }: { className?: string }) {
+  return <img src="/hari.png" alt="" className={`shrink-0 ${className}`} />;
 }
 
-/** MonoCode commands read like the other activity rows; failures expose their output. */
-function MonoCodeCallRow({
+/** Hari commands read like the other activity rows; failures expose their output. */
+function HariCallRow({
   block,
   call,
   onApproval,
 }: {
   block: Block;
-  call: MonoCodeToolCall;
+  call: HariToolCall;
   onApproval?: (requestId: number, decision: ApprovalDecision) => void;
 }) {
   const state = toolCallState(block);
@@ -5147,7 +5147,7 @@ function MonoCodeCallRow({
     block.tool?.preview?.output?.trim();
   const hasError = state === "rejected" && (!!output || stored.omitted);
   const pendingApproval = needsApproval(block);
-  const command = `monocode app ${call.action}`;
+  const command = `hari app ${call.action}`;
   const verb = pendingApproval
     ? "Run"
     : state === "pending"
@@ -5164,7 +5164,7 @@ function MonoCodeCallRow({
         className={`flex min-w-0 max-w-full items-center gap-1 rounded bg-content/6 px-1 font-mono text-[13px] ${state === "rejected" ? "text-red-400" : "text-content/70"}`}
         title={command}
       >
-        <MonoCodeMark className="size-3.5" />
+        <HariMark className="size-3.5" />
         <span className="min-w-0 truncate">{command}</span>
       </span>
       <ToolCallStatusIcon state={state} />
@@ -5177,12 +5177,12 @@ function MonoCodeCallRow({
     </>
   );
   return (
-    <div data-monocode-tool-call={call.action} className="min-w-0">
+    <div data-hari-tool-call={call.action} className="min-w-0">
       {hasError ? (
         <button
           type="button"
           aria-expanded={errorOpen}
-          aria-label={`${errorOpen ? "Hide" : "Show"} error details for MonoCode: ${call.label}`}
+          aria-label={`${errorOpen ? "Hide" : "Show"} error details for Hari: ${call.label}`}
           onClick={() => setErrorOpen((value) => !value)}
           className="flex w-full min-w-0 items-center gap-1.5 py-1 text-left"
         >
@@ -5349,11 +5349,11 @@ function ToolCall({
 
   const frame = embedded ? "py-0.5" : "px-4 py-1";
 
-  const appCall = monoCodeToolCall(block);
+  const appCall = hariToolCall(block);
   if (appCall) {
     return (
       <div className={frame}>
-        <MonoCodeCallRow block={block} call={appCall} onApproval={onApproval} />
+        <HariCallRow block={block} call={appCall} onApproval={onApproval} />
       </div>
     );
   }
@@ -5876,7 +5876,7 @@ function turnUserBlock(blocks: Block[], managed = false): Block | undefined {
 }
 
 /**
- * Whether a Mono turn that ended in only a reaction stacks into the next
+ * Whether a Sakha turn that ended in only a reaction stacks into the next
  * one: the next turn opens with a message of the user's own, in the same
  * stretch of time.
  */
@@ -5888,19 +5888,19 @@ function stacksAfterReaction(
   const start = next?.[0];
   return (
     !!start &&
-    turn.some((block) => !!block.monoReaction) &&
+    turn.some((block) => !!block.sakhaReaction) &&
     start.role === "user" &&
     !start.internal &&
-    !start.monoHabit &&
+    !start.sakhaHabit &&
     !(
       daySeparators &&
       start.startedAt != null &&
-      opensNewStretch(start.startedAt, monoTurnLatestStart(turn))
+      opensNewStretch(start.startedAt, sakhaTurnLatestStart(turn))
     )
   );
 }
 
-function monoTurnUserBlock(
+function sakhaTurnUserBlock(
   blocks: Block[],
   deliveries?: ReadonlyMap<string, MessageDelivery>,
 ): Block | undefined {

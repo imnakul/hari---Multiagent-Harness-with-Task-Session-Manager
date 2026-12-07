@@ -16,7 +16,7 @@ const row: ProviderConversation = {
   cwd: "/repo",
   updatedAt: 1_700_000_000,
   archived: false,
-  monocodeSessionId: null,
+  hariSessionId: null,
 };
 
 const props = {

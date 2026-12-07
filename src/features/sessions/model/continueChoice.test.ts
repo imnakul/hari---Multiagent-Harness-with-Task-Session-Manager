@@ -58,7 +58,7 @@ describe("continue choice (L-189)", () => {
   });
 
   it("survives corrupt storage", () => {
-    storage.set("monocode.continueChoice", "{not json");
+    storage.set("hari.continueChoice", "{not json");
     expect(loadContinueChoice("/repo/a")).toBeNull();
     saveContinueChoice("/repo/a", choice);
     expect(loadContinueChoice("/repo/a")).toEqual(choice);

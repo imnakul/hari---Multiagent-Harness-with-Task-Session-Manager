@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AgentTranscript } from "../../src/features/sessions/ui/AgentTranscript";
-import { MonoComposer } from "../../src/features/monos/ui/MonoComposer";
+import { SakhaComposer } from "../../src/features/sakhas/ui/SakhaComposer";
 import { MessageQueue } from "../../src/features/sessions/ui/MessageQueue";
-import { visibleMonoCompletionMessages } from "../../src/features/monos/model/monoMessaging";
+import { visibleSakhaCompletionMessages } from "../../src/features/sakhas/model/sakhaMessaging";
 import {
   newSession,
   type Block,
@@ -67,15 +67,15 @@ function Fixture() {
   );
 }
 
-const monoAnswer =
+const sakhaAnswer =
   "A reply arriving in chunks that should glide smoothly as the conversation grows. ".repeat(
     35,
   );
 
-function MonoFixture() {
+function SakhaFixture() {
   const history = blocks.slice(-12);
   const prompt: Block = {
-    id: "mono-prompt",
+    id: "sakha-prompt",
     role: "user",
     text: "Explain this in detail",
   };
@@ -83,15 +83,15 @@ function MonoFixture() {
   const [conversation, setConversation] = useState<Block[]>([
     ...history,
     prompt,
-    { id: "mono-answer", role: "assistant", text: monoAnswer, streaming: true },
+    { id: "sakha-answer", role: "assistant", text: sakhaAnswer, streaming: true },
   ]);
   useEffect(() => {
     Object.assign(window, {
-      completeMonoReply: (text = monoAnswer) => {
+      completeSakhaReply: (text = sakhaAnswer) => {
         setConversation([
           ...history,
           prompt,
-          { id: "mono-answer", role: "assistant", text, streaming: false },
+          { id: "sakha-answer", role: "assistant", text, streaming: false },
         ]);
         setBusy(false);
       },
@@ -103,15 +103,15 @@ function MonoFixture() {
         <AgentTranscript
           blocks={conversation}
           busy={busy}
-          agentName="Mono"
+          agentName="Sakha"
           agentMascot={{ mascot: "crab", color: "#aaf" }}
           bottomAligned
           inlineWork
         />
       </div>
-      <MonoComposer
-        sessionId="browser-mono"
-        name="Mono"
+      <SakhaComposer
+        sessionId="browser-sakha"
+        name="Sakha"
         enabled={false}
         onSubmit={() => false}
         controls={<span className="h-6.5">Model · Effort · Context</span>}
@@ -120,13 +120,13 @@ function MonoFixture() {
   );
 }
 
-function MonoCompletionFixture() {
+function SakhaCompletionFixture() {
   const history = new URLSearchParams(location.search).has("short")
     ? []
     : blocks.slice(-12);
   const start = Date.now();
   const launched = {
-    sessionId: "app-mono-review",
+    sessionId: "app-sakha-review",
     cwd: "/repo",
     title: "Review the changes",
     harness: "codex" as const,
@@ -135,31 +135,31 @@ function MonoCompletionFixture() {
   const original: Block[] = [
     ...history,
     {
-      id: "mono-request",
+      id: "sakha-request",
       role: "user",
       text: "Start a review session and report back",
       startedAt: start,
       durationMs: 1000,
-      monoSpawnedSessions: [launched],
+      sakhaSpawnedSessions: [launched],
     },
     {
-      id: "mono-launch",
+      id: "sakha-launch",
       role: "tool",
       text: "Start a session",
       tool: { kind: "execute", status: "completed" },
     },
     {
-      id: "mono-handoff",
+      id: "sakha-handoff",
       role: "assistant",
       text: "I started the review session. I’ll report back when it finishes.",
     },
   ];
   const completion: Block = {
-    id: "mono-completion",
+    id: "sakha-completion",
     role: "user",
     text: "Review complete",
     internal: true,
-    appRequestId: "mono-completion-batch-review",
+    appRequestId: "sakha-completion-batch-review",
     startedAt: start + 5000,
   };
   const [conversation, setConversation] = useState(original);
@@ -169,13 +169,13 @@ function MonoCompletionFixture() {
   const [state, setState] = useState<"working" | "done">("working");
   useEffect(() => {
     Object.assign(window, {
-      queueMonoCompletion: () => {
+      queueSakhaCompletion: () => {
         setNotifications([
           {
             id: completion.id,
             text: completion.text,
             attachments: [],
-            monoSessionCompletion: {
+            sakhaSessionCompletion: {
               sessionId: launched.sessionId,
               title: launched.title,
               status: "completed",
@@ -184,18 +184,18 @@ function MonoCompletionFixture() {
         ]);
         setState("done");
       },
-      beginMonoCompletion: () => {
+      beginSakhaCompletion: () => {
         setNotifications([]);
         setConversation([...original, completion]);
         setBusy(true);
         setState("done");
       },
-      finishMonoCompletion: () => {
+      finishSakhaCompletion: () => {
         setConversation([
           ...original,
           { ...completion, durationMs: 1000 },
           {
-            id: "mono-report",
+            id: "sakha-report",
             role: "assistant",
             text: "The review is complete. Here are the results. ".repeat(40),
           },
@@ -210,7 +210,7 @@ function MonoCompletionFixture() {
         <AgentTranscript
           blocks={conversation}
           busy={busy}
-          agentName="Mono"
+          agentName="Sakha"
           agentMascot={{ mascot: "crab", color: "#aaf" }}
           bottomAligned
           inlineWork
@@ -222,7 +222,7 @@ function MonoCompletionFixture() {
         />
       </div>
       <MessageQueue
-        messages={visibleMonoCompletionMessages({
+        messages={visibleSakhaCompletionMessages({
           ...session,
           blocks: conversation,
           busy,
@@ -232,9 +232,9 @@ function MonoCompletionFixture() {
         variant="messages"
         onResume={() => {}}
       />
-      <MonoComposer
-        sessionId="completion-mono"
-        name="Mono"
+      <SakhaComposer
+        sessionId="completion-sakha"
+        name="Sakha"
         enabled={false}
         onSubmit={() => false}
         controls={<span className="h-6.5">Model · Effort · Context</span>}
@@ -244,9 +244,9 @@ function MonoCompletionFixture() {
 }
 
 const params = new URLSearchParams(location.search);
-const mono = params.has("mono");
-const completion = params.has("monoCompletion");
-if (mono || completion) root.style.width = "540px";
+const sakha = params.has("sakha");
+const completion = params.has("sakhaCompletion");
+if (sakha || completion) root.style.width = "540px";
 createRoot(host).render(
-  completion ? <MonoCompletionFixture /> : mono ? <MonoFixture /> : <Fixture />,
+  completion ? <SakhaCompletionFixture /> : sakha ? <SakhaFixture /> : <Fixture />,
 );

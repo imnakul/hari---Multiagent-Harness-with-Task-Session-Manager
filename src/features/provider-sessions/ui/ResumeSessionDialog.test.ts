@@ -41,7 +41,7 @@ const row: ProviderConversation = {
   cwd: "/repo",
   updatedAt: 42,
   archived: false,
-  monocodeSessionId: null,
+  hariSessionId: null,
 };
 let root: Root;
 let container: HTMLDivElement;

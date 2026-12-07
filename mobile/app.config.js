@@ -6,19 +6,29 @@ const { version } = require("../package.json");
 // No package imports here: the release workflow loads this file before npm install.
 const LIVE_UPDATE_PERMISSIONS = require("./plugins/live-update-permissions");
 
-const HARI_REPO = "imnakul/hari---Multiagent-Harness-with-Task-Session-Manager";
+const HARI_REPO = "imnakul/hari";
 
 /**
- * Android's build number, which must grow with every release:
- * 0.16.0-local27 → 160027 (minor·10000 + patch·100 + local).
+ * Android's build number, which must grow with every release.
+ * Hari versions are MAJOR.MINOR.BUILD (scripts/bump-version.mjs):
+ * 0.16.93 → 160093 (major·1000000 + minor·10000 + build).
+ * Builds from before that scheme (0.16.0-local27) keep their old numbers
+ * (minor·10000 + patch·100 + local), so 0.16.0-local92 (160092) < 0.16.93.
  */
 function versionCode(text) {
   const match = /^(\d+)\.(\d+)\.(\d+)(?:-local(\d+))?$/.exec(text);
   if (!match) throw new Error(`Hari can't read the version ${text}`);
-  const [, major, minor, patch, local = "0"] = match.map((part) => part ?? "0");
-  const local_ = Number(local);
-  if (Number(patch) > 99 || local_ > 99) throw new Error(`Version ${text} is outside Hari's build number range`);
-  return Number(major) * 1_000_000 + Number(minor) * 10_000 + Number(patch) * 100 + local_;
+  const [, major, minor, third, local] = match;
+  if (Number(minor) > 99) throw new Error(`Version ${text} is outside Hari's build number range`);
+  const base = Number(major) * 1_000_000 + Number(minor) * 10_000;
+  if (local !== undefined) {
+    if (Number(third) > 99 || Number(local) > 99) {
+      throw new Error(`Version ${text} is outside Hari's build number range`);
+    }
+    return base + Number(third) * 100 + Number(local);
+  }
+  if (Number(third) > 9999) throw new Error(`Version ${text} is outside Hari's build number range`);
+  return base + Number(third);
 }
 
 /**

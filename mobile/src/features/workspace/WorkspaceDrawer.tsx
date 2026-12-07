@@ -22,7 +22,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useOffline } from "@/features/connection/ConnectionNotice";
-import { useConnection, useMonoTools } from "@/features/connection/ConnectionProvider";
+import { useConnection, useSakhaTools } from "@/features/connection/ConnectionProvider";
 import { shownFeedItems, useFeed } from "@/features/notifications/notificationFeed";
 import { useFeedPreferences } from "@/features/settings/notificationFeed";
 import { isRunning } from "@/features/liveUpdates/liveCards";
@@ -44,22 +44,22 @@ import { useDrawerActions, useDrawerOpen } from "@/ui/ScenePager";
 import { Shimmer } from "@/ui/Shimmer";
 import { radii, themedStyles, useColors, useScheme } from "@/ui/theme";
 
-import { useUnreadMonos } from "./monoSeen";
-import { onMonoCreated } from "./newMono";
+import { useUnreadSakhas } from "./sakhaSeen";
+import { onSakhaCreated } from "./newSakha";
 import { clearToPlace, showPlace, showSession } from "./placeStack";
 import { projectForRoute } from "./routing";
-import type { Mono, Project, SessionSummary } from "./types";
+import type { Sakha, Project, SessionSummary } from "./types";
 import { useWorkspace } from "./WorkspaceProvider";
 
 /** As the composer's pill, so the drawer's foot lines up with a chat's. */
 const FOOTER_HEIGHT = 50;
 /** How far past the header and footer the blur keeps fading. */
 const FADE = 16;
-/** The Monocode mark in the header. */
+/** The Hari mark in the header. */
 const MARK = 38;
-/** A Mono row's mascot, as a chat list's avatar. */
+/** A Sakha row's mascot, as a chat list's avatar. */
 const AVATAR = 40;
-/** The rows' inset and their own padding, so a Mono's figure lines up with
+/** The rows' inset and their own padding, so a Sakha's figure lines up with
  *  the header's buttons. */
 const LIST_INSET = 6;
 const ROW_INSET = 10;
@@ -70,12 +70,12 @@ const NO_SESSIONS: SessionSummary[] = [];
 
 type Filter = "all" | "unread" | "working";
 /** Which kinds the list shows. */
-type Show = "both" | "monos" | "projects";
+type Show = "both" | "sakhas" | "projects";
 
 /**
  * The phone's counterpart of the desktop's rail, laid out as a messaging
- * app's chat list: the Monocode mark, the filter and a new Mono up top, level
- * with a screen's header; the Monos with their latest line and when; and at
+ * app's chat list: the Hari mark, the filter and a new Sakha up top, level
+ * with a screen's header; the Sakhas with their latest line and when; and at
  * Projects under their own label, and at the foot settings and search, level
  * with a screen's composer. Picking one switches the screen under it as the
  * drawer shuts.
@@ -86,7 +86,7 @@ export function WorkspaceDrawer() {
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const styles = useStyles();
-  const { projects, monos: roster } = useWorkspace();
+  const { projects, sakhas: roster } = useWorkspace();
   const { pairing, catalog } = useConnection();
   // Fork (Hari, L-290, L-310): Wake joins Share while the desktop can't be reached.
   const offline = useOffline();
@@ -98,7 +98,7 @@ export function WorkspaceDrawer() {
     feed.phase === "ready"
       ? shownFeedItems(feed.items, seenOnDesktop).filter((item) => !item.read).length
       : 0;
-  const tools = useMonoTools();
+  const tools = useSakhaTools();
   // Fork (Hari, L-288): Wake computer from the side menu; "Sent" shows a moment.
   const [waking, setWaking] = useState<"busy" | "sent" | null>(null);
   const wake = async () => {
@@ -118,30 +118,30 @@ export function WorkspaceDrawer() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [show, setShow] = useState<Show>("both");
-  const unread = useUnreadMonos(pairing?.desktop.fingerprint, roster);
+  const unread = useUnreadSakhas(pairing?.desktop.fingerprint, roster);
   const pathname = usePathname();
-  const params = useGlobalSearchParams<{ projectId?: string; monoId?: string }>();
+  const params = useGlobalSearchParams<{ projectId?: string; sakhaId?: string }>();
   const nav = useNavigationContainerRef();
   const desktop = pairing?.desktop.fingerprint;
-  const onMono = pathname.startsWith("/mono/");
+  const onSakha = pathname.startsWith("/sakha/");
   const onProject = pathname.startsWith("/project/");
-  const activeMono = onMono ? params.monoId : undefined;
+  const activeSakha = onSakha ? params.sakhaId : undefined;
   const activeProject = onProject
     ? projectForRoute(projects, params.projectId)?.id
     : undefined;
 
-  // The mono heard from last first, as a messaging app's chat list, narrowed
+  // The sakha heard from last first, as a messaging app's chat list, narrowed
   // by the search and the filter.
   const needle = query.trim().toLowerCase();
-  const monos = useMemo(
+  const sakhas = useMemo(
     () =>
       [...roster]
         .sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0))
         .filter(
-          (mono) =>
-            (!needle || mono.name.toLowerCase().includes(needle)) &&
+          (sakha) =>
+            (!needle || sakha.name.toLowerCase().includes(needle)) &&
             (filter === "all" ||
-              (filter === "unread" ? unread.has(mono.id) : mono.status !== "idle")),
+              (filter === "unread" ? unread.has(sakha.id) : sakha.status !== "idle")),
         ),
     [roster, needle, filter, unread],
   );
@@ -185,23 +185,23 @@ export function WorkspaceDrawer() {
     if (pathname.endsWith(`/session/${session.id}`)) return drawer.close();
     drawer.closeThen(() => showSession(nav, session.projectId, session.id, desktop));
   };
-  const openMono = (id: string) => {
-    if (id === activeMono) return drawer.close();
-    // Mono to Mono only swaps the conversation in the same screen, which is
+  const openSakha = (id: string) => {
+    if (id === activeSakha) return drawer.close();
+    // Sakha to Sakha only swaps the conversation in the same screen, which is
     // light enough to switch as the drawer shuts.
-    if (onMono) {
+    if (onSakha) {
       drawer.close();
-      return router.setParams({ monoId: id });
+      return router.setParams({ sakhaId: id });
     }
     drawer.closeThen(() => {
       clearToPlace(nav, desktop);
-      router.replace({ pathname: "/mono/[monoId]", params: { monoId: id } });
+      router.replace({ pathname: "/sakha/[sakhaId]", params: { sakhaId: id } });
     });
   };
   // Settings rises over the open drawer, which is still there once it's shut.
   // Fork (Hari, L-235): on Android a modal opens inside the slid-aside scene,
   // squeezed beside the drawer, so the drawer shuts first.
-  const openModal = (path: "/settings" | "/mono-new") => {
+  const openModal = (path: "/settings" | "/sakha-new") => {
     if (isModalRoute(pathname)) return;
     if (Platform.OS === "android") drawer.closeThen(() => router.push(path));
     else router.push(path);
@@ -216,25 +216,25 @@ export function WorkspaceDrawer() {
     if (onPlace(kind)) return drawer.close();
     drawer.closeThen(() => showPlace(nav, { kind }, desktop));
   };
-  // A new Mono from its own sheet, which rises over the open drawer as
+  // A new Sakha from its own sheet, which rises over the open drawer as
   // settings does; once made, the drawer shuts onto its chat.
-  const createMono = () => openModal("/mono-new");
-  const openCreated = useRef(openMono);
+  const createSakha = () => openModal("/sakha-new");
+  const openCreated = useRef(openSakha);
   useEffect(() => {
-    openCreated.current = openMono;
+    openCreated.current = openSakha;
   });
-  useEffect(() => onMonoCreated((monoId) => openCreated.current(monoId)), []);
+  useEffect(() => onSakhaCreated((sakhaId) => openCreated.current(sakhaId)), []);
 
   // Each kind under its label, as the filter lets it show.
-  const listedMonos = show === "projects" ? [] : monos;
-  const listedProjects = show === "monos" ? [] : shownProjects;
+  const listedSakhas = show === "projects" ? [] : sakhas;
+  const listedProjects = show === "sakhas" ? [] : shownProjects;
   const headerTop = insets.top + HEADER_GAP;
   const headerBottom = headerTop + HEADER_HEIGHT + 12;
   const footerBottom = Math.max(insets.bottom, 12);
   const footerTop = footerBottom + FOOTER_HEIGHT + 12;
   // The search rides the keyboard, resting just above it.
   const lift = useKeyboardLift(footerBottom - 10);
-  const nothing = !listedMonos.length && !listedProjects.length;
+  const nothing = !listedSakhas.length && !listedProjects.length;
 
   return (
     // A shut drawer's mascots hold still; they move again as it opens.
@@ -260,22 +260,22 @@ export function WorkspaceDrawer() {
               />
             </View>
           ) : null}
-          {listedMonos.length ? (
+          {listedSakhas.length ? (
             <View style={styles.list}>
-              <Text style={styles.sectionLabel}>Monos</Text>
-              {listedMonos.map((mono) => (
-                <MonoRow
-                  key={mono.id}
-                  mono={mono}
-                  unread={unread.has(mono.id)}
-                  active={mono.id === activeMono}
-                  onPress={openMono}
+              <Text style={styles.sectionLabel}>Sakhas</Text>
+              {listedSakhas.map((sakha) => (
+                <SakhaRow
+                  key={sakha.id}
+                  sakha={sakha}
+                  unread={unread.has(sakha.id)}
+                  active={sakha.id === activeSakha}
+                  onPress={openSakha}
                 />
               ))}
             </View>
           ) : null}
           {listedProjects.length ? (
-            <View style={[styles.list, listedMonos.length > 0 && styles.section]}>
+            <View style={[styles.list, listedSakhas.length > 0 && styles.section]}>
               <Text style={styles.sectionLabel}>Projects</Text>
               {listedProjects.map((project) => (
                 <ProjectRow
@@ -293,7 +293,7 @@ export function WorkspaceDrawer() {
             <Text style={styles.empty}>
               {needle || filter !== "all" || show !== "both"
                 ? "Nothing matches."
-                : "No Monos or projects on this phone yet."}
+                : "No Sakhas or projects on this phone yet."}
             </Text>
           ) : null}
           {/* Fork (Hari, L-236, L-328): the computer's tools under the lists,
@@ -336,8 +336,8 @@ export function WorkspaceDrawer() {
           />
           <View style={styles.headerActions}>
             <FilterMenu filter={filter} onFilter={setFilter} show={show} onShow={setShow} />
-            {/* The older desktop app can't make a Mono from the phone. */}
-            {tools ? <CircleButton icon="add" label="New Mono" onPress={createMono} /> : null}
+            {/* The older desktop app can't make a Sakha from the phone. */}
+            {tools ? <CircleButton icon="add" label="New Sakha" onPress={createSakha} /> : null}
           </View>
         </View>
 
@@ -382,12 +382,12 @@ const SHOWS: {
   symbol: "square.stack" | "person.2" | "folder";
   icon: IconName;
 }[] = [
-  { value: "both", label: "Monos and projects", symbol: "square.stack", icon: "layers" },
-  { value: "monos", label: "Monos", symbol: "person.2", icon: "people" },
+  { value: "both", label: "Sakhas and projects", symbol: "square.stack", icon: "layers" },
+  { value: "sakhas", label: "Sakhas", symbol: "person.2", icon: "people" },
   { value: "projects", label: "Projects", symbol: "folder", icon: "folder" },
 ];
 
-/** The round button beside a new Mono: a native menu of which kinds to show
+/** The round button beside a new Sakha: a native menu of which kinds to show
  *  and which of them. Lit while either narrows the list. */
 function FilterMenu({
   filter,
@@ -470,15 +470,15 @@ const filterStyles = StyleSheet.create({
   },
 });
 
-/** A Mono as a chat in a messaging app's list: its mascot, its name and when
+/** A Sakha as a chat in a messaging app's list: its mascot, its name and when
  *  it was last active, and under them what it is doing or its last line. */
-const MonoRow = memo(function MonoRow({
-  mono,
+const SakhaRow = memo(function SakhaRow({
+  sakha,
   unread,
   active,
   onPress,
 }: {
-  mono: Mono;
+  sakha: Sakha;
   /** A reply it sent that the user hasn't seen. */
   unread: boolean;
   active: boolean;
@@ -488,35 +488,35 @@ const MonoRow = memo(function MonoRow({
   // The shimmer only runs where it can be seen.
   const shown = useDrawerOpen();
   const detail =
-    mono.status === "working"
+    sakha.status === "working"
       ? "Working…"
-      : mono.status === "needs-you"
+      : sakha.status === "needs-you"
         ? "Needs you"
-        : oneLine(mono.lastMessage) || "No messages yet";
+        : oneLine(sakha.lastMessage) || "No messages yet";
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${mono.name}, ${detail}`}
+      accessibilityLabel={`${sakha.name}, ${detail}`}
       accessibilityState={{ selected: active }}
-      onPress={() => onPress(mono.id)}
+      onPress={() => onPress(sakha.id)}
       style={({ pressed }) => [styles.row, (active || pressed) && styles.rowActive]}
     >
-      <PixelMascot name={mono.mascot} color={mono.color} status={mono.status} size={AVATAR} centered />
+      <PixelMascot name={sakha.mascot} color={sakha.color} status={sakha.status} size={AVATAR} centered />
       <View style={styles.rowText}>
         <View style={styles.rowTop}>
           <Text style={styles.rowLabel} numberOfLines={1}>
-            {mono.name}
+            {sakha.name}
           </Text>
-          {mono.lastActiveAt ? (
-            <Text style={[styles.rowTime, unread && styles.rowTimeUnread]}>{when(mono.lastActiveAt)}</Text>
+          {sakha.lastActiveAt ? (
+            <Text style={[styles.rowTime, unread && styles.rowTimeUnread]}>{when(sakha.lastActiveAt)}</Text>
           ) : null}
         </View>
         <View style={styles.rowTop}>
-          {mono.status === "working" && shown ? (
+          {sakha.status === "working" && shown ? (
             <Shimmer style={[styles.rowDetail, styles.rowDetailFill]}>{detail}</Shimmer>
           ) : (
             <Text
-              style={[styles.rowDetail, styles.rowDetailFill, mono.status === "needs-you" && styles.rowNeedsYou]}
+              style={[styles.rowDetail, styles.rowDetailFill, sakha.status === "needs-you" && styles.rowNeedsYou]}
               numberOfLines={1}
             >
               {detail}
@@ -529,7 +529,7 @@ const MonoRow = memo(function MonoRow({
   );
 });
 
-/** When a Mono was last active, as a chat list dates its rows: the time
+/** When a Sakha was last active, as a chat list dates its rows: the time
  *  today, Yesterday, else the day. */
 export function when(at: number) {
   const date = new Date(at);
@@ -553,7 +553,7 @@ export function oneLine(text: string) {
 }
 
 /**
- * A project as a row of the list, under the Monos: its mascot and name. Fork
+ * A project as a row of the list, under the Sakhas: its mascot and name. Fork
  * (Hari, L-241): while sessions run in it, the name shimmers as on the
  * desktop, their count sits at the row's end, and that count opens the
  * running sessions under the row, each opening its chat.
@@ -754,7 +754,7 @@ const useStyles = themedStyles((colors) => ({
     alignItems: "center",
     gap: 10,
   },
-  // The Monocode mark, centred on a row's figure below it.
+  // The Hari mark, centred on a row's figure below it.
   mark: {
     width: MARK,
     height: MARK,
@@ -803,7 +803,7 @@ const useStyles = themedStyles((colors) => ({
     borderRadius: radii.row,
     borderCurve: "continuous",
   },
-  // The width of a Mono's figure, so the logo above centres on it either way.
+  // The width of a Sakha's figure, so the logo above centres on it either way.
   projectIcon: {
     width: AVATAR,
     alignItems: "center",

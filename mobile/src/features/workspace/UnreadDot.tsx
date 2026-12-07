@@ -3,14 +3,14 @@ import { View } from "react-native";
 import { useConnection } from "@/features/connection/ConnectionProvider";
 import { themedStyles } from "@/ui/theme";
 
-import { useUnreadMonos } from "./monoSeen";
+import { useUnreadSakhas } from "./sakhaSeen";
 import { useWorkspace } from "./WorkspaceProvider";
 
-/** Whether any mono has a reply the user hasn't seen, for the drawer's button. */
-export function useAnyUnreadMono() {
-  const { monos } = useWorkspace();
+/** Whether any sakha has a reply the user hasn't seen, for the drawer's button. */
+export function useAnyUnreadSakha() {
+  const { sakhas } = useWorkspace();
   const desktop = useConnection().pairing?.desktop.fingerprint;
-  return useUnreadMonos(desktop, monos).size > 0;
+  return useUnreadSakhas(desktop, sakhas).size > 0;
 }
 
 /** The unread dot on the drawer's menu button, at its top right. */

@@ -1,16 +1,16 @@
-# Progress — Browser: frozen page under overlays, MonoCode right-click menu, size presets, link cards, WebviewWindow fix, panel slides (L-214 to L-219)
+# Progress — Browser: frozen page under overlays, Hari right-click menu, size presets, link cards, WebviewWindow fix, panel slides (L-214 to L-219)
 
 Created 2026-10-31 10:02 IST. Amends L-203, L-207 (Browser) and L-212 (link chips).
 
 ## Goal
 - A toast, menu or dialog over the Browser no longer blanks the page: the page freezes as a picture.
-- Right-clicking a page opens MonoCode's own menu (not Edge's), with page, link, image, selection and
+- Right-clicking a page opens Hari's own menu (not Edge's), with page, link, image, selection and
   developer actions, and "Add to chat" items. Its hover highlight glides between items.
 - Page size presets the user makes (name, width, optional height), saved and removable.
 - In "Always" link-preview mode, a web link shows as a preview card where it sits in the text.
 
 ## Root cause (blanking)
-The page is a native child webview (`add_child`), which always paints above MonoCode's HTML.
+The page is a native child webview (`add_child`), which always paints above Hari's HTML.
 `coveringLayer` in `BrowserView.tsx` hides the page whenever a body-level layer overlaps it, so any
 toast or popover leaves an empty grey box.
 
@@ -51,7 +51,7 @@ toast or popover leaves an empty grey box.
     covers it.)
   - Copy address · Open in default browser · Print.
 - Element items: an init script records the right-clicked element
-  (`window.__monocodeContextTarget`); `browser_context_element` runs the picker's
+  (`window.__hariContextTarget`); `browser_context_element` runs the picker's
   `describeContext()` through CDP `Runtime.evaluate` (selector, rect, text, HTML up to 20,000
   chars). `browser_page_action` handles Print and Clear site data (`Storage.clearDataForOrigin`).
 - Glide: `ExplorerMenu` gains an opt-in `glide` prop: one absolutely positioned highlight that moves
@@ -73,7 +73,7 @@ toast or popover leaves an empty grey box.
 ## Found during this work: "Couldn't load reminders" (fixed in L-218)
 - Root cause: Tauri 2.11 treats a window as a "webview window" only while every webview in it has
   the window's own label (`Window::is_webview_window`). Once a Browser page is added
-  (`add_child`, label `monocode-browser-<n>`), the main window stops qualifying, so:
+  (`add_child`, label `hari-browser-<n>`), the main window stops qualifying, so:
   - every command with a `WebviewWindow` argument fails with "current webview is not a
     WebviewWindow" (reminders `reminder_register_window` / `reminder_take_open` → the toast;
     also `control.rs`, `mobile_access.rs`, `window.rs`, `webview_recovery.rs`, lib.rs window

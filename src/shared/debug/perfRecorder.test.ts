@@ -45,7 +45,7 @@ describe("buildPerfReport", () => {
       },
       new Date("2026-10-03T10:00:03Z"),
     );
-    expect(report).toContain("# MonoCode performance log");
+    expect(report).toContain("# Hari performance log");
     expect(report).toContain(
       "| Task Manager › Tasks | 1 | 30 | 30 | 3 | 1 | 120ms | 2 | 1 | 0 |",
     );

@@ -261,7 +261,7 @@ describe("injectSkillPrompt", () => {
 });
 
 describe("mergeCatalog", () => {
-  it("lets .agents win, then MonoCode create-skill, then provider skills", () => {
+  it("lets .agents win, then Hari create-skill, then provider skills", () => {
     const catalog = mergeCatalog([
       {
         name: "review-pr",
@@ -439,7 +439,7 @@ describe("app start", () => {
     expect(order.indexOf("skill_set_enabled")).toBeLessThan(
       order.indexOf("skills_sync"),
     );
-    expect(localStorage.getItem("monocode.skillsOffMigrated")).toBe("1");
+    expect(localStorage.getItem("hari.skillsOffMigrated")).toBe("1");
   });
 });
 
@@ -456,7 +456,7 @@ describe("skillFolderOf", () => {
   it("refuses paths whose folder is not safe to delete", () => {
     // A SKILL.md straight in a skills root: its folder holds every skill.
     expect(skillFolderOf("C:/Users/me/.claude/skills/SKILL.md")).toBeNull();
-    expect(skillFolderOf("C:/Users/me/.monocode/disabled-skills/SKILL.md")).toBeNull();
+    expect(skillFolderOf("C:/Users/me/.hari/disabled-skills/SKILL.md")).toBeNull();
     expect(skillFolderOf("C:/Users/me/.claude/SKILL.md")).toBeNull();
     expect(skillFolderOf("C:/guide/SKILL.md")).toBeNull();
     expect(skillFolderOf("C:/Users/me/.claude/skills/guide/README.md")).toBeNull();

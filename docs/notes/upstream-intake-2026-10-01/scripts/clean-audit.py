@@ -2,7 +2,7 @@
 import json,re,subprocess
 from pathlib import Path
 OUT=Path(__file__).resolve().parents[1];ROOT=Path(__file__).resolve().parents[4]
-SCRATCH=Path(r'E:\Developing\OpenSource\mono-clone-scratch\intake-trial-20261001-1849')
+SCRATCH=Path(r'E:\Developing\OpenSource\hari-scratch\intake-trial-20261001-1849')
 m=json.loads(OUT.joinpath('scripts/manifest.json').read_text(encoding='utf-8'))
 def git(repo,*a):return subprocess.check_output(['git','-C',str(repo),*a],encoding='utf-8',text=True)
 md=['# Structural clean-merge audit','','Verified full merged blobs read by script; excerpts below are structural evidence, not complete behavioral certification.']

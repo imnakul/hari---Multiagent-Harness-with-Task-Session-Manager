@@ -15,7 +15,7 @@ import { TAB_GROUP_COLORS } from "../../workspace/model/tabGroups";
  */
 export type RepoColorMode = ColorSurfaceStyle;
 
-const repoSetting = createColorSurfaceSetting("monocode.repoColorMode", "tint", {
+const repoSetting = createColorSurfaceSetting("hari.repoColorMode", "tint", {
   both: "tint-bar",
 });
 

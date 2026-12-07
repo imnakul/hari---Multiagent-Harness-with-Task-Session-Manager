@@ -10,7 +10,7 @@ use tauri::{AppHandle, Emitter, State};
 use crate::session_store::{now_millis, validate_id, SessionStore};
 
 /// Every window reloads the chat's panel on this event; the payload is the id.
-pub(crate) const CHANGED: &str = "monocode:session-panel-changed";
+pub(crate) const CHANGED: &str = "hari:session-panel-changed";
 const DATA_MAX: usize = 400_000;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

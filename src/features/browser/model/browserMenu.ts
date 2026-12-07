@@ -1,5 +1,5 @@
 /**
- * Fork (L-215): MonoCode's right-click menu for a Browser page. The native
+ * Fork (L-215): Hari's right-click menu for a Browser page. The native
  * page reports what was clicked (link, image, selected text or the page);
  * this builds the items for it. Pure, so the item lists are testable.
  */

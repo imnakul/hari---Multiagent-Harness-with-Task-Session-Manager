@@ -3,7 +3,7 @@
 - Workflow status: Done (historical spec, labeled at Nakul's request). Existing verification caveats below are preserved.
 
 
-- Worktree path: `E:\Developing\OpenSource\mono-clone` (user-approved direct work)
+- Worktree path: `E:\Developing\OpenSource\hari` (user-approved direct work)
 - Branch: `nakul/windows-support`
 - Base commit: `f06b6bed0c9c8aa5b5fbf14546d19333f776b051`
 - Date started: 8 Sept 2026
@@ -42,7 +42,7 @@ Fix two related user-facing failures without changing Git tracking:
 - Keep likely credentials out of automatic suggestions. This task does not add
   a general secret-file override or an Explorer context-menu action.
 - Preserve the current folder-reference semantics: `@docs` points the agent at
-  a path; MonoCode does not inline every directory file into the prompt.
+  a path; Hari does not inline every directory file into the prompt.
 
 ## Implementation plan
 

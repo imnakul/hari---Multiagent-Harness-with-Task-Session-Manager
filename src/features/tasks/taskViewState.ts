@@ -74,11 +74,11 @@ export type TaskBoardState = {
   order: string[];
 };
 
-export const VIEW_KEY = "monocode.tasks.view";
-export const PEEK_WIDTH_KEY = "monocode.tasks.peekWidth";
-export const TABLE_KEY = "monocode.tasks.table";
-export const BOARD_KEY = "monocode.tasks.board";
-export const GROUPING_KEY = "monocode.tasks.grouping";
+export const VIEW_KEY = "hari.tasks.view";
+export const PEEK_WIDTH_KEY = "hari.tasks.peekWidth";
+export const TABLE_KEY = "hari.tasks.table";
+export const BOARD_KEY = "hari.tasks.board";
+export const GROUPING_KEY = "hari.tasks.grouping";
 
 export function defaultTableState(): TaskTableState {
   return {

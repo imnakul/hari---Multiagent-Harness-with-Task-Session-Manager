@@ -43,10 +43,10 @@ export type CenterNotificationInput = Omit<CenterNotification, "id" | "at" | "re
   at?: number;
 };
 
-const STORAGE_KEY = "monocode.notificationCenter.v1";
-const CHANGED_EVENT = "monocode:notification-center-changed";
+const STORAGE_KEY = "hari.notificationCenter.v1";
+const CHANGED_EVENT = "hari:notification-center-changed";
 /** Window event the app listens for to open a notification's chat. */
-export const OPEN_NOTIFICATION_SESSION_EVENT = "monocode:notification-center-open";
+export const OPEN_NOTIFICATION_SESSION_EVENT = "hari:notification-center-open";
 /** Oldest entries are dropped past this. */
 export const MAX_CENTER_NOTIFICATIONS = 100;
 

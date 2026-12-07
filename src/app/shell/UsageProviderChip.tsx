@@ -145,7 +145,7 @@ export function UsageProviderChip({
   onReconnect?: () => Promise<void>;
   /** Forces a new read of this one account (fork, L-98). */
   onRefresh?: () => void;
-  /** `composer` matches the quiet tool buttons under a Mono's composer. */
+  /** `composer` matches the quiet tool buttons under a Sakha's composer. */
   variant?: UsageChipVariant;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);

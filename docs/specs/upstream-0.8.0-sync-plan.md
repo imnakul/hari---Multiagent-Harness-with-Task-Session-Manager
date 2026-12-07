@@ -2,7 +2,7 @@
 
 Created: 2026-10-06. Tier: Large (upstream merge/provider changes).
 Requested output: `nakul/windows-support-upstream-0.8.0` in
-`imnakul/monocode-clone`; create from the existing 0.7.0 fork.
+`imnakul/hari`; create from the existing 0.7.0 fork.
 Working branch: `nakul/windows-support-upstream-0.8.0`.
 Published fork base: `2a35625e110efdfec47ab34ded0e146d8c79a5f1`.
 Exact upstream target: `9ccfc094615aa3170c01ae77a44298aefacdc9de`.
@@ -20,11 +20,11 @@ another session can resume without repeating or dropping work.
 - Fork base: `origin/nakul/windows-support-upstream-0.7.0` at
   `eaedb3cde2ac2574933c4d57906f983875fd97b0`. Its latest six commits add Task
   Manager week strip/history/timeline and toolbar/board styling.
-- Upstream: `https://github.com/hardbeat920/monocode`, Main at
+- Upstream: `https://github.com/imnakul/hari`, Main at
   `9ccfc094615aa3170c01ae77a44298aefacdc9de` (`Release v0.8.0`). Annotated tag
   `v0.8.0` dereferences to the same commit. No post-tag commits at intake.
 - Merge base: `00d68d342eff3adf23a320fa5e2be97d5e212683`.
-- Incoming: 38 upstream commits and 244 changed paths, including persistent Monos with memory/habits,
+- Incoming: 38 upstream commits and 244 changed paths, including persistent Sakhas with memory/habits,
   asynchronous Codex questions, transcript/stream/scroll optimizations,
   sidebar/worktree actions, GitHub polling/backoff, file/terminal/IME fixes,
   Pi catalogs, skills cap and colorblind diff palettes.
@@ -34,7 +34,7 @@ another session can resume without repeating or dropping work.
   ignored), TypeScript, format, Clippy, cargo check and frontend build.
 - The user approved the documentation union: Task Manager remains L-70 and
   native Add session is L-71. Both were published on 0.7.0 before branching.
-- Recovery: `/tmp/monocode-native-session-before-sync`, including SHA-256
+- Recovery: `/tmp/hari-native-session-before-sync`, including SHA-256
   manifests, archive, binary patch, proposed documentation unions and recovery
   stash `fff46de99c2f`. Existing untracked `UPSTREAM-0.7.0-PROGRESS.md` and
   `UPSTREAM-0.7.0-SYNC.md` are unrelated legacy records; leave them untouched.
@@ -83,12 +83,12 @@ another session can resume without repeating or dropping work.
   upstream Main reports 46 conflicted paths. Snapshot commit
   `efb7c50ce8c40307e9c5d12b3eba893e8d8826c3` is an unreferenced preview object,
   not a branch/publication. Manifest, preview output and conflicted-file copies
-  are in `/tmp/monocode-upstream-0.8.0-intake`. That preview did not edit working source. Approved implementation now uses
+  are in `/tmp/hari-upstream-0.8.0-intake`. That preview did not edit working source. Approved implementation now uses
   the active merge checkpoint below.
 - One Luna 6 Max agent completed read-only semantic review. All 46 paths and
   118 hunks are mapped to six proposed keep-both groups in the
   [conflict review](../notes/upstream-0.8.0-conflict-review.md). Includes
-  single-send/Stop/queues, distinct Operator/Mono permissions, provider
+  single-send/Stop/queues, distinct Operator/Sakha permissions, provider
   identity/MCP/RC/cloud, additive navigation/settings, shared appearance and
   Windows/storage preservation. Version proposal is
   `0.8.0-local1-upstream-sync`; 99 upstream-added paths must be retained.
@@ -131,7 +131,7 @@ checkpoint and perform approved source merge with the same Luna agent.
 
 Created `nakul/windows-support-upstream-0.8.0` from published 0.7.0
 documentation checkpoint `2a35625e110efdfec47ab34ded0e146d8c79a5f1`.
-Worktree remains `/workspace/monocode-windows-upstream-0.7.0`; its directory
+Worktree remains `/workspace/hari-windows-upstream-0.7.0`; its directory
 name is historical, while the active Git branch is the new 0.8.0 branch.
 Upstream target is still exact `9ccfc09`. Publish this initial tracking
 checkpoint on the new branch, then merge approved source changes. The
@@ -167,12 +167,12 @@ Automated/source review after Luna finishes:
   proves shared wiring.
 - Review ordinary/Operator submit, Stop during prompt preparation, native
   branch handling, queue edit/steer and cancellation/deletion durability.
-- Confirm blank native resume persistence and Mono transcript suffix writes
+- Confirm blank native resume persistence and Sakha transcript suffix writes
   both preserve provider-account identity, queues and old database upgrades.
 - Check one approval reply path per provider, Plan/Stop gates, scoped MCP
   grants, asynchronous Codex questions and Claude RC UUID routing.
-- Check Mono assigned-project guards independently from Operator permissions;
-  no implicit Mono access or transcript rotation in ordinary native chats.
+- Check Sakha assigned-project guards independently from Operator permissions;
+  no implicit Sakha access or transcript rotation in ordinary native chats.
 - Confirm all providers, dynamic model-picker width, Prompts/Chat/Tasks/Session
   Manager, embedded title bars and the stable-frame hover/glass contract.
 - Run full `npm run check`, cargo check, production build and diff checks.
@@ -185,7 +185,7 @@ Separate human checks (not implementation-agent desktop driving):
   confirm historical text stays display-only and failed resume stays explicit.
 - Test Claude RC from the phone: one message/response on each surface, stopping
   and toggling without duplicate dispatch or stale transcript.
-- Open Mono memory/habits/projects and test completion notices; then verify
+- Open Sakha memory/habits/projects and test completion notices; then verify
   normal chats still have their own controls, permissions and context.
 - Check providers/MCP/quota footers, saved prompts, Tasks week strip, embedded
   tabs, wallpaper/menus and shared sliding hover in the native desktop build.
@@ -196,7 +196,7 @@ The single Luna agent reached its usage limit during storage repairs. Primary
 has taken all remaining source ownership and continues the approved merge;
 no additional subagent is needed. App's 19 conflicts and the remaining source
 markers are resolved; TypeScript/behavior repair is now in progress. Luna's
-session-store, Mono queue and assigned-project guard work remains preserved.
+session-store, Sakha queue and assigned-project guard work remains preserved.
 Initial host runs were blocked by known incomplete source markers, not an
 attributed host regression; rerun after repair. User also authorized the explicit
 Add session Find-picker follow-up; plan is appended to the native-session spec.
@@ -210,11 +210,11 @@ with the existing Modal, SearchableSelect and ProviderConversationList.
 Read-only filtering happens before ten-row pagination, and selecting a row
 uses the same exact-account native binding without sending a prompt.
 
-Integration repairs preserve Mono completion/optimistic queue metadata and
+Integration repairs preserve Sakha completion/optimistic queue metadata and
 held state, restart attachment bytes, one ordinary/Operator submit, Stop
 across async native validation, one approval reply with its chosen scope,
-Mono assigned-project guards, Notes Markdown actions/labels and upstream
-finished-Mono labels. Terminal font defaults retain Nerd Font fallbacks and
+Sakha assigned-project guards, Notes Markdown actions/labels and upstream
+finished-Sakha labels. Terminal font defaults retain Nerd Font fallbacks and
 Windows Cascadia/Consolas; custom font settings still apply. Shared diff
 counts use the incoming accessible palette while keeping local compact counts.
 
@@ -224,9 +224,9 @@ provider_sessions/tests.rs and providerSessions.ts. All others match their
 pre-merge hashes. All six version locations are 0.8.0-local1-upstream-sync.
 Main and the peeled release tag were checked again and remain 9ccfc09.
 
-Validation is in /tmp/monocode-upstream-0.8.0-intake. Focused repair suites,
+Validation is in /tmp/hari-upstream-0.8.0-intake. Focused repair suites,
 Find (including stale reads/account guards), native dispatch, queue reload,
-Mono task/board authorization, Rust provider discovery and production build
+Sakha task/board authorization, Rust provider discovery and production build
 pass. Final full npm run check passed; source is ready for the merge commit and normal publication.
 The first broad run exposed integration/test-fixture gaps subsequently
 repaired. The unchanged Linux orphan-reaping test failed because this container's PID 1

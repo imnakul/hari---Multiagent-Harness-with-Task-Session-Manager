@@ -28,7 +28,7 @@ describe("replyProgress", () => {
     const tool: Block = { id: "t", role: "tool", text: "Read file", tool: { kind: "read" } };
     const approval: Block = { id: "p", role: "approval", text: "Allow?", approval: { requestId: 1 } };
     const step = replyProgress(session([user("u", "r"), tool, approval], true), "r", NEW_CURSOR);
-    expect(step.content).toMatch(/^- .+\n- Waiting for your approval in MonoCode$/);
+    expect(step.content).toMatch(/^- .+\n- Waiting for your approval in Hari$/);
     expect(step.reasoning).toBe("");
     const again = replyProgress(session([user("u", "r"), tool, approval], true), "r", step.cursor);
     expect(again.content).toBe("");
@@ -39,7 +39,7 @@ describe("replyProgress", () => {
     const two: Block = { id: "a2", role: "approval", text: "Allow?", approval: { requestId: 2 } };
     const blocks = [user("u", "r"), said("s", "Looking"), one, two, said("e", "Done")];
     const step = replyProgress(session(blocks, false), "r", { ...NEW_CURSOR, sawBusy: true });
-    expect(step.content).toBe("Looking\n\n- Waiting for your approval in MonoCode\n\nDone");
+    expect(step.content).toBe("Looking\n\n- Waiting for your approval in Hari\n\nDone");
   });
 
   it("ignores other turns and is not done before its message lands", () => {

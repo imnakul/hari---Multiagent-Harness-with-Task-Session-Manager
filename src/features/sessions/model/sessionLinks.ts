@@ -12,8 +12,8 @@ import type { SessionSummary } from "../data/sessionStore";
 export type SessionLinkRelation = "fork" | "sidechat" | "secondOpinion";
 export type SessionLink = { parentId: string; relation: SessionLinkRelation };
 
-const STORAGE_KEY = "monocode.sessionLinks.v1";
-const CHANGED_EVENT = "monocode:session-links-changed";
+const STORAGE_KEY = "hari.sessionLinks.v1";
+const CHANGED_EVENT = "hari:session-links-changed";
 /** Oldest links are dropped past this, so the store cannot grow without bound. */
 const MAX_LINKS = 2000;
 

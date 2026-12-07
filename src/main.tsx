@@ -1,7 +1,9 @@
+// Fork (Hari, L-480): first, so storage is renamed before anything reads it.
+import "./platform/legacy/importLegacyStorage";
 import React, { useLayoutEffect } from "react";
 import ReactDOM from "react-dom/client";
-// TEMPORARY: remove with src/debugMonoScroll.ts.
-if (import.meta.env.DEV) void import("./debugMonoScroll");
+// TEMPORARY: remove with src/debugSakhaScroll.ts.
+if (import.meta.env.DEV) void import("./debugSakhaScroll");
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import {
@@ -27,7 +29,7 @@ import { PerfOverlayHost } from "./shared/debug/PerfOverlay";
 import "./features/connections/model/remoteCommands";
 import "./styles/index.css";
 
-performance.mark("monocode:bootstrap");
+performance.mark("hari:bootstrap");
 // Let local boot IPC overlap loading/evaluating the workspace UI.
 const appLoaded = import("./app/App");
 
@@ -54,10 +56,10 @@ function dismissBootSplash() {
     splash.classList.add("boot-splash-out");
     window.setTimeout(() => {
       splash.remove();
-      performance.mark("monocode:ui-ready");
-      performance.measure("monocode:navigation-to-ui", {
+      performance.mark("hari:ui-ready");
+      performance.measure("hari:navigation-to-ui", {
         start: 0,
-        end: "monocode:ui-ready",
+        end: "hari:ui-ready",
       });
     }, 180);
   };
@@ -106,7 +108,7 @@ void Promise.all([
     { windowTransfer, resumed, history, historyCwd },
     { default: App },
   ]) => {
-    performance.mark("monocode:workspace-ready");
+    performance.mark("hari:workspace-ready");
     const installedUpdate = windowTransfer ? null : consumeInstalledUpdate();
     ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <React.StrictMode>

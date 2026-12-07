@@ -29,7 +29,7 @@ User stories:
 | Specs | Stay files in `docs/specs/`. Claude puts the spec path at the top of each related task's description. Clicking it opens the file in split mode, as files open today. |
 | Agent notes on tasks | Not in this build. No one-line summaries from Claude. A **Jump to reply** icon per task does the job. |
 | Statuses | No new status. Existing five: To do, Progress, Blocked, Review, Completed. **Review = needs the user** (testing, a yes/no, an answer). |
-| Go on shape | One task per turn, driven by MonoCode. Not one endless turn (context growth, no checkpoints, a stuck item blocks all, Stop loses everything, every task would link to the same reply). |
+| Go on shape | One task per turn, driven by Hari. Not one endless turn (context growth, no checkpoints, a stuck item blocks all, Stop loses everything, every task would link to the same reply). |
 | Go on cap | 5 tasks per run by default, editable. |
 | Instructions | Sent once, not every turn (see L-437). |
 | Approvals | Stay in chat, notifications and Hari; a task only shows "waiting" via Jump to reply. |
@@ -63,7 +63,7 @@ User stories:
 - **Instructions** (`tasksModeContext(cli)` in new `src/features/tasks/model/sessionTasks.ts`), pushed on
   the first turn after the switch turns on, and again on the first turn after a compaction or a new native
   session (resume, account switch). Content, in short:
-  - You have a task list in MonoCode that you and the user both edit (`app tasks.*`; run `--help`).
+  - You have a task list in Hari that you and the user both edit (`app tasks.*`; run `--help`).
   - Put your plan there: tasks, and subtasks under a task for related steps. New items start in To do.
   - Move a task to Progress when you start it.
   - Move it to Review when it needs the user: something to test, a yes/no, or an answer. Then go on.
@@ -107,7 +107,7 @@ User stories:
 
 - A **Go on** toggle in the composer row, shown only in Tasks mode. A small menu sets the cap (default 5).
 - **Driver** (new `goOn.ts` pure model + `App.tsx` turn-end hook): after a turn ends with no error, no
-  queued message, no pending approval and Go on on, MonoCode picks the next To do task of this chat (list
+  queued message, no pending approval and Go on on, Hari picks the next To do task of this chat (list
   order: task, then its subtasks) that it hasn't sent in this run. It sends:
   `Go on (task 2 of 5): <title>\n\n<description>` with the description's images as attachments and the task
   id, asking Claude to work on it and move its status.
@@ -115,7 +115,7 @@ User stories:
 - **Stops** when no To do tasks are left, the cap is reached, Stop is pressed, a turn errors or hits a usage
   limit, or Go on is turned off.
 - A task Claude left in To do is not sent twice in one run.
-- When a run ends, MonoCode adds a local system line, worked out from statuses (no tokens):
+- When a run ends, Hari adds a local system line, worked out from statuses (no tokens):
   "Go on finished: 3 completed, 1 in Review, 1 blocked".
 
 ### L-441 Live progress for Interactive Claude

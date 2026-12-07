@@ -1,4 +1,4 @@
-# MonoCode — Planned (Nakul fork)
+# Hari — Planned (Nakul fork)
 
 Working roadmap for the personal fork. The north star first, the ladder to reach it second,
 current state third, and suggestions/quick wins on top at the end.
@@ -84,7 +84,7 @@ Keep these items for the separate `antigravity-cli` provider; preserve ACP:
 - [x] Usage footer (implemented; Windows format/UI check pending): model quota/credits from read-only CLI reports in the existing usage UI; per-turn token accounting remains separate.
 - [x] MCP discovery and native disabled switches (implemented; Windows UI check pending): show CLI-configured servers in the existing MCP panel. Native user/workspace files show Configured/Disabled; JSONC-preserving switches edit the documented disabled flag. Add/remove/OAuth and live connection probes are outside this slice.
 - [ ] Remote Control toggle/link (deferred by user 2026-10-06): verify streaming compatibility and phone-originated turns, then add the existing control UI with same-conversation synchronization, approvals, reconnect and duplicate prevention. User reports the CLI test worked; full wire behavior still needs confirmation.
-- [ ] Native fork (deferred by user 2026-10-06): verify the provider's fork entry point and new native ID, then wire the existing MonoCode fork action without converting it to a summary transfer.
+- [ ] Native fork (deferred by user 2026-10-06): verify the provider's fork entry point and new native ID, then wire the existing Hari fork action without converting it to a summary transfer.
 
 - [x] Custom agents (implemented; Windows UI check pending): existing selector in chat/Quick Composer/automations; native local/global agent definitions, selection fixed after native bind and preserved across Stop/resume.
 
@@ -97,7 +97,7 @@ no fork) and steering (XHigh joined Reasoning on 2026-12-01). Spec: [antigravity
 
 ## Where things stand — 2026-10-03
 
-Integration branch `nakul/windows-support-upstream-0.7.0` contains upstream MonoCode 0.7.0 plus the
+Integration branch `nakul/windows-support-upstream-0.7.0` contains upstream 0.7.0 plus the
 fork's work: Task Manager, Session Manager, Windows Quick Composer, gliding hover everywhere and the
 performance overlay. What changed is in [Changelog 02](changelog/CHANGELOG-02.md); what the fork adds
 over upstream is in [LOCAL-FEATURES.md](LOCAL-FEATURES.md). Open items: the Task Manager list FPS drop
@@ -129,8 +129,8 @@ independent; Hari is a manager over them, not a bottleneck relay.
 ## The ladder (in order)
 
 1. **Terminal on Windows** — in progress on a separate thread (`feature/windows-terminal`).
-2. **Central MCP hub** — MonoCode owns a collection of MCP servers; any provider runs them from
-   MonoCode, no per-provider installs (mirror of what we already do with skills).
+2. **Central MCP hub** — Hari owns a collection of MCP servers; any provider runs them from
+   Hari, no per-provider installs (mirror of what we already do with skills).
 3. **Providers end-to-end** — Claude, Codex, OpenCode, Antigravity solid: no hangs, exits,
    auth surprises. (Antigravity ACP: working; review issues pending.)
 4. **Standalone chat** — chat without a project, still continuable later.
@@ -206,15 +206,15 @@ review bot.
 
 ### 5. MCP hub (medium — bigger than it looks, start narrow)
 
-MonoCode owns one MCP config; providers get it injected:
-- Antigravity: the runtime already reads `~/.monocode/providers/antigravity/config/mcp_config.json`
+Hari owns one MCP config; providers get it injected:
+- Antigravity: the runtime already reads `~/.hari/providers/antigravity/config/mcp_config.json`
   (seen in its logs) — we own that file today.
 - Claude/Codex/OpenCode each have their own MCP config mechanisms — the hub writes into each.
 - Phase 1: shared *stdio* server list, one toggle per provider. Phase 2: health/status UI.
 
 ### 6. Standalone chat (small-medium)
 
-A "Scratch" root directory (e.g. `~/.monocode/scratch/<id>/`) as the cwd for projectless
+A "Scratch" root directory (e.g. `~/.hari/scratch/<id>/`) as the cwd for projectless
 chats; resume already works off provider session ids, so continuity is mostly a UI concern
 (list scratch threads alongside project threads).
 
@@ -267,7 +267,7 @@ A tab switcher at the **top-left** of the app shell with three modes:
 
 Design rules: one app shell, three lenses over the **same session store** — switching modes
 never stops running threads. A thread that is working shows a presence badge in every mode
-(Munder Difflin's "watch the floor" idea, native to MonoCode's workbench instead of avatars).
+(Munder Difflin's "watch the floor" idea, native to Hari's workbench instead of avatars).
 The switcher itself is dumb view routing over shared state, so it can ship early: Chat tab
 arrives with standalone chat, the Hari tab starts as the phase-0 kanban and grows into the
 orchestrator without any further shell changes.
@@ -299,7 +299,7 @@ The kanban does **not** need Hari's brain to be useful on day one:
   coordination.
 - From **T3Code**: long-lived runtimes, honest failure, ACP where it exists — already ported;
   next borrowed items are the browser-helper preflight and multiple auth methods per provider.
-- From **MonoCode itself**: the differentiator is the integrated workbench — UI, git, file
+- From **Hari itself**: the differentiator is the integrated workbench — UI, git, file
   explorer, notes, multi-provider in one window. Everything on this ladder should deepen that,
   never require leaving the app.
 
@@ -309,7 +309,7 @@ The kanban does **not** need Hari's brain to be useful on day one:
 
 Three harnesses, three plumbing philosophies. All drive the same CLIs we already pay for.
 
-| | MonoCode | T3Code | Munder Difflin |
+| | Hari | T3Code | Munder Difflin |
 |---|---|---|---|
 | Shell | Tauri (Rust + webview) | Electron + Effect-TS (server/web/mobile) | Electron + node-pty/tmux |
 | Provider connection | Each provider's own structured channel: Claude stream-JSON stdio, Codex app-server JSON-RPC, OpenCode HTTP/SSE, ACP for Cursor/Grok/Cline/Antigravity | ACP-first where possible + per-provider SDKs; long-lived managed runtimes | None for display - agents are real terminal processes streamed byte-for-byte; structured state via **CLI hook systems** posting to a local hook server |
@@ -318,7 +318,7 @@ Three harnesses, three plumbing philosophies. All drive the same CLIs we already
 | Memory | Per-provider sessions + notes | Managed by its server | Markdown memory palace with semantic recall |
 | UI depth | Deep: tools, diffs, approvals, usage, git, file explorer, notes | Deep but bulky; multi-platform suite | Deliberately shallow: avatars + live terminal; you watch, you type |
 
-One-line summary: **MonoCode translates each agent; T3Code standardizes agents onto a
+One-line summary: **Hari translates each agent; T3Code standardizes agents onto a
 protocol; Munder Difflin just watches the terminal and lets agents pass notes.**
 
 Steering status in our adapters (verified in code): Claude, Codex, OpenCode, Cursor have real
@@ -328,7 +328,7 @@ steering; Antigravity, Grok, Cline, Pi, omp refuse mid-turn input - the harness-
 Learnings we keep: from Munder Difflin - hook-based lifecycle events as a cheap fallback for
 protocol-less providers, file-based coordination, never lock agents to a directory/provider;
 from T3Code - long-lived runtimes and honest failure (ported), browser-helper preflight and
-multi-auth methods (pending). MonoCode's differentiator stays the integrated workbench:
+multi-auth methods (pending). Hari's differentiator stays the integrated workbench:
 UI, git, file explorer, notes, multi-provider in one window.
 
 ---

@@ -23,9 +23,9 @@ type LegacyStatus = keyof typeof LEGACY_STATUSES;
 function isLegacyStatus(value: string): value is LegacyStatus {
   return value === "draft" || value === "deferred";
 }
-export const TASKS_CHANGED_EVENT = "monocode:tasks-changed";
+export const TASKS_CHANGED_EVENT = "hari:tasks-changed";
 /** Cross-window signal: the floating composer saves tasks in its own window. */
-export const TASKS_CHANGED_TAURI_EVENT = "monocode://tasks-changed";
+export const TASKS_CHANGED_TAURI_EVENT = "hari://tasks-changed";
 export type Task = {
   id: string;
   title: string;

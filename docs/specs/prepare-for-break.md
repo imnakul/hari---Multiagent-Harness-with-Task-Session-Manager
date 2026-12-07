@@ -3,11 +3,11 @@
 - Workflow status: Draft. Historical snapshot status and verification notes below are retained.
 
 - Tier: complex · Snapshot: `9397898` + uncommitted orchestration WIP, 2026-09-27 · Status: draft
-- Branch/worktree: directly in `E:\Developing\OpenSource\mono-clone` on `nakul/windows-support`, no worktree (Nakul's instruction, 26 Sept 2026).
+- Branch/worktree: directly in `E:\Developing\OpenSource\hari` on `nakul/windows-support`, no worktree (Nakul's instruction, 26 Sept 2026).
 - Depends on, in order: `docs/specs/archive/native-branch.md` (native fork, divider block, `fork` on `HarnessSessionInput`) and `docs/specs/claude-cold-resume-warning.md` (`ColdResumeNotice`, `coldResume.ts`, the warning setting). Implement those first.
 
 ## Goal and user story
-As a MonoCode user about to step away from a large chat, I want one button that makes a compacted copy of the chat while the provider's prompt cache is still warm, so that when I come back I can continue cheaply from the compacted copy or keep the full history, and see whether the full history is still warm.
+As a Hari user about to step away from a large chat, I want one button that makes a compacted copy of the chat while the provider's prompt cache is still warm, so that when I come back I can continue cheaply from the compacted copy or keep the full history, and see whether the full history is still warm.
 
 Why a compacted branch and not a stored summary: the copy is a real provider conversation produced by the provider's own compaction (built to be continued), it needs no new summarizer, and it costs about the same to prepare. Its summary text lives in the copy's own history if a cross-provider use is ever needed (UltraContext is the planned route for that).
 
@@ -28,7 +28,7 @@ Why a compacted branch and not a stored summary: the copy is a real provider con
 - Compaction adapters exist: `compactClaudeContext` (`claude.ts:~203-240`, runs `/compact`, requires Claude's compaction confirmation), `compactCodexContext` (`codex.ts:160`, `thread/compact/start` at `codex.ts:663`), `compactOpenCodeContext` (`opencode.ts`, `summarizeSession` at `opencode.ts:605`). `canCompactHarnessContext` (`registry.ts:211-214`) and `compactHarnessContext` (`registry.ts:216+`, serialized per session through `queueSessionOperation`). `App.onCompactContext` (`App.tsx:7636-7715`) sets `busy`, shows "Compacting context…", returns `false` when busy.
 - `CompactContextInput = HarnessSessionInput` (`types.ts:157`), so the `fork` field added by the branch spec reaches compaction too.
 - Native fork per provider: see the branch spec (Claude `--fork-session`, Codex `thread/fork`, OpenCode `/session/:id/fork`).
-- Claude usage per request carries `cache_creation.ephemeral_1h_input_tokens` and `ephemeral_5m_input_tokens` (seen in `~/.claude/projects` logs: 1-hour on this Pro account; 5-minute when the account is in extra usage). MonoCode parses usage in `parseClaudeUsage` (`tokenAccounting.ts`) but does not keep the cache lifetime or the request time.
+- Claude usage per request carries `cache_creation.ephemeral_1h_input_tokens` and `ephemeral_5m_input_tokens` (seen in `~/.claude/projects` logs: 1-hour on this Pro account; 5-minute when the account is in extra usage). Hari parses usage in `parseClaudeUsage` (`tokenAccounting.ts`) but does not keep the cache lifetime or the request time.
 - After `/compact`, Claude's result reports the summarizer call, not the new level (`claude.ts` `handleResult` comment), so the copy's size is only known after its next report.
 - Automations are stored in the app's SQLite (`src-tauri/src/automations.rs`) and run from the app.
 
@@ -85,7 +85,7 @@ Return notice (`src/features/sessions/ui/PreparedBreakNotice.tsx`, placed where 
 - Lines: "Full history · {fullTokens now} · {warmth}"; "Compacted copy · {compactTokens or '—'} · prepared {HH:MM}"; when the original has non-draft user blocks after `sourceLastUserBlockId`: "Compacted copy is {n} turn(s) behind".
 - Buttons: **Open compacted copy** (append/focus its tab; dismiss), **Keep full history** (dismiss; then apply the setting below), **Compact now** (spec 2 behavior on the original), **Don't show again** (spec 2 setting off).
 
-Setting (Settings → Providers, below spec 2's toggle): "After Keep full history, the compacted copy is" — Segmented or Select with **Kept until the next Prepare** (default) and **Archived**. Description: "A compacted copy is made from the chat as it was when you pressed Prepare for a break. If you keep working in the full chat, the copy falls behind; MonoCode shows how many turns behind it is. Preparing again replaces the old copy. Archived copies can be restored from history."
+Setting (Settings → Providers, below spec 2's toggle): "After Keep full history, the compacted copy is" — Segmented or Select with **Kept until the next Prepare** (default) and **Archived**. Description: "A compacted copy is made from the chat as it was when you pressed Prepare for a break. If you keep working in the full chat, the copy falls behind; Hari shows how many turns behind it is. Preparing again replaces the old copy. Archived copies can be restored from history."
 
 Button placement: in the context meter popover (`ContextMeter.tsx`, next to the existing Compact action at `~414-420`) as "Prepare for a break", with the disabled reason as its title; also in the chat tab's context menu if that menu already lists session actions. Show it only for supported providers.
 
@@ -142,7 +142,7 @@ Idea: an automation sends a tiny message every ~50 minutes so the cache never ex
 - Official Opus 5.5 API prices (platform.claude.com pricing page, checked 27 Sept 2026): base input $4/MTok, 1-hour cache write $8/MTok (2×), cache hit and refresh $0.20/MTok (0.05×), output $20/MTok. A cache read refreshes the entry's timer at no extra cost; the entry keeps its original lifetime.
 - For a 400K chat: one cold return (1-hour write) ≈ $3.20; one ping ≈ $0.08 read + a tiny write and a short reply (Opus 5.5 always thinks) ≈ $0.09. Break-even ≈ 35 pings ≈ 30 hours at one ping per 50 minutes. Overnight (8–10 hours) costs about $1 in pings versus $3.20 cold. Plan-limit weighting is not published; measure one ping first.
 - A normal message becomes part of the chat. A throwaway fork (`claude -p <tiny prompt> --resume <id> --fork-session --no-session-persistence` with the chat's model and effort) reads the chat's cached prefix, which refreshes it, and adds nothing to the chat. It only works if the fork's prefix matches exactly (same model, effort, tools, MCP servers, system prompt); a mismatch turns every ping into a full re-cache (≈ $3.20). Any implementation must stop itself when a ping's `cache_read_input_tokens` is below ~90% of the context. Creating a branch alone sends no request and refreshes nothing; only the branch's first model request does.
-- Cloud or PC-off pings are not recommended: they need the local transcript and the Claude login token outside this machine, and the exact local prompt. MonoCode automations run only inside the running app.
+- Cloud or PC-off pings are not recommended: they need the local transcript and the Claude login token outside this machine, and the exact local prompt. Hari automations run only inside the running app.
 - Decide after the debug test and one measured manual ping (usage reading before/after).
 
 ## Open questions

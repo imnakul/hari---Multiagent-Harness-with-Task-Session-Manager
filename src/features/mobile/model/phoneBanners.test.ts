@@ -69,7 +69,7 @@ describe("planPhoneBanners", () => {
   });
 
   it("skips Hari's own packages (AC-F5)", () => {
-    for (const pkg of ["com.hardbeat920.monocodemobile", "com.hardbeat920.monocode-mobile"])
+    for (const pkg of ["com.imnakul.hari", "com.imnakul.hari"])
       expect(
         planPhoneBanners(live(), list([notice("h", { package: pkg })]), 0).show,
       ).toEqual([]);

@@ -40,7 +40,7 @@ import {
 import { applySavedAppearance } from "@/features/settings/appearance";
 import { loadHapticsSetting } from "@/features/settings/haptics";
 import { modalSheetOptions } from "@/ui/ModalSheet";
-import { useLayoutChanging } from "@/features/settings/monoOnly";
+import { useLayoutChanging } from "@/features/settings/sakhaOnly";
 import { useAppLayout } from "@/features/settings/appLayout";
 import { DitherLoading } from "@/ui/DitherLoading";
 import { useState, type ReactElement } from "react";
@@ -98,7 +98,7 @@ const screenOptions = (colors: Palette) => ({
     animation: "default",
     gestureEnabled: true,
   } satisfies NativeStackNavigationOptions,
-  // A Mono's session over its chat: a session's header, presented as a
+  // A Sakha's session over its chat: a session's header, presented as a
   // modal the way a file opens.
   sessionSheet: {
     ...nativeHeader(colors),
@@ -181,10 +181,10 @@ const PUSHED_OVER_TABS = { animation: "default", gestureEnabled: true } satisfie
 function LinkedWorkspace() {
   const connection = useConnection();
   const { screens } = useNavigationLook();
-  // Monos only: no drawer, and the frame stands aside for the list and for
+  // Sakhas only: no drawer, and the frame stands aside for the list and for
   // each chat's own frame.
   const [layout] = useAppLayout();
-  const monoOnly = layout === "monos";
+  const sakhaOnly = layout === "sakhas";
   // Fork (Hari, L-412): the Tabs layout: the tabs under the stack, the side
   // menu holding only More, and each place pushed over them as a full screen.
   const inTabs = layout === "tabs";
@@ -218,10 +218,10 @@ function LinkedWorkspace() {
       <WorkspaceLayout sidebar={layout === "classic"}>
         <ScenePagerHost
           // Fork (Hari, L-422): no side menu in Tabs; More holds what it did.
-          drawer={monoOnly || inTabs ? undefined : <WorkspaceDrawer />}
+          drawer={sakhaOnly || inTabs ? undefined : <WorkspaceDrawer />}
         >
           <Timed id="persistent frame">
-            <SessionFrame standAside={monoOnly || inTabs}>
+            <SessionFrame standAside={sakhaOnly || inTabs}>
               {/* A native stack: sessions push over their project, and the
                   code screens, Changes, settings, the model picker and the project
                   picker present
@@ -231,17 +231,17 @@ function LinkedWorkspace() {
                 screenOptions={{ headerShown: false, animation: "none" }}
                 screenLayout={WallpaperLayout}
               >
-                {/* Monos only: the list and each chat under native headers, a
+                {/* Sakhas only: the list and each chat under native headers, a
                     chat pushing over the list as a session does over its
                     project, its buttons morphing as it goes. */}
                 <Stack.Screen
                   name="index"
-                  options={monoOnly ? screens.nativeHeader : {}}
+                  options={sakhaOnly ? screens.nativeHeader : {}}
                 />
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen
-                  name="mono/[monoId]"
-                  options={monoOnly || inTabs ? screens.session : {}}
+                  name="sakha/[sakhaId]"
+                  options={sakhaOnly || inTabs ? screens.session : {}}
                 />
                 <Stack.Screen name="file" options={screens.code} />
                 <Stack.Screen name="document" options={screens.code} />
@@ -257,8 +257,8 @@ function LinkedWorkspace() {
                 <Stack.Screen name="session" options={screens.sessionSheet} />
                 <Stack.Screen name="projects" options={screens.modal} />
                 <Stack.Screen name="settings" options={screens.modal} />
-                <Stack.Screen name="mono-new" options={screens.page} />
-                <Stack.Screen name="mono-profile/[monoId]" options={screens.sheet} />
+                <Stack.Screen name="sakha-new" options={screens.page} />
+                <Stack.Screen name="sakha-profile/[sakhaId]" options={screens.sheet} />
                 <Stack.Screen name="models" options={screens.modal} />
                 {/* Fork (Hari, L-236, L-346): the desktop's Tasks and Notes,
                     places of their own (swapped in, as a project is). */}
@@ -298,7 +298,7 @@ const SOLID_ROUTES = new Set([
   "tasks",
   "notes",
   "notifications",
-  "mono-profile/[monoId]",
+  "sakha-profile/[sakhaId]",
 ]);
 
 /**

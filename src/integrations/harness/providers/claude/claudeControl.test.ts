@@ -394,7 +394,7 @@ describe("Claude Remote Control", () => {
     const enabling = setClaudeRemoteControl({
       ...input((event) => events.push(event)),
       enabled: true,
-      name: "  MonoCode chat  ",
+      name: "  Hari chat  ",
     });
     await waitFor(() => controlRequest("initialize") !== undefined, "initialize");
     const initialize = controlRequest("initialize");
@@ -409,7 +409,7 @@ describe("Claude Remote Control", () => {
     expect(request?.request).toEqual({
       subtype: "remote_control",
       enabled: true,
-      name: "MonoCode chat",
+      name: "Hari chat",
     });
     expect(parse().some((message) => message.type === "user")).toBe(false);
 
@@ -573,7 +573,7 @@ describe("Claude Remote Control", () => {
     const enabling = setClaudeRemoteControl({
       ...input((event) => events.push(event)),
       enabled: true,
-      name: "MonoCode chat",
+      name: "Hari chat",
     });
     await waitFor(() => controlRequest("initialize") !== undefined, "initialize");
     const initialize = controlRequest("initialize");
@@ -764,7 +764,7 @@ describe("Claude Remote Control", () => {
     await finishTurn(turn, childIndex);
   });
 
-  it("streams isolated phone turns, cancels approvals, and waits before MonoCode sends", async () => {
+  it("streams isolated phone turns, cancels approvals, and waits before Hari sends", async () => {
     setClaudeRemoteControlDesired("s1", true, "Phone-safe chat");
     const events: HarnessEvent[] = [];
     const first = sendClaudeTurn({
@@ -917,7 +917,7 @@ describe("Claude Remote Control", () => {
 
     const next = sendClaudeTurn({
       ...input((event) => events.push(event)),
-      text: "MonoCode follow-up",
+      text: "Hari follow-up",
       attachments: [],
     });
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -948,7 +948,7 @@ describe("Claude Remote Control", () => {
     emit(0, { type: "result", subtype: "success", session_id: "sess_1" });
     await waitFor(
       () => parse().filter((message) => message.type === "user").length === 2,
-      "MonoCode follow-up after the phone result",
+      "Hari follow-up after the phone result",
     );
     expect(events.slice(eventOffset)).toContainEqual({
       type: "externalTurn.finished",

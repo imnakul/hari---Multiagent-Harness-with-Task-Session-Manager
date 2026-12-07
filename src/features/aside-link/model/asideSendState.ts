@@ -1,5 +1,5 @@
 /**
- * Fork (L-449): a message typed in MonoCode for a chat Aside runs goes back
+ * Fork (L-449): a message typed in Hari for a chat Aside runs goes back
  * through Aside. When Aside can't take it, the chat shows why with the text
  * kept for Retry, until a send succeeds or the user dismisses it.
  */

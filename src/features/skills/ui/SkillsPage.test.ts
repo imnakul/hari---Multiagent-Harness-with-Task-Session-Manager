@@ -108,7 +108,7 @@ beforeEach(() => {
     addEventListener: () => {},
     removeEventListener: () => {},
   }));
-  localStorage.setItem("monocode.skillsOffMigrated", "1");
+  localStorage.setItem("hari.skillsOffMigrated", "1");
   localStorage.clear();
   vi.mocked(invoke).mockReset();
   vi.mocked(invoke).mockImplementation(async (command) => {
@@ -534,7 +534,7 @@ describe("Settings skill preview", () => {
     });
     expect(loadDisabledSkillPaths()).toEqual([skills[1].path]);
     // It stays in the old list, so it cannot move: marked, with no switch.
-    expect(container.textContent).toContain("Hidden in MonoCode");
+    expect(container.textContent).toContain("Hidden in Hari");
     expect(dialog.querySelector('[role="switch"]')).toBeNull();
     expect(button("Copy path of Personal guide")).toBeDefined();
     expect(button("Reveal Personal guide in file explorer")).toBeDefined();
@@ -627,15 +627,15 @@ describe("Skills page redesign", () => {
   });
 
   it("turns old hidden skills off once, then removes the old list", async () => {
-    localStorage.removeItem("monocode.skillsOffMigrated");
+    localStorage.removeItem("hari.skillsOffMigrated");
     saveDisabledSkillPaths([skills[1].path]);
     respondWith({});
     await render();
     expect(calls("skill_set_enabled")).toEqual([
       { path: skills[1].path, enabled: false },
     ]);
-    expect(localStorage.getItem("monocode.disabledSkillPaths")).toBeNull();
-    expect(localStorage.getItem("monocode.skillsOffMigrated")).toBe("1");
+    expect(localStorage.getItem("hari.disabledSkillPaths")).toBeNull();
+    expect(localStorage.getItem("hari.skillsOffMigrated")).toBe("1");
 
     await act(async () => root.unmount());
     root = createRoot(container);
@@ -644,12 +644,12 @@ describe("Skills page redesign", () => {
   });
 
   it("keeps a skill that cannot move hidden after the migration", async () => {
-    localStorage.removeItem("monocode.skillsOffMigrated");
+    localStorage.removeItem("hari.skillsOffMigrated");
     saveDisabledSkillPaths([skills[1].path]);
     respondWith({ skill_set_enabled: new Error("Plugin skills cannot move") });
     await render();
     expect(loadDisabledSkillPaths()).toEqual([skills[1].path]);
-    expect(container.textContent).toContain("Hidden in MonoCode");
+    expect(container.textContent).toContain("Hidden in Hari");
   });
 
   it("gives Plugin and Synced skills badges and no move, delete or sync actions", async () => {
@@ -694,7 +694,7 @@ describe("Skills page redesign", () => {
     const off = {
       name: "Project guide",
       description: "",
-      path: "C:/Users/test/.monocode/disabled-skills/agents/project/guide/SKILL.md",
+      path: "C:/Users/test/.hari/disabled-skills/agents/project/guide/SKILL.md",
       originalPath: skills[0].path,
       source: "agents",
       scope: "project",
@@ -798,25 +798,25 @@ describe("Skills page redesign", () => {
     );
     await click("Use as home");
     expect(calls("skills_sync")).toContainEqual({ cwd: "D:/repo", adopt: true });
-    expect(localStorage.getItem("monocode.skillsHomeBanner")).toBe("adopted");
+    expect(localStorage.getItem("hari.skillsHomeBanner")).toBe("adopted");
     expect(container.textContent).not.toContain("Keep one copy of your skills");
   });
 
-  it("lists copies edited outside MonoCode without touching them", async () => {
-    localStorage.setItem("monocode.skillsHomeBanner", "adopted");
+  it("lists copies edited outside Hari without touching them", async () => {
+    localStorage.setItem("hari.skillsHomeBanner", "adopted");
     respondWith({
       skills_sync: { ...syncReport, editedOutside: ["guide"] },
     });
     await render();
     expect(
-      container.querySelector('[aria-label="Edited outside MonoCode"]')
+      container.querySelector('[aria-label="Edited outside Hari"]')
         ?.textContent,
     ).toContain("guide");
   });
 
   it("groups skills by provider and by use", async () => {
     localStorage.setItem(
-      "monocode.skillUseCounts",
+      "hari.skillUseCounts",
       JSON.stringify({ "Other guide": 3 }),
     );
     respondWith({});

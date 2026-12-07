@@ -23,7 +23,7 @@ it("exposes supported harnesses through the host and rejects desktop-only Antigr
     name: "fixture",
     providers: ["antigravity-cli" as RemoteProvider],
     capabilities: [],
-  })).toThrow("incompatible MonoCode Host");
+  })).toThrow("incompatible Hari Host");
   for (const provider of REMOTE_PROVIDERS) {
     expect(isRemoteProvider(provider)).toBe(true);
     expect(hostProviders[provider].send).toBeTypeOf("function");

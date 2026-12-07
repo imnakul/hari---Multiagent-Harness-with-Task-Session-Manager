@@ -1,6 +1,6 @@
 # Upstream merge — 24 Sept 2026 (round 3 of 3)
 
-Merge of `v0.1.55` (17 commits, "MonoCode 0.1.55", published 2026-09-23) into
+Merge of `v0.1.55` (17 commits, "Hari 0.1.55", published 2026-09-23) into
 `nakul/windows-support`. Previous rounds: `docs/notes/archive/upstream-merge-2026-09-23.md`
 (rounds 1–2, up to v0.1.54). Process runbook: `docs/NOTES.md` — follow it.
 

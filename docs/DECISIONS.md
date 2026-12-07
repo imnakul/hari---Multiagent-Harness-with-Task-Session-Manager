@@ -4,6 +4,24 @@ Real tradeoffs we discussed and settled, newest first. Obvious choices are not r
 Each entry names what was chosen, why, and what was rejected. Link an entry from the
 changelog (`Decision:` line) when a change follows from it.
 
+## 2026-12-07 — Hari becomes its own repo, with new ids and a one-time import (L-480–L-482)
+
+- Chose: a separate private repo `imnakul/hari` (full history, not a GitHub fork) with two
+  branches, `main` (release) and `feature-development-local16` (development). Every former
+  name changes, including ids, data folders, the database, env vars and the logo; Monos become
+  **Sakhas**. One isolated importer (`legacy_import.rs`, `src/platform/legacy/`) copies the old
+  data on the first launch and is, with `scripts/rebrand.mjs` and the migration record, the
+  only code that knows the former names.
+- Why: the user wanted no trace of the former name in code or packages, while keeping existing
+  chats, tasks and accounts. The MIT license only asks that the copyright and permission notice
+  stay (`LICENSE`), so a full rename is allowed. A scripted rename keeps upstream merges cheap.
+- Rejected: keeping the old ids for data compatibility (leaves the name in storage and on
+  disk); a clean break with no import (users lose their data); renaming the feature to "Hari
+  agents" (clashes with the product name).
+- Versions: MAJOR.MINOR.BUILD from 0.16.93, BUILD raised on every push to `main`. Rejected
+  `0.16.0-93`: semver sorts a `-93` pre-release below `0.16.0`, so the updater would see newer
+  builds as older. Android `versionCode` = MAJOR·1e6 + MINOR·1e4 + BUILD stays above 160092.
+
 ## 2026-12-01 — Antigravity keeps the id `antigravity-cli`, shown as "Antigravity"
 
 - Chose: rename only the visible label ("Antigravity CLI" → "Antigravity") in the model

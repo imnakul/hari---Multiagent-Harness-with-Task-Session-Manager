@@ -50,12 +50,12 @@ during discovery. Preserve selected row/scroll during quiet refresh; stale
 requests cannot overwrite the selected provider's list. Show loading/empty/error
 states truthfully. Support pagination for large local stores.
 
-Open a row through the native-resume controller. Reuse an existing MonoCode
+Open a row through the native-resume controller. Reuse an existing Hari
 session mapped to the same native source rather than duplicate it. Preserve the
 original provider/cwd; use its models only. No migration wizard, replay or summary
 transfer. Do not claim simultaneous control of another running client.
 
-Archive/unarchive must use MonoCode-only visibility records and remain sticky
+Archive/unarchive must use Hari-only visibility records and remain sticky
 across refresh/restart. Do not archive/delete the original Claude/Codex chat.
 Wire restored sessions back to their native source identity before sending.
 
@@ -99,10 +99,10 @@ automatic stash/reset/commit. Document any follow-up for full cloud attachment.
 | File / export | UI responsibility |
 |---|---|
 | `src/features/provider-sessions/model/providerSessions.ts` → `listProviderConversations(provider, options)` | Fetch metadata for each enabled provider and configured account; options: `accountId`, `includeArchived`, `limit` (default 100; max 500), `offset`. Merge by `key`, sort by `updatedAt` (epoch seconds). Continue using `nextOffset`. Render `diagnostics`, even when valid rows exist. |
-| Same → `openProviderConversation(row, dependencies?, options?)` | Default dependencies use the real MonoCode session store, including pre-existing saved chats matched by provider native ID/cwd/account. Await, insert/reuse returned `Session` in App state, then open with existing tab/opening preference logic. Optional `findSession` should consult live/cache then `getSession`; `findNativeSession(row)` matches a live chat by exact `providerSessionId`, harness, cwd and account (including blank phone-only chats); `saveSession` must await `upsertNativeResumeSession`, not ordinary blank-chat persistence. Options allow a model from the same provider and runtime mode. No process starts until send/RC enable. |
+| Same → `openProviderConversation(row, dependencies?, options?)` | Default dependencies use the real Hari session store, including pre-existing saved chats matched by provider native ID/cwd/account. Await, insert/reuse returned `Session` in App state, then open with existing tab/opening preference logic. Optional `findSession` should consult live/cache then `getSession`; `findNativeSession(row)` matches a live chat by exact `providerSessionId`, harness, cwd and account (including blank phone-only chats); `saveSession` must await `upsertNativeResumeSession`, not ordinary blank-chat persistence. Options allow a model from the same provider and runtime mode. No process starts until send/RC enable. |
 | Same → `prepareProviderNativeInput(harness, input)` | Await before every native chat send, compact, rewind or RC enable path. Restores exact native ID after restart and checks account/root/original cwd. Pass returned input to existing registry API; do not ignore failure or retry as a fresh chat. It returns ordinary inputs unchanged when no native binding exists. |
-| Same → `setProviderConversationArchived(key, boolean)` | Durable MonoCode visibility only. If a row has `monocodeSessionId`, synchronize existing MonoCode Archive UI/state with `setSessionArchived` as well; surface/reconcile partial failure. Never invoke the provider's own archive/delete command. |
-| Same → `detachProviderConversation(sessionId)` | On actual MonoCode chat deletion, clear the native mapping (after existing stop/forget/deletion flow); keep provider files and sticky archive flag. Call `removeClaudeRemoteControlPreference` too for a deleted Claude chat. Closing a tab is not deletion. |
+| Same → `setProviderConversationArchived(key, boolean)` | Durable Hari visibility only. If a row has `hariSessionId`, synchronize existing Hari Archive UI/state with `setSessionArchived` as well; surface/reconcile partial failure. Never invoke the provider's own archive/delete command. |
+| Same → `detachProviderConversation(sessionId)` | On actual Hari chat deletion, clear the native mapping (after existing stop/forget/deletion flow); keep provider files and sticky archive flag. Call `removeClaudeRemoteControlPreference` too for a deleted Claude chat. Closing a tab is not deletion. |
 | `src/features/provider-sessions/model/remoteControl.ts` → `restoreClaudeRemoteControlPreferences(sessions)` | After adapters register, seed saved intent for restored/lazily loaded Claude chat identities. No process fan-out. Unknown/closed saved IDs are retained. Do not repeatedly reseed a running toggle request. |
 | Same → `initializeNewClaudeRemoteControlPreference(session)` | Call once for a genuinely new local Claude chat, before its first send. Applies the saved global default (off initially). Do not call for discovered/resumed/cloud chats or hydrate existing chats. |
 | Same → `changeClaudeRemoteControl(input)` | Per-chat on/off/Retry. Input is `HarnessSessionInput` plus `enabled` and optional `name` (title). Persists intent, validates native source and calls the existing adapter outside the normal turn queue. Catch/display errors. Consent preserves intent; current hard failures clear it. No user prompt is sent for enable. |
@@ -112,7 +112,7 @@ automatic stash/reset/commit. Document any follow-up for full cloud attachment.
 | `src/integrations/harness/core/registry.ts` → `canHarnessRemoteControl`, `setHarnessRemoteControl`, `syncHarnessRemoteControlDesired` | Lower-level adapter capability and control seams. Prefer the orchestration model above for persistence. RC is implemented only for local Claude. |
 | `src/features/provider-sessions/model/cloudSessions.ts` → `probeCloudCapabilities(provider, cwd, accountId)` | Probe installed CLI help and render supported actions/reasons. Help support does not prove account eligibility or service access. Re-probe after CLI upgrade/account change; avoid probing repeatedly during render. |
 | Same → `launchProviderCloudSession({provider, prompt, cwd, accountId?, environmentId?, branch?, signal?})` | Submit exactly once. Codex requires a configured environment ID, optional branch. Claude uses its configured cloud environment and rejects explicit environment/branch selection. Returns retained provider ID/URL and metadata. Treat as a cloud view, not a local Session/native binding. |
-| Same → `listRetainedCloudSessions(provider, accountId)` | Restore MonoCode-launched cloud records after restart. Does not discover every account/cloud chat or give a live transcript. |
+| Same → `listRetainedCloudSessions(provider, accountId)` | Restore Hari-launched cloud records after restart. Does not discover every account/cloud chat or give a live transcript. |
 | Same → `runCloudSessionAction(record, action, options)` | Claude message or Codex status/diff/apply, when supported. Options: `message`, `signal`, `confirmApply`. `apply` requires explicit confirmation and checks `git_diff_index` for a clean checkout; no automatic stash/reset. Output is actual CLI text, not a normalized/live transcript. Teleport and Codex message reject with explanations. |
 | Same → `fetchCodexCloudTasks(cwd, accountId)` | Optional provider task refresh via public CLI `cloud list --json`; result is `unknown`, validate its real CLI shape before rendering. No private APIs. |
 
@@ -125,7 +125,7 @@ automatic stash/reset/commit. Document any follow-up for full cloud attachment.
    can be paged. Missing provider dirs are a valid empty result; corruption and
    unsupported formats have diagnostics. Discovery scans local metadata without
    launching a CLI or rendering/importing transcript history. Native provider
-   archive files remain discoverable; MonoCode's separate archive flag controls
+   archive files remain discoverable; Hari's separate archive flag controls
    this list.
 2. For row open, supply live-aware dependencies if needed:
    `findSession` checks `sessionsRef`/cache then `getSession`; `saveSession` awaits
@@ -143,7 +143,7 @@ automatic stash/reset/commit. Document any follow-up for full cloud attachment.
    input before dispatch. Apply the same boundary to compact/rewind and any other
    operation that opens a native session. Do not route these chats through
    `createNativeResumeSession`, handoff/wrap/summary fallback or migration. Pin
-   original provider/account/project even while the MonoCode view has no user
+   original provider/account/project even while the Hari view has no user
    blocks; the existing empty-chat account switch must not retarget it. Reject
    an attempt to pass a fork and a strict resume together. A newly branched chat
    is a separate native fork, not a changed binding for the original row.
@@ -179,14 +179,14 @@ Tauri commands are registered in `src-tauri/src/lib.rs`:
 `provider_cloud_save`, `provider_cloud_list`. Prefer TypeScript services above.
 The native key is JSON `[provider, canonical source root, native ID]`; treat it
 as opaque. `provider_sessions_bind` also requires `cwd`.
-Pass its `accountId` from the discovered row. Existing MonoCode metadata and
+Pass its `accountId` from the discovered row. Existing Hari metadata and
 archive flags are reused by matching harness/native ID/cwd/account, before an
 explicit provider visibility override. Bind re-checks the current saved rows,
 so stale listing metadata cannot force a newly generated duplicate view.
 `provider_sessions_for_session` returns `{key,cwd}` or null. New tables live in
-MonoCode's SQLite database; provider JSONL/SQLite stores are opened read-only.
+Hari's SQLite database; provider JSONL/SQLite stores are opened read-only.
 Default roots honor `CLAUDE_CONFIG_DIR` / `CODEX_HOME`; named accounts use
-MonoCode's existing account-home resolution. Unknown future layouts are not a
+Hari's existing account-home resolution. Unknown future layouts are not a
 promise; report diagnostics and test new fixtures rather than inventing rows.
 The session-store lock is acquired only after filesystem scanning completes.
 
@@ -197,8 +197,8 @@ The session-store lock is acquired only after filesystem scanning completes.
 - Stop/close the other local client, resume a real Claude and Codex chat, ask a
   question needing earlier context, and confirm the native ID did not change.
   Test a missing/deleted native conversation; errors must not start a fresh one.
-- Archive/unarchive/restart keeps MonoCode visibility while originals remain in
-  provider apps. Deleting a MonoCode view preserves the original provider files.
+- Archive/unarchive/restart keeps Hari visibility while originals remain in
+  provider apps. Deleting a Hari view preserves the original provider files.
 - Claude: enable without a user turn, consent/setup error and Retry, phone turn,
   approval/cancel, local send waiting for a phone turn, disable while busy, idle
   beyond two minutes, process exit and restart/reconnect. Real RC request and
@@ -219,7 +219,7 @@ Link reuse and full phone transcript rendering after real protocol findings.
 
 - [x] Locate/load frontend design skill; read backend checkpoint and APIs.
 - [x] Provider navigation rows and secondary conversation list/refresh (`ProviderRail`, `ProviderConversationList`, `ProviderConversationStore`).
-- [x] Native open/deduplication and MonoCode-only archive/unarchive wiring (`liveNativeDependencies`, `archiveProviderConversationRow`).
+- [x] Native open/deduplication and Hari-only archive/unarchive wiring (`liveNativeDependencies`, `archiveProviderConversationRow`).
 - [x] D. Read-only earlier history for opened conversations (`provider_sessions_history`, `NativeHistoryStore`, divider, Show earlier).
 - [x] RC settings/per-chat controls and confirmed-status presentation (`SessionProviderStrip`, `remoteControlView`, Settings → Providers).
 - [x] Normal/cloud creation (session composer) and cloud metadata/action presentation (`useCloudLaunch`, `CloudSessionDialog`, Cloud tasks section in the provider list).
@@ -235,9 +235,9 @@ Design notes and deviations:
 - Provider entries live in `ProjectRail`; the list replaces the secondary panel through a `providerPanel` slot in `Sidebar` (same pattern as chat mode). The compact rail has no provider entry yet.
 - Rows reuse `SessionCard` through a synthetic summary (native key as id, project folder in the model slot, epoch seconds converted to ms).
 - RC events reach sessions through `routeRemoteControlEvent` (not turn-generation gated) from both the turn callback and the enable/retry callback; only RC fields change, never busy. New Claude chats take the saved default once before first send (`initializeNewClaudeRemoteControlPreference`), skipped for resumed/native chats and chats the user already toggled.
-- Directive D replaced the "older transcript not shown" note. History is composed in `SessionPane` above `session.blocks`, trimmed at the chat's first MonoCode turn so continued chats never repeat turns; Branch/Sidechat/Second opinion/Handoff ignore history turns.
+- Directive D replaced the "older transcript not shown" note. History is composed in `SessionPane` above `session.blocks`, trimmed at the chat's first Hari turn so continued chats never repeat turns; Branch/Sidechat/Second opinion/Handoff ignore history turns.
 - The cloud task view is a modal dialog (no tab infrastructure for non-session views); Open in browser is an explicit click. Cloud launch now lives in the normal empty-chat composer and QuickComposer Session mode. Native resumes/sidechats cannot be converted; unsupported local worktree choices show a reason and block Start/Send. QuickComposer Save to Draft explicitly keeps a local draft.
-- Both provider refresh controls reload retained cloud records. Per-account read errors retain prior rows; request generations and pending additions protect against stale results. QuickComposer emits the validated launch outcome to the main window, retains the ID/prompt on delivery or storage failure, and offers Retry saving without another provider launch. Only MonoCode-retained cloud tasks are listed; this is not external cloud discovery.
+- Both provider refresh controls reload retained cloud records. Per-account read errors retain prior rows; request generations and pending additions protect against stale results. QuickComposer emits the validated launch outcome to the main window, retains the ID/prompt on delivery or storage failure, and offers Retry saving without another provider launch. Only Hari-retained cloud tasks are listed; this is not external cloud discovery.
 - The first A+B commit was one commit because App wiring was shared.
 
 ## Learnings

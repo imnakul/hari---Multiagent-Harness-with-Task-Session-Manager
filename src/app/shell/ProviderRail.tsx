@@ -18,7 +18,7 @@ type Props = {
   onSelect: (provider: NativeProvider) => void;
 };
 
-/** Explicit local attachment plus access to MonoCode-retained cloud sessions. */
+/** Explicit local attachment plus access to Hari-retained cloud sessions. */
 export function ProviderRail({
   entries,
   selected,
@@ -34,7 +34,7 @@ export function ProviderRail({
       </div>
       <ul
         data-shared-hover-continuity
-        aria-label="MonoCode cloud sessions"
+        aria-label="Hari cloud sessions"
         className="flex flex-col gap-px px-2"
       >
         {entries.map((entry) => {

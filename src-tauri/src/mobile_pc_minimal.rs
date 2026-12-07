@@ -2,11 +2,11 @@
 //!
 //! On: Windows power mode goes to Best power efficiency, the apps picked in
 //! Settings are asked to close (like clicking their X, so they can ask to
-//! save), and the monitor turns off. MonoCode, the network and the phone link
+//! save), and the monitor turns off. Hari, the network and the phone link
 //! stay on. Off: the power mode the user had comes back, the closed apps are
 //! opened again (unless they are already running), and the monitor turns on.
 //!
-//! What was on before is saved with the picked apps, so a MonoCode restart in
+//! What was on before is saved with the picked apps, so a Hari restart in
 //! between can still undo it. Power mode uses Windows' overlay calls in
 //! `powrprof.dll` (what the Settings slider uses; not in the SDK headers), so
 //! a Windows without them, or a power plan that hides the slider, keeps its
@@ -95,7 +95,7 @@ fn save(state: &State) {
     let temp = path.with_extension("json.tmp");
     if std::fs::write(&temp, bytes).is_ok() {
         if let Err(error) = std::fs::rename(&temp, path) {
-            eprintln!("monocode: couldn't save Minimal mode: {error}");
+            eprintln!("hari: couldn't save Minimal mode: {error}");
         }
     }
 }
@@ -155,7 +155,7 @@ fn turn_on() -> Result<Value, String> {
     std::thread::spawn(|| {
         std::thread::sleep(Duration::from_millis(500));
         if let Err(error) = monitor_off_marked() {
-            eprintln!("monocode: Minimal mode couldn't turn the monitor off: {error}");
+            eprintln!("hari: Minimal mode couldn't turn the monitor off: {error}");
         }
     });
     Ok(json!({ "done": true, "note": on_note(closed.len(), mode_set.is_ok()) }))
@@ -181,7 +181,7 @@ fn turn_off() -> Result<Value, String> {
         save(state);
     })?;
     if let Err(error) = native::monitor_on() {
-        eprintln!("monocode: Minimal mode couldn't turn the monitor on: {error}");
+        eprintln!("hari: Minimal mode couldn't turn the monitor on: {error}");
     }
     Ok(json!({ "done": true, "note": off_note(reopened, &failed, mode_set.is_ok()) }))
 }
@@ -298,7 +298,7 @@ fn rows(state: &State) -> Value {
     json!({ "apps": picked, "active": state.saved.active.is_some() })
 }
 
-/// Apps with a window open that could be picked (not MonoCode, not Windows).
+/// Apps with a window open that could be picked (not Hari, not Windows).
 fn running_choices(picked: &[PickedApp]) -> Vec<Value> {
     let Ok(samples) = crate::process_metrics::snapshot() else {
         return Vec::new();
@@ -339,7 +339,7 @@ pub fn mobile_pc_minimal_list(window: Window) -> Result<Value, String> {
 #[tauri::command]
 pub fn mobile_pc_minimal_add(window: Window, exe: String, name: String) -> Result<Value, String> {
     check_window(&window)?;
-    if !valid_exe(&exe) || exe.eq_ignore_ascii_case("monocode.exe") {
+    if !valid_exe(&exe) || exe.eq_ignore_ascii_case("hari.exe") {
         return Err("Choose an app with a window open".into());
     }
     let name: String = name.trim().chars().take(MAX_NAME_CHARS).collect();

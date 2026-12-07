@@ -61,7 +61,7 @@ panel, so the user doesn't reach for the phone while working.
 - `mobile_phone_notifications.rs`: `phone.notifications` from the phone replaces the "on
   phone" list; ones that left the phone stay as earlier for 24 hours; memory only (not
   written to disk). Commands: list, dismiss (pushes `notifications.dismiss` to the phone
-  when it is still there), clear earlier. Emits `monocode-phone-notifications-changed`.
+  when it is still there), clear earlier. Emits `hari-phone-notifications-changed`.
 - Routed off the host lock in `mobile_access.rs`; commands registered in `lib.rs`.
 
 **Computer (UI)**

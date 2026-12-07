@@ -187,7 +187,7 @@ export function ShareBar({ onShown }: { onShown: () => void }): JSX.Element {
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-1 px-6 pb-4 text-center">
             <p className="text-[13px] font-medium text-content">Pair Hari first</p>
-            <p className="text-[12px] text-content/45">In MonoCode, open Settings → Connections and pair your phone.</p>
+            <p className="text-[12px] text-content/45">In Hari, open Settings → Connections and pair your phone.</p>
           </div>
         )}
       </div>

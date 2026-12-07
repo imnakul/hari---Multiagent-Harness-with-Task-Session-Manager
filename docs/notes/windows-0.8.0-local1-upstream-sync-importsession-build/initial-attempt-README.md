@@ -5,7 +5,7 @@
 - Branch: `nakul/windows-support-upstream-0.8.0`.
 - Source HEAD: `b390c66b93dbd9feb7b85afaf052228c1c9ce075`. Working tree was clean at start; no staged or unstaged source changes.
 - Source provenance: built checks against the current branch and committed source as requested; no branch switch or pull. No matching build process was active at preflight.
-- Version: `0.8.0-local1-upstream-sync` → `0.8.0-local1-upstream-sync-importsession`. Package, npm lock root, Cargo workspace, Cargo.lock monocode entry and Tauri versions agree. `cargo check` regenerated Cargo.lock. No source or dependency files changed.
+- Version: `0.8.0-local1-upstream-sync` → `0.8.0-local1-upstream-sync-importsession`. Package, npm lock root, Cargo workspace, Cargo.lock hari entry and Tauri versions agree. `cargo check` regenerated Cargo.lock. No source or dependency files changed.
 - The exact archive destination and this record directory were unused at preflight. Packaging was not attempted, so no installer or partial archive was created. Older installers were not touched.
 - Storage: E: 44,279,914,496 bytes free at preflight and 36,573,806,592 after checks; C: about 13.5 GB free at preflight and 9,644,642,304 after checks. No disk-full or write-space error occurred.
 - SocratiCode status: unavailable (Qdrant service unavailable); index not rebuilt.

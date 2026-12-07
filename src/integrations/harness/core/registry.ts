@@ -61,7 +61,7 @@ export type TextPromptInput = {
   modelSettings?: Record<string, string>;
   /** Codex defaults to unsaved threads; false allows resumable side questions. */
   ephemeral?: boolean;
-  codexStore?: "mono";
+  codexStore?: "sakha";
   threadId?: string;
   onThreadId?: (threadId: string) => void;
   intent?: TurnIntent;
@@ -87,11 +87,11 @@ export type HarnessAdapter = {
   sendTurn(input: SendTurnInput): Promise<void>;
   /**
    * Fork (L-467): the provider keeps running between turns and also takes
-   * turns typed outside MonoCode (Interactive Claude's terminal), so a turn's
+   * turns typed outside Hari (Interactive Claude's terminal), so a turn's
    * app access stays open until a later turn or the user closes it.
    */
   keepsAppAccess?(input: SendTurnInput): boolean;
-  /** Trigger provider-owned compaction outside MonoCode's normal user-turn path. */
+  /** Trigger provider-owned compaction outside Hari's normal user-turn path. */
   compactContext?(input: CompactContextInput): Promise<void>;
   /** Rewind provider state so the last user turn can be replaced. */
   rewindLastTurn?(input: RewindLastTurnInput): Promise<RewindLastTurnResult>;
@@ -117,11 +117,11 @@ export type HarnessAdapter = {
   keepQuestionOpen?(sessionId: string, requestId: number): void;
   /** Kill the child but keep resume state for later rebind. */
   stopSession(sessionId: string): Promise<void>;
-  /** False while a native session owns interactions beyond a MonoCode turn. Read-only. */
+  /** False while a native session owns interactions beyond a Hari turn. Read-only. */
   canIdlePark?(sessionId: string): boolean;
   /** Drop resume state and kill the child (delete, harness switch, idle detach). */
   forgetSession(sessionId: string): Promise<void>;
-  /** Seed resume state from a restored MonoCode session. */
+  /** Seed resume state from a restored Hari session. */
   bindSession(
     threadId: string,
     providerSessionId: string,
@@ -675,7 +675,7 @@ export async function refreshHarnessCatalogs(
         // fallback catalogs; routine refreshes skip once a live list lands.
         if (!options?.force && hasLiveCatalog(adapter.id)) return;
         await adapter.refreshCatalog().catch((error: unknown) => {
-          console.debug(`[monocode] ${adapter.id} catalog`, error);
+          console.debug(`[hari] ${adapter.id} catalog`, error);
         });
       }),
   );

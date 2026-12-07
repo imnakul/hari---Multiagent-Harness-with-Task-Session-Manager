@@ -3,7 +3,7 @@
 - Workflow status: Done (historical spec, labeled at Nakul's request). Existing verification caveats below are preserved.
 
 
-- Worktree: `E:\Developing\OpenSource\mono-clone` (main checkout — **no separate worktree**)
+- Worktree: `E:\Developing\OpenSource\hari` (main checkout — **no separate worktree**)
 - Branch: `nakul/windows-support`
 - Base commit: `f06b6be` (feat(ci): add build:windows script with automated installer archiving)
 

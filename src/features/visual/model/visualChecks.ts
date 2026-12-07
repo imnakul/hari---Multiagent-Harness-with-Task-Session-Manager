@@ -5,7 +5,7 @@
  * Local only: nothing here is sent to the agent.
  */
 
-const CHECKS_KEY = "monocode.visualChecks";
+const CHECKS_KEY = "hari.visualChecks";
 /** Oldest lists are let go past this many, so the store can't grow forever. */
 const MAX_LISTS = 300;
 

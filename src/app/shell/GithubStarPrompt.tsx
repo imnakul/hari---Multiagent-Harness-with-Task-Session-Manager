@@ -1,13 +1,13 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useSyncExternalStore } from "react";
 import {
-  githubMonocodeStarStatus,
-  starMonocodeOnGithub,
+  githubHariStarStatus,
+  starHariOnGithub,
 } from "../../features/inbox/model/githubTasks";
 import { Loader, Star, X } from "../../shared/ui/icons";
 
-const MONOCODE_GITHUB_URL = "https://github.com/hardbeat920/monocode";
-const DISMISSED_STORAGE_KEY = "monocode.githubStarPrompt.dismissed.v1";
+const HARI_GITHUB_URL = "https://github.com/imnakul/hari";
+const DISMISSED_STORAGE_KEY = "hari.githubStarPrompt.dismissed.v1";
 
 type PromptSnapshot = "loading" | "visible" | "starring" | "hidden";
 
@@ -58,7 +58,7 @@ function checkStarStatus(force = false): Promise<void> {
   if (!force && promptSnapshot !== "loading") return Promise.resolve();
 
   const initial = promptSnapshot === "loading";
-  checkRequest = githubMonocodeStarStatus()
+  checkRequest = githubHariStarStatus()
     .then((status) => {
       if (status === "starred") setPromptSnapshot("hidden");
       else if (status === "notStarred") setPromptSnapshot("visible");
@@ -76,11 +76,11 @@ function checkStarStatus(force = false): Promise<void> {
 function starFromPrompt(): Promise<void> {
   if (starRequest) return starRequest;
   setPromptSnapshot("starring");
-  starRequest = starMonocodeOnGithub()
+  starRequest = starHariOnGithub()
     .then(() => setPromptSnapshot("hidden"))
     .catch(async () => {
       setPromptSnapshot("visible");
-      await openUrl(MONOCODE_GITHUB_URL).catch(() => undefined);
+      await openUrl(HARI_GITHUB_URL).catch(() => undefined);
     })
     .finally(() => {
       starRequest = null;
@@ -121,7 +121,7 @@ export function GithubStarPrompt() {
     <div data-github-star-prompt className="relative mb-1 h-8 w-full">
       <button
         type="button"
-        aria-label="Star MonoCode on GitHub"
+        aria-label="Star Hari on GitHub"
         aria-busy={busy}
         disabled={busy}
         onClick={() => void starFromPrompt()}

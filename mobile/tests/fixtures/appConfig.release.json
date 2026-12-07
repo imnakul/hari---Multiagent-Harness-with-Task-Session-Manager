@@ -1,21 +1,20 @@
 {
   "name": "Hari",
-  "slug": "monocode-mobile",
-  "owner": "hardbeat920",
+  "slug": "hari-mobile",
   "version": "0.16.0-local76",
   "runtimeVersion": {
     "policy": "fingerprint"
   },
   "orientation": "portrait",
   "icon": "./assets/images/hari-icon.png",
-  "scheme": "monocode",
+  "scheme": "hari",
   "userInterfaceStyle": "automatic",
   "ios": {
     "icon": "./assets/app.icon",
-    "bundleIdentifier": "com.hardbeat920.monocode-mobile",
+    "bundleIdentifier": "com.imnakul.hari",
     "infoPlist": {
       "CFBundleDisplayName": "Hari",
-      "NSLocalNetworkUsageDescription": "Connect securely to your paired Monocode desktop.",
+      "NSLocalNetworkUsageDescription": "Connect securely to your paired Hari desktop.",
       "ITSAppUsesNonExemptEncryption": false
     }
   },
@@ -41,7 +40,7 @@
       "android.permission.FOREGROUND_SERVICE",
       "android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
     ],
-    "package": "com.hardbeat920.monocodemobile",
+    "package": "com.imnakul.hari",
     "versionCode": 160076
   },
   "web": {
@@ -80,7 +79,7 @@
     [
       "expo-camera",
       {
-        "cameraPermission": "Scan the pairing code from your Monocode desktop, or take a photo to attach to a message.",
+        "cameraPermission": "Scan the pairing code from your Hari desktop, or take a photo to attach to a message.",
         "recordAudioAndroid": false,
         "barcodeScannerEnabled": true
       }
@@ -89,13 +88,13 @@
       "expo-image-picker",
       {
         "photosPermission": "Choose photos to attach to messages, or as the background of new sessions.",
-        "cameraPermission": "Scan the pairing code from your Monocode desktop, or take a photo to attach to a message."
+        "cameraPermission": "Scan the pairing code from your Hari desktop, or take a photo to attach to a message."
       }
     ],
     [
       "expo-audio",
       {
-        "microphonePermission": "Dictate messages to your Monocode sessions.",
+        "microphonePermission": "Dictate messages to your Hari sessions.",
         "recordAudioAndroid": false,
         "enableBackgroundRecording": false,
         "enableBackgroundPlayback": false
@@ -112,13 +111,10 @@
     "reactCompiler": true
   },
   "extra": {
-    "eas": {
-      "projectId": "f80fe97b-6056-48a4-9fb2-b45ca2c8974b"
-    },
     "hari": {
       "version": "0.16.0-local76",
       "versionCode": 160076,
-      "repo": "imnakul/hari---Multiagent-Harness-with-Task-Session-Manager"
+      "repo": "imnakul/hari"
     }
   },
   "updates": {

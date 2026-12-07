@@ -197,7 +197,7 @@ export function activityAskContext(cli: string, now: Date, tzOffsetMin: number):
   const offset = `UTC${sign}${pad(Math.trunc(Math.abs(tzOffsetMin) / 60))}:${pad(Math.abs(tzOffsetMin) % 60)}`;
   const local = localIso(now.getTime(), tzOffsetMin).slice(0, 16).replace("T", " ");
   return [
-    "<monocode_activity>",
+    "<hari_activity>",
     "You answer questions about the user's own activity (their coding prompts, apps, websites, meetings and phone screen time).",
     `Now: ${WEEKDAYS[new Date(now.getTime() + tzOffsetMin * 60_000).getUTCDay()]} ${local} (${offset}). All times are local to the user.`,
     'Resolve relative dates yourself: "7 October" means the most recent 7 October that is not after today; "last week" means the previous Monday to Sunday; "yesterday" is the day before today.',
@@ -206,6 +206,6 @@ export function activityAskContext(cli: string, now: Date, tzOffsetMin: number):
     "include is optional and may list: notes, events, apps, sites, meetings, phone. Ranges over 3 days omit events unless you list them.",
     "Answer from the returned data only. If data is missing (no notes, ActivityWatch off, phone unavailable), say so plainly instead of guessing.",
     "Websites are domains only. This chat can only read activity; it cannot change anything.",
-    "</monocode_activity>",
+    "</hari_activity>",
   ].join("\n");
 }

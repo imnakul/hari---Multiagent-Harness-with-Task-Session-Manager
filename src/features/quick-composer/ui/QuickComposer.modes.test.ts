@@ -161,7 +161,7 @@ it("saves a session as a Session Manager draft without opening it", async () => 
 
 it("switches to Task mode, remembers it, and saves a Personal task with its fields", async () => {
   await click(button("Task"));
-  expect(stored.get("monocode.quickComposer.kind")).toBe("task");
+  expect(stored.get("hari.quickComposer.kind")).toBe("task");
   // Task mode has no model, attachment, or session-permission controls.
   expect(container.querySelector('[title^="Model"]')).toBeNull();
   expect(container.querySelector('[aria-label="Add attachment"]')).toBeNull();
@@ -248,7 +248,7 @@ it("keeps Session-only permissions and a saved prompt together in a draft", asyn
 });
 
 it("reopens in the last kind chosen", async () => {
-  stored.set("monocode.quickComposer.kind", "task");
+  stored.set("hari.quickComposer.kind", "task");
   await render({ key: "again" });
   expect(prompt.getAttribute("aria-label")).toBe("Task");
 });

@@ -4,7 +4,7 @@
 //! A black window covers each monitor above other windows; how see-through it
 //! is sets the dimming. Clicks go through it, it never takes focus, and it is
 //! left out of screenshots and screen sharing. Nothing is saved: the screens
-//! are back to normal when MonoCode quits. Capped at [`MAX_LEVEL`] so the
+//! are back to normal when Hari quits. Capped at [`MAX_LEVEL`] so the
 //! screen stays readable if the phone goes away.
 
 use serde_json::{json, Value};
@@ -239,7 +239,7 @@ mod native {
             let mut message: MSG = std::mem::zeroed();
             // Make this thread's message queue before anyone posts to it.
             PeekMessageW(&mut message, null_mut(), WM_USER, WM_USER, PM_NOREMOVE);
-            let class = wide("MonoCodeScreenDim");
+            let class = wide("HariScreenDim");
             let window_class = WNDCLASSW {
                 style: 0,
                 lpfnWndProc: Some(window_proc),

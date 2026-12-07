@@ -6,7 +6,9 @@
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
-use crate::session_panel::{session_panel_get_blocking, session_panel_save_blocking, SessionPanelSave};
+use crate::session_panel::{
+    session_panel_get_blocking, session_panel_save_blocking, SessionPanelSave,
+};
 use crate::session_store::now_millis;
 
 const METHODS: [&str; 3] = ["bookmarks.list", "bookmarks.toggle", "bookmarks.quote"];
@@ -67,7 +69,10 @@ fn write(app: &AppHandle, session: &str, data: &Value) -> Result<(), String> {
     session_panel_save_blocking(
         app.clone(),
         app.state(),
-        SessionPanelSave { session_id: session.to_owned(), data: data.to_string() },
+        SessionPanelSave {
+            session_id: session.to_owned(),
+            data: data.to_string(),
+        },
     )
     .map(|_| ())
 }
@@ -76,7 +81,9 @@ fn list(data: &mut Value) -> &mut Vec<Value> {
     if !data["bookmarks"].is_array() {
         data["bookmarks"] = json!([]);
     }
-    data["bookmarks"].as_array_mut().expect("bookmarks is an array")
+    data["bookmarks"]
+        .as_array_mut()
+        .expect("bookmarks is an array")
 }
 
 fn quote_of(bookmark: &Value) -> &str {
@@ -129,7 +136,13 @@ fn add(data: &mut Value, block: &str, line: &str, quote: Option<&str>, now: i64)
 
 /// As `cleanText` on the desktop: runs of space become one, trimmed, capped.
 fn clean(value: &str, max: usize) -> String {
-    value.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(max).collect()
+    value
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(max)
+        .collect()
 }
 
 fn radix36(mut value: i64) -> String {
@@ -185,6 +198,9 @@ mod tests {
         let items = data["bookmarks"].as_array().unwrap();
         assert_eq!(items.len(), BOOKMARKS_MAX);
         assert_eq!(items.last().unwrap()["blockId"], "t10");
-        assert_eq!(items.iter().filter(|item| item["blockId"] == "t10").count(), 1);
+        assert_eq!(
+            items.iter().filter(|item| item["blockId"] == "t10").count(),
+            1
+        );
     }
 }

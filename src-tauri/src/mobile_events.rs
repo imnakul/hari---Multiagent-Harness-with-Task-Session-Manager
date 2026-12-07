@@ -190,7 +190,7 @@ fn save(events: &Events) {
     let temp = path.with_extension("json.tmp");
     if std::fs::write(&temp, bytes).is_ok() {
         if let Err(error) = std::fs::rename(&temp, path) {
-            eprintln!("monocode: couldn't save the phone outbox: {error}");
+            eprintln!("hari: couldn't save the phone outbox: {error}");
         }
     }
 }
@@ -336,7 +336,7 @@ fn receive(app: &AppHandle, peer: &str, kind: &str, payload: &Value) -> Result<(
 pub(crate) fn watch(
     peer: &str,
     params: &Value,
-    sink: monocode_mobile_link::WatchSink,
+    sink: hari_mobile_link::WatchSink,
 ) -> Result<(), String> {
     let epoch = params["epoch"]
         .as_str()
@@ -427,7 +427,7 @@ async fn pump(
     epoch: Option<String>,
     after: u64,
     wake: Arc<Notify>,
-    sink: monocode_mobile_link::WatchSink,
+    sink: hari_mobile_link::WatchSink,
 ) {
     let hello = with(|events| {
         events.outboxes.get(&peer).map(|outbox| {

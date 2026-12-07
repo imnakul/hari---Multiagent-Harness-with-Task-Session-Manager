@@ -1,16 +1,33 @@
-# Fork (Hari, L-235): builds and publishes the desktop installer and the Hari
-# phone APK. Runs only when asked: push a tag hari-v<version> (the version in
-# package.json), or run it by hand from the Actions tab.
+# Hari release (L-235, L-315, L-481): every push to main releases Hari for
+# Windows (NSIS installer) and Android (APK), after bumping the version.
+#
+# Versions are MAJOR.MINOR.BUILD (scripts/bump-version.mjs):
+# - a push to main bumps BUILD (0.16.93 -> 0.16.94);
+# - "#minor" in a pushed commit message bumps MINOR (0.16.94 -> 0.17.0),
+#   "#major" bumps MAJOR (0.17.0 -> 1.0.0);
+# - "Run workflow" on the Actions tab picks the bump by hand ("none" rebuilds
+#   the current version);
+# - "[skip release]" in the message, or a push that only changes docs, skips it.
+# The bump is committed back to main as "chore(release): Hari <version>
+# [skip ci]" and tagged hari-v<version>; every build runs on that commit.
 # The desktop's updater and the phone read the files of the latest release.
 # Fork (L-315): the installer and APK they point to are served from GitHub
-# Pages (release downloads were very slow for us); the release keeps a copy.
+# Pages when it is on; the release keeps a copy either way.
 name: Hari release
 
 on:
   push:
-    tags: ["hari-v*"]
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
     inputs:
+      bump:
+        description: Version bump before building
+        type: choice
+        options: [build, minor, major, none]
+        default: build
       notes:
         description: What changed (shown in the update prompts)
         required: false
@@ -29,23 +46,64 @@ jobs:
   version:
     name: Version
     runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip release]')
     outputs:
-      version: ${{ steps.read.outputs.version }}
-      tag: ${{ steps.read.outputs.tag }}
+      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.bump.outputs.tag }}
+      sha: ${{ steps.bump.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
-      - id: read
+        with:
+          # The tip of main, so a queued run builds on the previous bump.
+          ref: main
+          fetch-depth: 0
+          # A token that may push to main when branch protection is on;
+          # without one, the workflow's own token is used.
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bump, commit and tag
+        id: bump
+        env:
+          INPUT_BUMP: ${{ inputs.bump }}
+          COMMITS: ${{ toJSON(github.event.commits) }}
         run: |
-          version=$(node -p "require('./package.json').version")
-          tag="hari-v$version"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "$tag" ]; then
-            echo "Tag ${GITHUB_REF_NAME} doesn't match package.json version $version (expected $tag)" >&2
-            exit 1
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            level="${INPUT_BUMP:-build}"
+          else
+            level=$(node --input-type=module -e '
+              import { levelFromMessages } from "./scripts/bump-version.mjs";
+              const commits = JSON.parse(process.env.COMMITS || "[]") ?? [];
+              console.log(levelFromMessages(commits.map((c) => c.message ?? "")));
+            ')
           fi
+          echo "Bump: $level"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$level" != "none" ]; then
+            version=$(node scripts/bump-version.mjs --bump "$level")
+            git commit -am "chore(release): Hari $version [skip ci]"
+          else
+            version=$(node -p "require('./package.json').version")
+          fi
+          tag="hari-v$version"
           # Build numbers on the phone come from the version (app.config.js).
-          node -e "require('./mobile/app.config.js').versionCode('$version')"
+          node -e "console.log('Android versionCode', require('./mobile/app.config.js').versionCode('$version'))"
+          if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            git tag "$tag"
+          fi
+          # Someone may have pushed meanwhile: rebase the bump on top and retry.
+          for try in 1 2 3; do
+            if git push origin HEAD:main "refs/tags/$tag"; then break; fi
+            if [ "$try" = 3 ]; then exit 1; fi
+            git pull --rebase origin main
+            git tag -f "$tag"
+          done
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   windows:
     name: Desktop installer
@@ -53,6 +111,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -109,6 +169,8 @@ jobs:
       ANDROID_ABIS: arm64-v8a
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -196,7 +258,7 @@ jobs:
     name: Publish release
     needs: [version, windows, android]
     runs-on: ubuntu-latest
-    # Fork (L-315): Pages takes publishes from hari-v* tags (environment rule).
+    # Fork (L-315): Pages publishes from main (the github-pages environment rule).
     environment:
       name: github-pages
     permissions:
@@ -205,6 +267,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -291,11 +355,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
           VERSION: ${{ needs.version.outputs.version }}
+          SHA: ${{ needs.version.outputs.sha }}
           NOTES: ${{ inputs.notes }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" artifacts/* --clobber
           else
-            gh release create "$TAG" artifacts/* --target "$GITHUB_SHA" \
+            gh release create "$TAG" artifacts/* --target "$SHA" \
               --title "Hari $VERSION" --notes "${NOTES:-Hari $VERSION}" --latest
           fi

@@ -1,6 +1,6 @@
 # Review — Windows 0.6.0 build
 
-- Worktree: `E:\Developing\OpenSource\mono-clone` (existing integration checkout)
+- Worktree: `E:\Developing\OpenSource\hari` (existing integration checkout)
 - Branch: `nakul/windows-support`
 - Base commit: `18ab93466e458effdd86f8147b19e7d824d7e319`
 - Created: 2026-10-02 21:06 IST
@@ -83,8 +83,8 @@ Built 2026-10-02 21:19 IST from HEAD `18ab934` with only five version files modi
 Version changes are uncommitted; no push or upstream merge. Tauri rewrote src-tauri/Cargo.toml line
 endings without content changes; its normalized hash was checked against HEAD before restoring it.
 
-- Installer: `E:\Developing\Installable versions\MonoCode_0.6.0_x64-setup.exe`
-- Original: `target/release/bundle/nsis/MonoCode_0.6.0_x64-setup.exe`
+- Installer: `E:\Developing\Installable versions\Hari_0.6.0_x64-setup.exe`
+- Original: `target/release/bundle/nsis/Hari_0.6.0_x64-setup.exe`
 - Size: 11,446,927 bytes; Authenticode: NotSigned.
 - SHA-256: `D882E9B35CABD9C2D19EB3509311EE677770B51B1DB0DF4FC36B50179DFF50E2`
 - Archive checksum matches original; existing installers preserved.

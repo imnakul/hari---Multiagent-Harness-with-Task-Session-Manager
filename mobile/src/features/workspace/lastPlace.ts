@@ -1,10 +1,10 @@
 import Storage from "expo-sqlite/kv-store";
 
-/** Where the user last was: a project or a mono, opened again at launch. */
-export type Place = { kind: "project" | "mono"; id: string };
+/** Where the user last was: a project or a sakha, opened again at launch. */
+export type Place = { kind: "project" | "sakha"; id: string };
 
-// Per desktop, since each has its own projects and monos.
-const storageKey = (desktop: string) => `monocode.lastPlace.${desktop}`;
+// Per desktop, since each has its own projects and sakhas.
+const storageKey = (desktop: string) => `hari.lastPlace.${desktop}`;
 /** The last place written, so revisiting it writes nothing. */
 const written = new Map<string, string>();
 
@@ -14,7 +14,7 @@ export function readLastPlace(desktop: string | undefined): Place | null {
     const raw = Storage.getItemSync(storageKey(desktop));
     const place = raw ? (JSON.parse(raw) as Partial<Place>) : null;
     return place &&
-      (place.kind === "project" || place.kind === "mono") &&
+      (place.kind === "project" || place.kind === "sakha") &&
       typeof place.id === "string"
       ? { kind: place.kind, id: place.id }
       : null;

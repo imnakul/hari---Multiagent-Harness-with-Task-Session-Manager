@@ -1,7 +1,7 @@
 # Review — All accounts usage in the bottom bar
 
 Created: 2026-10-13 17:07 IST. Tier: Medium (one UI surface, one setting, no fetch changes).
-Working branch: `feature/all-accounts-usage-monocode`, created from `79cb6f4d`. Not pushed.
+Working branch: `feature/all-accounts-usage-hari`, created from `79cb6f4d`. Not pushed.
 
 Follow-up 2026-10-17: this feature is merged on the 0.10.0 branch. [L-92 automatic
 usage refresh](account-usage-auto-refresh.md) adds the shared 15-minute foreground
@@ -57,7 +57,7 @@ chips pass `accounts=[]` so no identity lookups are added.
 
 ## Files
 
-- `src/features/settings/model/settings.ts`, `ui/SettingsView.tsx`: setting `monocode.allAccountsUsage`.
+- `src/features/settings/model/settings.ts`, `ui/SettingsView.tsx`: setting `hari.allAccountsUsage`.
 - `src/app/shell/allAccountsUsage.ts`: pure list, split and sequencing logic.
 - `src/app/shell/AccountUsageStrip.tsx`: strip and `+N` popover.
 - `src/app/shell/UsageProviderChip.tsx`: `accountLabel`, `inlineWindow`.

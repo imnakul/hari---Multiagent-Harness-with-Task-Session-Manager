@@ -33,7 +33,7 @@ Antigravity CLI console-window issue.
   `nakul/windows-support-upstream-0.8.0-local`.
 - The new base `82907ac` is the live fork branch head. It includes L-70 task
   status/focus history and editor catch-up work, L-71 Settings → Migration
-  Resume session and hidden compaction summaries, L-72 Mono Tasks project
+  Resume session and hidden compaction summaries, L-72 Sakha Tasks project
   alias, L-73 startup provider check/Refresh all, and Windows build/approval
   label repairs. Preserve these with all existing L-01–L-73 behavior. The two
   untracked legacy files `docs/specs/UPSTREAM-0.7.0-PROGRESS.md` and
@@ -50,9 +50,9 @@ Antigravity CLI console-window issue.
   paths from the last integrated tag (60 additions, 144 modifications; no
   final-range deletions). The durable intake report contains the complete path
   manifest; command logs and merge-preview artifacts are in
-  `/tmp/monocode-upstream-0.10.0-intake`.
+  `/tmp/hari-upstream-0.10.0-intake`.
 - A three-way preview ran in the disposable bare repo
-  `/tmp/monocode-upstream-0.10.0-intake/merge-preview.git`; it did not merge
+  `/tmp/hari-upstream-0.10.0-intake/merge-preview.git`; it did not merge
   or write files in this checkout. Against the 0.8.0 merge base, the preview
   reports 40 actual conflicts (39 content, one add/add) across 90 text hunks.
   It also classifies 36 clean auto-merges and 128 upstream-only paths. The
@@ -60,34 +60,34 @@ Antigravity CLI console-window issue.
   clean-merge semantic checklist are in
   [the intake report](../notes/upstream-0.10.0-intake.md); full per-path merge
   text remains in the sibling `hunks/` directory under `/tmp`.
-- The pinned release notes confirm v0.9 additions for persistent Mono
-  document artifacts and `app` artifact commands; macOS floating Mono chats;
-  Mono permission settings and launched-session history; per-Mono session
+- The pinned release notes confirm v0.9 additions for persistent Sakha
+  document artifacts and `app` artifact commands; macOS floating Sakha chats;
+  Sakha permission settings and launched-session history; per-Sakha session
   sidebar visibility; and regular-session stop/archive/delete commands. The
-  release also changes default account-email masking and Mono activity,
+  release also changes default account-email masking and Sakha activity,
   delivery and completion reporting.
-- v0.10 adds a floating Mono rail and artifact sheet; macOS menu-bar icon
+- v0.10 adds a floating Sakha rail and artifact sheet; macOS menu-bar icon
   control and native spellcheck; Explorer keyboard navigation; an expandable
-  Mono activity ticker; OpenCode 2.x local/remote protocols; and Linux
-  AppImage self-update. It adds isolated Mono Codex storage/migration, 80%
+  Sakha activity ticker; OpenCode 2.x local/remote protocols; and Linux
+  AppImage self-update. It adds isolated Sakha Codex storage/migration, 80%
   context rotation, one-hour habits, and bounded cleanup for Grok/OpenCode
-  temporary text sessions. Its Windows fix covers Codex Mono storage
+  temporary text sessions. Its Windows fix covers Codex Sakha storage
   junctions and rollout-file flushing. Linux packaging/WebKitGTK and beta
   updater changes are platform-specific.
-- The 16 post-tag main commits add Mono session diffs and editable commit
-  messages, Mono session-folder preferences, Git-backed turn checkpoint
+- The 16 post-tag main commits add Sakha session diffs and editable commit
+  messages, Sakha session-folder preferences, Git-backed turn checkpoint
   reviews, same-as-user-shell Codex selection, composer autocorrect settings,
-  Markdown rendering/table-width fixes, Mono rail status dots, image lightbox
+  Markdown rendering/table-width fixes, Sakha rail status dots, image lightbox
   zoom and trackpad subscription cleanup, plus drag/drop and thought-row
   fixes. These changes are included because the user requested current main.
   Detailed release notes and the commit manifest are retained under
-  `/tmp/monocode-upstream-0.10.0-intake`.
+  `/tmp/hari-upstream-0.10.0-intake`.
 - The upstream v0.8.0-to-main range touches 204 paths: 60 additions and 144
   modifications (22,234 insertions and 1,307 deletions in upstream's diff).
   The tracked intake report contains the complete path/status and merge-outcome
   manifest: 40 conflict paths, 36 clean overlaps and 128 upstream-only paths.
 - Known independent risk: the user reports a window flash with Antigravity
-  CLI 1.3.2 only when that CLI starts or does work; their Monos currently use
+  CLI 1.3.2 only when that CLI starts or does work; their Sakhas currently use
   OpenCode. Root cause is not established. Do not add an Antigravity/popup fix
   here or claim this upstream sync resolves it. Keep Windows/provider checks
   separate from the merge.
@@ -144,7 +144,7 @@ The actual preview conflicts were:
 |---|---|
 | Build and dependency manifests | `.gitignore`; `Cargo.lock`; `Cargo.toml`; `package-lock.json`; `package.json`; `src-tauri/Cargo.toml`; `src-tauri/tauri.conf.json` |
 | Native command registration, runtime and persistence | `src-tauri/src/control_cli.rs`; `src-tauri/src/harness.rs`; `src-tauri/src/lib.rs`; `src-tauri/src/quick_composer.rs`; `src-tauri/src/session_store.rs` |
-| App/session and Mono control | `src/app/App.tsx`; `src/features/agent-app/model/agentApp.ts`; `src/features/monos/model/monoFiles.ts`; `src/features/sessions/data/sessionStore.test.ts`; `src/features/sessions/data/sessionStore.ts`; `src/features/sessions/model/session.ts`; `src/features/source-control/ui/GitChangesPanel.tsx` |
+| App/session and Sakha control | `src/app/App.tsx`; `src/features/agent-app/model/agentApp.ts`; `src/features/sakhas/model/sakhaFiles.ts`; `src/features/sessions/data/sessionStore.test.ts`; `src/features/sessions/data/sessionStore.ts`; `src/features/sessions/model/session.ts`; `src/features/source-control/ui/GitChangesPanel.tsx` |
 | Composer/transcript/settings and shared UI | `src/app/shell/SidebarRename.test.ts`; `src/features/notes/ui/NotesView.test.ts`; `src/features/sessions/ui/AccessPicker.tsx`; `src/features/sessions/ui/AgentMarkdown.tsx`; `src/features/sessions/ui/AgentTranscript.tsx`; `src/features/sessions/ui/Composer.tsx`; `src/features/settings/model/displayPrefs.test.ts`; `src/features/settings/model/displayPrefs.ts`; `src/features/settings/model/settings.ts`; `src/features/settings/ui/SettingsView.test.ts`; `src/features/settings/ui/SettingsView.tsx` |
 | Provider process and protocol | `host/child-backend.test.ts`; `src/integrations/harness/core/child.ts`; `src/integrations/harness/core/registry.test.ts`; `src/integrations/harness/core/registry.ts`; `src/integrations/harness/providers/codex/codex.ts`; `src/integrations/harness/providers/codex/codexText.test.ts` (add/add); `src/integrations/harness/providers/codex/codexText.ts`; `src/integrations/harness/providers/opencode/opencodeClient.ts`; `src/integrations/harness/providers/opencode/opencodeLive.test.ts`; `src/integrations/harness/providers/opencode/opencodeText.ts` |
 
@@ -153,18 +153,18 @@ The approved product contracts were carried through conflict repair:
 - Keep the Windows no-console/process-tree rules, executable/path identity,
   report-argv allowlist and case-insensitive Windows identity while adding
   upstream OpenCode 2.x provider handling and bounded Grok cleanup.
-- Keep isolated Codex storage for Mono sessions only; preserve regular Codex
+- Keep isolated Codex storage for Sakha sessions only; preserve regular Codex
   resume, account identity, Remote Control and cloud behavior. Union session
-  projections/schema/indexes with Mono sidebar/artifact fields without shifting
+  projections/schema/indexes with Sakha sidebar/artifact fields without shifting
   SQL bind or row-mapper indices.
-- Integrate upstream Mono artifact/session lifecycle and changes/commit panels
+- Integrate upstream Sakha artifact/session lifecycle and changes/commit panels
   with local Tasks aliases and Operator permission checks. Preserve Stop,
   archive/delete cleanup, single submission and current provider/session
   identity.
-- Add spellcheck/autocorrect and Mono settings without replacing local composer
+- Add spellcheck/autocorrect and Sakha settings without replacing local composer
   controls, the Windows-visible menu bar, wallpaper/glass or shared hover.
 - Keep all L-70/L-71/L-72/L-73 details from the verified 0.8.0 base, including
-  focus history/autosave, Settings Resume and compaction hiding, Mono Tasks
+  focus history/autosave, Settings Resume and compaction hiding, Sakha Tasks
   aliases, and the light provider check/Refresh all.
 
 No whole-file side selection was used. Preserve the local v1 fork-at-message

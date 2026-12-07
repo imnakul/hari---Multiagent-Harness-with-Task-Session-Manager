@@ -5,7 +5,7 @@ import { flagStore } from "./displayPrefs";
  * `fx-<key>` class on `<html>` so the styling stays in CSS. `placement` says
  * where Settings shows it (L-463): Appearance → Wallpaper, Appearance →
  * Effects, or Experimentation for those still on trial. Keys (and their
- * `monocode.fx.<key>` storage) stay as they were, so saved choices carry over. This module is a leaf so `appearance.ts` and others
+ * `hari.fx.<key>` storage) stay as they were, so saved choices carry over. This module is a leaf so `appearance.ts` and others
  * can read the switches without an import cycle.
  */
 export const LOOK_EXPERIMENTS = [
@@ -100,10 +100,10 @@ export function lookExperimentsIn(placement: LookPlacement): LookExperiment[] {
 export type LookExperimentKey = (typeof LOOK_EXPERIMENTS)[number]["key"];
 
 /** Fired on `window` whenever any look experiment flips (detail: its key). */
-export const LOOK_EXPERIMENT_CHANGE_EVENT = "monocode:lookexperimentchange";
+export const LOOK_EXPERIMENT_CHANGE_EVENT = "hari:lookexperimentchange";
 
 function storageKey(key: LookExperimentKey): string {
-  return `monocode.fx.${key}`;
+  return `hari.fx.${key}`;
 }
 
 const stores = new Map(
@@ -142,15 +142,15 @@ export function isLookExperimentStorageKey(raw: string | null): LookExperimentKe
 }
 
 // Slideshow settings: the folder, the time between images and the order.
-const SLIDESHOW_FOLDER_KEY = "monocode.fx.slideshowFolder";
+const SLIDESHOW_FOLDER_KEY = "hari.fx.slideshowFolder";
 /** Before L-448 the interval was whole minutes; read as a fallback. */
-const SLIDESHOW_MINUTES_KEY = "monocode.fx.slideshowMinutes";
-const SLIDESHOW_SECONDS_KEY = "monocode.fx.slideshowSeconds";
-const SLIDESHOW_SHUFFLE_KEY = "monocode.fx.slideshowShuffle";
+const SLIDESHOW_MINUTES_KEY = "hari.fx.slideshowMinutes";
+const SLIDESHOW_SECONDS_KEY = "hari.fx.slideshowSeconds";
+const SLIDESHOW_SHUFFLE_KEY = "hari.fx.slideshowShuffle";
 export const SLIDESHOW_SECONDS_DEFAULT = 600;
 /** The interval choices in Settings, in seconds. */
 export const SLIDESHOW_INTERVALS = [15, 30, 45, 60, 120, 300, 600, 900, 1800, 3600] as const;
-export const SLIDESHOW_SETTINGS_EVENT = "monocode:slideshowsettingschange";
+export const SLIDESHOW_SETTINGS_EVENT = "hari:slideshowsettingschange";
 
 function readStorage(key: string): string | null {
   try {
@@ -207,9 +207,9 @@ export function saveSlideshowSettings(settings: {
 }
 
 // Grain strength, 0–100. The old fixed grain (3.5% overlay) was too faint to see.
-const GRAIN_STRENGTH_KEY = "monocode.fx.grainStrength";
+const GRAIN_STRENGTH_KEY = "hari.fx.grainStrength";
 export const GRAIN_STRENGTH_DEFAULT = 40;
-export const GRAIN_STRENGTH_EVENT = "monocode:grainstrengthchange";
+export const GRAIN_STRENGTH_EVENT = "hari:grainstrengthchange";
 
 export function loadGrainStrength(): number {
   const raw = readStorage(GRAIN_STRENGTH_KEY);

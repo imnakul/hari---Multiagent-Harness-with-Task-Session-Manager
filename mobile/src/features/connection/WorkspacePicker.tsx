@@ -16,7 +16,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MonoMascot } from "@/features/mascots/PixelMascot";
+import { SakhaMascot } from "@/features/mascots/PixelMascot";
 import { ProjectIcon } from "@/features/workspace/ProjectIcon";
 import { SettingsRow } from "@/features/settings/SettingsUI";
 import { GradualBlur } from "@/ui/GradualBlur";
@@ -25,14 +25,14 @@ import { LiquidView } from "@/ui/LiquidView";
 import { withAlpha, radii, themedStyles, useColors } from "@/ui/theme";
 import { useConnection } from "./ConnectionProvider";
 import { connectionStyleSheet } from "./ConnectScreen";
-import { MONOS_ENABLED, type MobileSelection } from "./selection";
+import { SAKHAS_ENABLED, type MobileSelection } from "./selection";
 
 /** Room the blur takes past the edge it covers. */
 const FADE = 24;
 
 /**
- * The projects and monos the phone shows, picked as cards; only projects
- * while monos are off (see MONOS_ENABLED). First run shows it
+ * The projects and sakhas the phone shows, picked as cards; only projects
+ * while sakhas are off (see SAKHAS_ENABLED). First run shows it
  * on its own; Settings shows it `editing`, in its sheet under a native header,
  * which the page scrolls under through iOS's automatic insets.
  */
@@ -51,13 +51,13 @@ export function WorkspacePicker({
   const insets = useSafeAreaInsets();
   const androidHeader = editing && Platform.OS === "android";
   const [draft, setDraft] = useState<MobileSelection>(
-    () => connection.selection ?? { projectIds: [], monoIds: [] },
+    () => connection.selection ?? { projectIds: [], sakhaIds: [] },
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [footer, setFooter] = useState(120);
   const background = editing ? colors.sheet : colors.background;
-  const monos = MONOS_ENABLED ? connection.catalog.monos : [];
+  const sakhas = SAKHAS_ENABLED ? connection.catalog.sakhas : [];
   const toggle = (field: keyof MobileSelection, id: string) => {
     void Haptics.selectionAsync();
     setDraft((previous) => ({
@@ -85,9 +85,9 @@ export function WorkspacePicker({
     draft.projectIds.filter((id) =>
       pickable.some((project) => project.id === id),
     ).length +
-    draft.monoIds.filter((id) => monos.some((mono) => mono.id === id)).length;
+    draft.sakhaIds.filter((id) => sakhas.some((sakha) => sakha.id === id)).length;
   const disabled = saving || (!editing && !connection.connected);
-  const empty = !pickable.length && !monos.length;
+  const empty = !pickable.length && !sakhas.length;
   const content = (
     <>
       <ScrollView
@@ -108,26 +108,26 @@ export function WorkspacePicker({
           <>
             <Text style={styles.title}>Your mobile{"\n"}workspace</Text>
             <Text style={styles.subtitle}>
-              Pick the {MONOS_ENABLED ? "projects and monos" : "projects"} you
+              Pick the {SAKHAS_ENABLED ? "projects and sakhas" : "projects"} you
               want here.{"\n"}You can change this anytime in Settings.
             </Text>
           </>
         )}
 
-        {monos.length ? (
-          <Section title="Monos" editing={editing}>
-            {monos.map((mono) => (
+        {sakhas.length ? (
+          <Section title="Sakhas" editing={editing}>
+            {sakhas.map((sakha) => (
               <PickCard
-                key={mono.id}
+                key={sakha.id}
                 editing={editing}
-                label={mono.name}
-                selected={draft.monoIds.includes(mono.id)}
-                onPress={() => toggle("monoIds", mono.id)}
+                label={sakha.name}
+                selected={draft.sakhaIds.includes(sakha.id)}
+                onPress={() => toggle("sakhaIds", sakha.id)}
                 icon={
-                  <MonoMascot
-                    name={mono.mascot}
-                    color={mono.color}
-                    status={mono.status}
+                  <SakhaMascot
+                    name={sakha.mascot}
+                    color={sakha.color}
+                    status={sakha.status}
                     size={24}
                   />
                 }
@@ -154,7 +154,7 @@ export function WorkspacePicker({
         {empty ? (
           connection.connected ? (
             <Text style={styles.empty}>
-              Open a project or create a mono on your desktop, then refresh.
+              Open a project or create a sakha on your desktop, then refresh.
             </Text>
           ) : (
             <ActivityIndicator color={colors.content} style={styles.loading} />

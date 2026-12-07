@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["HariLinkModule"] },
+  "android": { "modules": ["expo.modules.harilink.HariLinkModule"] }
+}

@@ -4,7 +4,7 @@
 - Snapshot: `9397898` on `nakul/windows-support`, 2026-09-30. The four-feature source is preserved as unverified WIP on `personal/park-other-orchestration-mode-changes-30sept` at `ac546f3769ab2b69dc1c6df31a1b33ef94378e2c`; create a clean worktree at that branch before any future test run.
 - Parking record: [orchestration-parking-30sept.md](../notes/orchestration-parking-30sept.md). T1 remains inconclusive and the remaining desktop cases are still untested.
 - Test directory: `<TEST_ROOT>` = `E:\Developing\Temptesting`, confirmed by the external test report. It now contains retained test material; do not reinitialize or overwrite it.
-- Execution owner: a separate Codex session with native Windows desktop access, outside MonoCode.
+- Execution owner: a separate Codex session with native Windows desktop access, outside Hari.
 
 ## In plain words
 
@@ -22,10 +22,10 @@ This is a test procedure, not a request to implement or fix code.
 ## Scope and execution boundary
 
 - Use the current uncommitted development app built from this checkout. An older installed release cannot validate this work. Record app executable/version and how its provenance was established; a matching version string alone is insufficient.
-- The agent inside MonoCode prepares this document only. The external desktop tester loads the computer-use skill and its runtime, guidance, API and confirmation instructions.
+- The agent inside Hari prepares this document only. The external desktop tester loads the computer-use skill and its runtime, guidance, API and confirmation instructions.
 - Check native desktop access before touching the app. If no accessible native window is available, report Blocked and hand the checklist to Nakul. Browser-only automation cannot establish native Tauri behavior.
 - Nakul supplies and confirms `<TEST_ROOT>`, which must be empty, a real directory and not a symlink/junction into another project. Resolve absolute paths before setup. Stop if it contains existing files or is inside this source checkout.
-- Use `<TEST_ROOT>/project` as the selected app project and the only lead-session working directory. MonoCode creates isolated workers under `<TEST_ROOT>/project-worktrees`; this is intentional containment inside the same test root.
+- Use `<TEST_ROOT>/project` as the selected app project and the only lead-session working directory. Hari creates isolated workers under `<TEST_ROOT>/project-worktrees`; this is intentional containment inside the same test root.
 - Reports/screenshots go under `<TEST_ROOT>/evidence`, outside the test Git repository. App session/history storage in its normal app-data location is expected; the test-root boundary governs project edits and test artifacts, not the app's normal settings/storage.
 - Open a new project-specific test session; do not reuse or alter existing sessions, orchestration runs, provider credentials or global settings.
 - The user may handle model selection and app startup. The tester records what was actually selected before continuing.
@@ -33,8 +33,8 @@ This is a test procedure, not a request to implement or fix code.
 ## Out of scope
 
 - Editing application source, resolving lint/test failures, changing dependencies or provider accounts, deliberately exhausting quotas, or modifying auth/env configuration.
-- Installer builds, releases, commits or pushes in `mono-clone`, and changing any existing source branch/worktree.
-- Running native desktop tests from inside MonoCode.
+- Installer builds, releases, commits or pushes in `hari`, and changing any existing source branch/worktree.
+- Running native desktop tests from inside Hari.
 - Silently substituting requested models or claiming a simulated pause is a real provider failure.
 - Automatic deletion of the test directory or retained worker worktrees. Leave them for review.
 
@@ -56,7 +56,7 @@ This is a test procedure, not a request to implement or fix code.
 2. Before initialization, show the planned paths to Nakul. Obtain authorization for the one local seed commit in the disposable test repository. This is separate from any source-repo commit; no source commit or push is authorized by this spec.
 3. Inside `<TEST_ROOT>/project`, initialize a local Git repository, no remote. Create a minimal tracked `README.md` describing this disposable test and `.gitignore` containing `docs/`. Make one seed commit of only those two files after the preceding authorization. Use existing identity; if unavailable, ask Nakul rather than changing global Git identity. Verify HEAD exists and status is clean.
 4. Create ignored `docs/seed.txt` containing `HANDOFF-SEED-v1`. Prepare a small harmless `attachment.txt` under `<TEST_ROOT>/evidence` for the Composer cases. These are test fixtures, not production files.
-5. Add/select `<TEST_ROOT>/project` in MonoCode and create a fresh session titled `Orchestration desktop test`. Verify the displayed checkout path before every new run and confirm worker checkout paths stay under `<TEST_ROOT>/project-worktrees`.
+5. Add/select `<TEST_ROOT>/project` in Hari and create a fresh session titled `Orchestration desktop test`. Verify the displayed checkout path before every new run and confirm worker checkout paths stay under `<TEST_ROOT>/project-worktrees`.
 6. Select the lead provider Antigravity and requested display model **Gemini 3.8 Flash High** (including High effort if the UI exposes it separately). Select worker 1 **Super Bunny**, provider **OpenCode**, and worker 2 **Muse Spark 1.3 Free**. Worker 2's provider is not specified: resolve it from the actual catalog or ask Nakul; do not assume an ID/provider.
 7. Record exact displayed labels and actual provider/model IDs where observable. Availability and aliases are unverified; if the exact requested options are missing, let Nakul choose the intended options. Wait for the answer rather than substituting.
 8. Record any provider budget/call limit Nakul supplies. Run the bounded cases below; stop at a quota/billing warning or repeated provider failure. Do not retry unavailable models in a loop.
@@ -138,7 +138,7 @@ Even passing desktop cases do not resolve the existing full-suite/lint gaps. Bef
 
 ## Handoff prompt
 
-Read this spec and the repository working agreement. You are a separate Codex desktop-testing session outside MonoCode. Load the listed skills. First resolve the blocking setup questions, verify native desktop access and confirm the current development app. Execute only the scoped tests inside the confirmed temporary root and its nested project/worker paths. Let Nakul select models when needed. Do not implement fixes, build an installer, commit source or push. Save evidence and report each case as Pass, Fail, Blocked or Not tested, with the remaining build-readiness gates.
+Read this spec and the repository working agreement. You are a separate Codex desktop-testing session outside Hari. Load the listed skills. First resolve the blocking setup questions, verify native desktop access and confirm the current development app. Execute only the scoped tests inside the confirmed temporary root and its nested project/worker paths. Let Nakul select models when needed. Do not implement fixes, build an installer, commit source or push. Save evidence and report each case as Pass, Fail, Blocked or Not tested, with the remaining build-readiness gates.
 
 ## Handoff retro
 

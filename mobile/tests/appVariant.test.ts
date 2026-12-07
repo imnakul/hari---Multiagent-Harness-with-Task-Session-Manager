@@ -27,14 +27,14 @@ describe("app variant", () => {
     expect(isDevVariant()).toBe(false);
   });
 
-  it("answers to the configured scheme, else monocode", () => {
+  it("answers to the configured scheme, else hari", () => {
     constants.expoConfig = { scheme: "hari-dev" };
     expect(appScheme()).toBe("hari-dev");
     constants.expoConfig = { scheme: ["hari-dev", "x"] };
     expect(appScheme()).toBe("hari-dev");
     constants.expoConfig = { scheme: 3 };
-    expect(appScheme()).toBe("monocode");
+    expect(appScheme()).toBe("hari");
     constants.expoConfig = undefined;
-    expect(appScheme()).toBe("monocode");
+    expect(appScheme()).toBe("hari");
   });
 });

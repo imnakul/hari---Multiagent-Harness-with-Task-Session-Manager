@@ -73,15 +73,15 @@ describe("scratch chat folders", () => {
   beforeEach(() => mockLocalStorage());
 
   it("are never projects, remembered or listed", () => {
-    const scratch = String.raw`C:\Users\me\.monocode\scratch\9db5b2cf`;
+    const scratch = String.raw`C:\Users\me\.hari\scratch\9db5b2cf`;
     expect(looksLikeProject(scratch)).toBe(false);
-    expect(looksLikeProject("/home/me/.monocode/scratch/9db5b2cf")).toBe(false);
+    expect(looksLikeProject("/home/me/.hari/scratch/9db5b2cf")).toBe(false);
     rememberProject("/home/me/code/app");
     expect(rememberProject(scratch).map((item) => item.path)).toEqual([
       "/home/me/code/app",
     ]);
     localStorage.setItem(
-      "monocode.recentProjects",
+      "hari.recentProjects",
       JSON.stringify([{ path: scratch, openedAt: 1 }, { path: "/home/me/code/app", openedAt: 2 }]),
     );
     expect(loadRecents().map((item) => item.path)).toEqual(["/home/me/code/app"]);
@@ -187,20 +187,20 @@ describe("replaceProjectPath", () => {
 
   it("keeps rail order and pin state under the renamed path", () => {
     rememberProject("/work/other");
-    rememberProject("/work/monocode");
-    saveProjectRailOrder(["/work/other", "/work/monocode"]);
-    savePinnedProjects(["/work/monocode"]);
+    rememberProject("/work/hari");
+    saveProjectRailOrder(["/work/other", "/work/hari"]);
+    savePinnedProjects(["/work/hari"]);
 
     expect(
-      replaceProjectPath("/work/monocode", "/work/monocode-personal").map(
+      replaceProjectPath("/work/hari", "/work/hari-personal").map(
         (item) => item.path,
       ),
-    ).toEqual(["/work/monocode-personal", "/work/other"]);
+    ).toEqual(["/work/hari-personal", "/work/other"]);
     expect(loadProjectRailOrder()).toEqual([
       "/work/other",
-      "/work/monocode-personal",
+      "/work/hari-personal",
     ]);
-    expect(loadPinnedProjects()).toEqual(["/work/monocode-personal"]);
+    expect(loadPinnedProjects()).toEqual(["/work/hari-personal"]);
   });
 });
 

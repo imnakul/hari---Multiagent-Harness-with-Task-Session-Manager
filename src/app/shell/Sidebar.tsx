@@ -290,24 +290,24 @@ import { GithubStarPrompt } from "./GithubStarPrompt";
 import { ChatPanel } from "../../features/sessions/ui/ChatPanel";
 import { SharedHoverHighlight } from "../../features/sessions/ui/SharedHoverHighlight";
 import {
-  isMonoSession,
-  listMonos,
-  MONO_STATUS_LABEL,
-  monoLook,
-  monosSnapshot,
-  subscribeMonos,
-  type MonoStatus,
-} from "../../features/monos/model/mono";
-import { MonoRailMascot } from "../../features/monos/ui/MonoRailMascot";
-import { useRailMonosPinned } from "../../features/settings/model/displayPrefs";
-import type { PickerMonos } from "../../features/projects/ui/SearchableProjectPicker";
-import { isHabitRun } from "../../features/monos/model/monoHabits";
+  isSakhaSession,
+  listSakhas,
+  SAKHA_STATUS_LABEL,
+  sakhaLook,
+  sakhasSnapshot,
+  subscribeSakhas,
+  type SakhaStatus,
+} from "../../features/sakhas/model/sakha";
+import { SakhaRailMascot } from "../../features/sakhas/ui/SakhaRailMascot";
+import { useRailSakhasPinned } from "../../features/settings/model/displayPrefs";
+import type { PickerSakhas } from "../../features/projects/ui/SearchableProjectPicker";
+import { isHabitRun } from "../../features/sakhas/model/sakhaHabits";
 import {
-  MonoRailSection,
+  SakhaRailSection,
   unreadBadge,
   unreadLabel,
-  type MonoRailProps,
-} from "./MonoRailSection";
+  type SakhaRailProps,
+} from "./SakhaRailSection";
 import {
   refreshRemoteProjectSessions,
   remoteRequest,
@@ -539,10 +539,10 @@ type Props = {
   selectedProvider?: NativeProvider | null;
   onSelectProvider?: (provider: NativeProvider) => void;
   providerPanel?: ReactNode;
-  /** The Monos on the rail; absent while Monos are off. */
-  monos?: MonoRailProps;
-  /** A Mono fills the main area, which has no project sidebar. */
-  monoViewActive?: boolean;
+  /** The Sakhas on the rail; absent while Sakhas are off. */
+  sakhas?: SakhaRailProps;
+  /** A Sakha fills the main area, which has no project sidebar. */
+  sakhaViewActive?: boolean;
 };
 
 function SidebarComponent({
@@ -669,8 +669,8 @@ function SidebarComponent({
   selectedProvider = null,
   onSelectProvider,
   providerPanel,
-  monos,
-  monoViewActive = false,
+  sakhas,
+  sakhaViewActive = false,
 }: Props) {
   // Fork (L-471): the Chats section and its New chat row (Settings → Layout).
   const sidebarLayout = useSidebarNavLayout();
@@ -948,21 +948,21 @@ function SidebarComponent({
     : pending && sessions.length === 0;
   const worktreeFocus = useWorktreeFocus(cwd);
   const focusedWorktree = remoteProject ? undefined : worktreeFocus;
-  useSyncExternalStore(subscribeMonos, monosSnapshot, monosSnapshot);
+  useSyncExternalStore(subscribeSakhas, sakhasSnapshot, sakhasSnapshot);
   const listableSessions = mergeFolderSessionSummaries(
     projectSessions,
     remoteProject ? [] : openSessions,
     sessionFolders,
   ).filter(
     (session) =>
-      !isMonoSession(session.id) &&
+      !isSakhaSession(session.id) &&
       !("ephemeral" in session && session.ephemeral) &&
       !isHabitRun(session.id) &&
       !session.orchestrationLeadId &&
       inWorktreeFocus(session, focusedWorktree),
   );
   // Sessions saved hidden still show when a listed session started them:
-  // /operator launches were once hidden like a Mono's by mistake. A Mono's
+  // /operator launches were once hidden like a Sakha's by mistake. A Sakha's
   // chat is never listed, so its hidden launches stay hidden.
   const shownSessionIds = new Set(
     listableSessions
@@ -1239,13 +1239,13 @@ function SidebarComponent({
     shareActive ||
     browserActive ||
     settingsOpen;
-  // A remembered Mono sits underneath these views; select it only while visible.
-  const railMonos = monos
-    ? { ...monos, activeId: otherViewActive ? undefined : monos.activeId }
+  // A remembered Sakha sits underneath these views; select it only while visible.
+  const railSakhas = sakhas
+    ? { ...sakhas, activeId: otherViewActive ? undefined : sakhas.activeId }
     : undefined;
   // Likewise the session they cover stays current but isn't shown selected.
   const highlightedSessionId =
-    otherViewActive || monoViewActive ? undefined : activeListedSessionId;
+    otherViewActive || sakhaViewActive ? undefined : activeListedSessionId;
   // The inset sidebar holds the links to search, inbox, notes and
   // automations, and lets new users open their first project and Settings.
   // It stays available without a project; only settings take its place.
@@ -1257,7 +1257,7 @@ function SidebarComponent({
     ? false
     : inset
       ? !settingsOpen
-      : !otherViewActive && !monoViewActive && inProject;
+      : !otherViewActive && !sakhaViewActive && inProject;
   const chatVisible =
     mode === "chat" &&
     open &&
@@ -1267,7 +1267,7 @@ function SidebarComponent({
     !activityActive &&
     !tasksActive &&
     !kanbanActive &&
-    !monoViewActive &&
+    !sakhaViewActive &&
     !automationsActive &&
     !whiteboardActive &&
     !clickupActive &&
@@ -1865,8 +1865,8 @@ function SidebarComponent({
               },
               {
                 kind: "item" as const,
-                id: "copy-monocode-session-id",
-                label: "MonoCode session ID",
+                id: "copy-hari-session-id",
+                label: "Hari session ID",
               },
             ],
           },
@@ -2016,7 +2016,7 @@ function SidebarComponent({
       openSessionOverview();
       return;
     }
-    if (id === "copy-harness-session-id" || id === "copy-monocode-session-id") {
+    if (id === "copy-harness-session-id" || id === "copy-hari-session-id") {
       const value =
         id === "copy-harness-session-id" ? providerSessionId : sessionId;
       if (value) {
@@ -3321,9 +3321,9 @@ function SidebarComponent({
               slideRefs.current[0] = el;
             }}
           >
-          {/* The project's Monos, above its folders. */}
-          {inset && railMonos && inProject ? (
-            <MonoRailSection {...railMonos} project={cwd} />
+          {/* The project's Sakhas, above its folders. */}
+          {inset && railSakhas && inProject ? (
+            <SakhaRailSection {...railSakhas} project={cwd} />
           ) : null}
           {!cwd || cwd === "~" ? (
             <div className="px-3 py-2 text-[12px] text-content/50">
@@ -3905,8 +3905,8 @@ function SidebarComponent({
           onTogglePanel={onToggleProjectRail}
           onLeaveActive={onGoBack}
           titleBarAbove={titleBarAbove}
-          monos={railMonos}
-          monoViewActive={monoViewActive}
+          sakhas={railSakhas}
+          sakhaViewActive={sakhaViewActive}
         />
       ) : null}
       {railMounted.current && onSelectProject && onOpenProject ? (
@@ -3970,7 +3970,7 @@ function SidebarComponent({
           providerEntries={providerEntries}
           selectedProvider={selectedProvider}
           onSelectProvider={onSelectProvider}
-          monos={railMonos}
+          sakhas={railSakhas}
         />
       ) : null}
     </>
@@ -4351,8 +4351,8 @@ function CompactProjectRail({
   onTogglePanel,
   onLeaveActive,
   titleBarAbove,
-  monos,
-  monoViewActive = false,
+  sakhas,
+  sakhaViewActive = false,
 }: {
   cwd: string;
   recents: RecentProject[];
@@ -4399,36 +4399,36 @@ function CompactProjectRail({
   onTogglePanel?: () => void;
   onLeaveActive?: () => void;
   titleBarAbove: boolean;
-  /** Monos have no row here, so the project button lists them too. */
-  monos?: MonoRailProps;
-  /** A Mono fills the main area: no workspace tab is the current one. */
-  monoViewActive?: boolean;
+  /** Sakhas have no row here, so the project button lists them too. */
+  sakhas?: SakhaRailProps;
+  /** A Sakha fills the main area: no workspace tab is the current one. */
+  sakhaViewActive?: boolean;
 }) {
-  const monosSnap = useSyncExternalStore(
-    subscribeMonos,
-    monosSnapshot,
-    monosSnapshot,
+  const sakhasSnap = useSyncExternalStore(
+    subscribeSakhas,
+    sakhasSnapshot,
+    sakhasSnapshot,
   );
-  const monosPinned = useRailMonosPinned();
-  const monoItems = useMemo(() => {
-    if (!monos) return [];
-    return listMonos().map((mono) => ({
-      id: mono.id,
-      ...monoLook(mono),
-      status: monos.states.get(mono.id)?.status ?? "idle",
+  const sakhasPinned = useRailSakhasPinned();
+  const sakhaItems = useMemo(() => {
+    if (!sakhas) return [];
+    return listSakhas().map((sakha) => ({
+      id: sakha.id,
+      ...sakhaLook(sakha),
+      status: sakhas.states.get(sakha.id)?.status ?? "idle",
     }));
     // The roster is read through its snapshot.
-  }, [monos, monosSnap]);
-  const pickerMonos = useMemo((): PickerMonos | undefined => {
-    if (!monos) return undefined;
+  }, [sakhas, sakhasSnap]);
+  const pickerSakhas = useMemo((): PickerSakhas | undefined => {
+    if (!sakhas) return undefined;
     return {
-      // Pinned Monos have their own buttons; the picker keeps "New mono".
-      items: monosPinned ? [] : monoItems,
-      activeId: monos.activeId,
-      onOpen: monos.onOpen,
-      onCreate: monos.onCreate,
+      // Pinned Sakhas have their own buttons; the picker keeps "New sakha".
+      items: sakhasPinned ? [] : sakhaItems,
+      activeId: sakhas.activeId,
+      onOpen: sakhas.onOpen,
+      onCreate: sakhas.onCreate,
     };
-  }, [monos, monoItems, monosPinned]);
+  }, [sakhas, sakhaItems, sakhasPinned]);
   const [inboxMenu, setInboxMenu] = useState<{ x: number; y: number } | null>(
     null,
   );
@@ -4447,7 +4447,7 @@ function CompactProjectRail({
     !clickupActive &&
     !shareActive &&
     !browserActive &&
-    !monoViewActive;
+    !sakhaViewActive;
   const openWorkspaceTab = (nextTab: SidebarTab) => {
     if (!workspaceActive) onLeaveActive?.();
     onTabChange(nextTab);
@@ -4486,34 +4486,34 @@ function CompactProjectRail({
           icon={PanelLeft}
           onClick={onTogglePanel}
         />
-        {monos && monosPinned && monoItems.length ? (
+        {sakhas && sakhasPinned && sakhaItems.length ? (
           <>
             <div
               role="group"
-              aria-label="Monos"
-              data-compact-rail-monos
+              aria-label="Sakhas"
+              data-compact-rail-sakhas
               className="flex flex-col items-center gap-1.5"
             >
-              {monoItems.map((mono) => (
-                <CompactRailMono
-                  key={mono.id}
-                  name={mono.name}
-                  mascot={mono.mascot}
-                  color={mono.color}
-                  status={mono.status}
-                  active={mono.id === monos.activeId}
+              {sakhaItems.map((sakha) => (
+                <CompactRailSakha
+                  key={sakha.id}
+                  name={sakha.name}
+                  mascot={sakha.mascot}
+                  color={sakha.color}
+                  status={sakha.status}
+                  active={sakha.id === sakhas.activeId}
                   unseen={
-                    mono.id === monos.activeId
+                    sakha.id === sakhas.activeId
                       ? 0
-                      : (monos.unseenCounts?.get(mono.id) ?? 0)
+                      : (sakhas.unseenCounts?.get(sakha.id) ?? 0)
                   }
-                  onClick={() => monos.onOpen(mono.id)}
+                  onClick={() => sakhas.onOpen(sakha.id)}
                 />
               ))}
             </div>
             <span
               aria-hidden
-              data-compact-rail-monos-divider
+              data-compact-rail-sakhas-divider
               className="h-px w-6 shrink-0 bg-stroke"
             />
           </>
@@ -4529,7 +4529,7 @@ function CompactProjectRail({
             onOpenProject={onOpenProject}
             onRemoveProject={onRemoveProject}
             onOpenNotificationSettings={onOpenNotificationSettings}
-            monos={pickerMonos}
+            sakhas={pickerSakhas}
           />
         ) : null}
         <div
@@ -4687,7 +4687,7 @@ function CompactProjectRail({
   );
 }
 
-function CompactRailMono({
+function CompactRailSakha({
   name,
   mascot,
   color,
@@ -4699,25 +4699,25 @@ function CompactRailMono({
   name: string;
   mascot: string;
   color: string;
-  status: MonoStatus;
+  status: SakhaStatus;
   active: boolean;
   /** Replies the user has not read. */
   unseen: number;
   onClick: () => void;
 }) {
-  const label = `${name}, ${MONO_STATUS_LABEL[status]}`;
+  const label = `${name}, ${SAKHA_STATUS_LABEL[status]}`;
   return (
     <button
       type="button"
       data-rail-tip={name}
       data-rail-tip-detail={
         unseen
-          ? `${MONO_STATUS_LABEL[status]} · ${unreadLabel(unseen)}`
-          : MONO_STATUS_LABEL[status]
+          ? `${SAKHA_STATUS_LABEL[status]} · ${unreadLabel(unseen)}`
+          : SAKHA_STATUS_LABEL[status]
       }
       aria-label={unseen ? `${label}, ${unreadLabel(unseen)}` : label}
       aria-current={active ? "true" : undefined}
-      data-compact-rail-mono
+      data-compact-rail-sakha
       onClick={onClick}
       className={`relative grid size-8 shrink-0 place-items-center rounded-md active:scale-[0.97] ${
         active
@@ -4725,11 +4725,11 @@ function CompactRailMono({
           : "opacity-65 hover:bg-content/10 hover:opacity-100"
       }`}
     >
-      <MonoRailMascot name={mascot} color={color} status={status} />
+      <SakhaRailMascot name={mascot} color={color} status={status} />
       {unseen ? (
         <span
           aria-hidden
-          data-mono-unread={unseen}
+          data-sakha-unread={unseen}
           className="absolute -right-0.5 -top-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-background-base px-0.5 text-[9px] font-medium tabular-nums leading-none text-content/80 ring-1 ring-content/15"
         >
           {unreadBadge(unseen)}
@@ -5139,7 +5139,7 @@ const NO_STARTED_SESSIONS: {
  * Sessions started through the app CLI are named `app-<caller>-<request>`, so
  * each finds its caller among the listed sessions. One a started session
  * started in turn joins the same top-level session. Sessions whose caller is
- * not listed, such as a Mono's, stay where they are.
+ * not listed, such as a Sakha's, stay where they are.
  */
 export function groupStartedSessions<T extends { id: string }>(
   sessions: readonly T[],

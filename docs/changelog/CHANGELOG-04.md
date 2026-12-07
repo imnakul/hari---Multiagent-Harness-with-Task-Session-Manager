@@ -1,4 +1,4 @@
-# Changelog 04 — MonoCode Windows fork
+# Changelog 04 — Hari Windows fork
 ## 2026-11-10 13:00 IST — Activity: agy notes over stream-json; pill menu replaces the switch (L-240)
 - Type: fix + change
 - What: Desktop check found no agy notes while the pill said Live. The notes worker now runs agy exactly like the Antigravity provider and AI helpers (`--input-format stream-json --output-format stream-json`, prompt on stdin, stopped after the `result` event) instead of `agy -p … --output-format json`. The header switch is gone: clicking the agy pill opens a menu with AI notes on/off, today's notes, calls and failures, what the last agy run returned (Copy details), Retry and Activity settings. The pill says "No notes" and the log shows a warning when agy ran but wrote nothing.
@@ -9,7 +9,7 @@
 
 ## 2026-11-10 10:30 IST — Activity tracker: own activity.db, Day/Week/Month, summaries (L-240)
 - Type: feature
-- What: Activity (rail, inset sidebar, title tab) logs every prompt and finished agent turn with project, branch and agent time, and shows Day (timeline), Week and Month (bars per day, click to open a day) with a date picker. ActivityWatch, when running, adds active time, apps, meetings and websites (domains with local-only tab titles). An always-on Antigravity CLI (`agy`) writes a short note after each prompt or turn; Write summary sums up a week or month with one `agy` call, cached. Settings → General: Activity tracker (master switch) and Activity notes. The process monitor has an Activity tracker row (today's notes, calls, failures; live `agy` CPU/RAM). Data lives in its own `activity.db`, not `monocode.db`; `session_store.rs` is unchanged.
+- What: Activity (rail, inset sidebar, title tab) logs every prompt and finished agent turn with project, branch and agent time, and shows Day (timeline), Week and Month (bars per day, click to open a day) with a date picker. ActivityWatch, when running, adds active time, apps, meetings and websites (domains with local-only tab titles). An always-on Antigravity CLI (`agy`) writes a short note after each prompt or turn; Write summary sums up a week or month with one `agy` call, cached. Settings → General: Activity tracker (master switch) and Activity notes. The process monitor has an Activity tracker row (today's notes, calls, failures; live `agy` CPU/RAM). Data lives in its own `activity.db`, not `hari.db`; `session_store.rs` is unchanged.
 - Why: User asked for an always-on activity log in Hari with Antigravity notes, then a separate store, date jumps and weekly/monthly views.
 - Files: `src-tauri/src/activity/{mod,store,agent,aw,summary,time}.rs` (new), `src-tauri/src/{lib.rs,harness.rs (resolve_agy, prepare_child visibility),process_stats.rs}`, `src/features/activity/**` (new), `src/app/App.tsx`, `src/app/shell/{Sidebar,ProjectRail,TitleBar,ProcessMonitor}.tsx`, `src/app/shell/processMonitorModel.ts`, `src/features/settings/{model/settings.ts,ui/SettingsView.tsx}`, `src/features/workspace/model/appViewTabs.ts`, `src/shared/ui/icons.tsx`, tests `src/features/activity/model/activity.test.ts`, `src/app/shell/processMonitorActivity.test.ts`, `src/app/shell/TitleBarNewTabMenu.test.ts`; spec `docs/specs/activity-tracker-plan.md`.
 - Verified: tsc ✅ vitest ✅ (8,100+; 35 unhandled errors from `NotesView.test.ts` are pre-existing) cargo test ✅ (activity 37/37; `kill_all_reaps…` flaky under load, passes alone, pre-existing) clippy on changed files ✅ (31 pre-existing Linux errors elsewhere) | manual: spec § Desktop check
@@ -42,7 +42,7 @@
 - Type: feature + fix
 - What: The phone shows the desktop's message queue in a strip above its composer, with edit, send now (steer), delete, and Resume / Retry for a paused or held queue. A message sent mid-turn that the desktop queues shows there instead of as a sent bubble. Fix: going back to a running chat no longer opens on blank space (the list returns to its end when it gets shorter under the reader), and the chat returned to keeps getting updates (the watch was dropped when leaving a pushed chat).
 - Why: User asked for queues on the phone like the desktop (1A: full control) and reported the blank screen after going back.
-- Files: `src/features/mobile/model/{mobileQueue.ts (new),mobileQueue.test.ts (new),mobileWorkspace.ts,mobileWatch.ts,mobileWatch.test.ts}`, `src/features/mobile/hooks/useMobileWorkspace.ts`, `src/app/App.tsx`, `src-tauri/src/mobile_access.rs`, `mobile/src/features/sessions/{QueueStrip.tsx (new),Transcript.tsx}`, `mobile/src/features/workspace/{WorkspaceProvider.tsx,watchUpdates.ts,types.ts,ProjectScreen.tsx}`, `mobile/src/features/connection/ConnectionProvider.tsx`, `mobile/src/app/mono/[monoId].tsx`, `mobile/tests/watchUpdates.test.ts`, spec `docs/specs/hari-message-queue-plan.md`.
+- Files: `src/features/mobile/model/{mobileQueue.ts (new),mobileQueue.test.ts (new),mobileWorkspace.ts,mobileWatch.ts,mobileWatch.test.ts}`, `src/features/mobile/hooks/useMobileWorkspace.ts`, `src/app/App.tsx`, `src-tauri/src/mobile_access.rs`, `mobile/src/features/sessions/{QueueStrip.tsx (new),Transcript.tsx}`, `mobile/src/features/workspace/{WorkspaceProvider.tsx,watchUpdates.ts,types.ts,ProjectScreen.tsx}`, `mobile/src/features/connection/ConnectionProvider.tsx`, `mobile/src/app/sakha/[sakhaId].tsx`, `mobile/tests/watchUpdates.test.ts`, spec `docs/specs/hari-message-queue-plan.md`.
 - Verified: mobile tsc ✅, eslint 0 errors, mobile vitest 209/209 (watchFrames fails to load, as before), root tsc ✅, root vitest 8067 passed (iconCatalog load flake passes alone), cargo check ✅, rustfmt on mobile_access.rs ✅; phone check manual
 
 ## 2026-11-09 10:54 IST — Hari: New / Sessions switch back in the header (L-237 revert)
@@ -61,46 +61,46 @@
 
 ## 2026-11-08 14:25 IST — Hari: the desktop's Tasks and Notes, Add to notes / Add task, link cards (L-236)
 - Type: feature
-- What: The phone's side menu has Tasks (grouped by project; tick to complete; tap for status; quick add with project and tags) and Notes (search, read, edit with autosave, new note). A note changed on the computer after the phone opened it isn't overwritten: a banner offers Reload or Keep mine. A finished reply has Add to notes and Add task. Web links in finished replies show the desktop's link cards when Link previews is Always, in its Card style. The desktop service answers these requests itself (`mobile_tools.rs`) off the shared lock and tells desktop windows to refresh; Notes now refreshes on `monocode://notes-changed`.
+- What: The phone's side menu has Tasks (grouped by project; tick to complete; tap for status; quick add with project and tags) and Notes (search, read, edit with autosave, new note). A note changed on the computer after the phone opened it isn't overwritten: a banner offers Reload or Keep mine. A finished reply has Add to notes and Add task. Web links in finished replies show the desktop's link cards when Link previews is Always, in its Card style. The desktop service answers these requests itself (`mobile_tools.rs`) off the shared lock and tells desktop windows to refresh; Notes now refreshes on `hari://notes-changed`.
 - Why: User asked for Tasks, Notes, reply buttons and link previews on the phone (decisions 1A 2A 3A, "Do at once").
-- Files: `src-tauri/src/{mobile_tools.rs (new),mobile_access.rs,link_preview.rs,lib.rs}`; `src/features/mobile/model/mobileWorkspace.ts`; `src/features/notes/{notes.ts,ui/NotesView.tsx}`; `mobile/src/features/tools/**` (new); `mobile/src/app/{tasks,notes}/**` (new), `app/_layout.tsx`; `mobile/src/features/workspace/{WorkspaceDrawer,ProjectScreen}.tsx`; `mobile/src/app/mono/[monoId].tsx`; `mobile/src/features/sessions/{Markdown,TranscriptTurn}.tsx`; `mobile/src/features/connection/ConnectionProvider.tsx`; `mobile/src/ui/{Icon,SceneFade}.tsx`; tests `mobile/tests/tools.test.ts` (new). Spec `docs/specs/hari-tasks-notes-links-plan.md`.
+- Files: `src-tauri/src/{mobile_tools.rs (new),mobile_access.rs,link_preview.rs,lib.rs}`; `src/features/mobile/model/mobileWorkspace.ts`; `src/features/notes/{notes.ts,ui/NotesView.tsx}`; `mobile/src/features/tools/**` (new); `mobile/src/app/{tasks,notes}/**` (new), `app/_layout.tsx`; `mobile/src/features/workspace/{WorkspaceDrawer,ProjectScreen}.tsx`; `mobile/src/app/sakha/[sakhaId].tsx`; `mobile/src/features/sessions/{Markdown,TranscriptTurn}.tsx`; `mobile/src/features/connection/ConnectionProvider.tsx`; `mobile/src/ui/{Icon,SceneFade}.tsx`; tests `mobile/tests/tools.test.ts` (new). Spec `docs/specs/hari-tasks-notes-links-plan.md`.
 - Verified: mobile tsc ✅, eslint 0 errors, mobile vitest 208/208 (watchFrames fails to load, as before), root tsc ✅, root vitest ✅ (1 load flake passes alone), cargo check ✅, Rust tests 3/3, rustfmt on touched files ✅; phone and desktop checks manual
 
 ## 2026-11-08 14:19 IST — Hari release 0.16.0-local30 (pickers, drafts)
 - Type: chore
 - What: Published `hari-v0.16.0-local30` (run 42463237902, manual run with update notes) as the latest release: desktop installer with updater signature, Hari APK (versionCode 160030), `latest.json`, `hari-android.json`. Desktop code is unchanged from local29; only the version moved.
 - Why: Ships the 13:59 fixes (pickers at once, drafts kept, Hari logo, thin side-menu edge) to the phone.
-- Files: `E:DevelopingInstallable versionsMonoCode_0.16.0-local30-pickers-drafts_x64.exe` (19,596,604 bytes, SHA-256 68A1ABA81B4A2ADCB63DCA60D36ECC702F28354EDE9C62462E086C79350A76E9, updater-signed, not code-signed); `E:DevelopingInstallable versionsHari_0.16.0-local30-pickers-drafts_android.apk` (70,061,516 bytes, SHA-256 DA9DF6D4153A54474385D2CE7B05ED0C8D1839A6A53B93CAD6C3821BBC4CA1FB)
+- Files: `E:DevelopingInstallable versionsHari_0.16.0-local30-pickers-drafts_x64.exe` (19,596,604 bytes, SHA-256 68A1ABA81B4A2ADCB63DCA60D36ECC702F28354EDE9C62462E086C79350A76E9, updater-signed, not code-signed); `E:DevelopingInstallable versionsHari_0.16.0-local30-pickers-drafts_android.apk` (70,061,516 bytes, SHA-256 DA9DF6D4153A54474385D2CE7B05ED0C8D1839A6A53B93CAD6C3821BBC4CA1FB)
 - Commit: b6954b53 (version), c4763105 (fix)
 - Verified: CI ✅ (desktop 8m05s, APK 16m49s); `hari-android.json` served from releases/latest with 0.16.0-local30 ✅; update and phone checks manual
 
 ## 2026-11-08 13:59 IST — Hari: pickers open at once, drafts kept, Hari logo, thin side-menu edge (L-235)
 - Type: fix
-- What: Photo Library and Files open at once, and picked photos show at once with a spinner while they're scaled or read. The cause: the phone's link to the desktop (`MonocodeLink.execute`) ran on Expo's single shared `AsyncFunctionQueue` thread and blocked it up to 10 s per watch wait, so every other module call (pickers, `file.base64`, image scaling) queued behind it. It now runs as a coroutine on `Dispatchers.IO`; the Rust side already locks its shared state. An unsent message is kept per chat (session, new chat per project, Mono) when you go to Settings or another chat; its words are saved and survive a restart, attachments last while the app runs. The Hari feather, one colour in the text colour, replaces the MonoCode mark everywhere the app shows it. A hairline replaces the side menu's 18 px edge shadow.
-- Why: User report on local29: pickers still 10–20 s, photos slow to appear after picking, typed message lost after visiting Settings, MonoCode logo in the side menu, heavy shadow on its right edge. Decisions 1A 2A 3A.
-- Files: `mobile/modules/monocode-link/android/src/main/java/expo/modules/monocodelink/MonocodeLinkModule.kt`; `mobile/src/features/sessions/{attachments,drafts}.ts`, `Composer.tsx`; `mobile/src/features/workspace/ProjectScreen.tsx`, `mobile/src/app/mono/[monoId].tsx` (`draftKey`); `mobile/src/ui/brand.ts`, `mobile/assets/images/hari-mark.png`, `hari-mark-inverse.png`; `mobile/src/ui/ScenePager.tsx`; tests `mobile/tests/drafts.test.ts` (new), `Composer.test.tsx`. Also fixed the backslashes in the local29 release entry's file paths.
-- Verified: tsc ✅, eslint 0 errors, vitest 196/196 (33/34 files; `tests/mobile/watchFrames.test.ts` fails to load, as before), `gradlew :monocode-link:compileReleaseKotlin` ✅; phone checks manual
+- What: Photo Library and Files open at once, and picked photos show at once with a spinner while they're scaled or read. The cause: the phone's link to the desktop (`HariLink.execute`) ran on Expo's single shared `AsyncFunctionQueue` thread and blocked it up to 10 s per watch wait, so every other module call (pickers, `file.base64`, image scaling) queued behind it. It now runs as a coroutine on `Dispatchers.IO`; the Rust side already locks its shared state. An unsent message is kept per chat (session, new chat per project, Sakha) when you go to Settings or another chat; its words are saved and survive a restart, attachments last while the app runs. The Hari feather, one colour in the text colour, replaces the Hari mark everywhere the app shows it. A hairline replaces the side menu's 18 px edge shadow.
+- Why: User report on local29: pickers still 10–20 s, photos slow to appear after picking, typed message lost after visiting Settings, Hari logo in the side menu, heavy shadow on its right edge. Decisions 1A 2A 3A.
+- Files: `mobile/modules/hari-link/android/src/main/java/expo/modules/harilink/HariLinkModule.kt`; `mobile/src/features/sessions/{attachments,drafts}.ts`, `Composer.tsx`; `mobile/src/features/workspace/ProjectScreen.tsx`, `mobile/src/app/sakha/[sakhaId].tsx` (`draftKey`); `mobile/src/ui/brand.ts`, `mobile/assets/images/hari-mark.png`, `hari-mark-inverse.png`; `mobile/src/ui/ScenePager.tsx`; tests `mobile/tests/drafts.test.ts` (new), `Composer.test.tsx`. Also fixed the backslashes in the local29 release entry's file paths.
+- Verified: tsc ✅, eslint 0 errors, vitest 196/196 (33/34 files; `tests/mobile/watchFrames.test.ts` fails to load, as before), `gradlew :hari-link:compileReleaseKotlin` ✅; phone checks manual
 
 ## 2026-11-07 21:59 IST — Hari release 0.16.0-local29 (Android fixes)
 - Type: chore
 - What: Published `hari-v0.16.0-local29` (run 42390211393, manual run with update notes) as the latest release: desktop installer with updater signature, Hari APK (versionCode 160029), `latest.json`, `hari-android.json`. Desktop code is unchanged from local28; only the version moved.
 - Why: User asked for a fix release first (Android look, send jump, Settings, pickers, update spinner).
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local29-android-fixes_x64.exe` (19,600,560 bytes, SHA-256 C0808DE213D0964B2E346FD6F7D34D3BC65BE289D0DA3C7D38B088B7A462DF14, updater-signed, not code-signed); `E:\Developing\Installable versions\Hari_0.16.0-local29-android-fixes_android.apk` (69,905,956 bytes, SHA-256 FE3E518774BDBF0C1005716CC0DFCA07FA392DB51076BE2E6EB86D8872EB2A80)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local29-android-fixes_x64.exe` (19,600,560 bytes, SHA-256 C0808DE213D0964B2E346FD6F7D34D3BC65BE289D0DA3C7D38B088B7A462DF14, updater-signed, not code-signed); `E:\Developing\Installable versions\Hari_0.16.0-local29-android-fixes_android.apk` (69,905,956 bytes, SHA-256 FE3E518774BDBF0C1005716CC0DFCA07FA392DB51076BE2E6EB86D8872EB2A80)
 - Commit: 79b8afe8 (version), 6738bdab (fix)
 - Verified: CI ✅ (desktop 5m42s, APK 14m09s); `hari-android.json` served from releases/latest with 0.16.0-local29 ✅; update and phone checks manual
 
 ## 2026-11-07 21:42 IST — Android fixes in Hari: solid bars, no jump after sending, Settings, pickers, update spinner (L-235)
 - Type: fix
-- What: On Android the top bar, message box and buttons are solid panels with a soft shadow instead of blur, which drew dark grey bars in light mode or let text show through. Sending or stopping from the phone no longer swaps the chat to the whole conversation and back (it jumped to old messages or went blank). Settings and New Mono from the side menu close the menu first, so they open full screen. Photo Library and Files start once the Add menu has closed; started while it closed, they took 10–20 s. Check for updates shows a spinner (at least 0.7 s), then a tick when up to date. The message box keeps the phone font's own line height on Android, so the first line isn't cut.
+- What: On Android the top bar, message box and buttons are solid panels with a soft shadow instead of blur, which drew dark grey bars in light mode or let text show through. Sending or stopping from the phone no longer swaps the chat to the whole conversation and back (it jumped to old messages or went blank). Settings and New Sakha from the side menu close the menu first, so they open full screen. Photo Library and Files start once the Add menu has closed; started while it closed, they took 10–20 s. Check for updates shows a spinner (at least 0.7 s), then a tick when up to date. The message box keeps the phone font's own line height on Android, so the first line isn't cut.
 - Why: User report with screenshots after updating to local28.
 - Files: `mobile/src/ui/GradualBlur.tsx`, `mobile/src/ui/LiquidView.tsx`, `mobile/src/features/sessions/SessionScreen.tsx`, `mobile/src/ui/ChoiceMenu.tsx`, `mobile/src/features/workspace/WorkspaceDrawer.tsx`, `mobile/src/features/workspace/WorkspaceProvider.tsx`, `mobile/src/features/updates/useHariUpdate.ts`, `HariUpdateCard.tsx`, `mobile/src/features/sessions/Composer.tsx`, tests (`LiquidView`, `SessionScreen`, `WorkspaceProvider`, `modalMock.tsx` and three menu test mocks)
 - Verified: phone tsc ✅, lint 0 errors ✅, vitest 190/190 (32/33 files; `tests/mobile/watchFrames.test.ts` doesn't load from `mobile/`, as before); look and timing on the phone manual
 
 ## 2026-11-07 17:26 IST — Hari release 0.16.0-local28 (stuck-busy fix, Stop Claude)
 - Type: chore
-- What: Published `hari-v0.16.0-local28` (run 42369157014, manual run with update notes) as the latest release: desktop installer with updater signature, Hari APK (versionCode 160028), `latest.json`, `hari-android.json`. The first release that installed copies of local27 can update to. The GitHub repo was renamed to `imnakul/hari---Multiagent-Harness-with-Task-Session-Manager`; the `nakul-fork` remote now uses that URL (the update links already did).
+- What: Published `hari-v0.16.0-local28` (run 42369157014, manual run with update notes) as the latest release: desktop installer with updater signature, Hari APK (versionCode 160028), `latest.json`, `hari-android.json`. The first release that installed copies of local27 can update to. The GitHub repo was renamed to `imnakul/hari`; the `nakul-fork` remote now uses that URL (the update links already did).
 - Why: User asked to ship the Interactive Claude fix now; it is also the first auto-update test.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local28-stuck-busy-fix_x64.exe` (19,591,720 bytes, SHA-256 4D1768AB0456BCEA02E9DCF63ECF5AD42B917721A9C18DE798FDD804B5DD5DEE, updater-signed, not code-signed); `E:\Developing\Installable versions\Hari_0.16.0-local28-stop-claude_android.apk` (69,905,696 bytes, SHA-256 BBAAD1C3E76DFC1AA1A52D4CF0C156A1CD822BDBE9882DDB4232B4A4C412B178)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local28-stuck-busy-fix_x64.exe` (19,591,720 bytes, SHA-256 4D1768AB0456BCEA02E9DCF63ECF5AD42B917721A9C18DE798FDD804B5DD5DEE, updater-signed, not code-signed); `E:\Developing\Installable versions\Hari_0.16.0-local28-stop-claude_android.apk` (69,905,696 bytes, SHA-256 BBAAD1C3E76DFC1AA1A52D4CF0C156A1CD822BDBE9882DDB4232B4A4C412B178)
 - Commit: 52bc99e0 (version), 65c412bb (fix)
 - Verified: CI ✅ (desktop 9m46s, APK 13m36s); `hari-android.json` served from releases/latest with 0.16.0-local28 ✅; update from local27 on the phone and desktop manual
 
@@ -115,7 +115,7 @@
 - Type: chore
 - What: The Hari release workflow published `hari-v0.16.0-local27` (run 42363584267) as the repo's latest release: desktop installer with its updater signature, the Hari APK (arm64 only, signed with the Hari key: CN=Hari, O=imnakul), `latest.json` and `hari-android.json` (versionCode 160027). Two earlier runs of the same tag were cancelled: Gradle ran out of Metaspace, then an appended Gradle setting joined the file's last line; both fixed before this run.
 - Why: User asked for automatic updates for the phone and the desktop; this is the first install that later releases update.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local27-hari-updates_x64.exe` (19,556,238 bytes, SHA-256 E3A2A055FD3C0E116F4A5B810DFCB54F4626D75FC2F26F94172E7420A41EF4ED, updater-signed, not code-signed); `E:\Developing\Installable versions\Hari_0.16.0-local27-hari-updates_android.apk` (69,903,900 bytes, SHA-256 AC5067F142D6CAF32A902B21E13DD275DBA1CC76C8AF9BF6271C7CE70B1523EB)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local27-hari-updates_x64.exe` (19,556,238 bytes, SHA-256 E3A2A055FD3C0E116F4A5B810DFCB54F4626D75FC2F26F94172E7420A41EF4ED, updater-signed, not code-signed); `E:\Developing\Installable versions\Hari_0.16.0-local27-hari-updates_android.apk` (69,903,900 bytes, SHA-256 AC5067F142D6CAF32A902B21E13DD275DBA1CC76C8AF9BF6271C7CE70B1523EB)
 - Commit: records only, after 6bd06075
 - Verified: CI ✅ (desktop 8m48s, APK 16m42s); `latest.json` and `hari-android.json` served from releases/latest ✅; apksigner signer ✅; installs and updates on the phone and desktop manual
 
@@ -129,17 +129,17 @@
 
 ## 2026-11-07 14:12 IST — 0.16.0-local26 Windows build and Android phone app (phone companion)
 - Type: chore
-- What: New version 0.16.0-local26 with the phone companion (a8654160), and a standalone Android APK of the phone app (release build, signed with the Android debug key, package com.hardbeat920.monocodemobile, version 1.0.0). Built on Windows: `npm run native:android` with ANDROID_NDK_HOME at NDK 27.1, `npx expo prebuild --platform android`, then `gradlew assembleRelease` in `mobile/android` (git-ignored).
+- What: New version 0.16.0-local26 with the phone companion (a8654160), and a standalone Android APK of the phone app (release build, signed with the Android debug key, package com.imnakul.hari, version 1.0.0). Built on Windows: `npm run native:android` with ANDROID_NDK_HOME at NDK 27.1, `npx expo prebuild --platform android`, then `gradlew assembleRelease` in `mobile/android` (git-ignored).
 - Why: User asked for an installable build to start using the phone companion.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local26-phone-companion_x64.exe` (19,647,661 bytes, SHA-256 DE6A59E86709AF40AF19FE11AFD10437FE56325274FAF33832FF200EC5B32CE0, unsigned); `E:\Developing\Installable versions\MonoCodeMobile_1.0.0-local26-phone-companion_android.apk` (161,149,801 bytes, SHA-256 E929534EC5BEEF978A0DABFF800BEE267744B37448A3D76D45A97246DB6B34F2)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local26-phone-companion_x64.exe` (19,647,661 bytes, SHA-256 DE6A59E86709AF40AF19FE11AFD10437FE56325274FAF33832FF200EC5B32CE0, unsigned); `E:\Developing\Installable versions\HariMobile_1.0.0-local26-phone-companion_android.apk` (161,149,801 bytes, SHA-256 E929534EC5BEEF978A0DABFF800BEE267744B37448A3D76D45A97246DB6B34F2)
 - Commit: records only, after a8654160
 - Verified: build ✅ (npm run build:windows; gradle assembleRelease); apksigner verify ✅; gates as in the entry below; desktop and phone checks manual
 
 ## 2026-11-07 13:58 IST — Phone companion app from upstream (L-234)
 - Type: feat
-- What: Took upstream's phone app (`mobile/`) and its link library (`crates/mobile-link`) from origin/main 1de99e7b, plus the desktop side our app can serve: answer an agent's questions from the phone, Continue a usage-limited chat from the phone, and cards for Mono-started chats. Selective intake, not a merge. The phone app's native-library script now also runs on Windows. Version 0.16.0-local26.
+- What: Took upstream's phone app (`mobile/`) and its link library (`crates/mobile-link`) from origin/main 1de99e7b, plus the desktop side our app can serve: answer an agent's questions from the phone, Continue a usage-limited chat from the phone, and cards for Sakha-started chats. Selective intake, not a merge. The phone app's native-library script now also runs on Windows. Version 0.16.0-local26.
 - Why: User wants to start using the phone companion with this desktop build.
-- Files: `mobile/**`, `crates/mobile-link/**`, `Cargo.lock`, `src-tauri/src/mobile_access.rs`, `src/app/App.tsx`, `src/features/mobile/**`, `src/features/monos/model/monoSpawnedSessions.ts`, `src/features/sessions/model/usageLimit.ts`, `src/features/sessions/ui/AgentTranscript.tsx`, `src/features/sessions/ui/UsageLimitNotice.tsx`, version files, `docs/LOCAL-FEATURES.md`
+- Files: `mobile/**`, `crates/mobile-link/**`, `Cargo.lock`, `src-tauri/src/mobile_access.rs`, `src/app/App.tsx`, `src/features/mobile/**`, `src/features/sakhas/model/sakhaSpawnedSessions.ts`, `src/features/sessions/model/usageLimit.ts`, `src/features/sessions/ui/AgentTranscript.tsx`, `src/features/sessions/ui/UsageLimitNotice.tsx`, version files, `docs/LOCAL-FEATURES.md`
 - Commit: a8654160
 - Verified: tsc ✅; vitest ✅ (8057 passed; `iconCatalog` timed out under load, passes alone); cargo check ✅; mobile-link tests ✅ (32); phone app tsc ✅ and vitest ✅ (182; `tests/mobile/watchFrames.test.ts` outside `mobile/` does not load on Windows); desktop and phone checks manual
 
@@ -147,7 +147,7 @@
 - Type: chore
 - What: Same version, 0.16.0-local25, rebuilt with the Terminal button by the chat box and Zen's usage bar and terminal (6baee630). Earlier local25 installers are kept.
 - Why: User asked to build it on the installed version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local25-zen-terminal_x64.exe` (19,645,543 bytes, SHA-256 8B88AB68067559CF77BD74360735AB0266728A61C29B56ED470FFBBE487647D0, unsigned)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local25-zen-terminal_x64.exe` (19,645,543 bytes, SHA-256 8B88AB68067559CF77BD74360735AB0266728A61C29B56ED470FFBBE487647D0, unsigned)
 - Commit: records only, after 6baee630
 - Verified: build ✅ (npm run build:windows); gates as in the entry below; desktop check manual
 
@@ -163,7 +163,7 @@
 - Type: chore
 - What: Same version, 0.16.0-local25, rebuilt with the Session overview closed until you open it (5b8a0545). Earlier local25 installers are kept.
 - Why: User asked to build it on the installed version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local25-overview-closed_x64.exe` (19,668,792 bytes, SHA-256 8E40B1757B7D29CC344705EC19480B5374E4C364018BD94B40AB8CE94BEB7EE0, unsigned)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local25-overview-closed_x64.exe` (19,668,792 bytes, SHA-256 8E40B1757B7D29CC344705EC19480B5374E4C364018BD94B40AB8CE94BEB7EE0, unsigned)
 - Commit: records only, after 5b8a0545
 - Verified: build ✅ (npm run build:windows); gates as in the entry below; desktop check manual
 
@@ -179,7 +179,7 @@
 - Type: chore
 - What: Same version, 0.16.0-local25, rebuilt with Zen's chat list by time, the group-by-project toggle and no automation chats (8cde6d02). Earlier local25 installers are kept.
 - Why: User asked to build it on the installed version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local25-zen-chat-list_x64.exe` (19,650,449 bytes, SHA-256 0E04A2761CDF462E6630D074D77089168675932BB16993C60E5888182F5AA0E0, unsigned)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local25-zen-chat-list_x64.exe` (19,650,449 bytes, SHA-256 0E04A2761CDF462E6630D074D77089168675932BB16993C60E5888182F5AA0E0, unsigned)
 - Commit: records only, after 8cde6d02
 - Verified: build ✅ (npm run build:windows); gates as in the entry below; desktop check manual
 
@@ -195,7 +195,7 @@
 - Type: chore
 - What: Same version, 0.16.0-local25, rebuilt with Up-arrow recall of sent messages (68337e9f). Earlier local25 installers are kept.
 - Why: User asked to add this in the same version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local25-prompt-recall_x64.exe` (19,651,580 bytes, SHA-256 0B09A36F26D8C8E5E29123C27872490399257DA8DBBA1DE72F9C201BB1F27FCE, unsigned)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local25-prompt-recall_x64.exe` (19,651,580 bytes, SHA-256 0B09A36F26D8C8E5E29123C27872490399257DA8DBBA1DE72F9C201BB1F27FCE, unsigned)
 - Commit: records only, after 68337e9f
 - Verified: build ✅ (npm run build:windows); gates as in the entry below; desktop check manual
 
@@ -211,7 +211,7 @@
 - Type: chore
 - What: Same version, 0.16.0-local25, rebuilt with Zen's accent dividers, recent chats by project and up to four chats (1d8b294c). The earlier local25 installer is kept.
 - Why: User asked to keep the version and rebuild with these changes.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local25-zen-four-chats_x64.exe` (19,666,724 bytes, SHA-256 9FE9DFD3161DD9EACBEB729AD6811836A88229430E57D9BB8A8D9C58841720B7, unsigned)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local25-zen-four-chats_x64.exe` (19,666,724 bytes, SHA-256 9FE9DFD3161DD9EACBEB729AD6811836A88229430E57D9BB8A8D9C58841720B7, unsigned)
 - Commit: records only, after 1d8b294c
 - Verified: build ✅ (npm run build:windows); gates as in the entry below; desktop check manual
 
@@ -225,9 +225,9 @@
 
 ## 2026-11-01 23:05 IST — 0.16.0-local25 Windows build
 - Type: chore
-- What: New Windows installer, version 0.16.0-local25: 0.16.0-local24 plus Zen mode (L-230): the window becomes a docked side panel with one or two chats, a slim top bar with Tasks, Notes, Automations and Mono buttons, chat cards and Continue in the pane dropdown, drag a chat to the second row, and the Notes/Automations width fix.
+- What: New Windows installer, version 0.16.0-local25: 0.16.0-local24 plus Zen mode (L-230): the window becomes a docked side panel with one or two chats, a slim top bar with Tasks, Notes, Automations and Sakha buttons, chat cards and Continue in the pane dropdown, drag a chat to the second row, and the Notes/Automations width fix.
 - Why: User asked to commit the Zen work and build a version to install and start using.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local25-zen-mode_x64.exe` (19,615,134 bytes, SHA-256 2CF881D086B695AE149ED5D06BAB33BC60425EAFA64329CA1F13216D1B6782C2, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local25-zen-mode_x64.exe` (19,615,134 bytes, SHA-256 2CF881D086B695AE149ED5D06BAB33BC60425EAFA64329CA1F13216D1B6782C2, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built on top of 2708f169 (L-230) with only the version bump, committed right after
 - Verified: build ✅ (npm run build:windows); tsc ✅, full vitest 8018 passed (iconCatalog times out under load, passes alone), cargo check ✅, cargo test zen_window 6 passed; desktop check manual
 
@@ -247,19 +247,19 @@
 - Commit: 2708f169
 - Verified: tsc clean; focus and zen tests 97 passed, including 3 new project order tests. Desktop UI not checked by the agent.
 
-## 2026-11-01 21:19 IST — Zen mode: chat cards, Continue a chat, Mono buttons, sliding tabs, slim Tasks, fade-through (L-230)
+## 2026-11-01 21:19 IST — Zen mode: chat cards, Continue a chat, Sakha buttons, sliding tabs, slim Tasks, fade-through (L-230)
 - Type: feature
-- What: Chats in Zen's pane dropdown and in Focus's Continue and "+N more" lists are now two-line cards: the model's icon, the chat's label or title, its last activity, then project, model and account (when a provider has two or more), with the Session overview card on hover. Zen's dropdown adds "Continue a chat in <project>" and "…in another project…" (every saved chat there, newest first, newest 50 until a search); Focus's Continue list adds the other-project option. Zen's top bar: Chat, Tasks, Notes and Automations as one tab group with a sliding selected fill, then a divider and up to three Mono buttons (rest under More), each opening that Mono's chat across the panel. Zen's Tasks: New task, Search and one Filter menu (Status, Project), the list grouped by status, and today's Focus button centred below. Entering and leaving Zen fade through (instant with Reduce motion). Picking a chat already in the other pane goes to that pane; a deleted Mono returns to Chat.
+- What: Chats in Zen's pane dropdown and in Focus's Continue and "+N more" lists are now two-line cards: the model's icon, the chat's label or title, its last activity, then project, model and account (when a provider has two or more), with the Session overview card on hover. Zen's dropdown adds "Continue a chat in <project>" and "…in another project…" (every saved chat there, newest first, newest 50 until a search); Focus's Continue list adds the other-project option. Zen's top bar: Chat, Tasks, Notes and Automations as one tab group with a sliding selected fill, then a divider and up to three Sakha buttons (rest under More), each opening that Sakha's chat across the panel. Zen's Tasks: New task, Search and one Filter menu (Status, Project), the list grouped by status, and today's Focus button centred below. Entering and leaving Zen fade through (instant with Reduce motion). Picking a chat already in the other pane goes to that pane; a deleted Sakha returns to Chat.
 - Why: User request: recognise chats at a glance, continue any saved chat, and a calmer Zen top bar and Tasks layout ("go with your picks and directly build, no need to write specs").
-- Files: `src/features/focus/ui/FocusPicker.tsx` + test, `src/features/focus/ui/FocusTopBar.tsx`, `src/features/focus/ui/FocusView.tsx`, `src/features/zen/ui/ZenView.tsx`, `src/features/zen/ui/ZenMonos.tsx`, `src/features/zen/model/zenPanes.ts`, `src/features/tasks/ui/TasksView.tsx`, `src/features/tasks/ui/TasksToolbar.tsx`, `src/app/App.tsx`, `src/styles/index.css`, `docs/LOCAL-FEATURES.md`
+- Files: `src/features/focus/ui/FocusPicker.tsx` + test, `src/features/focus/ui/FocusTopBar.tsx`, `src/features/focus/ui/FocusView.tsx`, `src/features/zen/ui/ZenView.tsx`, `src/features/zen/ui/ZenSakhas.tsx`, `src/features/zen/model/zenPanes.ts`, `src/features/tasks/ui/TasksView.tsx`, `src/features/tasks/ui/TasksToolbar.tsx`, `src/app/App.tsx`, `src/styles/index.css`, `docs/LOCAL-FEATURES.md`
 - Commit: 2708f169
 - Verified: tsc clean; vitest 8011 passed (one iconCatalog timeout under load, passes alone); 4 new chat card tests; zen and windowArgs (L-218) tests pass. Desktop UI not checked by the agent.
 
 ## 2026-11-01 14:38 IST — Zen mode: the window becomes a side panel with one or two chats (L-230)
 - Type: feature
-- What: A target button beside Focus (title bar and Focus's top bar) or Ctrl+Alt+Z narrows the window into a panel docked to the right edge, about a quarter wide and full height, with a quick glide (instant with Reduce motion). Exit glides back to the exact size, place and maximized state, and to Focus if Zen started there. One chat, or two stacked with a draggable divider, each with its own chat dropdown; a slim top bar with Exit, Chat, Tasks, Notes, Automations, Monos, Split and Pin (keep on top, remembered). Tools use a slim layout where an item opens in a bottom half that slides up. Zen's size and place are remembered per window.
+- What: A target button beside Focus (title bar and Focus's top bar) or Ctrl+Alt+Z narrows the window into a panel docked to the right edge, about a quarter wide and full height, with a quick glide (instant with Reduce motion). Exit glides back to the exact size, place and maximized state, and to Focus if Zen started there. One chat, or two stacked with a draggable divider, each with its own chat dropdown; a slim top bar with Exit, Chat, Tasks, Notes, Automations, Sakhas, Split and Pin (keep on top, remembered). Tools use a slim layout where an item opens in a bottom half that slides up. Zen's size and place are remembered per window.
 - Why: User request: keep a chat at hand while a browser, Figma or a meeting takes most of the screen.
-- Files: `src-tauri/src/zen_window.rs` (new), `src-tauri/src/lib.rs`, `src-tauri/Cargo.toml`, `src/features/zen/` (new: `model/zenPanes.ts` + test, `model/zenWindow.ts`, `ui/ZenView.tsx`, `ui/ZenSplit.tsx`, `ui/ZenItemBar.tsx`, `ui/ZenMonos.tsx`), `src/app/App.tsx`, `src/app/shell/TitleBar.tsx`, `src/app/shell/Sidebar.tsx`, `src/app/shell/focusModeToggle.ts`, `src/features/focus/ui/FocusView.tsx`, `src/features/tasks/ui/TasksView.tsx`, `TasksViewSwitch.tsx`, `TasksToolbar.tsx`, `TaskPeekPane.tsx`, `src/features/notes/ui/NotesView.tsx`, `src/features/automations/ui/AutomationsView.tsx`, `src/features/settings/model/appShortcuts.ts` + test, `settings.ts`; spec `docs/specs/zen-mode-plan.md`
+- Files: `src-tauri/src/zen_window.rs` (new), `src-tauri/src/lib.rs`, `src-tauri/Cargo.toml`, `src/features/zen/` (new: `model/zenPanes.ts` + test, `model/zenWindow.ts`, `ui/ZenView.tsx`, `ui/ZenSplit.tsx`, `ui/ZenItemBar.tsx`, `ui/ZenSakhas.tsx`), `src/app/App.tsx`, `src/app/shell/TitleBar.tsx`, `src/app/shell/Sidebar.tsx`, `src/app/shell/focusModeToggle.ts`, `src/features/focus/ui/FocusView.tsx`, `src/features/tasks/ui/TasksView.tsx`, `TasksViewSwitch.tsx`, `TasksToolbar.tsx`, `TaskPeekPane.tsx`, `src/features/notes/ui/NotesView.tsx`, `src/features/automations/ui/AutomationsView.tsx`, `src/features/settings/model/appShortcuts.ts` + test, `settings.ts`; spec `docs/specs/zen-mode-plan.md`
 - Commit: 2708f169
 - Verified: tsc clean; vitest 8007 passed (one iconCatalog timeout under load, passes alone); zen, shortcut and windowArgs (L-218) tests pass; rustfmt --check on zen_window.rs and its 6 Rust tests pass; clippy -D warnings fails only on older files (harness.rs, claude_interactive.rs, mobile_router.rs). Desktop UI not checked by the agent.
 
@@ -267,7 +267,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local24: 0.16.0-local23 plus background tabs (L-224), Browser bookmarks and copy all tab links (L-226), links opening in the side panel beside the chat (L-227), link card and side panel edge fixes (L-228) and link card styles (L-229), with the other L-224 to L-227 changes in commit df482908.
 - Why: User asked for a new build to install after checking the card styles in dev.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local24-link-card-styles-links-beside-chat-bookmarks_x64.exe` (19,549,480 bytes, SHA-256 B9D88C8AB31CA2B592996B2DEEA1C6FA56F48BF0034255A9C881C135AFD8F895, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local24-link-card-styles-links-beside-chat-bookmarks_x64.exe` (19,549,480 bytes, SHA-256 B9D88C8AB31CA2B592996B2DEEA1C6FA56F48BF0034255A9C881C135AFD8F895, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from the working tree on top of 0bcac7ec; L-228, L-229 and the version bump were committed right after, with no other changes
 - Verified: build ✅ (npm run build:windows); tests as listed in the L-228 and L-229 entries; desktop check manual
 
@@ -289,7 +289,7 @@
 
 ## 2026-10-31 18:34 IST — Links open in the Browser side panel beside the chat (L-227)
 - Type: change
-- What: A web link opened in MonoCode (normal click, or Open in MonoCode browser from the link menu) opens the Browser side panel beside the chat instead of the full Browser view. With another view covering the chats, it still opens the full view.
+- What: A web link opened in Hari (normal click, or Open in Hari browser from the link menu) opens the Browser side panel beside the chat instead of the full Browser view. With another view covering the chats, it still opens the full view.
 - Why: User request: keep the chat in view, the way the composer's Browser button does.
 - Files: `src/app/App.tsx`, `docs/LOCAL-FEATURES.md`
 - Commit: see git log
@@ -305,7 +305,7 @@
 
 ## 2026-10-31 18:09 IST — Link cards on every line, background tabs, Stop all Browser pages (L-224, L-225)
 - Type: feature
-- What: With Link previews on Always, every web link line shows its page card (in place after a short label, or under a line of text). Open in background tab from the chat and Browser link menus, Ctrl+click or middle-click loads a link in MonoCode's Browser without switching, with a Show notice when the Browser is hidden; background tabs survive a restart. The process monitor's Browser row gets a Stop button that closes every Browser page and keeps the tabs.
+- What: With Link previews on Always, every web link line shows its page card (in place after a short label, or under a line of text). Open in background tab from the chat and Browser link menus, Ctrl+click or middle-click loads a link in Hari's Browser without switching, with a Show notice when the Browser is hidden; background tabs survive a restart. The process monitor's Browser row gets a Stop button that closes every Browser page and keeps the tabs.
 - Why: User saw cards only on hover with Always on (1A: all links), asked for a silent background tab (2A), and a way to stop forgotten Browser pages from the process monitor.
 - Files: `src/features/sessions/ui/` (soleLinks.ts, AgentMarkdown.tsx, ChatHoverPreviews.tsx, AgentMarkdownLinkPreviews.test.ts), `src/features/browser/` (model/backgroundTabs.ts (new, +test), model/browserTabs.ts, model/browserRequest.ts, model/linkMenu.ts, model/browserMenu.ts (+test), ui/BackgroundTabToast.tsx (new), ui/LinkContextMenu.tsx, ui/BrowserContextMenu.tsx, ui/BrowserView.tsx), `src/app/App.tsx`, `src/app/shell/ProcessMonitor.tsx` (+test), `src-tauri/src/browser_view.rs`, `src-tauri/src/lib.rs`, `docs/LOCAL-FEATURES.md`
 - Commit: see git log
@@ -315,7 +315,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local23: 0.16.0-local22 plus Whiteboard chat images (L-221), Browser details, device sizes with a glass rim, steady zoom and readable menus (L-222), and Whiteboard agent runs that keep going in the background (L-223).
 - Why: User asked for a new build to install.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local23-browser-details-device-rim-whiteboard-background_x64.exe` (19,547,929 bytes, SHA-256 0D675BFDF531F81906CFCDE2F7C9E7B2489A1F31218C407DB7A4ADF6B13F8F46, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local23-browser-details-device-rim-whiteboard-background_x64.exe` (19,547,929 bytes, SHA-256 0D675BFDF531F81906CFCDE2F7C9E7B2489A1F31218C407DB7A4ADF6B13F8F46, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from the working tree (L-221 to L-223) on top of d1de5585; the version bump is the release commit after the L-221 to L-227 commit, so this installer does not include L-224 to L-227
 - Verified: build ✅ (npm run build:windows); tests as listed in the L-221 and L-222/L-223 entries; desktop check manual
 
@@ -336,16 +336,16 @@
 
 ## 2026-10-31 11:15 IST — 0.16.0-local22 Windows build
 - Type: chore
-- What: New Windows installer, version 0.16.0-local22: 0.16.0-local21 plus the Browser page freezing under overlays (L-214), MonoCode right-click menu in the Browser (L-215), custom size presets (L-216), Always-mode link cards (L-217), chats and reminders working with a Browser page open (L-218), sliding Browser and Session overview panels (L-219) and the one Web links setting (L-220).
+- What: New Windows installer, version 0.16.0-local22: 0.16.0-local21 plus the Browser page freezing under overlays (L-214), Hari right-click menu in the Browser (L-215), custom size presets (L-216), Always-mode link cards (L-217), chats and reminders working with a Browser page open (L-218), sliding Browser and Session overview panels (L-219) and the one Web links setting (L-220).
 - Why: User asked to commit and build a new version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local22-web-links-panel-slides-chat-fix_x64.exe` (19,563,581 bytes, SHA-256 E617843C6B5135E619A946DE4CC8733D94999C5A178E97453F5FD951073BBE9C, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local22-web-links-panel-slides-chat-fix_x64.exe` (19,563,581 bytes, SHA-256 E617843C6B5135E619A946DE4CC8733D94999C5A178E97453F5FD951073BBE9C, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 799749c2 + version bump (committed as the release commit)
 - Verified: build ✅ (npm run build:windows); tests as listed in the L-214 to L-220 entries; desktop check manual
 
 ## 2026-10-31 11:10 IST — One Web links setting for chats, notes and terminals (L-220)
 - Type: feature
-- What: Settings → Chat → Web links (MonoCode or Default browser) now covers links clicked in chats, message link chips, notes and HTML previews, not only terminals. Default stays MonoCode; the saved Terminal links choice carries over.
-- Why: User asked for chat links to have the same Default | MonoCode choice, or one toggle for both; one toggle chosen.
+- What: Settings → Chat → Web links (Hari or Default browser) now covers links clicked in chats, message link chips, notes and HTML previews, not only terminals. Default stays Hari; the saved Terminal links choice carries over.
+- Why: User asked for chat links to have the same Default | Hari choice, or one toggle for both; one toggle chosen.
 - Files: `src/features/browser/model/openWebLink.ts` (new), `src/features/sessions/ui/` (AgentMarkdown.tsx, UserLinkPreview.tsx, MarkdownLiveEditorView.tsx, two tests), `src/features/artifacts/ui/HtmlArtifactFrame.tsx`, `src/features/terminal/ui/TerminalView.tsx`, `src/features/settings/` (SettingsView.tsx, settings.ts, terminalLinkSettings.ts), `docs/LOCAL-FEATURES.md`
 - Commit: see git log
 - Verified: tsc clean; vitest (sessions, terminal, settings, artifacts, browser, platform) 243 files, 2699 tests passed. Desktop UI not checked by the agent.
@@ -360,16 +360,16 @@
 
 ## 2026-10-31 10:21 IST — Browser freeze, right-click menu, custom sizes, link cards (L-214 to L-217)
 - Type: feature + fix
-- What: A toast or menu over the Browser freezes the page as a picture instead of blanking it. Right-clicking a Browser page opens MonoCode's menu with link, image, selection, page, tools and Developer items and a gliding hover. Custom page sizes (name, width, optional height) in More → Page size. With Link previews on Always, a link alone on its line shows as a page card in place.
-- Why: User saw the page vanish under the reminders toast and the right-click menu, asked for MonoCode's menu with development actions and a glide hover, custom viewport sizes, and cards for links in Always mode (locked 1A). Investigating the reminders toast found that Tauri stops treating the main window as a webview window once a Browser page is attached; recorded as an open decision in the spec, not fixed.
+- What: A toast or menu over the Browser freezes the page as a picture instead of blanking it. Right-clicking a Browser page opens Hari's menu with link, image, selection, page, tools and Developer items and a gliding hover. Custom page sizes (name, width, optional height) in More → Page size. With Link previews on Always, a link alone on its line shows as a page card in place.
+- Why: User saw the page vanish under the reminders toast and the right-click menu, asked for Hari's menu with development actions and a glide hover, custom viewport sizes, and cards for links in Always mode (locked 1A). Investigating the reminders toast found that Tauri stops treating the main window as a webview window once a Browser page is attached; recorded as an open decision in the spec, not fixed.
 - Files: `src-tauri/src/` (browser_view.rs, browser_picker.js, lib.rs), `src/features/browser/` (model/browserMenu.ts (new, +test), model/browserSizes.ts (new, +test), model/browserTabs.ts, ui/BrowserContextMenu.tsx (new), ui/BrowserView.tsx), `src/features/files/ui/ExplorerMenu.tsx`, `src/features/sessions/ui/` (soleLinks.ts (new), AgentMarkdown.tsx, ChatHoverPreviews.tsx, AgentMarkdownLinkPreviews.test.ts), `docs/specs/browser-context-menu-freeze.md`, `docs/specs/SPECS.md`, `docs/LOCAL-FEATURES.md`
 - Commit: not committed
 - Verified: tsc clean; cargo check clean; vitest (sessions, browser, files) 230 files, 2376 tests passed. Desktop UI not checked by the agent.
 ## 2026-10-31 09:22 IST — 0.16.0-local21 Windows build
 - Type: chore
-- What: New Windows installer, version 0.16.0-local21: 0.16.0-local20 plus the Browser tab, link menu, whiteboard and chat upgrades (L-195 to L-206), the Browser side panel (L-207), Antigravity helpers through the CLI (L-208), Antigravity CLI attachments as saved paths (L-209), Mono account picker (L-210), OpenCode Free group in the model picker (L-211), smart link chips (L-212) and the grey-window rebuild (L-213).
+- What: New Windows installer, version 0.16.0-local21: 0.16.0-local20 plus the Browser tab, link menu, whiteboard and chat upgrades (L-195 to L-206), the Browser side panel (L-207), Antigravity helpers through the CLI (L-208), Antigravity CLI attachments as saved paths (L-209), Sakha account picker (L-210), OpenCode Free group in the model picker (L-211), smart link chips (L-212) and the grey-window rebuild (L-213).
 - Why: User chose "Build + add recovery" after the window went grey from WebView2 running out of memory; local20 lacks the L-208 fix that stops the leftover Antigravity helper sessions.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local21-grey-window-recovery-agy-helpers-link-chips_x64.exe` (19,564,277 bytes, SHA-256 0DDC0D579975BFDB049BAF5BA3B3B7FE1625AA1A449C8F3C9816CE7F98CBC746, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local21-grey-window-recovery-agy-helpers-link-chips_x64.exe` (19,564,277 bytes, SHA-256 0DDC0D579975BFDB049BAF5BA3B3B7FE1625AA1A449C8F3C9816CE7F98CBC746, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 55a68bc6 + version bump (committed as the release commit)
 - Verified: build ✅ (npm run build:windows); tests as listed in the L-208 to L-213 entries; desktop check manual
 ## 2026-10-31 09:16 IST — Grey window rebuilt after a WebView2 crash (L-213)
@@ -381,25 +381,25 @@
 - Verified: cargo check clean (old warning only); Rust tests not run on this PC. Desktop UI not checked by the agent.
 ## 2026-10-31 08:54 IST — Smart link chips for Link previews: Always (L-212)
 - Type: feature + fix
-- What: With Link previews on Always, every web link in agent text (final answers, text between steps, review and Mono reports, subagent reports) shows as a chip with the site icon and page title, or the site name when the page has none; the hover card stays. Cards under replies removed. Settings wording updated.
+- What: With Link previews on Always, every web link in agent text (final answers, text between steps, review and Sakha reports, subagent reports) shows as a chip with the site icon and page title, or the site name when the page has none; the hover card stays. Cards under replies removed. Settings wording updated.
 - Why: User saw Always previews only sometimes. Cause: cards appeared only under the final answer block, at most three, vanished when a page had nothing and hid while streaming. User locked 1A, 2A, 3A.
 - Files: `src/features/sessions/ui/` (AgentMarkdown.tsx, ChatHoverPreviews.tsx, AgentTranscript.tsx, AgentMarkdownLinkPreviews.test.ts), `src/features/settings/` (model/linkPreviewSettings.ts, ui/SettingsView.tsx), `docs/LOCAL-FEATURES.md`
 - Commit: 55a68bc6
 - Verified: tsc clean; vitest full suite 7954 passed, 2 skipped, 1 failed (iconCatalog timed out at 12.6 s under load; passes alone in 1.5 s). Desktop UI not checked by the agent.
-## 2026-10-31 08:31 IST — Antigravity helpers on the CLI, CLI attachments, Mono account picker, free OpenCode group (L-208 to L-211)
+## 2026-10-31 08:31 IST — Antigravity helpers on the CLI, CLI attachments, Sakha account picker, free OpenCode group (L-208 to L-211)
 - Type: feature + fix
-- What: Antigravity CLI can be the AI helper (one short `agy` process per call, stopped after the reply); a hidden Antigravity ACP is skipped as a helper and no longer started to read models (only Recheck starts it). Antigravity CLI chats accept images and files, sent as saved paths. Mono settings show the Account picker with 2+ accounts. OpenCode free models get a Free group at the top of the picker.
-- Why: Process pile-up came from ACP helper and model-check sessions that were never closed (each with localharness and every MCP server); user asked to move helpers to the CLI and hide ACP. User also asked for CLI attachments, a Mono account choice and free OpenCode models without searching.
-- Files: `src/integrations/harness/providers/antigravity-cli/` (antigravityCliHelper.ts (new, +test), antigravityCliAdapter.ts, antigravityCli.ts, antigravityCliProtocol.ts (+test), antigravityCliLive.test.ts), `src/integrations/harness/core/` (continueHelper.ts (+test), helperText.ts, helperIsolation.ts, registry.ts, sessionMetadataHelper.test.ts), `src/features/settings/` (model/settings.ts, ui/SettingsView.tsx), `src/features/sessions/` (model/session.ts, ui/ModelPicker.tsx (+test)), `src/features/monos/ui/MonoSettingsDialog.tsx` (+test), `src/app/App.tsx`, `docs/LOCAL-FEATURES.md`
+- What: Antigravity CLI can be the AI helper (one short `agy` process per call, stopped after the reply); a hidden Antigravity ACP is skipped as a helper and no longer started to read models (only Recheck starts it). Antigravity CLI chats accept images and files, sent as saved paths. Sakha settings show the Account picker with 2+ accounts. OpenCode free models get a Free group at the top of the picker.
+- Why: Process pile-up came from ACP helper and model-check sessions that were never closed (each with localharness and every MCP server); user asked to move helpers to the CLI and hide ACP. User also asked for CLI attachments, a Sakha account choice and free OpenCode models without searching.
+- Files: `src/integrations/harness/providers/antigravity-cli/` (antigravityCliHelper.ts (new, +test), antigravityCliAdapter.ts, antigravityCli.ts, antigravityCliProtocol.ts (+test), antigravityCliLive.test.ts), `src/integrations/harness/core/` (continueHelper.ts (+test), helperText.ts, helperIsolation.ts, registry.ts, sessionMetadataHelper.test.ts), `src/features/settings/` (model/settings.ts, ui/SettingsView.tsx), `src/features/sessions/` (model/session.ts, ui/ModelPicker.tsx (+test)), `src/features/sakhas/ui/SakhaSettingsDialog.tsx` (+test), `src/app/App.tsx`, `docs/LOCAL-FEATURES.md`
 - Commit: 55a68bc6
 - Verified: tsc clean; vitest full suite 7954 passed, 2 skipped. Desktop UI not checked by the agent.
 ## 2026-10-31 06:32 IST — Browser side panel, tabs and chat context (L-207)
 - Type: feature
-- What: Browser panel beside the chat (Ctrl+Shift+U, resizable), tabs with sleeping hidden tabs, own storage with password saving and autofill, zoom, width presets, Inspect, reload without cache, copy address, address suggestions, downloads notice; Pick + comment, Screenshot (page or area) and console/network rows add chips to the composer without sending; terminal links open in MonoCode's Browser (setting); process monitor Browser row.
+- What: Browser panel beside the chat (Ctrl+Shift+U, resizable), tabs with sleeping hidden tabs, own storage with password saving and autofill, zoom, width presets, Inspect, reload without cache, copy address, address suggestions, downloads notice; Pick + comment, Screenshot (page or area) and console/network rows add chips to the composer without sending; terminal links open in Hari's Browser (setting); process monitor Browser row.
 - Why: User asked to build the Browser phase directly; auto-reload, automation, agent control and Aside are out of scope.
 - Files: `src-tauri/Cargo.toml`, `src-tauri/src/browser_view.rs`, `browser_picker.js` (new), `browser_servers.rs` (new), `lib.rs`, `process_stats.rs`, `src/features/browser/` (model/browserTabs.ts, browserContext.ts (+test), ui/BrowserView.tsx, BrowserSidePanel.tsx, BrowserPanelButton.tsx, BrowserDevtools.tsx), `src/features/sessions/` (attachToChat.ts, attachments.ts, session.ts, AttachmentChip.tsx, Composer.tsx, SessionPane.tsx), `src/features/settings/` (terminalLinkSettings.ts (+test), settings.ts, appShortcuts.ts, SettingsView.tsx), `src/features/terminal/ui/TerminalView.tsx`, `src/app/App.tsx`, `src/app/shell/ProcessMonitor.tsx`, `processMonitorModel.ts`, `docs/LOCAL-FEATURES.md`
 - Commit: cf2df9ee
-- Verified: tsc clean; vitest full suite 7946 tests pass (2 skipped; TerminalView link tests updated for the new MonoCode default and now cover both routes); cargo check clean. Rust tests not run (rustc crash). Desktop UI not checked by the agent.
+- Verified: tsc clean; vitest full suite 7946 tests pass (2 skipped; TerminalView link tests updated for the new Hari default and now cover both routes); cargo check clean. Rust tests not run (rustc crash). Desktop UI not checked by the agent.
 ## 2026-10-31 04:59 IST — Open a view from the + beside the tabs (L-206)
 - Type: feature
 - What: + beside the tabs still starts a new session; a small arrow beside it (or right-click on +) lists Browser, Whiteboard, Notes, Task Manager, Session Manager, Automations and Inbox. The Windows menu bar now lists Whiteboard and Browser.
@@ -430,18 +430,18 @@
 - Verified: tsc ✅; cargo check ✅ (old dead-code warning); vitest browser, link menu, interactive helper, whiteboard helper, ModelPicker, nativeContextMenu, whiteboard: 97 passed (iconCatalog timed out once under parallel load, passes alone); Rust tests not run (rustc crash on this PC); desktop check manual
 ## 2026-10-31 01:23 IST — Link right-click menu (L-202)
 - Type: feature
-- What: Right-click on a web link: Open in MonoCode browser, Open in default browser, Copy link, Copy link text; keyboard and Escape supported.
+- What: Right-click on a web link: Open in Hari browser, Open in default browser, Copy link, Copy link text; keyboard and Escape supported.
 - Why: User picked 2-A.
 - Files: `src/features/browser/model/linkMenu.ts` (+test), `src/features/browser/ui/LinkContextMenu.tsx`, `src/app/App.tsx`, `docs/LOCAL-FEATURES.md`
 - Commit: 8a4ed677
 - Verified: tsc ✅; cargo check ✅ (old dead-code warning); vitest browser, link menu, interactive helper, whiteboard helper, ModelPicker, nativeContextMenu, whiteboard: 97 passed (iconCatalog timed out once under parallel load, passes alone); Rust tests not run (rustc crash on this PC); desktop check manual
-## 2026-10-31 00:52 IST — Monos panel icons no longer under the bell (L-201)
+## 2026-10-31 00:52 IST — Sakhas panel icons no longer under the bell (L-201)
 - Type: fix
-- What: A Mono's overview panel header now leaves room for four window buttons (bell, minimize, maximize, close) instead of three.
-- Why: User screenshot: in Monos mode an icon overlapped the notifications bell. Upstream's reserve predates the fork's bell (L-91).
-- Files: `src/features/monos/ui/MonoSidebar.tsx`, `MonoSidebar.test.ts` (new), `docs/LOCAL-FEATURES.md`
+- What: A Sakha's overview panel header now leaves room for four window buttons (bell, minimize, maximize, close) instead of three.
+- Why: User screenshot: in Sakhas mode an icon overlapped the notifications bell. Upstream's reserve predates the fork's bell (L-91).
+- Files: `src/features/sakhas/ui/SakhaSidebar.tsx`, `SakhaSidebar.test.ts` (new), `docs/LOCAL-FEATURES.md`
 - Commit: 8a4ed677
-- Verified: tsc ✅; vitest MonoSidebar + MonoOverview 10 passed; desktop check manual
+- Verified: tsc ✅; vitest SakhaSidebar + SakhaOverview 10 passed; desktop check manual
 ## 2026-10-31 00:49 IST — Account switch asks each time (L-200)
 - Type: feature + fix
 - What: Switching account on an unsent Claude fork copies the original chat's history to that account, so the fork keeps full history. Other started chats get a dialog: Continue here (Claude with its own history), Continue with card (Quick or Balanced, new chat beside on the new account) or Empty new chat.
@@ -479,7 +479,7 @@
 - Verified: tsc ✅; cargo check ✅ (old dead-code warning); vitest 722 files / 7913 passed, 2 skipped (run with --maxWorkers=2: the default run ran out of memory on this PC); desktop check manual
 ## 2026-10-30 22:05 IST — Antigravity CLI Reasoning and real errors; Antigravity ACP MCP rows (L-195)
 - Type: fix
-- What: Antigravity CLI groups reasoning variants into one model with a Reasoning choice that picks the listed variant slug, sends `--effort` only for agy's default model, and shows agy's own error when it exits before a turn. Settings → MCP shows Antigravity ACP's private-profile servers (`~/.monocode/providers/antigravity/config/mcp_config.json`) as toggleable Antigravity ACP rows.
+- What: Antigravity CLI groups reasoning variants into one model with a Reasoning choice that picks the listed variant slug, sends `--effort` only for agy's default model, and shows agy's own error when it exits before a turn. Settings → MCP shows Antigravity ACP's private-profile servers (`~/.hari/providers/antigravity/config/mcp_config.json`) as toggleable Antigravity ACP rows.
 - Why: CLI chats with Gemini 3.8 Flash and a reasoning level exited with code 1 (agy rejects `--effort` beside a named model); ACP's MCP servers were invisible. User picked these two; CLI image support left for later.
 - Files: `src/integrations/harness/providers/antigravity-cli/antigravityCliProtocol.ts`, `antigravityCli.ts`, their tests; `src-tauri/src/mcp.rs`, `src-tauri/src/mcp/controls.rs`, `src-tauri/src/mcp/controls/tests.rs`; `src/features/settings/model/mcp.ts`, `src/features/settings/ui/McpSettings.tsx`; `docs/LOCAL-FEATURES.md`
 - Commit: 8a4ed677
@@ -488,19 +488,19 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local20: 0.16.0-local19 plus the Whiteboard tab with a drawing agent (L-194) and Summary tidy, Send now, Continue pickers, Antigravity helper, Operator on OpenCode 2.x (L-193).
 - Why: User asked to commit and build the installer.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local20-whiteboard-summary-tidy_x64.exe` (19,413,880 bytes, SHA-256 C33B5CB13B722AC2C17E28CE1BBCB8ADF89E58758A0EABCFEF3E2E1E711F4769, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local20-whiteboard-summary-tidy_x64.exe` (19,413,880 bytes, SHA-256 C33B5CB13B722AC2C17E28CE1BBCB8ADF89E58758A0EABCFEF3E2E1E711F4769, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from e65ec925 + version bump (committed as the release commit)
 - Verified: build ✅ (npm run build:windows); tsc, cargo check and vitest 7901 passed, 2 skipped ✅ at e65ec925; desktop check manual
 ## 2026-10-30 01:31 IST — Whiteboard tab with a drawing agent (L-194)
 - Type: feature
-- What: New Whiteboard app tab (View menu, sidebar, rail, Focus header, title-bar tab) on the chat's glass background, built on Excalidraw. Sheets saved to `~/.monocode/whiteboards`, renamed in the top bar, new / open / delete / show folder. Top bar replaces the context menu: select, hand, lock, 11 fonts (adds Kalam, Shantell Sans, Caveat, Geist, Geist Mono), icon library (free Hugeicons), grid, snapping, zoom, export PNG / SVG / `.excalidraw`, select all, clear (undoable), delete. Right-click opens a round tool picker. An agent sidebar talks to an AI helper that draws on the sheet (one undo step per reply, chat kept per sheet).
+- What: New Whiteboard app tab (View menu, sidebar, rail, Focus header, title-bar tab) on the chat's glass background, built on Excalidraw. Sheets saved to `~/.hari/whiteboards`, renamed in the top bar, new / open / delete / show folder. Top bar replaces the context menu: select, hand, lock, 11 fonts (adds Kalam, Shantell Sans, Caveat, Geist, Geist Mono), icon library (free Hugeicons), grid, snapping, zoom, export PNG / SVG / `.excalidraw`, select all, clear (undoable), delete. Right-click opens a round tool picker. An agent sidebar talks to an AI helper that draws on the sheet (one undo step per reply, chat kept per sheet).
 - Why: Locked 4A (Excalidraw) plus the user's feature list, then "get it as a tab … a sidebar where we can talk with agents, and they can draw".
 - Files: [whiteboard-plan.md](docs/specs/whiteboard-plan.md), [src/features/whiteboard/](src/features/whiteboard/) (model + ui, +tests), [whiteboardHelper.ts](src/integrations/harness/core/whiteboardHelper.ts) (+test), [App.tsx](src/app/App.tsx), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [ProjectRail.tsx](src/app/shell/ProjectRail.tsx), [TitleBar.tsx](src/app/shell/TitleBar.tsx), [MenuBar.tsx](src/app/shell/MenuBar.tsx), [FocusView.tsx](src/features/focus/ui/FocusView.tsx), [appViewTabs.ts](src/features/workspace/model/appViewTabs.ts), [icons.tsx](src/shared/ui/icons.tsx) (+test exception), [fs.ts](src/platform/tauri/fs.ts), [fs.rs](src-tauri/src/fs.rs), [lib.rs](src-tauri/src/lib.rs), [vite.config.ts](vite.config.ts), package.json / package-lock.json
 - Commit: e65ec925
 - Verified: tsc ✅; full vitest 7901 passed, 2 skipped ✅; cargo check ✅ (one old dead-code warning in harness.rs); desktop check manual (list in the spec)
 ## 2026-10-30 00:31 IST — Summary tidy, Send now, Continue pickers, Operator on OpenCode (L-193)
 - Type: feature + fix
-- What: Summary updates skip routine steps, reuse existing headings and stay near 60 words; same-topic headings show as one group; Tidy summary button with Undo. Interactive Claude's queued Steer becomes Send now (stops the turn, then sends; also Ctrl+Enter while busy). Session Manager leaves the sidebar by default (Settings → Workspace switch; still in the View menu). Antigravity can be the AI helper, with a warning that MonoCode stops it if it tries a tool. Continue popover: MonoCode pickers instead of black native dropdowns, an Account row (2+ accounts), a Claude Structured/Interactive switch (Structured with a reason when Operator is on). Operator on OpenCode 2.x: Operator turns run on a private `opencode serve` so the chat's app connection reaches the shell (fixes "No MonoCode app connection").
+- What: Summary updates skip routine steps, reuse existing headings and stay near 60 words; same-topic headings show as one group; Tidy summary button with Undo. Interactive Claude's queued Steer becomes Send now (stops the turn, then sends; also Ctrl+Enter while busy). Session Manager leaves the sidebar by default (Settings → Workspace switch; still in the View menu). Antigravity can be the AI helper, with a warning that Hari stops it if it tries a tool. Continue popover: Hari pickers instead of black native dropdowns, an Account row (2+ accounts), a Claude Structured/Interactive switch (Structured with a reason when Operator is on). Operator on OpenCode 2.x: Operator turns run on a private `opencode serve` so the chat's app connection reaches the shell (fixes "No Hari app connection").
 - Why: User feedback after local19; locked 1A (summary rules + merge + Tidy), 2B (Send now in Interactive Claude only), 3A (Session Manager out of the sidebar, with a switch); the rest I'll-handle items.
 - Files: [sessionMetadataAi.ts](src/features/sessions/model/sessionMetadataAi.ts) (+test), [sessionMetadataHelper.ts](src/integrations/harness/core/sessionMetadataHelper.ts), [SessionMetadataAutoWriter.tsx](src/features/sessions/ui/SessionMetadataAutoWriter.tsx), [SessionPanel.tsx](src/features/sessions/ui/SessionPanel.tsx), [composerAction.ts](src/features/sessions/ui/composerAction.ts) (+test), [MessageQueue.tsx](src/features/sessions/ui/MessageQueue.tsx), [Composer.tsx](src/features/sessions/ui/Composer.tsx), [settings.ts](src/features/settings/model/settings.ts), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx) (+test), [App.tsx](src/app/App.tsx), [helperIsolation.ts](src/integrations/harness/core/helperIsolation.ts), [helperText.ts](src/integrations/harness/core/helperText.ts) (+test), [continueCard.ts](src/features/sessions/model/continueCard.ts), [continueChoice.ts](src/features/sessions/model/continueChoice.ts) (+test), [ContinueButton.tsx](src/features/sessions/ui/ContinueButton.tsx) (+new test), [AgentTranscript.tsx](src/features/sessions/ui/AgentTranscript.tsx), [opencode.ts](src/integrations/harness/providers/opencode/opencode.ts) (+live test), [opencodeProtocol.ts](src/integrations/harness/providers/opencode/opencodeProtocol.ts) (+test)
 - Commit: e65ec925
@@ -509,7 +509,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local19: 0.16.0-local18 plus the Session overview Timeline tab, hover card Topics, overview search, Expand all, smooth jumps and bookmark tint (L-192).
 - Why: User asked to commit and build the installer.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local19-overview-search_x64.exe` (15,200,136 bytes, SHA-256 181584F0EABA6F7B7CB453BE8098A7E091AD6DED21C16CE457A220011447BAA4, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local19-overview-search_x64.exe` (15,200,136 bytes, SHA-256 181584F0EABA6F7B7CB453BE8098A7E091AD6DED21C16CE457A220011447BAA4, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from bd29fb18 + version bump (committed as the release commit)
 - Verified: build ✅ (npm run build:windows); tsc and vitest 7848 passed, 2 skipped ✅ at bd29fb18; desktop check manual
 ## 2026-10-29 08:07 IST — Session overview search, Expand all, smooth jumps, bookmark tint (L-192)
@@ -537,7 +537,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local18: 0.16.0-local17 plus the Session overview (L-192).
 - Why: User asked to commit and build the installer.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local18-session-overview_x64.exe` (15,201,387 bytes, SHA-256 56B7E4D1215E82B24AA7C67227A091579F9E212170884C14ED7AE35D559096FA, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local18-session-overview_x64.exe` (15,201,387 bytes, SHA-256 56B7E4D1215E82B24AA7C67227A091579F9E212170884C14ED7AE35D559096FA, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 8c602a24 + version bump (committed as the release commit)
 - Verified: build ✅ (npm run build:windows); tsc and vitest 7831 passed, 2 skipped ✅ at 8c602a24; desktop check manual
 ## 2026-10-29 00:01 IST — Session overview: Summary, Bookmarks, Files changed (L-192)
@@ -551,7 +551,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local17: 0.16.0-local16 plus the Session panel (L-191) and the in-field sparkle AI buttons in Session metadata (L-190).
 - Why: User asked to commit, push and build the installer.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local17-session-panel_x64.exe` (15,195,585 bytes, SHA-256 536801D485F499D453E71920E77D61B401C605C1AA9844A6993486DE398C8574, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local17-session-panel_x64.exe` (15,195,585 bytes, SHA-256 536801D485F499D453E71920E77D61B401C605C1AA9844A6993486DE398C8574, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from a3297fa1 + version bump (committed as the release commit)
 - Verified: build ✅ (npm run build:windows); tsc and vitest 7840 passed, 2 skipped ✅ at a3297fa1; desktop check manual
 ## 2026-10-28 21:03 IST — Session panel: timeline, decisions, files, notes, bookmarks (L-191)
@@ -572,7 +572,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local16: 0.16.0-local15 plus AI session metadata, Auto notes and cover on open (L-190).
 - Why: User asked to commit, push and build the installer.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local16-ai-session-notes_x64.exe` (15,176,853 bytes, SHA-256 DAF8AB720C6A92A5B03AF31BC71D0D6BAC43A018B687C59F80FFD37878956833, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local16-ai-session-notes_x64.exe` (15,176,853 bytes, SHA-256 DAF8AB720C6A92A5B03AF31BC71D0D6BAC43A018B687C59F80FFD37878956833, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 5b8ef37c + version bump (committed as the release commit)
 - Verified: build ✅ (npm run build:windows); tsc and vitest 7,827/7,827 ✅ at 5b8ef37c; desktop check manual
 ## 2026-10-28 15:24 IST — AI session metadata, Auto notes, cover on open (L-190)
@@ -586,7 +586,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local15: 0.16.0-local14 plus the fix that makes the Continue button show (L-189) and quote buttons that sit at the right of the first line instead of covering text (L-188).
 - Why: User asked to commit, push and build the fix.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local15-continue-button-quote-space_x64.exe` (15,176,810 bytes, SHA-256 887CA68AF542B448D1B31D2FBA7ACEC5284B391AF1622023067F1E4833207C23, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local15-continue-button-quote-space_x64.exe` (15,176,810 bytes, SHA-256 887CA68AF542B448D1B31D2FBA7ACEC5284B391AF1622023067F1E4833207C23, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 1ae792b2 + version bump (committed as the release commit)
 - Verified: build ✅ (npm run build:windows); tsc and vitest 7,800/7,800 ✅ at 1ae792b2; desktop check manual
 ## 2026-10-28 00:11 IST — Fix: Continue button never showed; quote buttons covered the first line (L-189, L-188)
@@ -600,7 +600,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local14: 0.16.0-local13 plus the idle cover and Focus up to 6 columns (L-185), interactive Claude Steer and resend fixes (L-186, L-187), sidechat context once and quote actions (L-188), and experimental Continue mode (L-189).
 - Why: User asked to commit and build the new version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local14-continue-mode-idle-cover_x64.exe` (15,180,276 bytes, SHA-256 28BE45B277EE5EC7146F2D1AB26847C3B73EECEB77F4DD30F07B779377A5B610, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local14-continue-mode-idle-cover_x64.exe` (15,180,276 bytes, SHA-256 28BE45B277EE5EC7146F2D1AB26847C3B73EECEB77F4DD30F07B779377A5B610, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 7bd825ac + version bump (committed as the release commit)
 - Verified: build ✅ (npm run build:windows); tsc and vitest 7,799/7,799 ✅ before 7bd825ac; desktop check manual
 ## 2026-10-27 23:05 IST — Continue mode: new chat beside with a context card (L-189)
@@ -626,7 +626,7 @@
 - Verified: tsc ✅; cargo test interactive 21/21 ✅; vitest harness + sessions + app 3,892/3,892 ✅; desktop check manual
 ## 2026-10-27 12:00 IST — Interactive Claude: Steer stops Claude's own turn, Resume clears a stale one (L-186)
 - Type: fix
-- What: In an Interactive Claude chat, Steer on a queued message while Claude works on a turn MonoCode did not send now stops that turn and sends the message, instead of adding a duplicate queue row. Resume and usage-limit Resume clear a turn the chat still waits on after Claude left it; if Claude is really still working, Resume says the queue waits. A prompt typed in Claude ends the earlier unsent turn, which was the source of the stale wait.
+- What: In an Interactive Claude chat, Steer on a queued message while Claude works on a turn Hari did not send now stops that turn and sends the message, instead of adding a duplicate queue row. Resume and usage-limit Resume clear a turn the chat still waits on after Claude left it; if Claude is really still working, Resume says the queue waits. A prompt typed in Claude ends the earlier unsent turn, which was the source of the stale wait.
 - Why: User asked to build the Steer/Resume fix diagnosed in the previous round.
 - Files: [claudeInteractive.ts](src/integrations/harness/providers/claude/claudeInteractive.ts), [steerSupport.ts](src/features/sessions/model/steerSupport.ts), [apply.ts](src/integrations/harness/core/apply.ts), [index.ts](src/integrations/harness/index.ts), [App.tsx](src/app/App.tsx); tests [steerSupport.test.ts](src/features/sessions/model/steerSupport.test.ts), [apply.test.ts](src/integrations/harness/core/apply.test.ts), [claudeInteractive.test.ts](src/integrations/harness/providers/claude/claudeInteractive.test.ts)
 - Commit: see git log (feat: L-185 to L-189 commit)
@@ -642,7 +642,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local13: 0.16.0-local12 plus the Status-ring glide fix, only the focused pane ringed in the Status style, and the static border's glow moved inward (L-184).
 - Why: User asked to commit, push and build with the ring changes.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local13-pane-ring-focused-only_x64.exe` (15,141,736 bytes, SHA-256 5C4DD994A760793FE81BB4D243206D0CAE1932312F24706B05E41666FF713720, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local13-pane-ring-focused-only_x64.exe` (15,141,736 bytes, SHA-256 5C4DD994A760793FE81BB4D243206D0CAE1932312F24706B05E41666FF713720, unsigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 90f4d66e + version bump (committed as the release commit)
 - Verified: build ✅ (npm run build:windows); tsc and vitest ✅ at 90f4d66e; desktop check manual
 ## 2026-10-26 11:19 IST — Only the focused pane is ringed in Status style; static glow inward (L-184)
@@ -663,7 +663,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local12: 0.16.0-local11 plus L-182 (double-click Preview to edit at that line, Ctrl+E toggles views), L-183 (Markdown Live mode everywhere Markdown is edited) and L-184 (focused pane styles, gliding ring, status colours, rounded workspace cards), plus the Status-ring glide fix.
 - Why: User asked to pull the latest branch and build an installable version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local12-markdown-live-pane-styles_x64.exe` (15,144,656 bytes, SHA-256 02D4AF7F5E597C67C1BEF2E3541431740E69B69E7D416AB2CD679F3AB30D7785, unsigned; rebuilt 11:03 IST with the glide fix, replacing the first 09:42 build); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local12-markdown-live-pane-styles_x64.exe` (15,144,656 bytes, SHA-256 02D4AF7F5E597C67C1BEF2E3541431740E69B69E7D416AB2CD679F3AB30D7785, unsigned; rebuilt 11:03 IST with the glide fix, replacing the first 09:42 build); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 38c85e5f + uncommitted glide fix and version bump
 - Verified: build ✅ (npm run build:windows); tsc/vitest not re-run for this build (same code as the L-182–L-184 entries); desktop check manual
 ## 2026-10-26 09:22 IST — Focused pane follow-up: rounded workspace cards, status colours, edge fix (L-184)
@@ -704,7 +704,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local11: 0.16.0-local10 plus L-180 (type `#` in the composer to insert a whole task) and L-181 (session metadata: a label and notes per chat, shown in your accent colour, with label and hover toggles in Settings → General).
 - Why: User asked to commit, push and build with these changes.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local11-task-picker-session-metadata_x64.exe` (15,138,045 bytes, SHA-256 C4DB7A92B20FDE3D77748BB34EDB46B9B97BBC280D4BA88DF454B03E129E9902, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local11-task-picker-session-metadata_x64.exe` (15,138,045 bytes, SHA-256 C4DB7A92B20FDE3D77748BB34EDB46B9B97BBC280D4BA88DF454B03E129E9902, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 37542d2a
 - Verified: build ✅ (npm run build:windows); tsc, vitest and cargo test as recorded in the two entries below (same code, plus the accent-colour fix: tsc ✅, affected vitest 2,316 ✅); desktop check manual
 ## 2026-10-22 19:30 IST — Session metadata: a label and notes for any chat (L-181)
@@ -725,7 +725,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local10: 0.16.0-local9 plus upstream round 17 (phone app fixes, chats stream to the phone as they are written), L-179 (background git reads capped, clicked git actions skip the queue) and L-178 (saves flush to disk less often; watch it, see the L-178 entry).
 - Why: User asked to commit, push and build after round 17, L-178 and L-179.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local10-upstream-r17-git-cap-sqlite-normal_x64.exe` (15,135,196 bytes, SHA-256 1CD82E0EE35731F5F5EA5E955AF56727C27CD1D35D1D006BB707E17B2930DEBE, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local10-upstream-r17-git-cap-sqlite-normal_x64.exe` (15,135,196 bytes, SHA-256 1CD82E0EE35731F5F5EA5E955AF56727C27CD1D35D1D006BB707E17B2930DEBE, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 8c23f7d6
 - Verified: build ✅ (npm run build:windows); tsc, vitest and cargo test as recorded in the three entries below (same code); desktop and phone checks manual
 ## 2026-10-22 17:39 IST — Background git reads capped; clicked git actions skip the queue (L-179)
@@ -757,7 +757,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local9: 0.16.0-local8 plus L-177. With Group by project on, dragging a Focus pane can put it beside, above or below another chat again, not only swap.
 - Why: User asked to commit, push and build a new version after the grouped Focus fix.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local9-grouped-focus-drops_x64.exe` (15,132,252 bytes, SHA-256 4542CEE64B7D7A5661997F639CF715951991576E1C0665C186E70689460FFDAA, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local9-grouped-focus-drops_x64.exe` (15,132,252 bytes, SHA-256 4542CEE64B7D7A5661997F639CF715951991576E1C0665C186E70689460FFDAA, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 2e3ea6de
 - Verified: tsc ✅ vitest ✅ (7679 passed, 2 skipped) build ✅ (npm run build:windows); cargo test not run (no Rust changes since local8); desktop check manual
 ## 2026-10-22 03:31 IST — Grouped Focus drags offer every drop again (L-177)
@@ -771,7 +771,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local8: 0.16.0-local7 plus L-173 to L-176. Dragging any resize line (workspace splits, Focus pane edges, the Git graph, the Session Manager divider, Tasks table columns) is smooth and text re-wraps live, saving when you let go. Chats started from another chat show a coloured icon on a tree line. Focus chat search picks a project from a menu beside Model, without duplicate projects.
 - Why: User asked to commit, push and build a new version after the smooth-resize change.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local8-live-resize-sidechat-icons_x64.exe` (15,118,381 bytes, SHA-256 BFD53DD4261585BCC3AB5D01B9FE862C6F7D03F4D6E6CA90DEA2D729131C308D, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local8-live-resize-sidechat-icons_x64.exe` (15,118,381 bytes, SHA-256 BFD53DD4261585BCC3AB5D01B9FE862C6F7D03F4D6E6CA90DEA2D729131C308D, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 40d1da11
 - Verified: tsc ✅ vitest ✅ (7674 passed, 2 skipped) build ✅ (npm run build:windows); cargo test not run (no Rust changes since local7); desktop check manual
 ## 2026-10-22 03:10 IST — Smooth live resizing in Focus, the Git graph, Session Manager and Tasks (L-176)
@@ -792,7 +792,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local7: 0.16.0-local6 plus L-160 to L-172. Buttons across the app answer while saves run (saved data loads and saves on background threads, saves never wait for git, lists read beside writes, worktree removal no longer blocks saves, terminals open off the main thread). On Windows a crashed display reloads by itself and unsent composer text survives. Focus chat search filters by project with a dropdown; sidechats, Handoff and Second opinion open as Focus panes; deeper sidechats nest in the sidebar. The Notes `+` menu lists every project. The Performance log also times backend calls.
 - Why: User asked to commit, push and build a new main version to start using.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local7-responsive-saves-crash-recovery-notes_x64.exe` (15,128,186 bytes, SHA-256 84F9BE963800E856335DB9D52FB04C668F9EE69DD88335D048E4B9CB31601858, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local7-responsive-saves-crash-recovery-notes_x64.exe` (15,128,186 bytes, SHA-256 84F9BE963800E856335DB9D52FB04C668F9EE69DD88335D048E4B9CB31601858, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from d3984130
 - Verified: cargo test --lib 832 passed, 2 failed (pre-existing macOS PATH tests in `fs.rs`) tsc ✅ vitest ✅ (7665 passed, 2 skipped) build ✅ (npm run build:windows); desktop check manual
 ## 2026-10-22 00:57 IST — Worktree removal, terminal start and Claude copy stop blocking the app; store guardrail test (L-170, L-171, L-172)
@@ -813,12 +813,12 @@
 - Type: fix
 - What: Notes, tasks, chats and other saved data now load and save on background threads, so the window's buttons (minimize, maximize, clicks) answer even while saves queue. A chat's branch and repo are read straight from the project's `.git` folder; git itself only runs in the background when the folder cannot tell (for example a detached HEAD), and every git read now has a time limit. Chat lists, transcript pages, tasks and notes load on their own database connection, so they no longer wait behind a save.
 - Why: User report of slow buttons across the app after L-163; patterns 0–4 and 6 from the T3 Code and Orca study.
-- Files: [background_work.rs (lines 51–66)](../../src-tauri/src/background_work.rs:51), [fs.rs](../../src-tauri/src/fs.rs) (`git_info_for`, `git_info_from_files`, `git_output_within`), [session_store.rs](../../src-tauri/src/session_store.rs) (`SessionStore::read`, store commands), [mono_transcript.rs](../../src-tauri/src/mono_transcript.rs) (`page_at`), tasks.rs, notes.rs, reminders.rs, session_board.rs, automations.rs, prompts.rs, artifacts.rs, control.rs, provider_sessions.rs, claude_interactive.rs, worktrees.rs, debug_inspector.rs, window.rs, perf_probe.rs; spec [backend-responsiveness-plan.md](../specs/backend-responsiveness-plan.md)
+- Files: [background_work.rs (lines 51–66)](../../src-tauri/src/background_work.rs:51), [fs.rs](../../src-tauri/src/fs.rs) (`git_info_for`, `git_info_from_files`, `git_output_within`), [session_store.rs](../../src-tauri/src/session_store.rs) (`SessionStore::read`, store commands), [sakha_transcript.rs](../../src-tauri/src/sakha_transcript.rs) (`page_at`), tasks.rs, notes.rs, reminders.rs, session_board.rs, automations.rs, prompts.rs, artifacts.rs, control.rs, provider_sessions.rs, claude_interactive.rs, worktrees.rs, debug_inspector.rs, window.rs, perf_probe.rs; spec [backend-responsiveness-plan.md](../specs/backend-responsiveness-plan.md)
 - Commit: fa76cdf3
 - Verified: cargo check ✅ cargo test --lib 829 passed, 2 failed (`fs::tests::read_only_git_cmd_path_adds_fixed_dirs_to_inherited_path`, `local_git_never_resolves_login_shell_path`: expect macOS Homebrew dirs, fail on Windows before this change too) tsc ✅ vitest ✅ lint — (no ESLint config) build — (not asked); desktop check manual
 ## 2026-10-21 22:43 IST — Performance patterns from T3 Code and Orca (research)
 - Type: docs
-- What: Read how T3 Code and Orca keep their apps responsive (where blocking work runs, how they get the git branch, how they limit and time out git, how they save state), and ranked which patterns fit MonoCode. Rechecked against both projects' latest code (T3 680152e2, Orca 84a9f995, both 2026-10-21), which added a new top pattern: a save never waits for git. No code changed.
+- What: Read how T3 Code and Orca keep their apps responsive (where blocking work runs, how they get the git branch, how they limit and time out git, how they save state), and ranked which patterns fit Hari. Rechecked against both projects' latest code (T3 680152e2, Orca 84a9f995, both 2026-10-21), which added a new top pattern: a save never waits for git. No code changed.
 - Why: User request after the L-163 slowdown, to learn better patterns before fixing more.
 - Files: [perf-patterns-t3-orca.md](../notes/perf-patterns-t3-orca.md)
 - Commit: fa76cdf3
@@ -834,9 +834,9 @@
 - Type: fix
 - What: Saving a chat and listing a project's chats used to look up the git branch and repo while holding the one database lock that every save in the app shares. That lookup starts up to three git processes. New task, Delete and other saves had to wait behind it, often several times in a row. The lookup now happens before the lock is taken, so those saves only wait for the database itself.
 - Why: User report: Delete took about 20 s and New task showed a spinner for about 10 s.
-- Files: [session_store.rs (lines 235, 302, 1251–1280, 1931)](../../src-tauri/src/session_store.rs:1251), [mono_transcript.rs (lines 325, 428)](../../src-tauri/src/mono_transcript.rs:428), test at [session_store.rs (line 5137)](../../src-tauri/src/session_store.rs:5137)
+- Files: [session_store.rs (lines 235, 302, 1251–1280, 1931)](../../src-tauri/src/session_store.rs:1251), [sakha_transcript.rs (lines 325, 428)](../../src-tauri/src/sakha_transcript.rs:428), test at [session_store.rs (line 5137)](../../src-tauri/src/session_store.rs:5137)
 - Commit: fa76cdf3
-- Verified: cargo test ✅ (session_store, mono_transcript, artifacts: 98) rustfmt ✅ tsc ✅ web tests ✅ (7665) build —
+- Verified: cargo test ✅ (session_store, sakha_transcript, artifacts: 98) rustfmt ✅ tsc ✅ web tests ✅ (7665) build —
 ## 2026-10-21 17:34 IST — Project dropdown in Focus chat search (L-162)
 - Type: feature
 - What: In Focus mode's chat search (New ⌄ → Continue, + more, and the empty screen), the row of project tabs is replaced by one Filter by project dropdown under the search box: All projects, then each project. The chosen project's logo shows beside it. Two projects with the same folder name show their full paths. The Model toggle is unchanged.
@@ -853,7 +853,7 @@
 - Verified: tsc ✅ lint — (repo has no linter) tests ✅ (debug 9) cargo check ✅ rustfmt ✅ build —
 ## 2026-10-21 16:55 IST — WebView2 crash recovery and saved composer drafts (L-160)
 - Type: fix
-- What: On Windows, when the part of WebView2 that draws the window crashes (it went blank before), MonoCode now reloads the window by itself and says so in a short notice. It tries at most 3 times in 2 minutes. Text typed in a chat box but not sent is now kept across any reload or crash, for 14 days. Crashes are written to `webview-crashes.log` in the app data folder. Text typed in a chat box no longer vanishes when you go in or out of Focus mode.
+- What: On Windows, when the part of WebView2 that draws the window crashes (it went blank before), Hari now reloads the window by itself and says so in a short notice. It tries at most 3 times in 2 minutes. Text typed in a chat box but not sent is now kept across any reload or crash, for 14 days. Crashes are written to `webview-crashes.log` in the app data folder. Text typed in a chat box no longer vanishes when you go in or out of Focus mode.
 - Why: The window went blank after WebView2 renderer crashes under memory pressure (crash dumps 20–21 Oct), and unsent text was lost. Separately, Focus mode keeps the hidden workspace copy of a chat's composer, which kept writing its older text over what was typed in Focus.
 - Files: [webview_recovery.rs](../../src-tauri/src/webview_recovery.rs:1), [lib.rs (lines 76, 356, 392, 740)](../../src-tauri/src/lib.rs:76), [window.rs (line 125)](../../src-tauri/src/window.rs:125), [Cargo.toml (line 63)](../../src-tauri/Cargo.toml:63), [draftCache.ts (lines 43–150)](../../src/features/sessions/model/draftCache.ts:43), [Composer.tsx (lines 1095–1129)](../../src/features/sessions/ui/Composer.tsx:1095), [Composer.test.ts (line 895)](../../src/features/sessions/ui/Composer.test.ts:895), [WebviewRecoveryNotice.tsx](../../src/app/shell/WebviewRecoveryNotice.tsx:1), [App.tsx (lines 134, 17256)](../../src/app/App.tsx:17256), [draftCache.persist.test.ts](../../src/features/sessions/model/draftCache.persist.test.ts:1), [spec](../specs/webview-crash-recovery-plan.md)
 - Commit: 78e6fa96
@@ -862,7 +862,7 @@
 - Type: chore
 - What: The 0.16.0-local6 installer was rebuilt at the same version and file name, now with close buttons on Focus project and chat tabs (L-158) and drag to reorder those tabs (L-159). Run it over the current install; it replaces the earlier local6 file.
 - Why: User asked to commit, push and rebuild under the same installer name.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local6-focus-resize-drag-frosted-sidebar_x64.exe` (14,913,304 bytes, SHA-256 47FC78DC70DC5500B62535D1590DD31009F2E80213C63255F1B5649C9813B5EB, NotSigned)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local6-focus-resize-drag-frosted-sidebar_x64.exe` (14,913,304 bytes, SHA-256 47FC78DC70DC5500B62535D1590DD31009F2E80213C63255F1B5649C9813B5EB, NotSigned)
 - Commit: built from 168bf7b5
 - Verified: build ✅ (npm run build:windows); desktop check manual
 ## 2026-10-21 16:11 IST — Drag to reorder Focus project and chat tabs (L-159)
@@ -883,7 +883,7 @@
 - Type: chore
 - What: The 0.16.0-local6 installer was rebuilt at the same version and file name, now with smooth Focus pane resizing (L-156) and the hover sidebar tint that follows Sidebar opacity (L-157). Run it over the current install; it replaces the earlier local6 file.
 - Why: User asked to commit, push and build, keeping the build name.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local6-focus-resize-drag-frosted-sidebar_x64.exe` (14,924,108 bytes, SHA-256 AD91FB2E063DC83B77D0E4876DCAA5D368C1C3C908292F819EB7DF7F83DE3C99, NotSigned; replaces the 13:49 file)
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local6-focus-resize-drag-frosted-sidebar_x64.exe` (14,924,108 bytes, SHA-256 AD91FB2E063DC83B77D0E4876DCAA5D368C1C3C908292F819EB7DF7F83DE3C99, NotSigned; replaces the 13:49 file)
 - Commit: built from 5d0a4334
 - Verified: tsc ✅ tests ✅ (focus + app: 534 passed) build ✅ (npm run build:windows); desktop check manual
 ## 2026-10-21 14:24 IST — Hover sidebar tint follows Sidebar opacity (L-157)
@@ -904,7 +904,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local6: 0.16.0-local5 plus L-143 to L-155. Focus panes resize by dragging and are rounded cards whose focus ring glides between them. The Continue picker has project chips and a Model toggle. Project tabs show status dots. In the new layout, Focus always uses the hover sidebar, and you can drag a session from the sidebar into Focus. The hover sidebar is frosted without a live blur. Settings is in the sidebar views list instead of the project menu. Working cards have a dismiss button.
 - Why: User asked to commit, push and build a new version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local6-focus-resize-drag-frosted-sidebar_x64.exe` (14,922,893 bytes, SHA-256 ACCED1BB6628DE895F9CD7E915BFFDA141CAE8396E4DFE6239957F1B845CB93B, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local6-focus-resize-drag-frosted-sidebar_x64.exe` (14,922,893 bytes, SHA-256 ACCED1BB6628DE895F9CD7E915BFFDA141CAE8396E4DFE6239957F1B845CB93B, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from bb22fe20
 - Verified: tsc ✅ tests ✅ (full suite: 7,638 passed, 2 skipped) build ✅ (npm run build:windows); desktop check manual
 ## 2026-10-21 13:31 IST — No Settings in the project tab menu (L-155)
@@ -997,7 +997,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local5: 0.16.0-local4 plus L-136 (the Focus terminal opens inside its chat card), L-137 (the pane outline uses your accent), L-138 (skills saved with Windows line endings work in Interactive sends), L-139 (the Lightness slider works in light mode), L-140 (sidebar session cards in the new layout), L-141 (Focus header shortcuts and the top-left Focus button in Settings) and L-142 (darker text in light mode over a wallpaper).
 - Why: User asked to commit, push and build a new version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local5-light-lightness-focus-shortcuts-sidebar-cards_x64.exe` (14,914,103 bytes, SHA-256 7B4A6D75823BD1CD76E0B7FE6A6CC19F2CF8C22FA939D26E5D7F1C77A9D955D6, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local5-light-lightness-focus-shortcuts-sidebar-cards_x64.exe` (14,914,103 bytes, SHA-256 7B4A6D75823BD1CD76E0B7FE6A6CC19F2CF8C22FA939D26E5D7F1C77A9D955D6, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from fcc4952e
 - Verified: tsc ✅ tests ✅ (styles, sessions, settings: 2,387 passed; src/app, settings, focus: 994 passed) build ✅ (npm run build:windows); desktop check manual
 ## 2026-10-21 01:46 IST — Darker text in light mode over a wallpaper (L-142)
@@ -1011,9 +1011,9 @@
 - Type: feature
 - What: Removed the Light-mode frost slider. Instead, the Lightness slider under Settings → Appearance → Color now also works in light mode, where lower values soften the white; light and dark each keep their own value. Focus mode's header now reads Focus, Task Manager, Automations, Settings, then a gap, then New and Group by project. Settings now shows the Focus button at the top left, as other views do; it closes Settings and opens Focus mode.
 - Why: User feedback: use the existing lightness control instead of a new one, and the button order shown in a screenshot.
-- Files: [appearance.ts](../../src/features/settings/model/appearance.ts) (`applyThemeLightLightness`); [SettingsView.tsx](../../src/features/settings/ui/SettingsView.tsx) (`dark-lightness` row); [focusModeToggle.ts](../../src/app/shell/focusModeToggle.ts); [settings.ts](../../src/features/settings/model/settings.ts); [index.css](../../src/styles/index.css) (`--theme-light-lightness`); [floatingMain.tsx](../../src/features/monos/floatingMain.tsx); [main.tsx](../../src/features/quick-composer/main.tsx); [FocusView.tsx](../../src/features/focus/ui/FocusView.tsx); [App.tsx](../../src/app/App.tsx); [insetWallpaper.test.ts](../../src/styles/insetWallpaper.test.ts)
+- Files: [appearance.ts](../../src/features/settings/model/appearance.ts) (`applyThemeLightLightness`); [SettingsView.tsx](../../src/features/settings/ui/SettingsView.tsx) (`dark-lightness` row); [focusModeToggle.ts](../../src/app/shell/focusModeToggle.ts); [settings.ts](../../src/features/settings/model/settings.ts); [index.css](../../src/styles/index.css) (`--theme-light-lightness`); [floatingMain.tsx](../../src/features/sakhas/floatingMain.tsx); [main.tsx](../../src/features/quick-composer/main.tsx); [FocusView.tsx](../../src/features/focus/ui/FocusView.tsx); [App.tsx](../../src/app/App.tsx); [insetWallpaper.test.ts](../../src/styles/insetWallpaper.test.ts)
 - Commit: fcc4952e
-- Verified: tsc ✅ tests ✅ (settings, focus, app, styles, skills, monos, quick composer: 1,441 passed; new CSS test fails without the fix) build —; desktop check manual
+- Verified: tsc ✅ tests ✅ (settings, focus, app, styles, skills, sakhas, quick composer: 1,441 passed; new CSS test fails without the fix) build —; desktop check manual
 ## 2026-10-21 01:02 IST — Skill send fix, Light-mode frost, sidebar session cards, Focus shortcuts (L-138–L-141)
 - Type: feature + fix
 - What: An Interactive message using a skill saved with Windows line endings failed before any terminal opened; the skill text is now cleaned first. Light theme over a Windows wallpaper gets a Light-mode frost slider in Settings → Appearance, with a glass edge and sheen (replaced at 01:31 before any commit, see above). In the new layout, each sidebar session shows its branch and model under the title, as a card. Focus mode's title bar has Task Manager, Automations and Settings buttons.
@@ -1032,7 +1032,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local4: 0.16.0-local3 plus L-135 (a new chat in Focus mode stays open), L-136 (Focus mode's Terminal button opens the focused chat's project terminal, and the usage footer follows the focused pane) and L-137 (an accent outline on the focused pane).
 - Why: User asked to commit, push and build a new version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local4-focus-terminal-usage-active-outline_x64.exe` (14,915,005 bytes, SHA-256 11B2B417D24DF2D0A3DBF7BCF73A0DD7A0B1FB0FC25F4338684124275B70E2BF, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local4-focus-terminal-usage-active-outline_x64.exe` (14,915,005 bytes, SHA-256 11B2B417D24DF2D0A3DBF7BCF73A0DD7A0B1FB0FC25F4338684124275B70E2BF, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from 6e78cc13
 - Verified: tsc ✅ tests ✅ (7,602 passed, 2 skipped) build ✅ (npm run build:windows); desktop check manual
 ## 2026-10-20 22:11 IST — Terminal and usage follow the focused pane in Focus mode; active pane outline (L-136, L-137)
@@ -1053,7 +1053,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local3: 0.16.0-local2 plus L-132 project slots in the new layout, the L-119 link card height fix, L-133 Interactive sends that work while Claude's status line animates, and L-134 pasted images shown at once with a loader.
 - Why: User asked to commit, push and build a new version.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local3-project-slots-paste-preview-busy-send_x64.exe` (14,910,094 bytes, SHA-256 FF31F2C45FAE3E2B2A5044A56EDBDD807D26195C37D72C318D106F3B1E95F857, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local3-project-slots-paste-preview-busy-send_x64.exe` (14,910,094 bytes, SHA-256 FF31F2C45FAE3E2B2A5044A56EDBDD807D26195C37D72C318D106F3B1E95F857, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from a6ab0620
 - Verified: tsc ✅ tests ✅ (7,598 passed, 2 skipped; FileEditorCrlfGit failed once under memory pressure and passed on rerun) build ✅ (npm run build:windows); desktop check manual
 ## 2026-10-20 20:38 IST — Pasted images show at once with a loader (L-134)
@@ -1102,7 +1102,7 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local2: 0.16.0-local1 plus L-126 wallpaper in the new layout, L-127 uncropped project logos, L-128 Focus mode group by project, L-129 project menu hover glide, L-130 inset project tabs (fixed order) and L-131 inset sidebar blur on Windows.
 - Why: User asked to push and build a new version for testing.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local2-inset-blur-project-tabs-focus-groups_x64.exe` (14,916,850 bytes, SHA-256 DFC661B121007C4AFA86CD0E0EBB136D9A1EF011EB46A239FC8C6532340372E2, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local2-inset-blur-project-tabs-focus-groups_x64.exe` (14,916,850 bytes, SHA-256 DFC661B121007C4AFA86CD0E0EBB136D9A1EF011EB46A239FC8C6532340372E2, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from b9e5f0af
 - Verified: tsc ✅ tests ✅ (7,587 passed, 2 skipped) build ✅ (npm run build:windows); desktop check manual
 ## 2026-10-20 16:13 IST — Inset sidebar blur on Windows, fixed project tab order (L-131, L-130)
@@ -1137,11 +1137,11 @@
 - Type: chore
 - What: New Windows installer, version 0.16.0-local1: upstream 0.16.0 (phone companion pairing, sidebar swipe, context-menu polish) on top of 0.14.0-local10 plus L-123 Focus button everywhere, L-124 usage-limit turn fix and L-125 terminal Stop fix.
 - Why: User asked to commit, push and build the 0.16.0 intake for testing.
-- Files: `E:\Developing\Installable versions\MonoCode_0.16.0-local1-upstream-0.16-phone-companion_x64.exe` (14,899,780 bytes, SHA-256 7DA672BBEAE43C54F03F5D737933269F78C4C7E139EA1497CA9AA26645C869DD, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.16.0-local1-upstream-0.16-phone-companion_x64.exe` (14,899,780 bytes, SHA-256 7DA672BBEAE43C54F03F5D737933269F78C4C7E139EA1497CA9AA26645C869DD, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from f6f940a8
 - Verified: tsc ✅ tests ✅ (7,563 passed, 2 skipped) build ✅ (npm run build:windows); desktop check manual
 
-## 2026-10-20 11:12 IST — Take in upstream MonoCode 0.16.0 (phone companion)
+## 2026-10-20 11:12 IST — Take in upstream 0.16.0 (phone companion)
 - Type: chore
 - What: A new branch, `nakul/windows-support-upstream-0.16.0`, brings in upstream 0.16.0: the phone companion app and desktop pairing, sidebar swipe between projects, context-menu polish and a Windows phone-connection fix. All fork features stay.
 - Why: Keep the fork current with upstream.
@@ -1192,7 +1192,7 @@
 - Type: chore
 - What: New Windows installer, version 0.14.0-local10, adding the project name shimmer during external turns (L-122) on top of local9 (task editor + button, Interactive Claude auto-compact and queue fix).
 - Why: User asked to commit, push and build L-122.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local10-project-shimmer-external-turns_x64.exe` (14,023,090 bytes, SHA-256 2E2FB17B53863A055CA553F28A61E44010D7C421D6BD446D9EAB06829BB49E6E, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local10-project-shimmer-external-turns_x64.exe` (14,023,090 bytes, SHA-256 2E2FB17B53863A055CA553F28A61E44010D7C421D6BD446D9EAB06829BB49E6E, NotSigned); version bump in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Commit: built from e7534c37
 - Verified: tsc ✅ tests ✅ (7,488 passed, 2 skipped) lint — (no ESLint config) build ✅ (npm run build:windows); desktop check manual
 
@@ -1208,7 +1208,7 @@
 - Type: chore
 - What: New Windows installer, still versioned 0.14.0-local9, that adds the Interactive Claude auto-compact and queue fix (L-121) to the task editor + button build.
 - Why: User asked to commit, push and build, keeping the version because the earlier local9 installer was never installed.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local9-task-plus-interactive-queue_x64.exe` (14,018,128 bytes, SHA-256 010D1C75E0DB1CD94A922E99236EA15A383EF82EB8DA03DCC050D7281A3A3F3A, NotSigned). The earlier `MonoCode_0.14.0-local9-task-plus-button_x64.exe` lacks L-121.
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local9-task-plus-interactive-queue_x64.exe` (14,018,128 bytes, SHA-256 010D1C75E0DB1CD94A922E99236EA15A383EF82EB8DA03DCC050D7281A3A3F3A, NotSigned). The earlier `Hari_0.14.0-local9-task-plus-button_x64.exe` lacks L-121.
 - Commit: built from fd40cef0
 - Verified: tsc ✅ tests ✅ (7,486 passed, 2 skipped) lint — (no ESLint config) build ✅ (npm run build:windows); desktop check manual
 
@@ -1225,7 +1225,7 @@
 - Type: chore
 - What: New Windows installer where the task editor has a + button before Focus today, and Ctrl+Enter creates the next task without an Add more toggle.
 - Why: User asked to commit, push and build after the L-90 change.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local9-task-plus-button_x64.exe` (14,021,954 bytes, SHA-256 78B116EBD655AD78E57CF8A9039239F326A0DC9CA4F1FC81715AB1C17EAABD79, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local9-task-plus-button_x64.exe` (14,021,954 bytes, SHA-256 78B116EBD655AD78E57CF8A9039239F326A0DC9CA4F1FC81715AB1C17EAABD79, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
 - Commit: see git log (chore(release): 0.14.0-local9)
 - Verified: tsc ✅ tests ✅ (7,482 passed, 2 skipped) lint — (no ESLint config) build ✅ (npm run build:windows); desktop check manual
 
@@ -1241,7 +1241,7 @@
 - Type: chore
 - What: New Windows installer where two messages queued behind a running reply both run, in order, instead of the first being skipped.
 - Why: User asked to commit, push and build after L-120.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local8-queue-order-fix_x64.exe` (14,022,703 bytes, SHA-256 C2EBCCC2ECCC410F367255B08AFBC8B0A33136D57A23F8C6F21482D60A514A44, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local8-queue-order-fix_x64.exe` (14,022,703 bytes, SHA-256 C2EBCCC2ECCC410F367255B08AFBC8B0A33136D57A23F8C6F21482D60A514A44, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
 - Commit: see git log (chore(release): 0.14.0-local8)
 - Verified: tsc ✅ tests ✅ (7,482 passed, 2 skipped) lint — (no ESLint config) build ✅ (npm run build:windows); desktop check manual
 
@@ -1257,7 +1257,7 @@
 - Type: chore
 - What: New Windows installer with the Link previews setting (Off, On hover, Always) and rich link cards showing the page's picture, title and description.
 - Why: User asked to commit, push and build after L-119.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local7-link-preview-cards_x64.exe` (14,017,793 bytes, SHA-256 C921933E30ECC3AFBFED8416DBCE06FA052BC9BB3D787B7464D9A894D3736D0F, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local7-link-preview-cards_x64.exe` (14,017,793 bytes, SHA-256 C921933E30ECC3AFBFED8416DBCE06FA052BC9BB3D787B7464D9A894D3736D0F, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
 - Commit: see git log (chore(release): 0.14.0-local7)
 - Verified: tsc ✅ tests ✅ (7,479 passed, 2 skipped) cargo ✅ (link_preview) lint — (no ESLint config) build ✅ (npm run build:windows); desktop check manual
 
@@ -1274,13 +1274,13 @@
 - Type: chore
 - What: New Windows installer with accent-coloured chat links, Interactive chats that keep rendering after a pasted image, and images, videos, a full-size image viewer, image copy and link and image hover previews in every chat.
 - Why: User asked to commit, push and build after L-116 to L-118.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local6-media-previews-pasted-image-fix_x64.exe` (13,987,754 bytes, SHA-256 B587BB20F66A40E732C41E9C4C863822C4011B0DCCF0700C108C49B43E48609E, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local6-media-previews-pasted-image-fix_x64.exe` (13,987,754 bytes, SHA-256 B587BB20F66A40E732C41E9C4C863822C4011B0DCCF0700C108C49B43E48609E, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
 - Commit: see git log (chore(release): 0.14.0-local6)
 - Verified: tsc ✅ tests ✅ (7,466 passed, 2 skipped) cargo ✅ (claude_ tests) lint — (no ESLint config) build ✅ (npm run build:windows); desktop check manual
 
 ## 2026-10-19 21:53 IST — Media, image viewer and hover previews in every chat (L-118)
 - Type: feature
-- What: Image and video paths in replies now show the media in every chat, not only Mono chats. Click an image to see it full size (Esc closes); hover it for Copy and Open file buttons. Hovering a web link in a reply shows its page title and icon, and hovering an image path written as code shows a small thumbnail.
+- What: Image and video paths in replies now show the media in every chat, not only Sakha chats. Click an image to see it full size (Esc closes); hover it for Copy and Open file buttons. Hovering a web link in a reply shows its page title and icon, and hovering an image path written as code shows a small thumbnail.
 - Why: User asked for media in normal chats, a full-size viewer, a copy button, and hover previews.
 - Files: [AgentTranscript.tsx](../../src/features/sessions/ui/AgentTranscript.tsx), [LocalMedia.tsx](../../src/features/sessions/ui/LocalMedia.tsx), [ChatHoverPreviews.tsx](../../src/features/sessions/ui/ChatHoverPreviews.tsx), [AgentMarkdown.tsx](../../src/features/sessions/ui/AgentMarkdown.tsx), [clipboard.ts](../../src/platform/tauri/clipboard.ts)
 - Commit: see git log (feat(sessions): media and hover previews in every chat)
@@ -1306,13 +1306,13 @@
 - Type: chore
 - What: New Windows installer where the first Interactive message after opening or resuming a chat is handed to Claude when it starts, and the chat folder is pre-trusted so Claude does not stop at a hidden trust question.
 - Why: User asked to commit L-114 and L-115 and build 0.14.0-local5.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local5_x64.exe` (14,005,055 bytes, SHA-256 927E36B35B5CAC5868E47FB89AD5DA02CB4868DC2EAFC257FF999478D9AD2905, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local5_x64.exe` (14,005,055 bytes, SHA-256 927E36B35B5CAC5868E47FB89AD5DA02CB4868DC2EAFC257FF999478D9AD2905, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
 - Commit: see git log (chore(release): 0.14.0-local5)
 - Verified: tsc ✅ tests ✅ (7,465 passed, 2 skipped) cargo ✅ (claude_ tests) lint — (no ESLint config) build ✅ (npm run build:windows); desktop check manual
 
 ## 2026-10-19 12:07 IST — Claude Interactive pre-trusts the chat folder (L-115)
 - Type: feature
-- What: On a new account or in a new folder, Claude first asks "Do you trust the files in this folder?" in its hidden terminal, so the first message waited until MonoCode said to open the native terminal. MonoCode now records that answer in Claude's own settings before starting it, the way Orca does, so the question never comes up. It never creates or breaks Claude's settings file and never touches one it cannot read; if anything is in the way, Claude simply asks as before. Settings → Experimentation → "Trust chat folders for Claude Interactive" turns it off (on by default).
+- What: On a new account or in a new folder, Claude first asks "Do you trust the files in this folder?" in its hidden terminal, so the first message waited until Hari said to open the native terminal. Hari now records that answer in Claude's own settings before starting it, the way Orca does, so the question never comes up. It never creates or breaks Claude's settings file and never touches one it cannot read; if anything is in the way, Claude simply asks as before. Settings → Experimentation → "Trust chat folders for Claude Interactive" turns it off (on by default).
 - Why: User asked to adopt Orca's folder-trust handling after the L-114 review.
 - Files: [claude_folder_trust.rs](../../src-tauri/src/claude_folder_trust.rs) (new), [claude_interactive.rs](../../src-tauri/src/claude_interactive.rs), [lib.rs](../../src-tauri/src/lib.rs), [interactiveIdleSettings.ts](../../src/features/settings/model/interactiveIdleSettings.ts), [settings.ts](../../src/features/settings/model/settings.ts), [SettingsView.tsx](../../src/features/settings/ui/SettingsView.tsx), [claudeInteractive.ts](../../src/integrations/harness/providers/claude/claudeInteractive.ts), [claudeInteractive.test.ts](../../src/integrations/harness/providers/claude/claudeInteractive.test.ts); [spec](../specs/claude-folder-pretrust.md)
 - Commit: 47267afa
@@ -1320,8 +1320,8 @@
 
 ## 2026-10-19 11:50 IST — First Interactive message goes on Claude's command line (L-114)
 - Type: fix
-- What: The first message after opening or resuming a Claude Interactive chat was often lost, because Claude throws away anything typed while it is still starting. MonoCode now hands that message to Claude when it starts it (the way Orca does), so Claude sends it itself once ready. Later messages are typed in as before, with the L-113 on-screen check. Messages that Claude could mistake for a command (one word, or starting with "-" or "/"), messages with attachments, and /compact are still typed in.
-- Why: User approved Orca's approach after the race was reproduced outside MonoCode.
+- What: The first message after opening or resuming a Claude Interactive chat was often lost, because Claude throws away anything typed while it is still starting. Hari now hands that message to Claude when it starts it (the way Orca does), so Claude sends it itself once ready. Later messages are typed in as before, with the L-113 on-screen check. Messages that Claude could mistake for a command (one word, or starting with "-" or "/"), messages with attachments, and /compact are still typed in.
+- Why: User approved Orca's approach after the race was reproduced outside Hari.
 - Files: [claude_interactive.rs](../../src-tauri/src/claude_interactive.rs), [claudeInteractive.ts](../../src/integrations/harness/providers/claude/claudeInteractive.ts), [claudeInteractiveProtocol.ts](../../src/integrations/harness/providers/claude/claudeInteractiveProtocol.ts), and their tests incl. [claudeInteractiveBridge.test.ts](../../src/integrations/harness/providers/claude/claudeInteractiveBridge.test.ts)
 - Commit: 0c63df04
 - Verified: tsc ✅ tests ✅ (7,464 passed, 2 skipped) cargo ✅ (claude_interactive:: 13 passed, 1 new) lint — (no ESLint config) build —; desktop check manual
@@ -1330,13 +1330,13 @@
 - Type: chore
 - What: New Windows installer where Interactive sends wait for Claude's prompt to show the message before pressing Enter.
 - Why: User asked to commit and build the L-113 fix.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local4_x64.exe` (13,965,146 bytes, SHA-256 1496A158BAC918D88D69D85EED1DDB05B0CE27B272842C9DBF9C1B714670FE8C, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local4_x64.exe` (13,965,146 bytes, SHA-256 1496A158BAC918D88D69D85EED1DDB05B0CE27B272842C9DBF9C1B714670FE8C, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
 - Commit: see git log (chore(release): 0.14.0-local4)
 - Verified: tsc ✅ tests ✅ (7,449 passed, 2 skipped) cargo — (release build only) lint — (no ESLint config) build ✅ (npm run build:windows); desktop check manual
 
 ## 2026-10-19 11:00 IST — Interactive sends wait for Claude's prompt to show the message (L-113)
 - Type: fix
-- What: Sending to a Claude Interactive chat right after it opened or resumed often did nothing: Claude threw the typed text away while it was still starting, and MonoCode pressed Enter on an empty prompt. MonoCode now checks Claude's input box on screen and presses Enter only once the message is there, retypes it once if Claude visibly cleared it, and otherwise says plainly that nothing was sent so you can send it again.
+- What: Sending to a Claude Interactive chat right after it opened or resumed often did nothing: Claude threw the typed text away while it was still starting, and Hari pressed Enter on an empty prompt. Hari now checks Claude's input box on screen and presses Enter only once the message is there, retypes it once if Claude visibly cleared it, and otherwise says plainly that nothing was sent so you can send it again.
 - Why: User still saw "Prompt delivery is unconfirmed" after L-112.
 - Files: [claude_interactive.rs](../../src-tauri/src/claude_interactive.rs), [lib.rs](../../src-tauri/src/lib.rs), [claudeInteractive.ts](../../src/integrations/harness/providers/claude/claudeInteractive.ts), [claudeInteractiveTerminal.ts](../../src/integrations/harness/providers/claude/claudeInteractiveTerminal.ts), [claudeInteractiveProtocol.ts](../../src/integrations/harness/providers/claude/claudeInteractiveProtocol.ts), and their tests
 - Commit: c16e8b4d
@@ -1345,8 +1345,8 @@
 ## 2026-10-19 10:21 IST — Windows build with L-111 and L-112 (0.14.0-local3-upstream-sync)
 - Type: chore
 - What: New Windows installer with Antigravity CLI in Add MCP server, the lighter glass on the Add MCP and Add Draft dialogs, and Return to chat working after a prompt Claude never picked up.
-- Why: User asked to commit and build so work can continue in MonoCode.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local3-upstream-sync_x64.exe` (13,954,886 bytes, SHA-256 5DF0D8D74C7819534B86DA1D0004F6FA6FA9EB4A4A1113BB84CADCBAF93175DA, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
+- Why: User asked to commit and build so work can continue in Hari.
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local3-upstream-sync_x64.exe` (13,954,886 bytes, SHA-256 5DF0D8D74C7819534B86DA1D0004F6FA6FA9EB4A4A1113BB84CADCBAF93175DA, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
 - Commit: 3e3c2c34
 - Verified: tsc ✅ tests ✅ (7,441 passed, 2 skipped) cargo — (release build only) lint — (no ESLint config) build ✅ (npm run build:windows); desktop check manual
 
@@ -1370,7 +1370,7 @@
 - Type: chore
 - What: New Windows installer with L-106 to L-110: Interactive send fixes and the Quick Composer / Add Draft dialog matching the chat composer. The installer file name no longer carries a setup date.
 - Why: User asked to commit and build a new version, without the setup-date in the name.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local2-upstream-sync_x64.exe` (13,955,096 bytes, SHA-256 6CE7ED28516961492647757F8F6603C043F329D012E59C2FBE976FB86F6AFCF2, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local2-upstream-sync_x64.exe` (13,955,096 bytes, SHA-256 6CE7ED28516961492647757F8F6603C043F329D012E59C2FBE976FB86F6AFCF2, NotSigned); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json
 - Commit: 9684bb0c
 - Verified: tsc ✅ tests ✅ (7,438 passed, 2 skipped) cargo — (release build only) lint — (no ESLint config) build ✅ (npm run build:windows); desktop check manual
 
@@ -1393,7 +1393,7 @@
 ## 2026-10-19 01:05 IST — An old Stop no longer fails the next Interactive send (L-108)
 - Type: fix
 - What: In Interactive mode a chat could get stuck: every message failed within a second with "Claude stopped without confirming this prompt" and never reached the terminal. A leftover Stop signal from an earlier turn that had already ended was being applied to each new message. Now only a Stop that arrives after a message is sent can end it.
-- Why: Bug report — this chat in MonoCode refused "Actually Build version…" again and again, with the native terminal sitting at an empty prompt.
+- Why: Bug report — this chat in Hari refused "Actually Build version…" again and again, with the native terminal sitting at an empty prompt.
 - Files: [claudeInteractive.ts](../../src/integrations/harness/providers/claude/claudeInteractive.ts), [claudeInteractive.test.ts](../../src/integrations/harness/providers/claude/claudeInteractive.test.ts)
 - Commit: b7be077e
 - Verified: tsc ✅ tests ✅ (7,432 passed, 2 skipped; the new test fails without the fix) cargo — (no Rust change) lint — (no ESLint config) build —; desktop check manual
@@ -1410,20 +1410,20 @@
 - Type: chore
 - What: New Windows installer from `nakul/windows-support-upstream-0.14.0`: the upstream 0.14.0 integration with all fork features, plus the Interactive prompt fix for named chats (L-105).
 - Why: User request — one build containing both 0.14.0 and the fix.
-- Files: `E:\Developing\Installable versions\MonoCode_0.14.0-local1-upstream-sync_x64-setup_2026-10-18-named-prompt.exe` (13,954,301 bytes, SHA-256 E531B848075BD6803151FC4527F9786013422EA028A86FC7E6B13CE4503C67FA, NotSigned)
+- Files: `E:\Developing\Installable versions\Hari_0.14.0-local1-upstream-sync_x64-setup_2026-10-18-named-prompt.exe` (13,954,301 bytes, SHA-256 E531B848075BD6803151FC4527F9786013422EA028A86FC7E6B13CE4503C67FA, NotSigned)
 - Commit: built from 52003786 (version bump in `Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`)
 - Verified: build ✅ tsc ✅ tests ✅ (7,428 passed, 2 skipped) cargo test --lib — (no Rust change since the integration's 813 pass); desktop check manual
 
 ## 2026-10-18 20:42 IST — Interactive Claude finds the prompt in a named chat on Windows (L-105)
 - Type: fix
-- What: An Interactive Claude chat that has a name, such as one continued on another account, shows that name in the input box's top border. On Windows MonoCode then failed to find the empty prompt and refused every message with "could not recognize Claude's empty input prompt". It now recognises a border with a name in it.
+- What: An Interactive Claude chat that has a name, such as one continued on another account, shows that name in the input box's top border. On Windows Hari then failed to find the empty prompt and refused every message with "could not recognize Claude's empty input prompt". It now recognises a border with a name in it.
 - Why: Bug report — the chat continued on imnakul resumed with its history in the native terminal, but sending from chat failed.
 - Files: [claudeInteractiveTerminal.ts](../../src/integrations/harness/providers/claude/claudeInteractiveTerminal.ts) (`isFrame`), [claudeInteractiveTerminal.test.ts](../../src/integrations/harness/providers/claude/claudeInteractiveTerminal.test.ts)
 - Commit: d2734c90
 - Verified: on the 0.14.0 branch: tsc ✅ tests ✅ (7,428 passed, 2 skipped; new test fails without the fix) cargo — (no Rust change) lint — (no ESLint config) build ✅ (0.14.0-local1-upstream-sync installer); desktop check manual
 
 ## 2026-10-18 — Integrate upstream main / 0.14.0 with local workflows
-- What: Merged pinned upstream `a90c558d` (0.14.0 plus post-tag main) above latest fork `b344c56b` on new `nakul/windows-support-upstream-0.14.0`. Applied all six approved choices: optional layout with local managers/footer, native opt-in resource/pressure/tool controls, safe Claude/Codex account continuation, protected Interactive/Remote Control idle behavior and unified Mono overview. Retained all 104 feature IDs; L-90 stays removed.
+- What: Merged pinned upstream `a90c558d` (0.14.0 plus post-tag main) above latest fork `b344c56b` on new `nakul/windows-support-upstream-0.14.0`. Applied all six approved choices: optional layout with local managers/footer, native opt-in resource/pressure/tool controls, safe Claude/Codex account continuation, protected Interactive/Remote Control idle behavior and unified Sakha overview. Retained all 104 feature IDs; L-90 stays removed.
 - Files: 54 conflict files combined rather than taking either side wholesale; integration repairs include sidebar project labels/server snapshots, queue/tool-detail persistence, terminal lifecycle, image resolution, settings visibility and the local-manager footer predicate. Details: `docs/specs/upstream-0.14.0-sync-plan.md` and `docs/notes/archive/upstream-merge-2026-10-18-014.md`; feature register and Windows learnings updated.
 - Verified: full web 7,427 passed / 2 opt-in skipped; TypeScript, Rust format/check/Clippy pass; full Rust 813 passed / 2 ignored; host 117 passed / 5 skipped; release-channel 8 passed; production/host builds and whitespace checks pass. Baseline/test-environment failures attributed in the intake record. Human Windows/provider checks remain separate; no installer built.
 - Commit: integration merge on `nakul/windows-support-upstream-0.14.0` (SHA in task handoff); publication requires an explicit instruction.
@@ -1432,7 +1432,7 @@
 - Type: chore
 - What: New Windows installer, same version number, adding continue a Claude chat on another account with the resume and switch-back fixes (L-102), process monitor partial totals (L-103) and the Interactive dialog message (L-104).
 - Why: User request — build the new changes.
-- Files: `E:\Developing\Installable versions\MonoCode_0.10.0-local2-upstream-sync_x64-setup_2026-10-18-continue.exe` (12,443,031 bytes, SHA-256 6BB902A14B80B6F9FEF13CBF96A1AB11B237A22C580F0612EA23E9F5513CDF69, NotSigned)
+- Files: `E:\Developing\Installable versions\Hari_0.10.0-local2-upstream-sync_x64-setup_2026-10-18-continue.exe` (12,443,031 bytes, SHA-256 6BB902A14B80B6F9FEF13CBF96A1AB11B237A22C580F0612EA23E9F5513CDF69, NotSigned)
 - Commit: built from 216217ed
 - Verified: build ✅ tsc ✅ tests ✅ (6,980 passed, 2 skipped) cargo test --lib ✅ (763); desktop check manual
 
@@ -1464,7 +1464,7 @@
 - Type: chore
 - What: New Windows installer, same version number, with GPU terminal rendering (L-99), Interactive follow-ups queueing (L-100) and the process monitor GPU column with hover Stop icon (L-101). `nakul/windows-support` fast-forwarded to this commit and both branches pushed to nakul-fork.
 - Why: User request — commit, push and build after confirming CPU, queue and steer now work.
-- Files: `E:\Developing\Installable versions\MonoCode_0.10.0-local2-upstream-sync_x64-setup_2026-10-18-gpu.exe` (12,418,042 bytes, SHA-256 BC6A192C49724C92BEF50BDEA172D96C2B458A06C0C078A1C372A4E28CAA19DA, NotSigned)
+- Files: `E:\Developing\Installable versions\Hari_0.10.0-local2-upstream-sync_x64-setup_2026-10-18-gpu.exe` (12,418,042 bytes, SHA-256 BC6A192C49724C92BEF50BDEA172D96C2B458A06C0C078A1C372A4E28CAA19DA, NotSigned)
 - Commit: built from 76634f4d
 - Verified: build ✅ tsc ✅ tests ✅ (6,964 passed, 2 skipped); cargo fmt clean for L-101 files (existing Debug Inspector drift unchanged); desktop check manual
 
@@ -1479,7 +1479,7 @@
 ## 2026-10-18 12:06 IST — Interactive Claude follow-ups queue instead of interrupting the turn (L-100)
 - Type: fix
 - What: In Interactive CLI mode, a message sent while Claude is working now waits in the queue and goes out when the turn ends. Before, it tried to steer the running turn, Interactive Claude refused, and the refusal stopped the turn and left the message in the composer.
-- Why: User report — "it didn't went to queue, also, it interrupted the working session". Cause: steer support was checked for the Claude provider as a whole, not for Interactive sessions, so Monos (and sessions with background tasks) steered by default.
+- Why: User report — "it didn't went to queue, also, it interrupted the working session". Cause: steer support was checked for the Claude provider as a whole, not for Interactive sessions, so Sakhas (and sessions with background tasks) steered by default.
 - Files: [steerSupport.ts](../../src/features/sessions/model/steerSupport.ts), [App.tsx](../../src/app/App.tsx), [steerSupport.test.ts](../../src/features/sessions/model/steerSupport.test.ts)
 - Commit: dbe57e32
 - Verified: tsc ✅ tests ✅ (6,962 passed, 2 skipped) lint — (no ESLint config) build —; desktop check manual
@@ -1496,7 +1496,7 @@
 - Type: chore
 - What: New Windows installer, same version number, with L-93 to L-98, the native paste closing-ID fix, the no-native-suggestions Interactive fix and the explicit all-accounts refresh.
 - Why: User request — test the merged fixes without a version bump.
-- Files: `E:\Developing\Installable versions\MonoCode_0.10.0-local2-upstream-sync_x64-setup_2026-10-18-fixes.exe` (12,389,237 bytes, SHA-256 077AC18B1AA14627EB41C8CEF6611AD325B2D8102DB8549CAFF990A9ED1A3A6F)
+- Files: `E:\Developing\Installable versions\Hari_0.10.0-local2-upstream-sync_x64-setup_2026-10-18-fixes.exe` (12,389,237 bytes, SHA-256 077AC18B1AA14627EB41C8CEF6611AD325B2D8102DB8549CAFF990A9ED1A3A6F)
 - Commit: built from 6fe2add6
 - Verified: build ✅; desktop check manual (restart open chats so they pick up the suggestion setting)
 
@@ -1512,7 +1512,7 @@
 - Type: chore
 - What: Built a new Windows installer without changing the version, so it includes L-93 to L-97 (bottom bar in Tasks, one-row task header, in-use account highlight, account choice in the model picker, Antigravity quotas inline). About shows the same version as the 2026-10-17 build, so tell them apart by hash.
 - Why: User request, to test the changes before a versioned release.
-- Files: E:\Developing\Installable versions\MonoCode_0.10.0-local2-upstream-sync_x64-setup_2026-10-18-accounts.exe; 12,391,496 bytes; SHA-256 872B802A4207E681BA26B3D7344EC6455BE72D13C4FEBF18DDE9773307DA37D4. Built from HEAD c4288b21 plus uncommitted changes. The 2026-10-17 installer (12,387,402 bytes) is unchanged in the same folder.
+- Files: E:\Developing\Installable versions\Hari_0.10.0-local2-upstream-sync_x64-setup_2026-10-18-accounts.exe; 12,391,496 bytes; SHA-256 872B802A4207E681BA26B3D7344EC6455BE72D13C4FEBF18DDE9773307DA37D4. Built from HEAD c4288b21 plus uncommitted changes. The 2026-10-17 installer (12,387,402 bytes) is unchanged in the same folder.
 - Commit: uncommitted
 - Verified: unsigned NSIS build ✅ (npm run build:windows); installed check manual
 
@@ -1641,20 +1641,20 @@
 
 ## 2026-10-17 19:47 IST — Merge all accounts usage into the fork branch (L-85)
 - Type: chore
-- What: Brought in `feature/all-accounts-usage-monocode`: an Experimentation toggle "All accounts usage" (off by default) that shows one bottom-bar usage chip per configured Claude, Codex and Devin account.
-- Why: User chose the monocode variant of the three all-accounts usage branches.
+- What: Brought in `feature/all-accounts-usage-hari`: an Experimentation toggle "All accounts usage" (off by default) that shows one bottom-bar usage chip per configured Claude, Codex and Devin account.
+- Why: User chose the hari variant of the three all-accounts usage branches.
 - Files: `src/app/shell/allAccountsUsage.ts`, `AccountUsageStrip.tsx`, `UsageFooter.tsx`, `UsageProviderChip.tsx`; `src/features/settings/model/settings.ts` (merged experiment list); docs records. The branch feature ID was renumbered L-80 → L-85 (L-80 is Debug Inspector).
 - Commit: merge of 4ae846c4
 - Verified: tsc ✅ tests ✅ (6,882 passed, 2 opt-in skips); lint not run (no eslint config); desktop checks manual.
 
 ## 2026-10-17 19:30 IST — Expandable process lists in the process monitor (L-84)
-- What: Every monitor row (MonoCode app, chats, terminals) now has a disclosure arrow that lists the processes inside it in tree order: name, PID, CPU and memory. View only, no per-process Stop. WebView2 processes read "Web view (main)" or "Web view helper". Lists stay open across refreshes; exited rows show none.
+- What: Every monitor row (Hari app, chats, terminals) now has a disclosure arrow that lists the processes inside it in tree order: name, PID, CPU and memory. View only, no per-process Stop. WebView2 processes read "Web view (main)" or "Web view helper". Lists stay open across refreshes; exited rows show none.
 - Files: `src-tauri/src/process_metrics.rs` (process names in all three OS snapshots); `src-tauri/src/process_stats.rs` (`ProcessDetail`, depth-first `details`, `children` on rows + test); `src/app/shell/processMonitorModel.ts` (types, `processLabel`); `src/app/shell/ProcessMonitor.tsx` (`DisclosureButton`, `ProcessList`); `ProcessMonitor.test.ts`; spec follow-up in `docs/specs/process-monitor-app-row.md`.
 - Verified: tsc ✅ tests ✅ (6,846 passed, 2 opt-in skips) Rust process tests ✅ (7) Clippy (changed files) ✅ rustfmt ✅ | manual: expand app and terminal rows in the desktop app.
 - Commit: cd933ed8
 
-## 2026-10-17 — Process monitor shows MonoCode's own usage (L-84)
-- What: The monitor counted only chats and terminals, so with nothing running it read `CPU 0.0% · 0 MiB`. It now adds a non-stoppable "MonoCode app" row (host plus web view processes, minus chat/terminal trees, from one shared snapshot) and includes it in the chip total. Unreadable helper processes are counted and reported instead of blanking the total. Command renamed `owned_process_stats` → `process_monitor_stats` (returns `{ app, owned }`).
+## 2026-10-17 — Process monitor shows Hari's own usage (L-84)
+- What: The monitor counted only chats and terminals, so with nothing running it read `CPU 0.0% · 0 MiB`. It now adds a non-stoppable "Hari app" row (host plus web view processes, minus chat/terminal trees, from one shared snapshot) and includes it in the chip total. Unreadable helper processes are counted and reported instead of blanking the total. Command renamed `owned_process_stats` → `process_monitor_stats` (returns `{ app, owned }`).
 - Files: `src-tauri/src/process_stats.rs` (app usage + tests); `src-tauri/src/lib.rs` (command name); `src/app/shell/processMonitorModel.ts` (types, `processTotals`); `src/app/shell/ProcessMonitor.tsx` (app row, totals, empty copy); `ProcessMonitor.test.ts`; spec `docs/specs/process-monitor-app-row.md`.
 - Verified: tsc ✅ tests ✅ (6,845 passed, 2 opt-in skips) Rust process tests ✅ (6) Clippy (changed files) ✅ rustfmt ✅ | manual: app row with nothing running; terminal row not double-counted.
 - Commit: this commit

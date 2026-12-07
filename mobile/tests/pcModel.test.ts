@@ -65,7 +65,7 @@ describe("parsePcApps and sortPcApps", () => {
     apps: [
       { pid: 10, identity: "10:1", name: "code.exe", title: "Editor", cpu: 5, memory: 300, self: false },
       { pid: 11, identity: "11:1", name: "chrome.exe", title: "", cpu: 40, memory: 100, protected: true },
-      { pid: 12, identity: "12:1", name: "MonoCode.exe", title: "MonoCode", memory: 900, self: true },
+      { pid: 12, identity: "12:1", name: "Hari.exe", title: "Hari", memory: 900, self: true },
       { pid: 0, identity: "0:0", name: "idle" },
       { pid: 13, name: "no-identity.exe" },
     ],
@@ -146,8 +146,8 @@ describe("formatting", () => {
     expect(formatUptime(3 * 86_400 + 4 * 3600)).toBe("3 d 4 h");
   });
 
-  it("explains an older MonoCode", () => {
-    expect(pcError(new Error("Unsupported mobile operation: pc.stats"))).toBe("Update MonoCode on your computer to use this.");
+  it("explains an older Hari", () => {
+    expect(pcError(new Error("Unsupported mobile operation: pc.stats"))).toBe("Update Hari on your computer to use this.");
     expect(pcError("Timed out")).toBe("Timed out");
   });
 });

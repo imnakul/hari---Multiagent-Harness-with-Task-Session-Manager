@@ -5,7 +5,7 @@
 ## In plain words
 - Before: the Whiteboard chat could say "Drew 24" while the sheet stayed empty, and asking again drew nothing new. Sheets had only Grid on or off.
 - After: drawings land on the sheet, including ones made before it finished opening. Each sheet has a background button beside Grid: Default (as today), a fill colour with opacity, and a pattern (dots, grid, lines, graph paper).
-- New: the composer's + menu has **Whiteboard**. A chat sent with it on draws its answer on a new Whiteboard sheet, which opens on its own. Any harness can do this, since it is an app CLI action like the other MonoCode actions.
+- New: the composer's + menu has **Whiteboard**. A chat sent with it on draws its answer on a new Whiteboard sheet, which opens on its own. Any harness can do this, since it is an app CLI action like the other Hari actions.
 
 ## L-392 — blank canvas after "Drew N"
 - Root cause (inferred from code, not seen in the UI): Excalidraw calls `excalidrawAPI` from its constructor. The view adopted that API at once, so drawings went to an editor that was not mounted yet and were dropped, while the chat already said "Drew 24". The fix adopts the API on the editor's first `onChange`, which only a mounted editor fires (`adoptWhenMounted` in `whiteboardApi.ts`).
@@ -20,7 +20,7 @@
 - UI: a paint bucket button after Grid opens a popover with a pattern `SegmentedSwitch`, fill swatches (none, presets, custom colour), an opacity slider, and Reset to default.
 
 ## L-394 — Whiteboard tool for chats
-- Flow: + menu › Whiteboard (or `/whiteboard`) → the message is sent as `/whiteboard …`. This gives the thread app access, the same as `/operator`, and adds `<monocode_whiteboard>` instructions to that turn → the agent runs `app whiteboard.draw` → the desktop opens the Whiteboard, creates the sheet, switches to it and draws → the CLI returns `{sheetId, name, created, note}`.
+- Flow: + menu › Whiteboard (or `/whiteboard`) → the message is sent as `/whiteboard …`. This gives the thread app access, the same as `/operator`, and adds `<hari_whiteboard>` instructions to that turn → the agent runs `app whiteboard.draw` → the desktop opens the Whiteboard, creates the sheet, switches to it and draws → the CLI returns `{sheetId, name, created, note}`.
 - Later turns keep app access (the same rule as Operator). The Whiteboard instructions are added only to turns sent with the item on. The general app context also names `whiteboard.draw`, so Operator chats can draw when asked.
 - `sheetId` draws on an existing sheet. A missing or locked sheet returns an error the agent can read.
 - The Whiteboard mounts on first open, so a draw sent before that waits up to 20 s for it to start serving, then fails with "The Whiteboard didn't open in time…".

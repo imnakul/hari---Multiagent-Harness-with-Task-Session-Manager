@@ -4,7 +4,7 @@ import { pathKey } from "../../../shared/lib/paths";
 const MAX_RELATED_ROOTS = 6;
 
 /**
- * Fork (L-369): other MonoCode projects where a file an agent names may live
+ * Fork (L-369): other Hari projects where a file an agent names may live
  * when it isn't in `cwd`. An agent working in `rigorup-active/Teacher` writes
  * `MANUAL_CHECKS.md` for a file in `rigorup-active/docs/…`: the folder that
  * holds the project comes first (closest first), then projects sharing a

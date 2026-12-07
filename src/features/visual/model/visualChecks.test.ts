@@ -16,14 +16,14 @@ describe("visual checklist ticks", () => {
     expect(readChecks("k")).toEqual([0, 2]);
     writeChecks("k", []);
     expect(readChecks("k")).toEqual([]);
-    expect(localStorage.getItem("monocode.visualChecks")).toBe("{}");
+    expect(localStorage.getItem("hari.visualChecks")).toBe("{}");
   });
 
   it("reads a damaged store as nothing ticked", () => {
-    localStorage.setItem("monocode.visualChecks", '{"k":[1,"x",-1,2.5,3],"bad":5}');
+    localStorage.setItem("hari.visualChecks", '{"k":[1,"x",-1,2.5,3],"bad":5}');
     expect(readChecks("k")).toEqual([1, 3]);
     expect(readChecks("bad")).toEqual([]);
-    localStorage.setItem("monocode.visualChecks", "not json");
+    localStorage.setItem("hari.visualChecks", "not json");
     expect(readChecks("k")).toEqual([]);
   });
 

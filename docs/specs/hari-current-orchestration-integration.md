@@ -5,13 +5,13 @@
 
 
 - Tier: complex · Snapshot: `9397898c923491a9ee1e9cd77c4bcc917634c888`, 25 September 2026 · Status: ready for delegated implementation
-- Target checkout: `E:\Developing\OpenSource\mono-clone`, branch `nakul/windows-support`.
-- Reference only: `E:\Developing\OpenSource\mono-clone-hari`, branch `feature/hari-orchestrator`, six commits after `7095e9f`. Do not merge or cherry-pick that branch.
-- Local backup: `E:\Developing\OpenSource\monocode-clone-personalbackup-25sept` at the snapshot commit. It includes the ignored docs and three uncommitted protected files. Do not implement in the backup.
+- Target checkout: `E:\Developing\OpenSource\hari`, branch `nakul/windows-support`.
+- Reference only: `E:\Developing\OpenSource\hari-hari`, branch `feature/hari-orchestrator`, six commits after `7095e9f`. Do not merge or cherry-pick that branch.
+- Local backup: `E:\Developing\OpenSource\hari-personalbackup-25sept` at the snapshot commit. It includes the ignored docs and three uncommitted protected files. Do not implement in the backup.
 
 ## Goal and user story
 
-Give the user a Hari entry point with one lead conversation and a truthful board of that lead's agent work. As a user, I can describe a goal, review the proposed worker assignments, start the run, inspect progress and needed input, leave and return without stopping work, and recover after restart. Hari is a focused view over MonoCode's current orchestration engine, not a second engine.
+Give the user a Hari entry point with one lead conversation and a truthful board of that lead's agent work. As a user, I can describe a goal, review the proposed worker assignments, start the run, inspect progress and needed input, leave and return without stopping work, and recover after restart. Hari is a focused view over Hari's current orchestration engine, not a second engine.
 
 ## Scope and decisions
 

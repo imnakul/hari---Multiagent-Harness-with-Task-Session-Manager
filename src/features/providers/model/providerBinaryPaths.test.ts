@@ -11,7 +11,7 @@ import {
   saveProviderBinaryPath,
 } from "./providerBinaryPaths";
 
-const key = "monocode.providerBinaryPaths.v1";
+const key = "hari.providerBinaryPaths.v1";
 
 beforeEach(() => {
   mocks.invoke.mockReset();
@@ -57,7 +57,7 @@ describe("provider binary paths", () => {
 
   it("migrates legacy custom binary paths without leaving a stale fallback", async () => {
     const storage: Record<string, string> = {
-      "monocode.customBinary.claude": "/opt/claude-local",
+      "hari.customBinary.claude": "/opt/claude-local",
     };
     vi.mocked(localStorage.getItem).mockImplementation((storageKey) =>
       storage[storageKey] ?? null,
@@ -75,14 +75,14 @@ describe("provider binary paths", () => {
     expect(providerPaths.loadProviderBinaryPath("claude")).toBe(
       "/opt/claude-local",
     );
-    expect(storage["monocode.customBinary.claude"]).toBeUndefined();
+    expect(storage["hari.customBinary.claude"]).toBeUndefined();
     expect(JSON.parse(storage[key] ?? "{}")).toEqual({
       claude: "/opt/claude-local",
     });
 
     expect(providerPaths.saveProviderBinaryPath("claude", null)).toBe(true);
     expect(providerPaths.loadProviderBinaryPath("claude")).toBeNull();
-    expect(storage["monocode.customBinary.claude"]).toBeUndefined();
+    expect(storage["hari.customBinary.claude"]).toBeUndefined();
   });
 
   it("keeps the active path unchanged across windows until restart", async () => {

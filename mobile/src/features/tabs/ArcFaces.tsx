@@ -4,7 +4,7 @@ import { Text } from "react-native";
 
 import { PixelMascot } from "@/features/mascots/PixelMascot";
 import { ProjectIcon } from "@/features/workspace/ProjectIcon";
-import type { Mono, Project } from "@/features/workspace/types";
+import type { Sakha, Project } from "@/features/workspace/types";
 import { Icon, type IconName } from "@/ui/Icon";
 import { ACCENTS, themedStyles, useColors, useScheme } from "@/ui/theme";
 import type { PlaceIcon, PlaceIconColor } from "./placeIcons";
@@ -12,7 +12,7 @@ import type { PlaceIcon, PlaceIconColor } from "./placeIcons";
 const ICON = 26;
 const MASCOT = 32;
 
-/** Fork (Hari, L-412): the arc's first circle, every project or Mono. */
+/** Fork (Hari, L-412): the arc's first circle, every project or Sakha. */
 export function AllFace({ icon, size = ICON }: { icon: IconName; size?: number }) {
   const colors = useColors();
   return <Icon name={icon} size={size} color={colors.content} />;
@@ -64,11 +64,11 @@ export function ProjectFace({
   );
 }
 
-export function MonoFace({ mono, icon, size = MASCOT }: { mono: Mono; icon: PlaceIcon | undefined; size?: number }) {
+export function SakhaFace({ sakha, icon, size = MASCOT }: { sakha: Sakha; icon: PlaceIcon | undefined; size?: number }) {
   return (
     <PlaceFace
       icon={icon}
-      fallback={<PixelMascot name={mono.mascot} color={mono.color} status={mono.status} size={size} centered />}
+      fallback={<PixelMascot name={sakha.mascot} color={sakha.color} status={sakha.status} size={size} centered />}
     />
   );
 }

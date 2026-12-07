@@ -63,8 +63,8 @@ export type BlockRole =
   | "system"
   | "handoff";
 
-/** A session created by a Mono during this conversation turn. */
-export type MonoSpawnedSession = {
+/** A session created by a Sakha during this conversation turn. */
+export type SakhaSpawnedSession = {
   sessionId: string;
   cwd: string;
   title: string;
@@ -280,25 +280,25 @@ export type Attachment = {
   text?: string;
 };
 
-export type MonoSessionCompletion = {
+export type SakhaSessionCompletion = {
   sessionId: string;
   title: string;
   status: "completed" | "failed" | "cancelled";
-  /** A single report covering several sessions launched in one Mono turn. */
+  /** A single report covering several sessions launched in one Sakha turn. */
   sessionCount?: number;
 };
 
 export type QueuedMessage = {
   id: string;
-  /** User bubble already shown optimistically in a Mono's conversation. */
+  /** User bubble already shown optimistically in a Sakha's conversation. */
   blockId?: string;
   text: string;
   attachments: Attachment[];
   noteCard?: NoteComposerCard;
   handoffCard?: HandoffComposerCard;
   intent?: TurnIntent;
-  /** An app notification that must wait for an idle Mono, never steer its work. */
-  monoSessionCompletion?: MonoSessionCompletion;
+  /** An app notification that must wait for an idle Sakha, never steer its work. */
+  sakhaSessionCompletion?: SakhaSessionCompletion;
   /** Delivery failed; the message remains available to retry or edit. */
   error?: string;
 };
@@ -366,8 +366,8 @@ export type Block = {
   branchOrigin?: BranchOrigin;
   /** User turn saved to the session but not submitted to the harness yet. */
   draft?: boolean;
-  /** This user turn activated MonoCode app access for its thread. */
-  monocode?: boolean;
+  /** This user turn activated Hari app access for its thread. */
+  hari?: boolean;
   /** Ordered system marker overriding historical Operator activation. */
   operatorAccess?: boolean;
   /** Ordered system marker: Tasks mode switched on or off for this chat (L-437). */
@@ -418,10 +418,10 @@ export type Block = {
    * conversation rather than the user narrating their own agents.
    */
   internal?: boolean;
-  /** Hidden app prompt that starts a separate completion report in a Mono chat. */
-  monoSessionCompletion?: MonoSessionCompletion;
+  /** Hidden app prompt that starts a separate completion report in a Sakha chat. */
+  sakhaSessionCompletion?: SakhaSessionCompletion;
   /** Accepted session launches, kept on the originating user turn. */
-  monoSpawnedSessions?: MonoSpawnedSession[];
+  sakhaSpawnedSessions?: SakhaSpawnedSession[];
   handoff?: HandoffMeta;
   secondOpinion?: SecondOpinionMeta;
   /** Independent read-only side conversations anchored to this user turn. */
@@ -441,15 +441,15 @@ export type Block = {
    */
   notice?: "error" | "interrupt";
   statusKey?: string;
-  /** Posted to a Mono's chat by one of its habits, outside any turn. */
-  monoHabit?: { id: string; name: string; at: number };
-  /** A card a Mono put in its chat; see `features/monos/model/monoCards`. */
-  monoCard?: import("../../monos/model/monoCards").MonoCard;
+  /** Posted to a Sakha's chat by one of its habits, outside any turn. */
+  sakhaHabit?: { id: string; name: string; at: number };
+  /** A card a Sakha put in its chat; see `features/sakhas/model/sakhaCards`. */
+  sakhaCard?: import("../../sakhas/model/sakhaCards").SakhaCard;
   /**
-   * The emoji a Mono answered this user message with. Drawn from its reply
-   * when the chat renders; see `features/monos/model/monoReaction`.
+   * The emoji a Sakha answered this user message with. Drawn from its reply
+   * when the chat renders; see `features/sakhas/model/sakhaReaction`.
    */
-  monoReaction?: string;
+  sakhaReaction?: string;
 };
 
 export type BranchSummaryReason =
@@ -531,8 +531,8 @@ export type Session = {
   /** Project / working directory for this session. */
   cwd: string;
   blocks: Block[];
-  /** Mono-only database window. Older blocks are fetched separately by the viewer. */
-  monoTranscript?: { before: number | null; firstBlockId: string | null };
+  /** Sakha-only database window. Older blocks are fetched separately by the viewer. */
+  sakhaTranscript?: { before: number | null; firstBlockId: string | null };
   /** True while a harness turn is in flight. */
   busy?: boolean;
   /** Persisted follow-ups waiting for the current turn. */
@@ -557,7 +557,7 @@ export type Session = {
   usageLimit?: UsageLimit;
   /**
    * Lives only in memory: never saved, never listed with the project's chats.
-   * A Mono's habit runs are, and disappear when the run ends.
+   * A Sakha's habit runs are, and disappear when the run ends.
    */
   ephemeral?: boolean;
   /** Provider-side conversation id (Cursor ACP session id). */
@@ -625,12 +625,12 @@ export type Session = {
 };
 
 /**
- * Projectless chats live under `<home>/.monocode/scratch/<id>`, outside any
+ * Projectless chats live under `<home>/.hari/scratch/<id>`, outside any
  * project. Matched by path segment (either separator) so no backend
  * round-trip is needed to tell them apart.
  */
 export function isScratchCwd(cwd: string): boolean {
-  return cwd.replace(/\\/g, "/").includes("/.monocode/scratch/");
+  return cwd.replace(/\\/g, "/").includes("/.hari/scratch/");
 }
 
 export type PendingHarnessSwitch = {

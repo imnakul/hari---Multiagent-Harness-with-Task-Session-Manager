@@ -4,7 +4,7 @@ Created: 2026-10-04 (IST).
 Branch: `nakul/windows-support-upstream-0.7.0`.
 Base: `47778ddcd9a8ca87135c71fe7580b25bdf7fd982`.
 Repair/source commit: `614b27e5c2758aca48c442ce049894a2c9550c92`.
-Worktree: `/workspace/monocode-windows-upstream-0.7.0`.
+Worktree: `/workspace/hari-windows-upstream-0.7.0`.
 Tier: Large (provider creation flow and merged UI integration).
 
 ## Idea
@@ -27,7 +27,7 @@ Confirmed defects before implementation:
   forwards them to SessionPane. Normal chats therefore hide both controls.
 - QuickComposer does not offer the cloud execution choice or route cloud sends.
 - Provider refresh reloads local conversations only. Cloud-load errors are not
-  shown. Cloud records are only retained MonoCode launches; external cloud
+  shown. Cloud records are only retained Hari launches; external cloud
   discovery/teleport remains outside this repair.
 - Incoming motion exists in source; inspect actual rendered fork surfaces and
   reduced-motion gates before changing it. Do not disable accessibility settings.
@@ -104,7 +104,7 @@ Rust fmt/Clippy (all targets, warnings denied), 609 Rust passed / 2 ignored.
 Production `npm run build` passed; `git diff --check` clean. Existing test
 fixture stderr and build chunk-size warnings did not fail the gates; no
 unrelated source changes were made. Evidence logs are outside the repository
-under `/workspace/monocode-validation/provider-controls-{full-check,build}.log`.
+under `/workspace/hari-validation/provider-controls-{full-check,build}.log`.
 
 Upstream feature audit / where to verify:
 | Incoming change | Actual location and trigger | Source status |

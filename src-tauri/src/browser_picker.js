@@ -1,10 +1,10 @@
-// Fork (L-207): MonoCode's pick-and-comment tool, injected into a Browser
+// Fork (L-207): Hari's pick-and-comment tool, injected into a Browser
 // page. Everything it draws lives in a closed shadow root so page styles
-// cannot reach it. Results go back through the `__monocodeBridge` binding
-// (a CDP Runtime binding MonoCode adds); nothing is sent until Submit.
+// cannot reach it. Results go back through the `__hariBridge` binding
+// (a CDP Runtime binding Hari adds); nothing is sent until Submit.
 (() => {
-  if (window.__monocodePicker) return;
-  const BRIDGE = "__monocodeBridge";
+  if (window.__hariPicker) return;
+  const BRIDGE = "__hariBridge";
   const MAX_PICKS = 30;
   const send = (payload) => {
     const bridge = window[BRIDGE];
@@ -118,7 +118,7 @@
   };
 
   // ---------- overlay ----------
-  const host = document.createElement("monocode-picker");
+  const host = document.createElement("hari-picker");
   host.style.cssText = "all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;";
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = `<style>
@@ -425,7 +425,7 @@
   // L-215: the element under the last right-click (remembered by an
   // initialization script), for the right-click menu's developer items.
   function describeContext() {
-    let el = window.__monocodeContextTarget;
+    let el = window.__hariContextTarget;
     if (el && el.nodeType !== 1) el = el.parentElement;
     if (!el || !el.isConnected) return null;
     return {
@@ -437,5 +437,5 @@
     };
   }
 
-  window.__monocodePicker = { start, stop: () => stop(false), describeContext };
+  window.__hariPicker = { start, stop: () => stop(false), describeContext };
 })();

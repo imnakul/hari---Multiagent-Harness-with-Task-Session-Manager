@@ -4,7 +4,7 @@ import type { ContinueChoice } from "./continueCard";
 import { HARNESSES } from "./session";
 
 /** Last Continue choice per project folder (L-189). */
-const KEY = "monocode.continueChoice";
+const KEY = "hari.continueChoice";
 const MAX_PROJECTS = 50;
 
 type Saved = Record<string, ContinueChoice>;

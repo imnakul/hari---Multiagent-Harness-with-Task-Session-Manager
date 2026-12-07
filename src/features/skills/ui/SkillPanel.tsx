@@ -26,9 +26,9 @@ export type PanelSkill = {
   providers: string[];
   /** Plugin and synced skills cannot be moved, deleted or synced. */
   locked: "plugin" | "synced" | null;
-  /** In the old "hide in MonoCode" list: it cannot move, so it stays hidden. */
+  /** In the old "hide in Hari" list: it cannot move, so it stays hidden. */
   hidden: boolean;
-  /** Moved to ~/.monocode/disabled-skills. */
+  /** Moved to ~/.hari/disabled-skills. */
   off: boolean;
 };
 
@@ -134,7 +134,7 @@ export function SkillPanel({
                 ? "Plugin skill: managed by its plugin"
                 : skill.locked === "synced"
                   ? "Synced skill: managed by claude.ai"
-                  : "Hidden in MonoCode"}
+                  : "Hidden in Hari"}
             </span>
           ) : (
             <SettingsToggle

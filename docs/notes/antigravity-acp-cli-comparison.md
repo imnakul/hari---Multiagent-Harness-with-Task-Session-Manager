@@ -1,4 +1,4 @@
-# Antigravity ACP and CLI in MonoCode
+# Antigravity ACP and CLI in Hari
 
 Updated: 2026-10-06 (IST). Branch: `nakul/windows-support-upstream-0.7.0`.
 
@@ -9,7 +9,7 @@ The new `antigravity-cli` provider is **Antigravity CLI**, using Google's standa
 ## Selecting and setting up
 
 1. Install the [official CLI](https://antigravity.google/docs/cli/install/) and run
-   `agy` in a terminal once to complete sign-in. MonoCode does not install it or
+   `agy` in a terminal once to complete sign-in. Hari does not install it or
    reuse ACP's helper executable or account profiles.
 2. In **Settings → Providers**, find **Antigravity CLI**, optionally choose its
    executable with the existing binary control, then **Recheck**. Changing a
@@ -24,7 +24,7 @@ The new `antigravity-cli` provider is **Antigravity CLI**, using Google's standa
 
 ## Feature comparison
 
-This table describes what MonoCode exposes, rather than every Antigravity TUI feature.
+This table describes what Hari exposes, rather than every Antigravity TUI feature.
 
 | Feature | Antigravity ACP | Antigravity CLI |
 |---|---|---|
@@ -40,18 +40,18 @@ This table describes what MonoCode exposes, rather than every Antigravity TUI fe
 | Custom-agent selection | Existing ACP capability surface unchanged | Existing Agent dropdown in chat/Quick Composer/automations; selected before first turn, fixed for exact resume |
 | Context occupancy/cost estimates | Existing provider-reported fields | No invented occupancy or pricing; unavailable fields remain absent |
 | Models | Existing ACP catalog | `agy models` discovery and optional low/medium/high effort selection for discovered models |
-| Compaction | Existing ACP behavior; no separate manual MonoCode compaction control | CLI engine compaction retained; no verified manual streaming command, so no manual button |
+| Compaction | Existing ACP behavior; no separate manual Hari compaction control | CLI engine compaction retained; no verified manual streaming command, so no manual button |
 | Plan / orchestration lead mode | Existing ACP workflow | No verified headless planning control; rejected before any process/input rather than running with edit access |
 | Mid-turn steering/native fork | Existing ACP capability limits | Unavailable; queue a follow-up or start a separate chat |
 | AI helpers (commit/PR text) | Existing ACP helper integration | Not exposed for CLI |
-| Multiple MonoCode account profiles | Existing ACP/account behavior | Uses the CLI's own signed-in account |
-| MonoCode Remote/Cloud controls | Existing provider capability limits | Not exposed for this provider |
-| Native conversation discovery folder | Existing Claude/Codex-only folders | No new Antigravity discovery folder in this change; MonoCode-created CLI sessions persist normally |
+| Multiple Hari account profiles | Existing ACP/account behavior | Uses the CLI's own signed-in account |
+| Hari Remote/Cloud controls | Existing provider capability limits | Not exposed for this provider |
+| Native conversation discovery folder | Existing Claude/Codex-only folders | No new Antigravity discovery folder in this change; Hari-created CLI sessions persist normally |
 
 **CLI policy is not a read-only sandbox.** Its saved policy can allow workspace
 reads/edits. Interactive confirmation-required actions are denied in headless
-mode. MonoCode does not silently upgrade another permission mode to Full access.
-Normal Operator/app-control turns keep MonoCode's existing scoped control CLI;
+mode. Hari does not silently upgrade another permission mode to Full access.
+Normal Operator/app-control turns keep Hari's existing scoped control CLI;
 tool execution still depends on the permissions configured in agy. This has not
 been verified with a real provider in this environment.
 
@@ -67,7 +67,7 @@ can be C:. No zero-disk-use or measured speed claim is made.
 
 ## Usage, MCP and agent additions — 2026-10-06
 
-The separate CLI now reuses MonoCode’s quota footer/popover for native model-group
+The separate CLI now reuses Hari’s quota footer/popover for native model-group
 windows/reset times and credit balance. Cumulative conversation tokens remain separate.
 Configured/unknown model shows all groups in the popup instead of borrowing Gemini’s
 quota. Unknown report formats and failed refreshes are visible; `/usage` and `/credits`
@@ -79,7 +79,7 @@ The new desktop UI still needs a signed-in Windows check.
 Settings → MCP includes Antigravity CLI user/workspace configuration and existing
 Enable/Disable switches. Only the native `disabled` flag is changed. Rows say
 Configured/Disabled, not Connected. New chats or Stop/resume reload the configuration;
-MonoCode does not kill a running turn when a switch changes.
+Hari does not kill a running turn when a switch changes.
 
 The existing Agent selector appears in the chat composer, Quick Composer and automation
 editor for CLI models. It discovers documented user/workspace definitions, saves the
@@ -95,9 +95,9 @@ Google documents an [interactive CLI Remote Control mode and a daemon](https://a
 
 These are real provider options. The documented headless protocol does not verify
 that either attaches to the same persistent stdin/stdout process owned by
-MonoCode. This integration therefore adds no Remote toggle and starts no daemon.
+Hari. This integration therefore adds no Remote toggle and starts no daemon.
 Opening a separate CLI/daemon conversation is not advertised as remote control
-of the current MonoCode conversation. A future slice needs same-conversation
+of the current Hari conversation. A future slice needs same-conversation
 verification, phone turns, approvals, Stop, reconnect and native-ID preservation.
 
 ## Verification and remaining manual checks

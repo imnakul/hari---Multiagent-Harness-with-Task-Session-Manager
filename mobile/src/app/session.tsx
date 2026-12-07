@@ -6,7 +6,7 @@ import { projectForRoute } from "@/features/workspace/routing";
 import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { useNativeHeaderHeight } from "@/ui/useNativeHeaderHeight";
 
-// A session a Mono started, opened from its card in the Mono's chat: the
+// A session a Sakha started, opened from its card in the Sakha's chat: the
 // session's own screen, presented over the chat as a native modal, as a file
 // opens (see the root layout).
 export default function SessionSheetRoute() {
@@ -16,7 +16,7 @@ export default function SessionSheetRoute() {
     /** The card's title, for a session the phone's list leaves out. */
     title?: string;
   }>();
-  // A Mono can start one in any of the desktop's projects, picked for the
+  // A Sakha can start one in any of the desktop's projects, picked for the
   // phone or not.
   const project = projectForRoute(useWorkspace().allProjects, projectId);
   const headerHeight = useNativeHeaderHeight();

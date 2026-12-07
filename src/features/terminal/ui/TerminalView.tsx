@@ -538,7 +538,7 @@ function LiveTerminalView({ id, cwd, active, onMetaChange }: Props) {
       cancelAnimationFrame(frame);
       if (raf) cancelAnimationFrame(raf);
       observer.disconnect();
-      outer.classList.remove("monocode-terminal--alt-screen");
+      outer.classList.remove("hari-terminal--alt-screen");
       applySizeRef.current = () => {};
       host.removeEventListener("copy", onCopy);
       host.removeEventListener("paste", onPaste);
@@ -628,7 +628,7 @@ function LiveTerminalView({ id, cwd, active, onMetaChange }: Props) {
   return (
     <div
       ref={outerRef}
-      className="monocode-terminal flex h-full w-full min-h-0 min-w-0 flex-col"
+      className="hari-terminal flex h-full w-full min-h-0 min-w-0 flex-col"
       onMouseDown={() => termRef.current?.focus()}
     >
       {statusMessage ? (
@@ -649,7 +649,7 @@ function LiveTerminalView({ id, cwd, active, onMetaChange }: Props) {
       ) : null}
       <div
         ref={hostRef}
-        className="monocode-terminal-host min-h-0 min-w-0 flex-1 overflow-hidden"
+        className="hari-terminal-host min-h-0 min-w-0 flex-1 overflow-hidden"
       />
     </div>
   );

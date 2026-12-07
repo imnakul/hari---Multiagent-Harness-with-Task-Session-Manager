@@ -35,9 +35,9 @@ also greets you when you come back to a chat you have not looked at for a while.
 ## Plan
 
 **Model** `sessions/model/sessionMetadataAi.ts` (pure, tested):
-- Settings `monocode.sessionMetadataAi` `{ helper: AiHelperTarget | null, instructions, autoDefault }`
+- Settings `hari.sessionMetadataAi` `{ helper: AiHelperTarget | null, instructions, autoDefault }`
   with load/save/subscribe; empty instructions use `DEFAULT_NOTES_INSTRUCTIONS`.
-- Per chat `monocode.sessionAutoNotes` `{ [sessionId]: { on?: boolean, after?: blockId } }`:
+- Per chat `hari.sessionAutoNotes` `{ [sessionId]: { on?: boolean, after?: blockId } }`:
   `autoNotesOn`, `setAutoNotes`, `markAutoNotesDone`, `blocksAfter`.
 - Prompts: `buildLabelPrompt`, `buildNotesPrompt` (fixed rules + style instructions + notes +
   transcript); parsers `parseLabelReply`, `parseNotesReply` (`NOTHING_NEW` → no change);
@@ -52,10 +52,10 @@ then AI helper settings, then the chat's provider, then the rest; each through
 reads blocks from `SessionStateContext`; error line keeps the text untouched.
 
 **Auto writer** `SessionMetadataAutoWriter` (mounted beside the dialog host): observes the store,
-schedules per chat on busy → idle, cancels on busy; skips Monos, chats whose dialog is open, and
+schedules per chat on busy → idle, cancels on busy; skips Sakhas, chats whose dialog is open, and
 saves that would pass `SESSION_NOTES_MAX`; one run per chat at a time; failures stay quiet.
 
-**Cover on open** `model/sessionLastSeen.ts` (`monocode.sessionLastSeen`, newest 300):
+**Cover on open** `model/sessionLastSeen.ts` (`hari.sessionLastSeen`, newest 300):
 `useIdleCover(root, idleMs, enabled, seenKey)` starts covered when the key was last seen longer
 than `idleMs` ago, and records the time when the pane stops being eligible (hidden, closed or
 switched): the last activity if it was covered, else now.
@@ -94,7 +94,7 @@ Built directly (Do mode), no separate spec. Decisions locked in Discuss on 2026-
 - **Content 2A:** one AI run writes tagged points (event, decision, found) linked to their message, plus one Left off line. Tabs: Timeline, Decisions, Files (from edit tool calls, no AI), Notes (the existing notes), Bookmarks.
 - **Key terms 3A:** later.
 - **Bookmarks 4A:** pin a message with a short line; click jumps there; no file restore.
-- Auto notes now updates the panel; notes stay the user's. AI runs read only blocks after `after`; user edits and deletes persist. Monos, inbox asks and remote chats get no panel. Compacted messages show "Earlier in this chat".
+- Auto notes now updates the panel; notes stay the user's. AI runs read only blocks after `after`; user edits and deletes persist. Sakhas, inbox asks and remote chats get no panel. Compacted messages show "Earlier in this chat".
 
 ### Checklist (manual desktop)
 
@@ -108,7 +108,7 @@ Built directly (Do mode), no separate spec. Decisions locked in Discuss on 2026-
 - [ ] Files tab lists edited files newest first; the open button opens the file.
 - [ ] Notes tab shows the notes; Edit notes opens the Session metadata dialog.
 - [ ] Auto notes on: a minute after a turn, new points appear in the Timeline; notes unchanged.
-- [ ] No panel or button in a Mono chat or an inbox ask.
+- [ ] No panel or button in a Sakha chat or an inbox ask.
 
 ## Session overview (L-192)
 

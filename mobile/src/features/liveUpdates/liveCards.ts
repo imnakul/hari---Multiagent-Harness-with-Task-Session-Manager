@@ -3,7 +3,7 @@ import type { Project, SessionSummary } from "@/features/workspace/types";
 
 /**
  * Fork (Hari, L-239): what the Live Update shows — the sessions the user
- * started (on the phone or the computer, not a Mono's) while they run, in
+ * started (on the phone or the computer, not a Sakha's) while they run, in
  * the status bar chip, the Super Island, the top of the shade and the lock
  * screen. Pure, so the rules are tested apart from Android.
  */
@@ -83,7 +83,7 @@ export const sessionUrl = (session: Pick<SessionSummary, "id" | "projectId">) =>
 
 /** Running, or waiting on the user mid-turn. */
 export const isRunning = (session: SessionSummary) =>
-  !session.monoId && (!!session.busy || !!session.waiting);
+  !session.sakhaId && (!!session.busy || !!session.waiting);
 
 /** The sessions the cards follow: those needing the user first, then the newest. */
 export function followedSessions(

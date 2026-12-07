@@ -1,27 +1,27 @@
 import { useSyncExternalStore } from "react";
 import { readFlag, writeFlag } from "./storageFlags";
 
-const SHOW_REMAINING_USAGE_KEY = "monocode.showRemainingUsage";
-const MASK_EMAILS_KEY = "monocode.maskEmails";
-const COMPOSER_AUTOCORRECT_KEY = "monocode.composerAutocorrect";
-const RAIL_MONOS_PINNED_KEY = "monocode.railMonosPinned";
-export const PACED_REVEAL_KEY = "monocode.pacedReveal";
+const SHOW_REMAINING_USAGE_KEY = "hari.showRemainingUsage";
+const MASK_EMAILS_KEY = "hari.maskEmails";
+const COMPOSER_AUTOCORRECT_KEY = "hari.composerAutocorrect";
+const RAIL_SAKHAS_PINNED_KEY = "hari.railSakhasPinned";
+export const PACED_REVEAL_KEY = "hari.pacedReveal";
 
 export const SHOW_REMAINING_USAGE_DEFAULT = true;
 export const MASK_EMAILS_DEFAULT = true;
 export const COMPOSER_AUTOCORRECT_DEFAULT = true;
-export const RAIL_MONOS_PINNED_DEFAULT = false;
+export const RAIL_SAKHAS_PINNED_DEFAULT = false;
 
 /** Fired on `window` whenever the usage meter direction flips (detail: boolean). */
 export const SHOW_REMAINING_USAGE_CHANGE_EVENT =
-  "monocode:showremainingusagechange";
+  "hari:showremainingusagechange";
 /** Fired on `window` whenever email masking flips (detail: boolean). */
-export const MASK_EMAILS_CHANGE_EVENT = "monocode:maskemailschange";
+export const MASK_EMAILS_CHANGE_EVENT = "hari:maskemailschange";
 /** Fired on `window` whenever composer autocorrect flips (detail: boolean). */
 export const COMPOSER_AUTOCORRECT_CHANGE_EVENT =
-  "monocode:composerautocorrectchange";
-/** Fired on `window` whenever Monos are pinned to or unpinned from the icon rail (detail: boolean). */
-export const RAIL_MONOS_PINNED_CHANGE_EVENT = "monocode:railmonospinnedchange";
+  "hari:composerautocorrectchange";
+/** Fired on `window` whenever Sakhas are pinned to or unpinned from the icon rail (detail: boolean). */
+export const RAIL_SAKHAS_PINNED_CHANGE_EVENT = "hari:railsakhaspinnedchange";
 
 export function flagStore(key: string, fallback: boolean, event: string) {
   // Holds a saved value only while storage failed to keep it, so the switch
@@ -68,39 +68,39 @@ const composerAutocorrect = flagStore(
   COMPOSER_AUTOCORRECT_DEFAULT,
   COMPOSER_AUTOCORRECT_CHANGE_EVENT,
 );
-const railMonosPinned = flagStore(
-  RAIL_MONOS_PINNED_KEY,
-  RAIL_MONOS_PINNED_DEFAULT,
-  RAIL_MONOS_PINNED_CHANGE_EVENT,
+const railSakhasPinned = flagStore(
+  RAIL_SAKHAS_PINNED_KEY,
+  RAIL_SAKHAS_PINNED_DEFAULT,
+  RAIL_SAKHAS_PINNED_CHANGE_EVENT,
 );
 const pacedReveal = flagStore(
   PACED_REVEAL_KEY,
   true,
-  "monocode:pacedrevealchange",
+  "hari:pacedrevealchange",
 );
 export const loadPacedReveal = pacedReveal.load;
 export const savePacedReveal = pacedReveal.save;
 export const usePacedReveal = pacedReveal.useFlag;
 
 /** Wrap long lines in chat code blocks (fork, L-197). */
-const codeWrap = flagStore("monocode.codeWrap", true, "monocode:codewrapchange");
+const codeWrap = flagStore("hari.codeWrap", true, "hari:codewrapchange");
 export const saveCodeWrap = codeWrap.save;
 export const useCodeWrap = codeWrap.useFlag;
 
 /** Experimental Continue button on replies (L-189). */
 const continueMode = flagStore(
-  "monocode.continueMode",
+  "hari.continueMode",
   false,
-  "monocode:continuemodechange",
+  "hari:continuemodechange",
 );
 export const loadContinueMode = continueMode.load;
 export const saveContinueMode = continueMode.save;
 export const useContinueMode = continueMode.useFlag;
 
 const newLayoutPromptDismissed = flagStore(
-  "monocode.newLayoutPromptDismissed",
+  "hari.newLayoutPromptDismissed",
   false,
-  "monocode:newlayoutpromptdismissedchange",
+  "hari:newlayoutpromptdismissedchange",
 );
 export const saveNewLayoutPromptDismissed = newLayoutPromptDismissed.save;
 export const useNewLayoutPromptDismissed = newLayoutPromptDismissed.useFlag;
@@ -117,14 +117,14 @@ export const saveMaskEmails = maskEmails.save;
 export const subscribeMaskEmails = maskEmails.subscribe;
 export const useMaskEmails = maskEmails.useFlag;
 
-/** Session and mono composers spell check and autocorrect what you type. */
+/** Session and sakha composers spell check and autocorrect what you type. */
 export const loadComposerAutocorrect = composerAutocorrect.load;
 export const saveComposerAutocorrect = composerAutocorrect.save;
 export const subscribeComposerAutocorrect = composerAutocorrect.subscribe;
 export const useComposerAutocorrect = composerAutocorrect.useFlag;
 
-/** Monos sit at the top of the icon rail instead of inside the project picker. */
-export const loadRailMonosPinned = railMonosPinned.load;
-export const saveRailMonosPinned = railMonosPinned.save;
-export const subscribeRailMonosPinned = railMonosPinned.subscribe;
-export const useRailMonosPinned = railMonosPinned.useFlag;
+/** Sakhas sit at the top of the icon rail instead of inside the project picker. */
+export const loadRailSakhasPinned = railSakhasPinned.load;
+export const saveRailSakhasPinned = railSakhasPinned.save;
+export const subscribeRailSakhasPinned = railSakhasPinned.subscribe;
+export const useRailSakhasPinned = railSakhasPinned.useFlag;

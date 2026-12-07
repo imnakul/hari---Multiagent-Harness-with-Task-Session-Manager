@@ -11,8 +11,8 @@ the app.
 
 ## Locked decisions
 
-- Sessions: every session the user started, from the phone or the computer. A Mono's sessions
-  (`monoId`) are left out.
+- Sessions: every session the user started, from the phone or the computer. A Sakha's sessions
+  (`sakhaId`) are left out.
 - Cards: Settings choice between one combined card (default) and one card per session.
 - Chip: one session shows the time running (chronometer); several show "N busy"; a session that
   needs the user shows "Approve" or "Reply".

@@ -41,14 +41,14 @@ describe("mobileQueue", () => {
     });
   });
 
-  it("shows a Mono only its session-finished notices, without send now", () => {
+  it("shows a Sakha only its session-finished notices, without send now", () => {
     const queue = mobileQueue(
       session({
         busy: true,
         queuedMessages: [
           message("own"),
           message("done", {
-            monoSessionCompletion: { sessionId: "s", title: "Fix", status: "completed" },
+            sakhaSessionCompletion: { sessionId: "s", title: "Fix", status: "completed" },
           }),
         ],
       }),

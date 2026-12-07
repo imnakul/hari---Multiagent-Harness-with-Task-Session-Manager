@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="/monocode.png" />
-    <title>MonoCode</title>
+    <link rel="icon" href="/hari.png" />
+    <title>Hari</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist+Sakha:wght@100..900&family=Geist:wght@100..900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap"
       rel="stylesheet"
     />
     <script>
@@ -16,12 +16,12 @@
         try {
           var root = document.documentElement;
           root.classList.add("has-glass");
-          var hue = localStorage.getItem("monocode.themeHue");
-          var sat = localStorage.getItem("monocode.themeSaturation");
+          var hue = localStorage.getItem("hari.themeHue");
+          var sat = localStorage.getItem("hari.themeSaturation");
           var darkLightness = localStorage.getItem(
-            "monocode.themeDarkLightness",
+            "hari.themeDarkLightness",
           );
-          var opacity = localStorage.getItem("monocode.sidebarOpacity");
+          var opacity = localStorage.getItem("hari.sidebarOpacity");
           if (hue != null) {
             var h = Math.max(0, Math.min(360, Number(hue) || 0));
             root.style.setProperty("--theme-hue", String(h));
@@ -38,7 +38,7 @@
             var o = Math.max(0.15, Math.min(1, Number(opacity) || 0.85));
             root.style.setProperty("--sidebar-opacity", String(o));
           }
-          var scheme = localStorage.getItem("monocode.colorScheme");
+          var scheme = localStorage.getItem("hari.colorScheme");
           if (scheme === "system") {
             scheme = window.matchMedia("(prefers-color-scheme: light)").matches
               ? "light"
@@ -47,7 +47,7 @@
           if (scheme === "light") {
             root.classList.add("theme-light");
           }
-          var bodyGlass = localStorage.getItem("monocode.bodyGlass");
+          var bodyGlass = localStorage.getItem("hari.bodyGlass");
           if (bodyGlass == null || bodyGlass === "1" || bodyGlass === "true") {
             root.classList.add("glass-body");
           }
@@ -114,7 +114,7 @@
   </head>
   <body>
     <div id="boot-splash" aria-hidden="true">
-      <img src="/monocode.png" alt="" />
+      <img src="/hari.png" alt="" />
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

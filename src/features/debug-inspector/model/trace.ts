@@ -703,7 +703,7 @@ export function sanitizedReport(
   });
   return JSON.stringify(
     {
-      format: "monocode-debug-inspector-v1",
+      format: "hari-debug-inspector-v1",
       generatedAt: Date.now(),
       startedAt: value.startedAt,
       enabled: value.enabled,
@@ -726,7 +726,7 @@ export function sanitizedReport(
           "provider lifecycle",
           "child backend PID",
           "child backend exit",
-          "accepted MonoCode submission",
+          "accepted Hari submission",
           "restored provider identity",
           "provider tool identity",
         ].includes(event.source)

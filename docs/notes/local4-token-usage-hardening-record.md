@@ -2,11 +2,11 @@
 
 > **Notice:** This document is a retrospective closeout record for the combined integration hardening stack. The work was already in progress before the current Working Agreement lifecycle was consistently applied across worktrees; this record documents the scope, architecture decisions, dev/installed issues, and verification retroactively rather than pretending it was authored prior to implementation.
 
-- **Workspace:** `E:\Developing\OpenSource\mono-clone`
+- **Workspace:** `E:\Developing\OpenSource\hari`
 - **Branch:** `nakul/windows-support`
 - **Dirty-stack base:** `d76ec55a45a39231b823b1daf90d3a2faac548dd`
 - **Installed artifact version:** `0.1.35-local4-token-usage`
-- **Archived installer:** `E:\Developing\Installable versions\MonoCode_0.1.35-local4-token-usage_x64-setup.exe`
+- **Archived installer:** `E:\Developing\Installable versions\Hari_0.1.35-local4-token-usage_x64-setup.exe`
 - **SHA-256:** `574A196841539C9F410145A2A40226408FD536B2579885140A8A6FD3A33F0068`
 
 ---
@@ -99,7 +99,7 @@ Harden the Windows direct-integration line across six key UX, editor, telemetry,
 - **Quota percent clarity:** Users found consumed percentage ambiguous. Added `Remaining quota` setting in Experimentation section (default OFF) to switch to `XX% left` display.
 - **Notes list flicker on initial open:** Populating notes from asynchronous DB query caused empty state flash. Added `peekNotes()` synchronous cache initialization in `NotesView.tsx`.
 - **Shared hover jumping across items:** Gaps between cards caused highlight pill to collapse and re-expand. Added `data-shared-hover-continuity` parent wrapper.
-- **Installed runtime verdict:** Verified working in installed NSIS build `MonoCode_0.1.35-local4-token-usage_x64-setup.exe`.
+- **Installed runtime verdict:** Verified working in installed NSIS build `Hari_0.1.35-local4-token-usage_x64-setup.exe`.
 
 ---
 

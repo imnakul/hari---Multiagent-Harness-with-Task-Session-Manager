@@ -17,17 +17,17 @@ const button =
   "rounded-lg bg-selection px-3 py-2 text-[13px] font-medium transition-transform duration-100 hover:bg-selection-hover active:scale-96 disabled:opacity-40 disabled:active:scale-100";
 
 function statusLine(status: LinkStatus): { text: string; tone: "ok" | "warn" | "muted" } {
-  if (!status.enabled) return { text: "Off. Ask Aside can’t reach MonoCode.", tone: "muted" };
+  if (!status.enabled) return { text: "Off. Ask Aside can’t reach Hari.", tone: "muted" };
   if (!status.listening)
     return { text: status.status || "Not listening. Try another port.", tone: "warn" };
   if (!status.attached)
-    return { text: "Listening, but no MonoCode window is open to answer.", tone: "warn" };
+    return { text: "Listening, but no Hari window is open to answer.", tone: "warn" };
   return { text: `Listening on 127.0.0.1:${status.port}`, tone: "ok" };
 }
 
 const TONE = { ok: "text-emerald-500", warn: "text-amber-500", muted: "text-content/45" } as const;
 
-/** Fork (L-274): lets Aside's "Ask Aside" panel use MonoCode's CLI models. */
+/** Fork (L-274): lets Aside's "Ask Aside" panel use Hari's CLI models. */
 export function AsideLinkSettings(): ReactElement {
   const [status, setStatus] = useState<LinkStatus | null>(null);
   const [port, setPort] = useState("");
@@ -102,7 +102,7 @@ export function AsideLinkSettings(): ReactElement {
           </p>
         </div>
         <Toggle
-          label="Answer Ask Aside from MonoCode"
+          label="Answer Ask Aside from Hari"
           on={status?.enabled ?? false}
           disabled={!status || busy}
           onChange={(enabled) => void act(() => invoke("aside_link_configure", { enabled }).then(() => undefined))}
@@ -159,7 +159,7 @@ export function AsideLinkSettings(): ReactElement {
           <summary className="cursor-pointer">Connection details</summary>
           <div className="mt-4 flex flex-col gap-3 leading-relaxed">
             <p>
-              MonoCode answers only on this computer (127.0.0.1) and only requests carrying the key it
+              Hari answers only on this computer (127.0.0.1) and only requests carrying the key it
               wrote into Aside’s models.json.
             </p>
             <label className="flex flex-col gap-1.5 text-content/65">

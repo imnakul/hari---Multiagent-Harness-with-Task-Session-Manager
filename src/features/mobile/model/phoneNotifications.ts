@@ -2,7 +2,7 @@
  * Fork (Hari, L-325): the paired phone's notifications, as the Notifications
  * view in Share shows them. The computer keeps them in memory only.
  */
-export const PHONE_NOTIFICATIONS_EVENT = "monocode-phone-notifications-changed";
+export const PHONE_NOTIFICATIONS_EVENT = "hari-phone-notifications-changed";
 
 export type PhoneNotice = {
   key: string;

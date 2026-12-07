@@ -56,10 +56,10 @@ describe("SettingsRail with Experimentation", () => {
 describe("SettingsView Experimentation Page", () => {
   beforeEach(mockLocalStorage);
   afterEach(() => {
-    localStorage.removeItem("monocode.detailedContext");
-    localStorage.removeItem("monocode.remainingQuota");
-    localStorage.removeItem("monocode.compactModelLabels");
-    localStorage.removeItem("monocode.allAccountsUsage");
+    localStorage.removeItem("hari.detailedContext");
+    localStorage.removeItem("hari.remainingQuota");
+    localStorage.removeItem("hari.compactModelLabels");
+    localStorage.removeItem("hari.allAccountsUsage");
   });
 
   it("renders section header and exact copy for the experimental toggles", () => {

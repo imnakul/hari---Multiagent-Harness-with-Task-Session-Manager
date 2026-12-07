@@ -27,8 +27,8 @@ describe("opening behavior preferences", () => {
     expect(loadFileOpeningBehavior()).toBe(FILE_OPENING_BEHAVIOR_DEFAULT);
     expect(loadSessionOpeningBehavior()).toBe(SESSION_OPENING_BEHAVIOR_DEFAULT);
 
-    values.set("monocode.fileOpeningBehavior", "sometimes");
-    values.set("monocode.sessionOpeningBehavior", "current-tab");
+    values.set("hari.fileOpeningBehavior", "sometimes");
+    values.set("hari.sessionOpeningBehavior", "current-tab");
     expect(loadFileOpeningBehavior()).toBe("both");
     expect(loadSessionOpeningBehavior()).toBe("new");
   });

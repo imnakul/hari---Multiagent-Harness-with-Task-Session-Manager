@@ -2,7 +2,7 @@ import { orderedTasks } from "./sessionTasks";
 import type { Task, TaskStatus } from "./tasks";
 
 /**
- * Fork (L-440): "Go on". In Tasks mode MonoCode sends this chat's To do tasks
+ * Fork (L-440): "Go on". In Tasks mode Hari sends this chat's To do tasks
  * to the agent one at a time, after each turn ends. This file is the pure
  * model: the run state, which task is next, when the run stops, the message
  * and the closing summary. `App.tsx` drives it and does the sending.

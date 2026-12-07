@@ -636,7 +636,7 @@ ours:
               </Row>
             )}
             <p className="px-4 py-3 text-[12px] leading-relaxed text-content/45">
-              If the main model's reply is unusable, MonoCode asks it to fix the
+              If the main model's reply is unusable, Hari asks it to fix the
               reply once, then tries the backup once. Sign-in or permission
               errors never switch to the backup. Helpers run without tools and
               can't change your files.

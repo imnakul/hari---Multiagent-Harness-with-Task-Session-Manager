@@ -50,7 +50,7 @@ describe("historyWithLiveSessions", () => {
     status: "active",
     allowedHarnesses: ["codex"],
     maxWorkers: 2,
-    cli: "monocode",
+    cli: "hari",
     continuations: 0,
     requests: {},
     tasks: ["worker-a", "worker-b"].map((id) => ({
@@ -314,17 +314,17 @@ describe("historyWithLiveSessions", () => {
   });
 
   it("stamps composer git onto a live session that is not persisted yet", () => {
-    const session = newSession("cursor", "/tmp/monocode");
+    const session = newSession("cursor", "/tmp/hari");
     session.blocks = [{ id: "u1", role: "user", text: "hello" }];
     session.busy = true;
 
-    const rows = historyWithLiveSessions([], [session], "/tmp/monocode", {
-      repo: "monocode",
+    const rows = historyWithLiveSessions([], [session], "/tmp/hari", {
+      repo: "hari",
       branch: "main",
     });
     expect(rows[0]).toMatchObject({
       id: session.id,
-      repo: "monocode",
+      repo: "hari",
       branch: "main",
     });
   });
@@ -333,7 +333,7 @@ describe("historyWithLiveSessions", () => {
     const history = [
       {
         ...summary("a1", "/tmp/agent-terminal"),
-        repo: "monocode",
+        repo: "hari",
         branch: "main",
       },
     ];
@@ -349,7 +349,7 @@ describe("historyWithLiveSessions", () => {
     );
     const live = rows.find((row) => row.id === session.id);
     expect(live).toMatchObject({
-      repo: "monocode",
+      repo: "hari",
       branch: "fix-gutter",
     });
   });
@@ -361,12 +361,12 @@ describe("historyWithLiveSessions", () => {
     session.branch = "feat/picker";
 
     const rows = historyWithLiveSessions([], [session], "/tmp/agent-terminal", {
-      repo: "monocode",
+      repo: "hari",
       branch: "main",
     });
     expect(rows[0]).toMatchObject({
       id: session.id,
-      repo: "monocode",
+      repo: "hari",
       branch: "feat/picker",
     });
   });
@@ -555,7 +555,7 @@ describe("pinned sessions", () => {
 
 describe("scratchChatSummaries", () => {
   const scratch = (id: string, updatedAt = 1) =>
-    summary(id, `/home/u/.monocode/scratch/${id}`, updatedAt);
+    summary(id, `/home/u/.hari/scratch/${id}`, updatedAt);
 
   it("lists only scratch chats, newest first", () => {
     const history = [
@@ -570,7 +570,7 @@ describe("scratchChatSummaries", () => {
   });
 
   it("leaves out hidden ids such as Activity Ask chats", () => {
-    const live = newSession("cursor", "/home/u/.monocode/scratch/ask1");
+    const live = newSession("cursor", "/home/u/.hari/scratch/ask1");
     live.id = "ask1";
     live.blocks = [{ id: "u1", role: "user", text: "hi" }];
     const rows = scratchChatSummaries([scratch("ask2", 4), scratch("c1", 1)], [live], new Set(["ask1", "ask2"]));
@@ -578,9 +578,9 @@ describe("scratchChatSummaries", () => {
   });
 
   it("merges live scratch sessions and skips ephemeral ones", () => {
-    const live = newSession("cursor", "/home/u/.monocode/scratch/live");
+    const live = newSession("cursor", "/home/u/.hari/scratch/live");
     live.blocks = [{ id: "u1", role: "user", text: "hello" }];
-    const ghost = newSession("cursor", "/home/u/.monocode/scratch/ghost");
+    const ghost = newSession("cursor", "/home/u/.hari/scratch/ghost");
     ghost.ephemeral = true;
     ghost.blocks = [{ id: "u1", role: "user", text: "boo" }];
     const project = newSession("cursor", "/tmp/project-a");
@@ -590,7 +590,7 @@ describe("scratchChatSummaries", () => {
   });
 
   it("dedupes live sessions against their persisted rows", () => {
-    const live = newSession("cursor", "/home/u/.monocode/scratch/c1");
+    const live = newSession("cursor", "/home/u/.hari/scratch/c1");
     live.id = "c1";
     live.blocks = [{ id: "u1", role: "user", text: "newer" }];
     // A live update overlays the stored identity rather than doubling it.
@@ -600,7 +600,7 @@ describe("scratchChatSummaries", () => {
 
   it("shows a live title update before persistence while retaining saved ordering and flags", () => {
     const live = {
-      ...newSession("claude", "/home/u/.monocode/scratch/c1"),
+      ...newSession("claude", "/home/u/.hari/scratch/c1"),
       id: "c1",
       title: "claude · Updated live title",
       model: "claude:opus",
@@ -617,13 +617,13 @@ describe("scratchChatSummaries", () => {
   });
 
   it("keeps a saved title while its cold chat placeholder is loading", () => {
-    const placeholder = { ...newSession("claude", "/home/u/.monocode/scratch/c1"), id: "c1" };
+    const placeholder = { ...newSession("claude", "/home/u/.hari/scratch/c1"), id: "c1" };
     const saved = scratch("c1", 5);
     expect(scratchChatSummaries([saved], [placeholder])[0]).toEqual(saved);
   });
 
   it("adds live sessions missing from history", () => {
-    const live = newSession("cursor", "/home/u/.monocode/scratch/live");
+    const live = newSession("cursor", "/home/u/.hari/scratch/live");
     live.blocks = [{ id: "u1", role: "user", text: "hello" }];
     const rows = scratchChatSummaries([], [live]);
     expect(rows.map((row) => row.id)).toEqual([live.id]);

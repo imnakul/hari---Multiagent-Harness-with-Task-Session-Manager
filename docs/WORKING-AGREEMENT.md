@@ -4,8 +4,8 @@ Read this file fully once per session. It is short on purpose. For anything else
 use the docs map in `AGENTS.md` and open only what the task needs: search large
 files by keyword instead of reading them whole.
 
-`docs/` is tracked on the Windows branches (`nakul/windows-support*`). It is fork
-material: never include it in an upstream pull request.
+`docs/` is tracked on every branch of `imnakul/hari`. It is Hari's own material: never
+include it in an upstream pull request.
 
 ## Upstream-friendly by construction (most important)
 
@@ -76,14 +76,17 @@ is added, changed or removed (it is the record of what this fork has that upstre
 
 ## Git and branches
 
-- For us, `nakul/windows-support` is the main branch: our add-on line on top of upstream
-  MonoCode. Upstream-sync branches (currently `nakul/windows-support-upstream-0.7.0`) are where
-  new upstream releases are merged and checked; they are fast-forwarded into
-  `nakul/windows-support` when Nakul says so. Work on the branch you are told to use.
+- The repo is `imnakul/hari` (remote `origin`). It has two long-lived branches:
+  `feature-development-local16` is the development line, where features and upstream
+  merges land first; `main` is the release line. Every push to `main` builds and
+  publishes a release (`.github/workflows/hari-release.yml`, version rules in
+  `monocode2harimigration.md` §9), so merge into `main` only when Nakul says so. Work on
+  the branch you are told to use.
+- The upstream app is the git remote `upstream` (read-only). Upstream intake follows
+  `docs/NOTES.md` and re-runs the rename tool from `monocode2harimigration.md`.
 - No new worktree per feature. Create a worktree or separate branch only when asked
   (for example, parallel agents building at the same time).
-- Never touch upstream `hardbeat920/monocode` — fork (`imnakul/monocode-clone`) only, and
-  push only when told.
+- Never push to `upstream` — `origin` (`imnakul/hari`) only, and push only when told.
 - Merge conflicts: STOP. Explain incoming-vs-ours, consequences and a suggestion in simple
   language, file by file. Never auto-decide.
 - Another session's work in progress is hands-off unless told otherwise.

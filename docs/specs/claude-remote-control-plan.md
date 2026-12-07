@@ -1,4 +1,4 @@
-# Draft — Claude Remote Control for MonoCode sessions — spec
+# Draft — Claude Remote Control for Hari sessions — spec
 
 - Tier: complex (async process control, persistence, a protocol change, turns started from another device)
 - Branch: `nakul/windows-support-upstream-0.7.0` · Snapshot: `25cde00`, 2026-10-03 · Status: Draft
@@ -6,22 +6,22 @@
 
 ## Idea
 
-Let a MonoCode Claude session be continued from the Claude phone app and claude.ai/code, while it stays live in MonoCode.
-Both sides can send messages; MonoCode keeps running the session on this machine.
+Let a Hari Claude session be continued from the Claude phone app and claude.ai/code, while it stays live in Hari.
+Both sides can send messages; Hari keeps running the session on this machine.
 
-User story: "I start a Claude chat in MonoCode, turn on Remote Control, leave my desk, and keep steering it from my phone.
-When I come back, MonoCode shows what happened."
+User story: "I start a Claude chat in Hari, turn on Remote Control, leave my desk, and keep steering it from my phone.
+When I come back, Hari shows what happened."
 
 ## Research (2026-10-03)
 
 ### What exists, and what we may use
 
-- The official rule we follow: MonoCode only drives the official `claude` binary. We never read the claude.ai login token
+- The official rule we follow: Hari only drives the official `claude` binary. We never read the claude.ai login token
   or call Anthropic's private web API. Anthropic has said since 2026-02-19 that using subscription login tokens in
   third-party tools breaks their terms, and has blocked it since 2026-04-04.
 - `claude --remote-control` (alias `--rc`) and `claude remote-control` (server mode) are documented, but only for
   **interactive** sessions and server mode (https://code.claude.com/docs/en/remote-control).
-- MonoCode runs Claude headless: `-p --input-format stream-json --output-format stream-json`
+- Hari runs Claude headless: `-p --input-format stream-json --output-format stream-json`
   (`buildClaudeSpawnArgs`, `src/integrations/harness/providers/claude/claudeProtocol.ts:465-532`).
 - The installed CLI (2.1.288) has a built-in, **undocumented** stream-json control request for this. Its own SDK client sends:
   `{ subtype: "remote_control", enabled, name?, reattach_session_id?, keep_session_on_exit?, work_secret? }`
@@ -45,7 +45,7 @@ When I come back, MonoCode shows what happened."
   "Attaching to an existing cloud session is not enabled for your account". No CLI command lists cloud sessions.
 - Codex: `codex cloud` has `exec`, `list`, `status`, `diff`, `apply`. There is no live log stream and no follow-up message
   command; both are only requested in openai/codex issue #24777 (open, 2026-05-27).
-  So Codex cloud tasks cannot be watched or steered live from MonoCode either.
+  So Codex cloud tasks cannot be watched or steered live from Hari either.
 - Other harnesses (Munder Difflin, Orca, T3 Code, Pi web tools, CloudCLI) solve "from my phone" by running the agent on a
   machine they control plus Remote Control or their own relay. Munder Difflin uses Claude's `/remote-control`.
   Only a 2-star reverse-engineered project (`claude-rc-api`) reads cloud sessions live, through the private API we will not use.
@@ -56,8 +56,8 @@ When I come back, MonoCode shows what happened."
 1. A per-session Remote Control switch for **local** Claude sessions: on, off, status, link to open on the phone.
 2. A one-time-consent error that tells the user exactly what to run.
 3. The Claude process of a session with Remote Control on is not idle-parked.
-4. Remote Control is turned back on automatically when MonoCode restarts that session's Claude process.
-5. A turn started from the phone never corrupts MonoCode's own turn state (safe minimum; full rendering is Phase 2).
+4. Remote Control is turned back on automatically when Hari restarts that session's Claude process.
+5. A turn started from the phone never corrupts Hari's own turn state (safe minimum; full rendering is Phase 2).
 6. A global default in Settings: "Turn on Remote Control for new Claude chats".
 
 ## Out of scope
@@ -79,7 +79,7 @@ Record every answer in the table below before Phase 1 starts. Phase 1 needs F1�
    `claude -p --input-format stream-json --output-format stream-json --verbose --permission-prompt-tool stdio | tee ~/rc-probe.jsonl`
 3. Paste these lines one at a time (Enter after each):
    - `{"type":"control_request","request_id":"p1","request":{"subtype":"initialize"}}`
-   - `{"type":"control_request","request_id":"p2","request":{"subtype":"remote_control","enabled":true,"name":"MonoCode probe"}}`
+   - `{"type":"control_request","request_id":"p2","request":{"subtype":"remote_control","enabled":true,"name":"Hari probe"}}`
 4. Open the `session_url` from the `p2` response on the phone. Send "say hi" from the phone.
 5. From the phone: "create a file probe.txt with the word hi". Answer the permission prompt on the phone.
 6. In the terminal paste: `{"type":"user","message":{"role":"user","content":"say bye"}}` and watch the phone.
@@ -106,7 +106,7 @@ Record every answer in the table below before Phase 1 starts. Phase 1 needs F1�
   sends `initialize` and waits for it (`claude.ts:786-791`), then emits `session.providerBound` and `session.started`.
 - `sendControl(live, request, opts)` `claude.ts:2222` sends any control request with a timeout (`CONTROL_TIMEOUT_MS` 5 s, `claude.ts:233`).
   `requestClaudeControl` `claude.ts:2309` only allows read-only subtypes (`READ_ONLY_CLAUDE_CONTROL_SUBTYPES` `claude.ts:2304`), so it cannot be reused.
-- stdout handling: `handleLine` `claude.ts:874`. Control requests from Claude (approvals) are handled whether or not a MonoCode turn is active
+- stdout handling: `handleLine` `claude.ts:874`. Control requests from Claude (approvals) are handled whether or not a Hari turn is active
   (`claude.ts:898-914`). Cancel requests resolve pending approvals (`claude.ts:881-896`). Turn end needs `live.activeTurn`
   (`claude.ts:2003`, `2119-2129`); `noteClaudeTurnStarted` returns early without an active turn (`claude.ts:2003`).
 - Stop: `stopClaudeSession` `claude.ts:478`, `forgetClaudeSession` `claude.ts:505`.
@@ -121,17 +121,17 @@ Record every answer in the table below before Phase 1 starts. Phase 1 needs F1�
 
 ## Proposed behavior and invariants
 
-- I1. MonoCode never reads, copies or sends the claude.ai login token. Remote Control is only turned on through the `claude` process.
-- I2. Remote Control state shown in MonoCode comes from the Claude process (control response or process exit), never assumed.
+- I1. Hari never reads, copies or sends the claude.ai login token. Remote Control is only turned on through the `claude` process.
+- I2. Remote Control state shown in Hari comes from the Claude process (control response or process exit), never assumed.
 - I3. While a session's Remote Control is on, its Claude process is not idle-parked. Turning it off restores normal parking.
-- I4. A MonoCode turn is never ended by the `result` of a turn the phone started, and a phone turn never leaves MonoCode stuck busy.
+- I4. A Hari turn is never ended by the `result` of a turn the phone started, and a phone turn never leaves Hari stuck busy.
 - I5. Turning Remote Control on or off never interrupts a running turn.
 - I6. The user's choice survives app restart; the live link does not (a new process gives a new link unless F8 says otherwise).
 - I7. Only `harness === "claude"` local sessions show the switch. Remote-host projects (globe) hide it in Phase 1.
 
 ## States and transitions
 
-Runtime status (in memory, per MonoCode session id): `off | connecting | on | needs-consent | failed`.
+Runtime status (in memory, per Hari session id): `off | connecting | on | needs-consent | failed`.
 Desired choice (persisted): `boolean`.
 
 | State | Event | Next | User sees |
@@ -149,28 +149,28 @@ Desired choice (persisted): `boolean`.
 ## Acceptance criteria
 
 - AC-1 Given a local idle Claude session with a live process, when the user picks "Turn on Remote Control",
-  then MonoCode writes exactly one `control_request` with `request.subtype === "remote_control"`, `enabled: true`, `name` = session title,
+  then Hari writes exactly one `control_request` with `request.subtype === "remote_control"`, `enabled: true`, `name` = session title,
   and on success shows "Remote Control on" with the returned `session_url`.
-- AC-2 Given a local Claude session with no live process, when the user turns it on, then MonoCode calls `ensureLive` first
+- AC-2 Given a local Claude session with no live process, when the user turns it on, then Hari calls `ensureLive` first
   (same settings as the next send would use), then sends the request. No user message is written.
 - AC-3 Given the request fails with the one-time-consent text, then status is `needs-consent`, the notice shows the exact copy below,
   and desired stays true.
-- AC-4 Given status `on`, when the user picks "Turn off Remote Control", then MonoCode sends `enabled: false`; on success status is `off`,
+- AC-4 Given status `on`, when the user picks "Turn off Remote Control", then Hari sends `enabled: false`; on success status is `off`,
   desired is false, and normal idle parking is scheduled if no turn is running.
-- AC-5 Given desired true, when 5 minutes pass with no MonoCode turn, then the process is still running (no idle park).
+- AC-5 Given desired true, when 5 minutes pass with no Hari turn, then the process is still running (no idle park).
 - AC-6 Given desired true and status `on`, when the process exits, then status becomes `off` with the "paused" text, desired stays true,
   and the next `ensureLive` for that session sends the enable request again after `initialize`.
-- AC-7 Given a MonoCode turn is running, when the user toggles Remote Control, then the control request is sent without waiting
+- AC-7 Given a Hari turn is running, when the user toggles Remote Control, then the control request is sent without waiting
   for the turn and the turn continues normally.
-- AC-8 Given Remote Control is on and no MonoCode turn is active, when Claude emits a `system` `init`, `assistant` or `stream_event`
-  line (a phone-started turn), then MonoCode marks `live.externalTurn = true`, emits one `status` event
+- AC-8 Given Remote Control is on and no Hari turn is active, when Claude emits a `system` `init`, `assistant` or `stream_event`
+  line (a phone-started turn), then Hari marks `live.externalTurn = true`, emits one `status` event
   "Claude is answering a message sent from another device.", and emits no message deltas for that turn (Phase 1 minimum).
 - AC-9 Given `live.externalTurn` is true, when Claude emits `result`, then `externalTurn` becomes false, one `status` event
-  "The other device's turn finished. Reopen this chat to load it." is emitted, and no MonoCode turn state changes.
-- AC-10 Given `live.externalTurn` is true, when the user sends from MonoCode, then `sendClaudeTurn` waits until the external
-  `result` before writing the user message; the MonoCode turn then runs normally and ends on its own `result`.
-- AC-11 Given an external turn asks for a permission (`can_use_tool`), then MonoCode shows the approval as it does today;
-  if the phone answers first and Claude sends a cancel request, the MonoCode approval closes (existing path `claude.ts:881-896`).
+  "The other device's turn finished. Reopen this chat to load it." is emitted, and no Hari turn state changes.
+- AC-10 Given `live.externalTurn` is true, when the user sends from Hari, then `sendClaudeTurn` waits until the external
+  `result` before writing the user message; the Hari turn then runs normally and ends on its own `result`.
+- AC-11 Given an external turn asks for a permission (`can_use_tool`), then Hari shows the approval as it does today;
+  if the phone answers first and Claude sends a cancel request, the Hari approval closes (existing path `claude.ts:881-896`).
 - AC-12 Given the Settings switch "Turn on Remote Control for new Claude chats" is on, when a new Claude session sends its first turn,
   then Remote Control is requested right after `initialize` and before the user message is written.
 - AC-13 Given app restart, when a session that had desired true is opened and runs, then AC-6's re-enable happens; no Claude process
@@ -188,7 +188,7 @@ Desired choice (persisted): `boolean`.
   A failure here must not fail `ensureLive`; it only sets status `failed` or `needs-consent`.
 - Rapid on/off/on: each user action increments a per-session `remoteControlGeneration`. A response is applied only if its generation
   is still current. The last action wins; the process may briefly enable then disable, which is acceptable.
-- External turn vs MonoCode send: `externalTurn` is set only when `!live.activeTurn`. `sendClaudeTurn` awaits
+- External turn vs Hari send: `externalTurn` is set only when `!live.activeTurn`. `sendClaudeTurn` awaits
   `live.externalTurnDone` (a promise resolved by the external `result` or by process exit) before writing.
 
 ## Implementation plan (Phase 1)
@@ -222,9 +222,9 @@ Desired choice (persisted): `boolean`.
    - `export function canHarnessRemoteControl(id: HarnessId): boolean`.
 5. `claudeAdapter.ts`: wire `setRemoteControl: setClaudeRemoteControl`.
 6. `src/features/settings/model/settings.ts` (next to `loadClaudeHooks`, line 1191):
-   - `loadClaudeRemoteControlDefault()` / `saveClaudeRemoteControlDefault(value)` with key `monocode.claudeRemoteControlDefault`, default false.
-   - `loadRemoteControlSessions(): Set<string>` / `saveRemoteControlSessions(ids)` with key `monocode.claudeRemoteControlSessions`
-     (JSON array of MonoCode session ids). Decision D2 explains why not the Rust store.
+   - `loadClaudeRemoteControlDefault()` / `saveClaudeRemoteControlDefault(value)` with key `hari.claudeRemoteControlDefault`, default false.
+   - `loadRemoteControlSessions(): Set<string>` / `saveRemoteControlSessions(ids)` with key `hari.claudeRemoteControlSessions`
+     (JSON array of Hari session ids). Decision D2 explains why not the Rust store.
 7. `src/features/sessions/model/session.ts`: in-memory only fields on `Session`:
    `remoteControlStatus?: RemoteControlStatus; remoteControlUrl?: string; remoteControlMessage?: string`.
    `core/apply.ts`: handle `remoteControl.changed` by setting these three fields.
@@ -243,7 +243,7 @@ Desired choice (persisted): `boolean`.
 - Menu: "Turn on Remote Control" / "Turn off Remote Control". Description line: "Continue this chat from the Claude app or claude.ai".
 - Pill states: "Remote Control on" (accent dot) · "Connecting…" · "Remote Control paused — reconnects when this chat runs again" ·
   "Remote Control needs a one-time setup" · "Remote Control failed".
-- Consent notice: "Remote Control needs a one-time confirmation that MonoCode can't show. Open a terminal, run `claude`, type
+- Consent notice: "Remote Control needs a one-time confirmation that Hari can't show. Open a terminal, run `claude`, type
   `/remote-control`, accept, then come back and click Try again."
 - Failure notice: "Couldn't turn on Remote Control: <message>". Common causes line: "Check that you're signed in with a Claude
   subscription (not an API key) and that Remote Control is allowed for your organization."
@@ -266,7 +266,7 @@ frontend-ui (menu item, pill, settings row), testing conventions from the repo.
 | AC-7 | live adapter | `claudeControl.test.ts` | toggle during an active turn: control request written, turn ends on its own `result` |
 | Rapid toggles | live adapter | `claudeControl.test.ts` | on/off/on with deferred responses resolving out of order; final status matches last action |
 | Generation change | live adapter | `claudeControl.test.ts` | process replaced before response arrives: stale response ignored |
-| AC-8, AC-9 | live adapter | `claudeLive.test.ts` | lines with no active turn while on: one status event, no deltas; `result` ends external turn without touching MonoCode turn |
+| AC-8, AC-9 | live adapter | `claudeLive.test.ts` | lines with no active turn while on: one status event, no deltas; `result` ends external turn without touching Hari turn |
 | AC-10 | live adapter | `claudeLive.test.ts` | send during external turn waits for its `result`; process exit also releases the wait |
 | AC-11 | live adapter | `claudeLive.test.ts` | approval during external turn, then cancel request closes it |
 | AC-12, AC-13 | app model | test beside the App wiring helper | default on: enable sent after initialize and before the first user message; app restart does not spawn |
@@ -284,7 +284,7 @@ frontend-ui (menu item, pill, settings row), testing conventions from the repo.
 2. Leave it idle 10 minutes; the phone can still send.
 3. Turn off; the phone shows the session ended.
 4. Fresh machine without consent: the consent notice and Try again work.
-5. Quit MonoCode with it on; reopen the chat and send; a new link appears.
+5. Quit Hari with it on; reopen the chat and send; a new link appears.
 6. Windows: no console window flashes when toggling.
 
 ## Facts, decisions, assumptions
@@ -302,11 +302,11 @@ Decisions:
 Assumptions (to be confirmed by Phase 0):
 - A1. The enable response contains `session_url` (F1).
 - A2. Phone-started turns produce normal stream-json lines on stdout (F4).
-- A3. When the phone answers a permission first, Claude sends a cancel for MonoCode's pending request (F5).
+- A3. When the phone answers a permission first, Claude sends a cancel for Hari's pending request (F5).
 
 ## Open questions
 
-- Q1 (Nakul): Should sessions with Remote Control on start automatically when MonoCode launches, so the phone works without touching the desktop? (D4 says no for Phase 1.)
+- Q1 (Nakul): Should sessions with Remote Control on start automatically when Hari launches, so the phone works without touching the desktop? (D4 says no for Phase 1.)
 - Q2: After Phase 0, should Phase 2 render phone turns live in the transcript, or reload them from Claude's transcript file when the turn ends?
 - Q3: Keep the same phone link across process restarts using `reattach_session_id` (depends on F8)?
 

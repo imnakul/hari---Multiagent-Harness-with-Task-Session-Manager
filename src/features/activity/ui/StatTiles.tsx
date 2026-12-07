@@ -25,7 +25,7 @@ export function StatTiles({
   aw: AwSummary | null;
   /** Fork (L-398): phone time to add to "You, active"; null while Phone is off. */
   phoneMs?: number | null;
-  /** Fork (L-398): false when MonoCode is off, which hides the agent tiles. */
+  /** Fork (L-398): false when Hari is off, which hides the agent tiles. */
   showAgents?: boolean;
 }): ReactElement {
   const awReady = aw?.available === true;

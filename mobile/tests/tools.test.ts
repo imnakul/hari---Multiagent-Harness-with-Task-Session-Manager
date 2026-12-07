@@ -33,7 +33,7 @@ vi.mock("@/features/link/linkStream", () => ({
 }));
 
 const projects = [
-  { name: "Mono", path: "E:\\Code\\mono" },
+  { name: "Sakha", path: "E:\\Code\\sakha" },
   { name: "Alpha", path: "E:\\Code\\alpha" },
 ] as Project[];
 
@@ -53,14 +53,14 @@ describe("groupTasks", () => {
     const groups = groupTasks(
       [
         task("loose"),
-        task("m1", { projectCwd: "e:/code/mono/" }),
+        task("m1", { projectCwd: "e:/code/sakha/" }),
         task("a1", { projectCwd: "E:\\Code\\alpha" }),
         task("gone", { projectCwd: "E:\\Code\\alpha", archived: true }),
         task("other", { projectCwd: "D:\\work\\beta" }),
       ],
       projects,
     );
-    expect(groups.map((group) => group.label)).toEqual(["Alpha", "beta", "Mono", "No project"]);
+    expect(groups.map((group) => group.label)).toEqual(["Alpha", "beta", "Sakha", "No project"]);
     expect(groups[0].tasks.map((each) => each.id)).toEqual(["a1"]);
   });
 
@@ -148,7 +148,7 @@ describe("updateTask", () => {
 
 describe("projectLabel", () => {
   it("names a known project, else the folder", () => {
-    expect(projectLabel("E:/Code/Mono", projects)).toBe("Mono");
+    expect(projectLabel("E:/Code/Sakha", projects)).toBe("Sakha");
     expect(projectLabel("C:\\x\\notes\\", projects)).toBe("notes");
     expect(projectLabel(null, projects)).toBeNull();
   });

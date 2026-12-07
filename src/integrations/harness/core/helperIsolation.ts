@@ -14,13 +14,13 @@ export const HELPER_ISOLATION: Record<
   "antigravity-cli": {
     verified: false,
     reason:
-      "Antigravity's built-in tools can't be switched off. If it tries to use one, MonoCode stops it and the reply fails.",
+      "Antigravity's built-in tools can't be switched off. If it tries to use one, Hari stops it and the reply fails.",
   },
   // Fork (L-255): plan mode in an empty folder; a tool call fails the reply.
   "command-code": {
     verified: false,
     reason:
-      "Command Code's built-in tools can't be switched off. If it tries to use one, MonoCode stops it and the reply fails.",
+      "Command Code's built-in tools can't be switched off. If it tries to use one, Hari stops it and the reply fails.",
   },
 };
 

@@ -11,7 +11,7 @@ existing chat UI. Claude owns native context; no summary transfer.
 
 ## Research
 
-- MonoCode already has Unix PTYs / Windows ConPTY and structured Claude events.
+- Hari already has Unix PTYs / Windows ConPTY and structured Claude events.
 - Orca `main` uses terminal composer ownership, transcript observation and hooks.
   Its terminal draft scanner explicitly distinguishes typed input from placeholders.
 - The user's recorded Orca runs show `cli` routing and approximately 1.4% of the
@@ -63,7 +63,7 @@ test now sends two turns before and two after native resume, in both permissions
 Final web gate passed (6,823 tests / 618 files, including both real Linux CLI
 four-turn cases); strict TypeScript and Windows-target fixture format/Clippy pass.
 Source `8b151667544ab4a27f8d172c1650bc06aaff71a5` passed production-path native
-Windows run [39007414449](https://github.com/imnakul/hari---Multiagent-Harness-with-Task-Session-Manager/actions/runs/39007414449):
+Windows run [39007414449](https://github.com/imnakul/hari/actions/runs/39007414449):
 CLI 2.1.302 on Windows 2022/2025, two exact messages before and two after native
 resume in both permissions. No terminal view opened and no driving input was
 reported. Experimental host input transforms are absent. The production web
@@ -135,7 +135,7 @@ the exact fake temporary folder in a recognized trust menu; it verifies the
 selection before Enter. A fifth probe encodes all runtime input, rather than
 DA1 alone, to distinguish input translation from device-attribute handling.
 Downloaded captures are under
-`/tmp/monocode-win2022-capture`; a two-second delayed DA1 reply still passes on
+`/tmp/hari-win2022-capture`; a two-second delayed DA1 reply still passes on
 Unix, so delay alone is not established as the source.
 
 Repair after the first Windows trial (2026-10-16): user reported a readiness
@@ -238,14 +238,14 @@ User authorized publishing all changes on 2026-10-16. Publish to the requested
 `nakul/windows-support-upstream-0.10.0` branch; the final pre-commit web/TypeScript gate passed (6,788 tests / 614 files).
 No installer is requested.
 
-Local development with separate MonoCode data:
+Local development with separate Hari data:
 ```sh
 git switch nakul/windows-support-upstream-0.10.0
 git pull --ff-only
 npm ci
 npm run tauri:dev-profile
 ```
-This uses `com.monocode.desktop.dev` / MonoCode Dev for app data and webview
+This uses `com.imnakul.hari.desktop.dev` / Hari Dev for app data and webview
 storage. Default Claude/Codex login, native transcripts and quota are provider-owned
 and remain shared. Select Claude Code — Interactive in the composer. On Windows,
 use the native `claude.exe` and have the Rust/MSVC desktop build prerequisites installed.
@@ -345,7 +345,7 @@ Separate human desktop/provider checklist (`npm run tauri dev`):
 - Stop/exit report access, Forget cleanup, both existing picker layouts and the
   actual composer-to-report/clipboard path pass regression tests. No Rust source
   changed. Final full web suite **6,811 tests / 618 files passed**, including both opt-in real CLI cases; strict TypeScript and production web/host builds passed. Existing CSS optimizer/bundle warnings remain.
-- Human Windows follow-up after updating: send once in the same MonoCode chat.
+- Human Windows follow-up after updating: send once in the same Hari chat.
   If startup fails, open the model picker, Open native terminal, then Copy
   diagnostics before using the terminal or retrying. Paste the copied JSON.
   If the process has stopped, View startup diagnostics opens the retained report.

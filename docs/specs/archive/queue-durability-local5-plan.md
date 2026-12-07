@@ -3,7 +3,7 @@
 - Workflow status: Done (historical spec, labeled at Nakul's request). Existing verification caveats below are preserved.
 
 
-Worktree: E:\Developing\OpenSource\mono-clone-queue-local5
+Worktree: E:\Developing\OpenSource\hari-queue-local5
 Branch: feature/queue-durability-local5
 Base commit: 81ade2043cbb1835246e745a64be37297dea976a
 
@@ -11,7 +11,7 @@ Base commit: 81ade2043cbb1835246e745a64be37297dea976a
 
 The local4 release delivered user-facing Queue/Steer interaction: keybindings (Enter/Ctrl+Enter/Shift+Enter), tooltip mapping, queue card editing/removal, auto-dispatch ordering, pause on Stop with Resume, and canSteer: false on Antigravity.
 However, local4 has durability and reliability gaps around that queue:
-1. Queued follow-ups live only in TypeScript React memory (`Session.queuedMessages`). Closing or restarting MonoCode drops all queued messages.
+1. Queued follow-ups live only in TypeScript React memory (`Session.queuedMessages`). Closing or restarting Hari drops all queued messages.
 2. If a provider turn fails, the auto-flush effect immediately fires the next queued message into the broken turn/session instead of waiting for the user.
 3. Clicking the explicit Steer button on an existing queued row for non-native providers (or for Plan intent) marks the session active/idle before provider cancellation finishes, racing the active turn.
 4. Explicit Steer forwards text, attachments, and cards, but omits the queued row's `intent` (e.g. Plan vs Build/Default).
@@ -153,9 +153,9 @@ Installed candidate verified working by Nakul; no installed-runtime issues were 
    - `npm run check:web`: 151 test files, 1609 tests passed (0 failures), 0 TS errors.
    - `npm run check:rust`: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, and `cargo test` (228 tests passed, 0 failures, 0 warnings).
    - `git diff --check`: 0 whitespace errors.
-   - Read-only prototype `E:\Developing\OpenSource\mono-clone-queue` verified untouched.
-   - Main repo `E:\Developing\OpenSource\mono-clone` verified clean.
-   - Working tree in `E:\Developing\OpenSource\mono-clone-queue-local5` left uncommitted for Nakul's independent code review.
+   - Read-only prototype `E:\Developing\OpenSource\hari-queue` verified untouched.
+   - Main repo `E:\Developing\OpenSource\hari` verified clean.
+   - Working tree in `E:\Developing\OpenSource\hari-queue-local5` left uncommitted for Nakul's independent code review.
 
 ## Independent Review Findings (Correction Pass)
 
@@ -325,8 +325,8 @@ akul/windows-support, tag creation/push, and release close-out.
 - **Head Commit**: `06e36683325d954f9a8f3cf2f7fd1bda568567da`
 - **Remote Push**: `personal/feature/queue-durability-local5` (pushed; zero pushes to `origin`)
 - **Installer Binary**:
-  - Path: `E:\Developing\Installable versions\MonoCode_0.1.35-local5-queue-durability_x64-setup.exe`
-  - Bundle Path: `E:\Developing\OpenSource\mono-clone-queue-local5\target\release\bundle\nsis\MonoCode_0.1.35-local5-queue-durability_x64-setup.exe`
+  - Path: `E:\Developing\Installable versions\Hari_0.1.35-local5-queue-durability_x64-setup.exe`
+  - Bundle Path: `E:\Developing\OpenSource\hari-queue-local5\target\release\bundle\nsis\Hari_0.1.35-local5-queue-durability_x64-setup.exe`
   - File Size: 9,403,036 bytes (8.97 MB)
   - SHA-256: `5F4BE05AEEE193C346304EAF4867E6256BF854757A1BEC6C718FA0CAED0541DF`
 

@@ -11,30 +11,30 @@
 - Position in the batch: first of six (umbrella slice 1). Order: slice 1 approvals → slice 2 Claude live controls → slice 4 context → slice 3 native branch → slice 5 AI helpers → slice 6 forms. Implement and integrate one slice at a time: each slice is merged into `nakul/windows-support` and verified before the next worktree is cut.
 - Prerequisite baseline: the `nakul/windows-support` commit that contains the umbrella baseline checkpoint (the retained changes reviewed and committed). No other slice is required. For this slice the baseline is the checkpoint commit itself: baseline = checkpoint = `a65bd4e4b0c2742cd0fc54a4087358471efc3888` (recorded in the umbrella plan).
 - Dependencies: None. Later slices build on this one: slice 2 and slice 5 extend `buildClaudeSpawnArgs` after its `allowedTools` change, and slice 6 adds the form path after this slice's `codexMcpConfirmation` grant logic.
-- Verify before starting: `git -C E:\Developing\OpenSource\mono-clone cat-file -e a65bd4e4b0c2742cd0fc54a4087358471efc3888^{commit}` succeeds; `git -C E:\Developing\OpenSource\mono-clone merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 a65bd4e4b0c2742cd0fc54a4087358471efc3888` succeeds; `git -C E:\Developing\OpenSource\mono-clone merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 nakul/windows-support` succeeds. If any check fails, or either SHA is missing from the handoff, stop and report Blocked. Don't pick a baseline yourself.
-- Worktree: once this spec is Todo, you are authorized to create this slice's worktree yourself, from the verified baseline only: `git -C E:\Developing\OpenSource\mono-clone worktree add E:\Developing\OpenSource\mono-clone-session-approval-scopes -b feature/session-approval-scopes a65bd4e4b0c2742cd0fc54a4087358471efc3888`. Run the storage check first; the worktree needs its own `npm install` (about 400 MB). Don't create any other branch or worktree. If the path or branch already exists, stop and ask.
-- Local docs and profile: `docs/` is ignored by the committed `.gitignore`, and `.agents/` by `.git/info/exclude`, which every worktree shares. The new worktree therefore has neither. Read them by absolute path from the main checkout: `E:\Developing\OpenSource\mono-clone\docs\...` and `E:\Developing\OpenSource\mono-clone\.agents\PROFILE.local.md`. Write status, retro and changelog updates to those main-checkout files only. Don't copy them into the worktree; never `git add -f` them.
-- Shared resources: don't edit source, run installs or write build output (`node_modules`, `dist`, Cargo `target`) in the main checkout or any other worktree. Leave `mono-clone-hari`, `mono-clone-remote` and the stashes untouched.
+- Verify before starting: `git -C E:\Developing\OpenSource\hari cat-file -e a65bd4e4b0c2742cd0fc54a4087358471efc3888^{commit}` succeeds; `git -C E:\Developing\OpenSource\hari merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 a65bd4e4b0c2742cd0fc54a4087358471efc3888` succeeds; `git -C E:\Developing\OpenSource\hari merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 nakul/windows-support` succeeds. If any check fails, or either SHA is missing from the handoff, stop and report Blocked. Don't pick a baseline yourself.
+- Worktree: once this spec is Todo, you are authorized to create this slice's worktree yourself, from the verified baseline only: `git -C E:\Developing\OpenSource\hari worktree add E:\Developing\OpenSource\hari-session-approval-scopes -b feature/session-approval-scopes a65bd4e4b0c2742cd0fc54a4087358471efc3888`. Run the storage check first; the worktree needs its own `npm install` (about 400 MB). Don't create any other branch or worktree. If the path or branch already exists, stop and ask.
+- Local docs and profile: `docs/` is ignored by the committed `.gitignore`, and `.agents/` by `.git/info/exclude`, which every worktree shares. The new worktree therefore has neither. Read them by absolute path from the main checkout: `E:\Developing\OpenSource\hari\docs\...` and `E:\Developing\OpenSource\hari\.agents\PROFILE.local.md`. Write status, retro and changelog updates to those main-checkout files only. Don't copy them into the worktree; never `git add -f` them.
+- Shared resources: don't edit source, run installs or write build output (`node_modules`, `dist`, Cargo `target`) in the main checkout or any other worktree. Leave `hari-hari`, `hari-remote` and the stashes untouched.
 
 ## In plain words
-Today every approval in a Claude or Codex chat is one-time. A tool you have already allowed, such as a SocratiCode search, asks again on every call. After this change, approval prompts that support it get a third button, **Allow for session**. After you click it, matching requests in that chat stop asking. Claude chats keep the grant even when MonoCode restarts the Claude process. Codex keeps it for MCP tools; Codex commands and file edits ask again after Codex restarts. Nothing is written to your Claude or Codex settings files, and grants end when the chat is closed or MonoCode quits. This is not "Always allow": nothing is remembered across chats or restarts of MonoCode. For Codex MCP tools, the button appears only when the request matches a shape MonoCode has verified; anything unrecognized stays a normal one-time approval. The repeated SocratiCode prompt in Codex counts as fixed only after a live check confirms its request shape and the response.
+Today every approval in a Claude or Codex chat is one-time. A tool you have already allowed, such as a SocratiCode search, asks again on every call. After this change, approval prompts that support it get a third button, **Allow for session**. After you click it, matching requests in that chat stop asking. Claude chats keep the grant even when Hari restarts the Claude process. Codex keeps it for MCP tools; Codex commands and file edits ask again after Codex restarts. Nothing is written to your Claude or Codex settings files, and grants end when the chat is closed or Hari quits. This is not "Always allow": nothing is remembered across chats or restarts of Hari. For Codex MCP tools, the button appears only when the request matches a shape Hari has verified; anything unrecognized stays a normal one-time approval. The repeated SocratiCode prompt in Codex counts as fixed only after a live check confirms its request shape and the response.
 
 ## Storage-full hard blocker (mandatory)
 Before installs, builds or large test runs, check free space on every required drive, including TEMP/TMP, caches and Cargo/build outputs. If storage is full, a write fails with ENOSPC, disk-full or insufficient space, or the verified space cannot support the operation, stop task work immediately. Do not retry, keep editing, relocate temp/cache/output directories or delete anything automatically. Safely cancel task-owned operations and preserve existing work. Report the affected drive/path, the measured space or error, the last completed step and the remaining work. Mark this spec and its index row Blocked only if that is safe to write; otherwise report Blocked without further writes. Resume only after space is restored and rechecked and partial outputs are assessed. Any cleanup needs Nakul's explicit authorization.
 
 ## Goal and user story
-As a MonoCode user in Supervised mode, when I trust a tool for the rest of a chat, I want one click that stops the repeat prompts, so that long SocratiCode- or test-heavy sessions don't need dozens of identical approvals.
+As a Hari user in Supervised mode, when I trust a tool for the rest of a chat, I want one click that stops the repeat prompts, so that long SocratiCode- or test-heavy sessions don't need dozens of identical approvals.
 
 ## Scope
 1. A provider-neutral "session" approval scope carried from the UI to the Claude and Codex adapters.
 2. Claude: answer `can_use_tool` with session-scoped `updatedPermissions`, and replay the grants when the process respawns.
-3. Codex: `acceptForSession` for command and file-change approvals, `scope: "session"` for permission requests, and `_meta.persist: "session"` for MCP tool-call approvals whose shape is verified, plus a MonoCode ledger for MCP tool grants that survives Codex restarts. Unverified or unrecognized MCP request shapes keep today's one-time approval.
+3. Codex: `acceptForSession` for command and file-change approvals, `scope: "session"` for permission requests, and `_meta.persist: "session"` for MCP tool-call approvals whose shape is verified, plus a Hari ledger for MCP tool grants that survives Codex restarts. Unverified or unrecognized MCP request shapes keep today's one-time approval.
 4. A sanitized diagnostic line for Codex MCP elicitations (method, key names and value types; values only for known enum fields), so the SocratiCode repetition can be confirmed from a live trace.
 5. UI: an **Allow for session** button in the transcript approval row and the approval toast, shown only when the provider supports session scope for that request.
 
 ## Out of scope
 - "Always allow" or any write to Claude settings files, `~/.codex/config.toml` or Codex execpolicy (`persist: "always"`, `acceptWithExecpolicyAmendment`, `applyNetworkPolicyAmendment`, `destination` other than `"session"`).
-- Persisting grants across MonoCode restarts, or showing or revoking granted rules in the UI.
+- Persisting grants across Hari restarts, or showing or revoking granted rules in the UI.
 - Other providers. Their approval flow must stay byte-for-byte the same.
 - Changing the full-access, auto or plan-mode auto-decisions.
 - Desktop UI verification by the implementing agent (see Manual checks).
@@ -67,17 +67,17 @@ As a MonoCode user in Supervised mode, when I trust a tool for the rest of a cha
   - The installed Codex 0.159.0 binary uses `codex_approval_kind`. Current upstream main source also defines `codex_approval_kind`.
 
 ### SocratiCode repetition — root cause status
-Probable, not confirmed, and not claimed fixed by this slice until manual check 1 passes. MonoCode answers both providers' approvals as one-time only. If Codex offers `persist: "session"` for the SocratiCode MCP tool calls, MonoCode's `_meta: null` reply would explain the repeated prompt. On the Claude side, `mcp__…socraticode…` tools prompt in Supervised mode and MonoCode never adds a rule. The local Codex rollout logs record items and MCP attribution, not the elicitation request, so the wire shape has not been observed. Implementation step 1 adds the sanitized diagnostic; manual check 1 captures the real request shape and confirms whether the session response stops the repeat. Until then, the implementer's report and the changelog must say "SocratiCode repetition: unverified".
+Probable, not confirmed, and not claimed fixed by this slice until manual check 1 passes. Hari answers both providers' approvals as one-time only. If Codex offers `persist: "session"` for the SocratiCode MCP tool calls, Hari's `_meta: null` reply would explain the repeated prompt. On the Claude side, `mcp__…socraticode…` tools prompt in Supervised mode and Hari never adds a rule. The local Codex rollout logs record items and MCP attribution, not the elicitation request, so the wire shape has not been observed. Implementation step 1 adds the sanitized diagnostic; manual check 1 captures the real request shape and confirms whether the session response stops the repeat. Until then, the implementer's report and the changelog must say "SocratiCode repetition: unverified".
 
 ## Proposed behavior and invariants
 1. A session grant only ever adds allow rules scoped to the running provider session (`destination: "session"`, `acceptForSession`, `persist: "session"`, `scope: "session"`). No settings file, config or execpolicy is written.
 2. **Allow for session** appears only when the adapter has marked the request as session-capable. Otherwise the UI is unchanged.
 3. `ApprovalDecision` keeps its two values. The scope travels separately, so every existing `=== "allow"` check keeps its meaning. An allow without a scope is exactly today's one-time allow.
-4. Grants belong to a MonoCode session id. They are cleared when that chat is forgotten, when its working folder or provider account changes, and when MonoCode quits (memory only).
-5. A Claude bash grant never widens beyond the rule Claude itself suggested. MonoCode never invents a bare `Bash` rule.
+4. Grants belong to a Hari session id. They are cleared when that chat is forgotten, when its working folder or provider account changes, and when Hari quits (memory only).
+5. A Claude bash grant never widens beyond the rule Claude itself suggested. Hari never invents a bare `Bash` rule.
 6. The diagnostic logs only: the method; the server name; the sorted `_meta` key names (at most 20, each cut to 64 characters) with each value's JSON type; the approval-kind value only when it equals `"mcp_tool_call"` (otherwise `"other"` or `"absent"`); the persist values only when they are `"session"` or `"always"` (others become `"other"`); and whether the schema has properties. It never logs messages, params, tool names, tool arguments, content or any other `_meta` value.
 7. Fail closed. A Codex MCP elicitation gets a session option only when every check in the Codex algorithm passes against keys verified from the installed binary. A guessed key is never kept: if step 1 can't verify any approval-kind key, MCP session grants ship disabled and every MCP approval stays one-time.
-8. "Allow for session" never sends or implies a persistent grant. MonoCode never sends `persist: "always"`, never writes a settings or execpolicy destination, and never labels a session grant "Always". A request that offers only `"always"` gets no session button.
+8. "Allow for session" never sends or implies a persistent grant. Hari never sends `persist: "always"`, never writes a settings or execpolicy destination, and never labels a session grant "Always". A request that offers only `"always"` gets no session button.
 
 ### Contract changes
 - `types.ts`:
@@ -124,7 +124,7 @@ Directory grants are not replayed; they last only as long as the process.
   - `_meta.tool_name` is a non-empty string of at most 200 characters;
   - `serverName` is a non-empty string.
   Any failed check means no grant and today's one-time behavior. The key is `` `${serverName}\u0000${tool_name}` ``. When it is set, the event carries `sessionScope: { hint: "Stop asking for this tool until the chat closes." }`.
-- On session allow, respond `{ action: "accept", content, _meta: { persist: "session" } }` and add the key to `mcpGrantsByThread` (a new `Map<string, Set<string>>` in `codex.ts`, keyed by MonoCode session id).
+- On session allow, respond `{ action: "accept", content, _meta: { persist: "session" } }` and add the key to `mcpGrantsByThread` (a new `Map<string, Set<string>>` in `codex.ts`, keyed by Hari session id).
 - Before prompting, if the key is already in the ledger, respond with the same session accept without emitting approval events. This covers requests after a Codex restart.
 - Clear the ledger in the Codex forget path and test reset, and when the thread's cwd or account changes (the same places the resume entry is deleted).
 - Unchanged: the computer-use auto-accept in full-access, the unsupported-form cancel (slice 6 changes that separately), plan and cancel handling.
@@ -151,7 +151,7 @@ Directory grants are not replayed; they last only as long as the process.
 - AC-7 Given a Codex command approval in Supervised mode, when the user picks Allow for session, then the response is `{ decision: "acceptForSession" }`; the same for file change. A plain Allow is `{ decision: "accept" }`.
 - AC-8 Given a Supervised Codex permissions request, Allow for session responds `{ scope: "session", permissions: <requested> }`, and a plain Allow responds with `scope: "turn"` as today.
 - AC-9 Given `CODEX_MCP_APPROVAL_KIND_KEYS = [K]` (K is the key step 1 verified; tests set it through a test-only override), and a Codex MCP elicitation with `requestedSchema: { type: "object", properties: {} }` and `_meta: { [K]: "mcp_tool_call", persist: ["session", "always"], tool_name: "codebase_search" }` from `serverName: "socraticode"`, then the event has `sessionScope`; Allow for session responds `{ action: "accept", content: {}, _meta: { persist: "session" } }`. It never contains `"always"`.
-- AC-10 Given AC-9 granted, when Codex restarts and sends the same elicitation for the same MonoCode session, then MonoCode responds with the same session accept and emits no `approval.requested`. A different `tool_name` prompts.
+- AC-10 Given AC-9 granted, when Codex restarts and sends the same elicitation for the same Hari session, then Hari responds with the same session accept and emits no `approval.requested`. A different `tool_name` prompts.
 - AC-11 (fail closed) Given any of the following, then there is no `sessionScope`, only Allow and Deny are shown, and a plain Allow responds exactly as today (`_meta: null`):
   - `persist` is only `"always"`;
   - the approval kind is missing, or is under a key not in `CODEX_MCP_APPROVAL_KIND_KEYS`;
@@ -159,7 +159,7 @@ Directory grants are not replayed; they last only as long as the process.
   - two listed keys are both present;
   - `requestedSchema.properties` is non-empty;
   - `tool_name` is missing, empty or longer than 200 characters.
-- AC-12 Given any Codex MCP elicitation, then exactly one `console.debug("[monocode] codex elicitation", {...})` is written, with only the keys `method`, `serverName`, `metaKeys`, `approvalKind`, `persist` and `hasSchemaProperties`. Given `_meta` containing `tool_name: "secret-tool"` and `arguments: {path: "C:/x"}`, then the logged object contains neither value; `metaKeys` lists `["arguments:object", "tool_name:string", …]`.
+- AC-12 Given any Codex MCP elicitation, then exactly one `console.debug("[hari] codex elicitation", {...})` is written, with only the keys `method`, `serverName`, `metaKeys`, `approvalKind`, `persist` and `hasSchemaProperties`. Given `_meta` containing `tool_name: "secret-tool"` and `arguments: {path: "C:/x"}`, then the logged object contains neither value; `metaKeys` lists `["arguments:object", "tool_name:string", …]`.
 - AC-13 Given a Cursor, OpenCode or other provider approval, then no `sessionScope` is emitted, and `respondApproval` calls with a scope behave as without one.
 - AC-14 Given a resolved session approval, when the app restarts, then the transcript row still reads "Allowed for session" (persisted `scope`), and no grant is active.
 
@@ -213,7 +213,7 @@ Directory grants are not replayed; they last only as long as the process.
 - Later (not the implementer): `npm run check:web`, a production build and the manual checks.
 
 ## Manual checks (Nakul or a desktop-access Codex session; not the implementer)
-1. Codex chat, Supervised, SocratiCode enabled: ask for two codebase searches. In the dev console, copy the `[monocode] codex elicitation` line into the spec's Facts (it contains no values beyond the allowed ones). It should show `approvalKind: "mcp_tool_call"`, `persist` containing `"session"` and `hasSchemaProperties: false`. Click Allow for session on the first; the second must not prompt. Only when both hold is the SocratiCode repetition recorded as fixed. If the line shows another shape, or there is no session button, record the shape, leave the repetition marked unverified, and report it; don't widen the recognizer in this slice.
+1. Codex chat, Supervised, SocratiCode enabled: ask for two codebase searches. In the dev console, copy the `[hari] codex elicitation` line into the spec's Facts (it contains no values beyond the allowed ones). It should show `approvalKind: "mcp_tool_call"`, `persist` containing `"session"` and `hasSchemaProperties: false`. Click Allow for session on the first; the second must not prompt. Only when both hold is the SocratiCode repetition recorded as fixed. If the line shows another shape, or there is no session button, record the shape, leave the repetition marked unverified, and report it; don't widen the recognizer in this slice.
 2. Claude chat, Supervised: the same with SocratiCode tools. Wait more than 5 minutes idle (process park), ask again — no prompt.
 3. Claude: run a test command, and check that Allow for session appears only when Claude offers a rule; a different command still prompts.
 4. Codex: command Allow for session, then the same command again → no prompt; a different command → prompt.
@@ -225,10 +225,10 @@ Directory grants are not replayed; they last only as long as the process.
 - Decisions:
   - The scope is a separate argument rather than a third `ApprovalDecision` value, so existing `=== "allow"` checks cannot silently turn a session allow into a decline.
   - Grants are session-only, with no settings writes: reversible, and no ask-first config edits.
-  - The Claude replay uses `--allowedTools` so Claude's own matcher decides; MonoCode never re-implements rule matching.
+  - The Claude replay uses `--allowedTools` so Claude's own matcher decides; Hari never re-implements rule matching.
   - The Codex ledger covers MCP tools only; command and file grants depend on Codex's in-memory cache, and the hint says so.
   - The Codex MCP recognizer fails closed: only keys found in the installed binary, and only the exact empty-schema approval shape. A missed session option costs one extra click; a wrong one would approve something the user didn't mean to.
-- Fact (2026-10-01, captured by Claude from a real Codex 0.159.0 app-server turn in mono-clone, Supervised): the SocratiCode approval is `mode: "form"`, `requestedSchema: {type: "object", properties: {}}`, and `_meta` has the keys `codex_approval_kind: "mcp_tool_call"`, `persist: ["session", "always"]`, `tool_description`, `tool_params` and `tool_params_display`. There is **no `tool_name`**. The tool name appears only in `message` ("Allow the socraticode MCP server to run tool \"codebase_status\"?") and in the `item/started` `mcpToolCall` notification (`server`, `tool`, `status: "inProgress"`), which arrives before the elicitation. Because the recognizer requires `_meta.tool_name`, it never creates a grant, so the installed local4 build shows only Allow/Deny. Nakul saw this on 2026-10-01. Fix: [provider-batch-followup-fixes.md](provider-batch-followup-fixes.md), fix A.
+- Fact (2026-10-01, captured by Claude from a real Codex 0.159.0 app-server turn in hari, Supervised): the SocratiCode approval is `mode: "form"`, `requestedSchema: {type: "object", properties: {}}`, and `_meta` has the keys `codex_approval_kind: "mcp_tool_call"`, `persist: ["session", "always"]`, `tool_description`, `tool_params` and `tool_params_display`. There is **no `tool_name`**. The tool name appears only in `message` ("Allow the socraticode MCP server to run tool \"codebase_status\"?") and in the `item/started` `mcpToolCall` notification (`server`, `tool`, `status: "inProgress"`), which arrives before the elicitation. Because the recognizer requires `_meta.tool_name`, it never creates a grant, so the installed local4 build shows only Allow/Deny. Nakul saw this on 2026-10-01. Fix: [provider-batch-followup-fixes.md](provider-batch-followup-fixes.md), fix A.
 - Assumptions (unverified):
   - ~~The SocratiCode MCP approval in Codex arrives as the empty-schema `mcp_tool_call` elicitation with `persist` offering `"session"`~~. Shape confirmed above, except for `tool_name`.
   - `--allowedTools` rules added at spawn behave like session allow rules in stream-json mode (manual check 2).
@@ -247,18 +247,18 @@ Approved by Nakul 2026-09-30; the SHAs are filled in. Ready to send.
 ```text
 Implement umbrella slice 1 of the provider batch: Session approvals for Claude and Codex.
 
-Spec: E:\Developing\OpenSource\mono-clone\docs\specs\session-approval-scopes.md
+Spec: E:\Developing\OpenSource\hari\docs\specs\session-approval-scopes.md
 
 1. Read, by absolute path from the main checkout (they are git-ignored, so the new worktree won't have them; don't copy them and never git add -f them):
-   E:\Developing\OpenSource\mono-clone\.agents\PROFILE.local.md, E:\Developing\OpenSource\mono-clone\AGENTS.md, E:\Developing\OpenSource\mono-clone\docs\WORKING-AGREEMENT.md,
-   E:\Developing\OpenSource\mono-clone\docs\changelog\CHANGELOG.md (then its Current numbered file), E:\Developing\OpenSource\mono-clone\docs\specs\SPECS.md,
-   E:\Developing\OpenSource\mono-clone\docs\WINDOWS-CHANGES.md, then the spec above.
+   E:\Developing\OpenSource\hari\.agents\PROFILE.local.md, E:\Developing\OpenSource\hari\AGENTS.md, E:\Developing\OpenSource\hari\docs\WORKING-AGREEMENT.md,
+   E:\Developing\OpenSource\hari\docs\changelog\CHANGELOG.md (then its Current numbered file), E:\Developing\OpenSource\hari\docs\specs\SPECS.md,
+   E:\Developing\OpenSource\hari\docs\WINDOWS-CHANGES.md, then the spec above.
 2. Baseline: a65bd4e4b0c2742cd0fc54a4087358471efc3888 on nakul/windows-support, containing the umbrella baseline checkpoint (the retained changes reviewed and committed). No other slice is required.
    Checkpoint: a65bd4e4b0c2742cd0fc54a4087358471efc3888. Dependencies: see "Baseline, dependencies and worktree" in the spec.
    Run every check in that section. If one fails, stop and report Blocked.
 3. Storage-full hard blocker (mandatory): Before installs, builds or large test runs, check free space on every required drive, including TEMP/TMP, caches and Cargo/build outputs. If storage is full, a write fails with ENOSPC, disk-full or insufficient space, or the verified space cannot support the operation, stop task work immediately. Do not retry, keep editing, relocate temp/cache/output directories or delete anything automatically. Safely cancel task-owned operations and preserve existing work. Report the affected drive/path, the measured space or error, the last completed step and the remaining work. Mark this spec and its index row Blocked only if that is safe to write; otherwise report Blocked without further writes. Resume only after space is restored and rechecked and partial outputs are assessed. Any cleanup needs Nakul's explicit authorization.
 4. After the storage check, you are authorized to create exactly one worktree from the verified baseline:
-   git -C E:\Developing\OpenSource\mono-clone worktree add E:\Developing\OpenSource\mono-clone-session-approval-scopes -b feature/session-approval-scopes a65bd4e4b0c2742cd0fc54a4087358471efc3888
+   git -C E:\Developing\OpenSource\hari worktree add E:\Developing\OpenSource\hari-session-approval-scopes -b feature/session-approval-scopes a65bd4e4b0c2742cd0fc54a4087358471efc3888
    If the path or branch already exists, stop and ask. Run npm install inside that worktree only. Work only there.
 5. Load the skills listed in the spec and the spec-implement skill.
 6. Set this spec's status to Progress (its heading and its row in the main-checkout SPECS.md) when you start, Review when you finish,
@@ -266,7 +266,7 @@ Spec: E:\Developing\OpenSource\mono-clone\docs\specs\session-approval-scopes.md
 7. Implement the spec exactly. Run its Verification commands in the worktree.
 8. Add the changelog entry to the Current numbered changelog file in the main checkout (Commit: uncommitted).
 9. Don't commit, push, merge, build a package, run native desktop or smoke tests, or drive the Tauri window.
-   Don't touch the main checkout's source, mono-clone-hari, mono-clone-remote or the stashes.
+   Don't touch the main checkout's source, hari-hari, hari-remote or the stashes.
 10. Report in the spec's Implementer report format. Copy the spec's Manual checks unchanged as a separate follow-up for Nakul;
     they are not your task.
 ```

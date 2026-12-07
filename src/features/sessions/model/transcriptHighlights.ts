@@ -1,5 +1,5 @@
-const MATCH_HIGHLIGHT = "monocode-transcript-search-match";
-const CURRENT_HIGHLIGHT = "monocode-transcript-search-current";
+const MATCH_HIGHLIGHT = "hari-transcript-search-match";
+const CURRENT_HIGHLIGHT = "hari-transcript-search-current";
 const MATCH_CAP = 1000;
 const BLOCK_ELEMENTS = new Set([
   "blockquote",
@@ -354,5 +354,5 @@ export function paintSharedHighlight(name: string, owner: symbol, ranges: Range[
 }
 
 /** Highlight names the stylesheet styles (L-192). */
-export const BOOKMARK_HIGHLIGHT = "monocode-bookmark-quote";
-export const PANEL_SEARCH_HIGHLIGHT = "monocode-panel-search-match";
+export const BOOKMARK_HIGHLIGHT = "hari-bookmark-quote";
+export const PANEL_SEARCH_HIGHLIGHT = "hari-panel-search-match";

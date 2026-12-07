@@ -67,8 +67,8 @@ describe("watch frames", () => {
 
   it("carries an error until the next good frame", () => {
     expect(
-      applyFrames([], [{ error: "Mono is no longer available" }])!.error,
-    ).toBe("Mono is no longer available");
+      applyFrames([], [{ error: "Sakha is no longer available" }])!.error,
+    ).toBe("Sakha is no longer available");
   });
   it("applies usage state transitions without transcript edits and preserves explicit clears", () => {
     const usageLimit = { token: "a", resumeAtReset: false, canResume: false, canAutoResume: true,

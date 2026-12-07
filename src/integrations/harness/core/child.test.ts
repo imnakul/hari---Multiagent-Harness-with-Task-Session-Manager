@@ -152,7 +152,7 @@ describe("child bridge", () => {
   it("passes stored overrides through resolution and command validation", async () => {
     vi.stubGlobal("localStorage", {
       getItem: (key: string) =>
-        key === "monocode.providerBinaryPaths.v1"
+        key === "hari.providerBinaryPaths.v1"
           ? JSON.stringify({
               claude: "/opt/claude/bin/claude",
               codex: "/opt/codex/bin/codex",
@@ -354,7 +354,7 @@ it.each(["antigravity-cli", "cline"] as const)(
     const executable = `C:/ACP/${provider}.exe`;
     vi.stubGlobal("localStorage", {
       getItem: (key: string) =>
-        key === "monocode.providerBinaryPaths.v1"
+        key === "hari.providerBinaryPaths.v1"
           ? JSON.stringify({ [provider]: executable })
           : null,
     });

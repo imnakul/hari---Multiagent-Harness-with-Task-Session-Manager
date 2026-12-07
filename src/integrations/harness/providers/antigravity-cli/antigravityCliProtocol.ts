@@ -57,7 +57,7 @@ export function acpSpawnArgs(agent: string): string[] {
 export type AcpModeId = "default" | "accept-edits" | "auto" | "plan";
 
 /**
- * agy's native modes. Full access runs in `auto` and MonoCode allows whatever
+ * agy's native modes. Full access runs in `auto` and Hari allows whatever
  * agy still asks about, so a mode change never needs a new process.
  */
 export function acpModeId(runtimeMode: RuntimeMode, planning = false): AcpModeId {

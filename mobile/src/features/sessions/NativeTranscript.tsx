@@ -37,7 +37,7 @@ import { usePushStarted } from "@/ui/usePushedIn";
 
 import { EmptySession } from "./EmptySession";
 import { useOpenLaunchedSession } from "./LaunchedSessionCard";
-import { MonoMessageActions, openDocument, useMonoChoose } from "./MonoCards";
+import { SakhaMessageActions, openDocument, useSakhaChoose } from "./SakhaCards";
 import { FileOpener } from "./Markdown";
 import { SessionErrorSheet } from "./SessionErrorSheet";
 import { useJumpToEnd, useSessionLayout } from "./SessionScreen";
@@ -49,16 +49,16 @@ import { useReportSessionError, type SessionErrorNotice } from "./sessionError";
 type Handle = { scrollToEnd: () => Promise<void>; selectText: (text: string) => Promise<void> };
 type Action = {
   type: "copy" | "metrics" | "error" | "link" | "session" | "choice" | "document" | "message";
-  /** A long-pressed message in a Mono's chat: whose it is. */
+  /** A long-pressed message in a Sakha's chat: whose it is. */
   role?: "user" | "agent";
   /** The long-pressed message's first row. */
   id?: string;
   url?: string;
-  /** A session a Mono started, from its card. */
+  /** A session a Sakha started, from its card. */
   sessionId?: string;
   projectId?: string;
   title?: string;
-  /** A suggested reply picked from a Mono's choices. */
+  /** A suggested reply picked from a Sakha's choices. */
   text?: string;
   documentId?: string;
   copyText?: string;
@@ -82,7 +82,7 @@ type Props = ViewProps & {
   onScrollState: (event: NativeSyntheticEvent<{ away: boolean; log?: string }>) => void;
 };
 const NativeView = hasNativeTranscript
-  ? requireNativeView<Props>("MonocodeLink")
+  ? requireNativeView<Props>("HariLink")
   : null;
 
 /** React owns chrome and occasional interactions. Native owns all transcript data. */
@@ -100,9 +100,9 @@ export function NativeTranscript({
   const layout = useSessionLayout();
   const colors = useColors();
   const scheme = useScheme();
-  // The plain look draws the user's Mono bubbles in ink: no accent picked, no tint.
+  // The plain look draws the user's Sakha bubbles in ink: no accent picked, no tint.
   const look = useLook();
-  // ...and a Mono's chat picked a colour of its own.
+  // ...and a Sakha's chat picked a colour of its own.
   const chatAccent = use(AccentOverride);
   const ink = look.accent === "default" && !look.tint && !chatAccent;
   const { fontScale, scale: pixelRatio } = useWindowDimensions();
@@ -111,7 +111,7 @@ export function NativeTranscript({
   const started = usePushStarted(pushed);
   const openFile = use(FileOpener);
   const openSession = useOpenLaunchedSession();
-  const choose = useMonoChoose();
+  const choose = useSakhaChoose();
   const jump = useJumpToEnd();
   const view = useRef<Handle>(null);
   const [notice, setNotice] = useState<SessionErrorNotice | null>(null);
@@ -121,7 +121,7 @@ export function NativeTranscript({
   const [empty, setEmpty] = useState(false);
   const [held, setHeld] = useState<HeldMessage | null>(null);
   const [reactions, react] = useReactions(conversationId);
-  const messageActions = use(MonoMessageActions);
+  const messageActions = use(SakhaMessageActions);
   const configuration = useMemo(
     () =>
       pairing
@@ -140,7 +140,7 @@ export function NativeTranscript({
         content: colors.content,
         muted: colors.muted,
         accent: colors.accent,
-        // A Mono's chat sets the user's bubbles apart: Classic in ink (black
+        // A Sakha's chat sets the user's bubbles apart: Classic in ink (black
         // on light, off-white on dark), else in the accent, dimmed into the
         // background so it doesn't glare.
         bubble: !agent
@@ -163,7 +163,7 @@ export function NativeTranscript({
         rail: colors.rail,
         agent: agent?.name ?? "",
         reactions,
-        // The mascot drawn beside a working Mono's status.
+        // The mascot drawn beside a working Sakha's status.
         agentRects: agent
           ? (() => {
               const layers = pixelLayers(agent.mascot, agent.color);
@@ -177,7 +177,7 @@ export function NativeTranscript({
               return [...layers.body, ...layers.open];
             })()
           : [],
-        // A Mono's chat reads a size up: 17 for the body's 16, and the rest
+        // A Sakha's chat reads a size up: 17 for the body's 16, and the rest
         // in step, its line heights too.
         scale: agent ? (fontScale * 17) / 16 : fontScale,
         pixelRatio,
@@ -221,8 +221,8 @@ export function NativeTranscript({
       } else if (action.type === "session" && action.sessionId && action.projectId) {
         openSession(action.projectId, action.sessionId, action.title);
       } else if (action.type === "link" && action.url) {
-        if (action.url.startsWith("monocode-file:"))
-          openFile?.(action.url.slice("monocode-file:".length));
+        if (action.url.startsWith("hari-file:"))
+          openFile?.(action.url.slice("hari-file:".length));
         else if (/^https?:\/\/|^mailto:/i.test(action.url))
           void Linking.openURL(action.url).catch(() => {});
       }
@@ -241,7 +241,7 @@ export function NativeTranscript({
   }, [jump, focused]);
   const scrollState = useCallback(
     ({ nativeEvent }: NativeSyntheticEvent<{ away: boolean; log?: string }>) => {
-      // Dev builds trace a Mono chat's scroll around a send.
+      // Dev builds trace a Sakha chat's scroll around a send.
       if (nativeEvent.log != null) {
         if (__DEV__) console.log("[transcript]", nativeEvent.log);
         return;
@@ -258,7 +258,7 @@ export function NativeTranscript({
     <View style={styles.fill}>
       {agent && empty ? (
         <View style={StyleSheet.absoluteFill}>
-          <EmptySession mono={agent} />
+          <EmptySession sakha={agent} />
         </View>
       ) : null}
       <NativeView
@@ -314,12 +314,12 @@ export function NativeTranscript({
 const styles = StyleSheet.create({ fill: { flex: 1 } });
 
 /**
- * Reactions the user put on a Mono's replies, by the reply's first row, kept
- * on this phone only: the Mono doesn't see them. Picking the same one again
+ * Reactions the user put on a Sakha's replies, by the reply's first row, kept
+ * on this phone only: the Sakha doesn't see them. Picking the same one again
  * takes it off.
  */
 function useReactions(conversationId: string) {
-  const key = `monocode.reactions.${conversationId}`;
+  const key = `hari.reactions.${conversationId}`;
   const [reactions, setReactions] = useState<Record<string, string>>(() => {
     try {
       return JSON.parse(Storage.getItemSync(key) ?? "{}") as Record<string, string>;

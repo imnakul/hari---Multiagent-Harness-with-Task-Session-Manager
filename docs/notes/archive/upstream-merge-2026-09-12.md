@@ -6,7 +6,7 @@
 - Merge Base: cb6e2df2b82ead29471022c1824d9f0df4b415cd (2026-09-05 upstream tip)
 - Upstream Tip: 36d6d28f50ec8ba1d7e12729e1f9a54cf383751f (Release 0.1.44)
 - Ahead / Behind: 68 commits unique to ours / 102 commits unique to upstream origin/main
-- Isolated Sync Worktree: E:\Developing\OpenSource\mono-clone-upstream-sync
+- Isolated Sync Worktree: E:\Developing\OpenSource\hari-upstream-sync
 - Isolated Sync Branch: sync/upstream-main-2026-09-12
 
 ## Inventory Summary

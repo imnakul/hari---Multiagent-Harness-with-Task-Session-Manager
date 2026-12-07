@@ -81,7 +81,7 @@ export async function sendBranchTurn(input: {
       if (pending?.mode === "native") {
         input.updateSession(session => {
           const uncertain = markBranchUncertain(session);
-          const text = `Couldn't confirm that ${title} received your first message in this branch. MonoCode didn't resend it. If no reply appears, send your message again.`;
+          const text = `Couldn't confirm that ${title} received your first message in this branch. Hari didn't resend it. If no reply appears, send your message again.`;
           return uncertain.blocks.some(block => block.role === "system" && block.text === text)
             ? uncertain : { ...uncertain, blocks: [...uncertain.blocks, { id: crypto.randomUUID(), role: "system", text }] };
         });

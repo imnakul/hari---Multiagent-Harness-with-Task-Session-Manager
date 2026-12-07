@@ -3,7 +3,7 @@
 - Workflow status: Done (historical spec, labeled at Nakul's request). Existing verification caveats below are preserved.
 
 
-- Worktree path: `E:\Developing\OpenSource\mono-clone` (direct integration checkout, as previously authorized by Nakul for this line)
+- Worktree path: `E:\Developing\OpenSource\hari` (direct integration checkout, as previously authorized by Nakul for this line)
 - Branch name: `nakul/windows-support`
 - Base commit of `nakul/windows-support`: `7095e9f`
 
@@ -20,7 +20,7 @@ Opening Settings → Providers already checks availability and attempts live cat
 
 ## Discussion
 
-Keep MonoCode's restrained settings design: small spinner and descriptive text in the header's right side. The initial state is loading from the first render, so no button is briefly clickable. Wait for both availability and all eligible catalog requests to settle; one failed provider must not hide pending work from the others. Recheck remains per-row after initial discovery.
+Keep Hari's restrained settings design: small spinner and descriptive text in the header's right side. The initial state is loading from the first render, so no button is briefly clickable. Wait for both availability and all eligible catalog requests to settle; one failed provider must not hide pending work from the others. Recheck remains per-row after initial discovery.
 
 ## Implementation plan
 
@@ -49,7 +49,7 @@ Manual app verification pending; no installer is planned for this UI-only step.
 ## Learnings
 
 - The Providers page now owns the initial probe and catalog promises; leaving discovery in individual row effects made its completion unobservable to the page header.
-- Windows WebView2 may reuse an existing browser process across MonoCode instances, so process parentage alone can misattribute per-instance renderer memory.
+- Windows WebView2 may reuse an existing browser process across Hari instances, so process parentage alone can misattribute per-instance renderer memory.
 
 ## Done
 

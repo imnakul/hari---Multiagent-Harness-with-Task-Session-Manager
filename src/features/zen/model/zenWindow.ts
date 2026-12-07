@@ -11,12 +11,12 @@ export type ZenBounds = { x: number; y: number; width: number; height: number };
 /** What leaving Zen puts back. */
 export type ZenRestore = { bounds: ZenBounds; maximized: boolean };
 
-const BOUNDS_KEY = "monocode.zenBounds.v1";
-const PINNED_KEY = "monocode.zenPinned.v1";
-const SPLIT_KEY = "monocode.zenSplit.v1";
-const RESTORE_KEY = "monocode.zenRestore.v1:";
-const WIDEN_KEY = "monocode.zenWiden.v1:";
-const BY_PROJECT_KEY = "monocode.zenChatsByProject.v1";
+const BOUNDS_KEY = "hari.zenBounds.v1";
+const PINNED_KEY = "hari.zenPinned.v1";
+const SPLIT_KEY = "hari.zenSplit.v1";
+const RESTORE_KEY = "hari.zenRestore.v1:";
+const WIDEN_KEY = "hari.zenWiden.v1:";
+const BY_PROJECT_KEY = "hari.zenChatsByProject.v1";
 
 /** A Zen panel widened for chats side by side: its width before and after (physical px). */
 export type ZenWiden = { before: number; after: number };

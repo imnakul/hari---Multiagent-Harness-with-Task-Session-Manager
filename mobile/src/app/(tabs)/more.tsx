@@ -11,7 +11,7 @@ import { themedStyles, useColors, withAlpha } from "@/ui/theme";
 
 /**
  * Fork (Hari, L-422): the Tabs layout's More tab, which took the side menu's
- * place. Monos opens as its own tab (More stays lit on the bar); the rest are
+ * place. Sakhas opens as its own tab (More stays lit on the bar); the rest are
  * pushed over the tabs as full screens. L-476: the bar's More opens a menu
  * (MoreMenu) instead; this page shows only when the app reopens on More.
  */
@@ -22,9 +22,9 @@ export default function MoreTab(): ReactElement {
 
   const open = (to: Destination) => {
     void Haptics.selectionAsync();
-    if (to === "monos") {
-      beginTabSwitch("monos");
-      navigation.navigate("monos" as never);
+    if (to === "sakhas") {
+      beginTabSwitch("sakhas");
+      navigation.navigate("sakhas" as never);
     } else router.push(to);
   };
 

@@ -126,7 +126,7 @@ describe("Sidebar session list shared-hover continuity", () => {
     };
 
     localStorage.setItem(
-      "monocode.sessionFolders",
+      "hari.sessionFolders",
       JSON.stringify({
         "/test/project": [mockFolder],
       }),
@@ -147,7 +147,7 @@ describe("Sidebar session list shared-hover continuity", () => {
       }),
     );
 
-    localStorage.removeItem("monocode.sessionFolders");
+    localStorage.removeItem("hari.sessionFolders");
 
     // Both the folder sessions and ungrouped sessions should be wrapped in continuity
     expect(markup).toContain(SHARED_HOVER_CONTINUITY_ATTR);

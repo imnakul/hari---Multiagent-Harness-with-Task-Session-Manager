@@ -14,7 +14,7 @@ export const ZEN_MAX_PANES = ZEN_MAX_ROWS * ZEN_ROW_MAX;
 export const ZEN_WIDE_MIN_WIDTH = 720;
 
 /** What fills the Zen panel below its top bar. */
-export type ZenTool = "chat" | "tasks" | "notes" | "automations" | "phone" | "monos";
+export type ZenTool = "chat" | "tasks" | "notes" | "automations" | "phone" | "sakhas";
 
 export const ZEN_TOOLS: readonly ZenTool[] = [
   "chat",
@@ -23,7 +23,7 @@ export const ZEN_TOOLS: readonly ZenTool[] = [
   "automations",
   // Fork (L-432): Share with the phone, as a tab instead of a panel over Zen.
   "phone",
-  "monos",
+  "sakhas",
 ];
 
 export const EMPTY_ZEN_GRID: FocusGrid = { columns: [], overflow: [] };

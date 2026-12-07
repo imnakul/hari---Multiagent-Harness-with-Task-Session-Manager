@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { gitNestedRepos, type NestedRepo } from "../../../platform/tauri/fs";
 import { pathKey } from "../../../shared/lib/paths";
 
-const CHOICE_KEY = "monocode.nestedRepoChoice";
+const CHOICE_KEY = "hari.nestedRepoChoice";
 const listeners = new Set<() => void>();
 let choices: Record<string, string> = readChoices();
 

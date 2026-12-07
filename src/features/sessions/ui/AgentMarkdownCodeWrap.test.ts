@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   await act(async () => root.unmount());
-  localStorage.removeItem("monocode.codeWrap");
+  localStorage.removeItem("hari.codeWrap");
   container.remove();
   vi.unstubAllGlobals();
 });

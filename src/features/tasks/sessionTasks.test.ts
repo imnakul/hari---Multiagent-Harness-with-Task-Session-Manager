@@ -71,23 +71,23 @@ describe("instructions are sent once", () => {
   it("keeps chats apart and survives unreadable storage", () => {
     recordTasksContext("a", "n1");
     expect(tasksContextReceipt("b")).toBeUndefined();
-    localStorage.setItem("monocode.tasksContext", "{broken");
+    localStorage.setItem("hari.tasksContext", "{broken");
     expect(tasksContextReceipt("a")).toBeUndefined();
   });
 });
 
 describe("session task groups", () => {
   const tasks = [
-    task("t3", { sourceSessionId: "chat", projectCwd: "C:/Work/Mono" }),
-    task("t1", { sourceSessionId: "chat", projectCwd: "C:/Work/Mono" }),
-    task("t2", { sourceSessionId: "other", projectCwd: "c:\\work\\mono" }),
+    task("t3", { sourceSessionId: "chat", projectCwd: "C:/Work/Sakha" }),
+    task("t1", { sourceSessionId: "chat", projectCwd: "C:/Work/Sakha" }),
+    task("t2", { sourceSessionId: "other", projectCwd: "c:\\work\\sakha" }),
     task("t4", { projectCwd: "C:/Elsewhere" }),
-    task("t5", { sourceSessionId: "chat", projectCwd: "C:/Work/Mono", archivedAt: 9 }),
+    task("t5", { sourceSessionId: "chat", projectCwd: "C:/Work/Sakha", archivedAt: 9 }),
     task("t6", {}),
   ];
 
   it("splits this chat from the rest of the project, in list order, without archived ones", () => {
-    const groups = sessionTaskGroups(tasks, "chat", "C:/Work/Mono");
+    const groups = sessionTaskGroups(tasks, "chat", "C:/Work/Sakha");
     expect(groups.thisChat.map((row) => row.id)).toEqual(["t1", "t3"]);
     expect(groups.project.map((row) => row.id)).toEqual(["t2"]);
   });

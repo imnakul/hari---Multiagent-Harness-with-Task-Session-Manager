@@ -8,23 +8,23 @@
 // here, on the UI thread, and the one left freezes at once.
 import type { TabName } from "./tabsMemory";
 
-/** The tabs left to right, as the bar shows them. Fork (Hari, L-422): Monos
+/** The tabs left to right, as the bar shows them. Fork (Hari, L-422): Sakhas
  *  left the bar for More, and opens from there. */
 export const TAB_ORDER: readonly TabName[] = ["share", "computer", "sessions", "running", "more"];
 
-/** Where a tab sits along the bar. Monos, opened from More, sits just past
+/** Where a tab sits along the bar. Sakhas, opened from More, sits just past
  *  it, so it comes in from the right and a swipe right goes back to More. */
 export function tabSlot(tab: TabName): number {
-  return tab === "monos" ? TAB_ORDER.indexOf("more") + 0.5 : TAB_ORDER.indexOf(tab);
+  return tab === "sakhas" ? TAB_ORDER.indexOf("more") + 0.5 : TAB_ORDER.indexOf(tab);
 }
 
 /**
  * The tab a swipe opens from `tab`: `step` 1 is the next one (the finger
- * moving left), -1 the one before. From Monos, back is More and there is no
+ * moving left), -1 the one before. From Sakhas, back is More and there is no
  * next. Undefined past either end.
  */
 export function neighbourTab(tab: TabName, step: 1 | -1): TabName | undefined {
-  if (tab === "monos") return step === -1 ? "more" : undefined;
+  if (tab === "sakhas") return step === -1 ? "more" : undefined;
   return TAB_ORDER[TAB_ORDER.indexOf(tab) + step];
 }
 

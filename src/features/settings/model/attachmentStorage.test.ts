@@ -27,7 +27,7 @@ const file = (overrides: Partial<StoredAttachment> & { path: string }): StoredAt
 });
 
 const scan: AttachmentStorageScan = {
-  pastedRoot: "/tmp/monocode-attachments",
+  pastedRoot: "/tmp/hari-attachments",
   interactiveRoot: "/data/interactive-attachments",
   files: [
     file({ path: "/t/1-1-a.png", modifiedMs: 5, sessionIds: ["s1"] }),

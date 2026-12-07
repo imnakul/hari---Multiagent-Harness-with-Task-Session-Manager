@@ -27,7 +27,7 @@ let pendingUpdate: Update | null = null;
 
 // Fork (Hari, L-235): this fork publishes its own releases.
 const RELEASES_URL =
-  "https://github.com/imnakul/hari---Multiagent-Harness-with-Task-Session-Manager/releases/latest";
+  "https://github.com/imnakul/hari/releases/latest";
 
 /**
  * Linux `.deb` and `.rpm` installs belong to apt/dnf. The release feed only
@@ -51,8 +51,8 @@ export async function packageManagedInstall(): Promise<PackageManagedInstall | n
 
 export function packageManagerHint(kind: PackageManagedInstall): string {
   return kind === "deb"
-    ? `Download one .deb from ${RELEASES_URL} and run: sudo apt install ./MonoCode_X.Y.Z_amd64.deb\nReplace the file name with the one you downloaded.`
-    : `Download one .rpm from ${RELEASES_URL} and run: sudo dnf install ./MonoCode-X.Y.Z-1.x86_64.rpm\nReplace the file name with the one you downloaded.`;
+    ? `Download one .deb from ${RELEASES_URL} and run: sudo apt install ./Hari_X.Y.Z_amd64.deb\nReplace the file name with the one you downloaded.`
+    : `Download one .rpm from ${RELEASES_URL} and run: sudo dnf install ./Hari-X.Y.Z-1.x86_64.rpm\nReplace the file name with the one you downloaded.`;
 }
 
 function isTargetMissingError(error: unknown): boolean {
@@ -104,7 +104,7 @@ export async function runUpdateFlow(
     onProgress?.(idle);
     if (manual) {
       await message(packageManagerHint(managed), {
-        title: "MonoCode",
+        title: "Hari",
       });
     }
     return idle;
@@ -117,7 +117,7 @@ export async function runUpdateFlow(
       const current: UpdaterSnapshot = { phase: "current", currentVersion };
       onProgress?.(current);
       if (manual) {
-        await message("You're on the latest version.", { title: "MonoCode" });
+        await message("You're on the latest version.", { title: "Hari" });
       }
       return current;
     }
@@ -136,7 +136,7 @@ export async function runUpdateFlow(
     const notes = update.body?.trim();
     const detail = notes ? `\n\n${notes}` : "";
     const yes = await ask(
-      `MonoCode ${update.version} is available (you have ${currentVersion}).${detail}\n\nInstall now?`,
+      `Hari ${update.version} is available (you have ${currentVersion}).${detail}\n\nInstall now?`,
       { title: "Update available", kind: "info" },
     );
     if (!yes) return available;
@@ -150,7 +150,7 @@ export async function runUpdateFlow(
       if (manual) {
         await message(
           `Automatic updates aren't configured for this build.\n\nDownload releases at ${RELEASES_URL}`,
-          { title: "MonoCode" },
+          { title: "Hari" },
         );
       }
       return idle;
@@ -164,7 +164,7 @@ export async function runUpdateFlow(
       if (manual) {
         await message(
           `Automatic updates aren't available for this install yet.\n\nDownload releases at ${RELEASES_URL}`,
-          { title: "MonoCode" },
+          { title: "Hari" },
         );
       }
       return idle;
@@ -175,7 +175,7 @@ export async function runUpdateFlow(
     onProgress?.(failed);
     if (manual) {
       await message(`Couldn't check for updates.\n\n${error}`, {
-        title: "MonoCode",
+        title: "Hari",
       });
     }
     return failed;
@@ -242,7 +242,7 @@ export async function installPendingUpdate(
       error,
     };
     onProgress?.(failed);
-    await message(`Couldn't install the update.\n\n${error}`, { title: "MonoCode" });
+    await message(`Couldn't install the update.\n\n${error}`, { title: "Hari" });
     return failed;
   }
 }

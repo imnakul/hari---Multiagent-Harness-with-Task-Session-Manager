@@ -18,7 +18,7 @@ give any chat a short **label** (one line) and free **notes** (markdown), then:
 
 - Session titles render through `sessionDisplayTitle(title, harness)` in ~40 places. Cards
   and tabs that show it: sidebar `SessionCard` (Sidebar.tsx, dense inset and classic),
-  `features/sessions/ui/SessionCard.tsx` (Chats panel, Monos, provider lists),
+  `features/sessions/ui/SessionCard.tsx` (Chats panel, Sakhas, provider lists),
   `BoardSessionCard`, Focus pane headers and chat tabs (`FocusView.tsx`), title-bar tabs
   (`toTitleTab` in App.tsx → `TitleBar.tsx`).
 - Hover today: dense sidebar rows open `SessionCardPreview` (model, status, title, branch,
@@ -45,7 +45,7 @@ give any chat a short **label** (one line) and free **notes** (markdown), then:
   `delete_session` removes the row in its transaction instead (one fork line).
 - Commands: `session_metadata_list` (all rows), `session_metadata_upsert {sessionId, label,
   notes}` (trims the label, newlines become spaces; both empty deletes the row),
-  `session_metadata_delete`. Event `monocode:session-metadata-changed` to every window.
+  `session_metadata_delete`. Event `hari:session-metadata-changed` to every window.
 - Limits: label ≤ 120 characters, notes ≤ 100,000 bytes, session id checked by `validate_id`.
 
 ### Client
@@ -62,7 +62,7 @@ give any chat a short **label** (one line) and free **notes** (markdown), then:
 - `src/features/sessions/ui/SessionMetadataHoverCard.tsx`: the hover body (label in accent,
   notes rendered, clamped and scrollable) and a hover hook for tabs and classic cards.
 - Settings (`settings.ts`, General → Workspace): **Show label where available**
-  (`monocode.sessionLabels`) and **Show metadata on hover** (`monocode.sessionMetadataHover`).
+  (`hari.sessionLabels`) and **Show metadata on hover** (`hari.sessionMetadataHover`).
 
 ### Surfaces
 
@@ -127,7 +127,7 @@ notifications and window titles, remote-host sessions' metadata on the remote ma
 ## Done
 
 Implemented 2026-10-22, awaiting the desktop check below. Hover covers sidebar cards (the
-dense card's preview shows metadata in place of branch and folder), Chats panel and Monos
+dense card's preview shows metadata in place of branch and folder), Chats panel and Sakhas
 lists (`SessionCard`), board cards, Focus chat tabs and pane titles, and title-bar tabs.
 
 ## Desktop check (manual, not for the implementation agent)

@@ -3,7 +3,7 @@
  * (`idle_hibernate.rs`). Rust owns the clock; windows only show it.
  */
 
-export const IDLE_HIBERNATE_EVENT = "monocode-idle-hibernate";
+export const IDLE_HIBERNATE_EVENT = "hari-idle-hibernate";
 
 export const IDLE_MINUTES_MIN = 1;
 export const IDLE_MINUTES_MAX = 240;

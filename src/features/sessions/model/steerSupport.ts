@@ -21,7 +21,7 @@ export function isInteractiveClaudeWorkingElsewhere(
 }
 
 /**
- * True when the chat still waits on a turn Claude did not get from MonoCode,
+ * True when the chat still waits on a turn Claude did not get from Hari,
  * but Claude itself (`liveExternalTurn`, from the harness) is no longer on
  * it: the terminal closed or the turn ended without telling the chat. Steer
  * and Resume clear it instead of waiting forever (fork, L-186).

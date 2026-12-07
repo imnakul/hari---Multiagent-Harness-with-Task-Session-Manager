@@ -5,7 +5,7 @@ import {
   modalStackOptions,
   sheetScreenLayout,
 } from "@/features/files/codeScreen";
-import { MONOS_ENABLED } from "@/features/connection/selection";
+import { SAKHAS_ENABLED } from "@/features/connection/selection";
 import { androidBackHeader } from "@/ui/AndroidHeader";
 import { useColors } from "@/ui/theme";
 
@@ -56,8 +56,8 @@ export default function SettingsLayout() {
       <Stack.Screen
         name="workspace"
         options={{
-          title: MONOS_ENABLED ? "Projects and monos" : "Projects",
-          ...androidBackHeader(MONOS_ENABLED ? "Projects and monos" : "Projects"),
+          title: SAKHAS_ENABLED ? "Projects and sakhas" : "Projects",
+          ...androidBackHeader(SAKHAS_ENABLED ? "Projects and sakhas" : "Projects"),
         }}
       />
     </Stack>

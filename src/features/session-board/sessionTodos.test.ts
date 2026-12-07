@@ -17,7 +17,7 @@ let sessions: Map<string, Session>;
 let cards: Map<string, BoardCard>;
 const launch: QuickLaunch = {
   prompt: "Implement\n\n| A | B |\n|---|---|\n| 1 | 2 |",
-  cwd: "C:/Work/Mono",
+  cwd: "C:/Work/Sakha",
   harness: "codex",
   model: "gpt-5.4",
   modelSettings: {},
@@ -40,7 +40,7 @@ const launch: QuickLaunch = {
       kind: "file",
       mimeType: "text/plain",
       size: 5,
-      path: "C:/Work/Mono/spec.md",
+      path: "C:/Work/Sakha/spec.md",
     },
   ],
   reveal: false,
@@ -231,7 +231,7 @@ it("deletes only unsent Todos and terminal clearing retains actual sessions", as
     "done",
   );
   await manager.write("pending", launch);
-  await manager.clear("done", "c:\\work\\mono");
+  await manager.clear("done", "c:\\work\\sakha");
   expect(sessions.has("done")).toBe(true);
   expect(host.erase).toHaveBeenCalledOnce();
   expect((await manager.list()).map((card) => card.sessionId)).toEqual([

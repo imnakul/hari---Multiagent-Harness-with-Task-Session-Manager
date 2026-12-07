@@ -1,7 +1,7 @@
 /**
  * Fork (L-207): the Browser's tabs, DevTools rows, downloads and side panel,
  * shared by the Browser view tab and the side panel beside a chat. Each tab
- * is one native page (`monocode-browser-<id>`); only the shown tab runs, the
+ * is one native page (`hari-browser-<id>`); only the shown tab runs, the
  * others are suspended by the backend.
  */
 import { invoke } from "@tauri-apps/api/core";
@@ -73,9 +73,9 @@ export const PANEL_MIN = 320;
 export const PANEL_DEFAULT = 520;
 const MAX_CONSOLE = 400;
 const MAX_NETWORK = 300;
-const TABS_KEY = "monocode.browser.tabs";
-const PANEL_KEY = "monocode.browser.panel";
-const RECENTS_KEY = "monocode.browser.recents";
+const TABS_KEY = "hari.browser.tabs";
+const PANEL_KEY = "hari.browser.panel";
+const RECENTS_KEY = "hari.browser.recents";
 const MAX_RECENTS = 20;
 
 function blankTab(id: number, url = ""): BrowserTab {

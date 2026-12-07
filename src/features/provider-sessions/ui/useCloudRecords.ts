@@ -22,7 +22,7 @@ export type CloudRecordsController = {
 };
 
 /**
- * MonoCode-launched cloud tasks for the enabled providers, restored from the
+ * Hari-launched cloud tasks for the enabled providers, restored from the
  * retained records. This does not discover other cloud chats.
  */
 export function useCloudRecords(

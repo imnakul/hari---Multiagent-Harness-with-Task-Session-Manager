@@ -152,7 +152,7 @@ export function zenChatSources({
   working: ReadonlySet<string>;
   /** False for an open session Zen never shows (a worker, a blank tab). */
   listed: (session: OpenChat) => boolean;
-  /** True for ids Zen never shows, e.g. Mono chats. */
+  /** True for ids Zen never shows, e.g. Sakha chats. */
   hiddenId: (id: string) => boolean;
 }): ZenChatSource[] {
   const sources: ZenChatSource[] = [];

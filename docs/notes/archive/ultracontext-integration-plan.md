@@ -1,19 +1,19 @@
-# UltraContext Integration Plan for MonoCode
+# UltraContext Integration Plan for Hari
 
 Status: design only; no application code changed.
-Verified against MonoCode and UltraContext on 2026-09-06.
+Verified against Hari and UltraContext on 2026-09-06.
 
 ## Goal
 
 Improve normal provider switching so Claude -> Codex -> OpenCode -> Cline -> Antigravity can continue with richer shared context than today's short handoff summary.
 
-Do **not** replace MonoCode's explicit Handoff or Second Opinion features. Those intentionally create a new side session with a focused continuation/review packet and should remain separate UX.
+Do **not** replace Hari's explicit Handoff or Second Opinion features. Those intentionally create a new side session with a focused continuation/review packet and should remain separate UX.
 
 ## Important distinction
 
-MonoCode currently has three different behaviors:
+Hari currently has three different behaviors:
 
-1. Normal provider switch: same MonoCode session, new provider, compact handoff context.
+1. Normal provider switch: same Hari session, new provider, compact handoff context.
 2. Handoff button: new side session that continues work from a selected point using a synthesized handoff packet.
 3. Second Opinion: new side session that reviews/fixes one completed turn using a focused review packet.
 
@@ -53,29 +53,29 @@ UltraContext's CLI requires Node 22+ and can run `ultracontext` / `ultracontext 
 
 Its hosted Context API exposes create/get/append/update/delete and the JS SDK examples currently use an API key. The public README does **not** clearly document a writable localhost SDK endpoint for the daemon.
 
-Therefore V1 must not assume that `new UltraContext()` can directly write to a local daemon without authentication. Keep the transport behind a MonoCode adapter so we can use local MCP/CLI when verified, or the free hosted Context API if explicitly chosen.
+Therefore V1 must not assume that `new UltraContext()` can directly write to a local daemon without authentication. Keep the transport behind a Hari adapter so we can use local MCP/CLI when verified, or the free hosted Context API if explicitly chosen.
 
 ## Decision gate before coding
 
-MonoCode already persists a normalized transcript (`Session.blocks`) containing user/assistant text, plans, tasks and tool activity. For an in-app provider switch we already possess much of the context that the next provider needs.
+Hari already persists a normalized transcript (`Session.blocks`) containing user/assistant text, plans, tasks and tool activity. For an in-app provider switch we already possess much of the context that the next provider needs.
 
 So first compare these two approaches:
 
-### A. Better MonoCode-native handoff
+### A. Better Hari-native handoff
 
 Build a richer bounded packet directly from `Session.blocks` instead of the current very short recap. No new dependency, no daemon and no external storage.
 
 ### B. UltraContext-backed handoff
 
-Use UltraContext when it can recover useful provider-native context that MonoCode does not preserve, or when continuity must extend to sessions created outside MonoCode.
+Use UltraContext when it can recover useful provider-native context that Hari does not preserve, or when continuity must extend to sessions created outside Hari.
 
-If A performs almost as well as B for MonoCode-only sessions, keep UltraContext optional rather than required.
+If A performs almost as well as B for Hari-only sessions, keep UltraContext optional rather than required.
 
 ## Step 0 - zero-code UltraContext test
 
 1. Install Node 22+ and `npm install -g ultracontext`.
 2. Run `ultracontext` and leave the local sync daemon active.
-3. Run one Claude and one Codex task through MonoCode.
+3. Run one Claude and one Codex task through Hari.
 4. Confirm in UltraContext's dashboard that those provider sessions are detected.
 5. Check whether the captured data contains materially more useful history than `Session.blocks`.
 6. Only continue with app integration if that additional context improves a provider-switch test.
@@ -103,7 +103,7 @@ export type SharedContextProvider = {
 };
 ```
 
-`contextForSwitch()` must return a bounded plain-text/Markdown packet. The rest of MonoCode should not know whether it came from local MCP, CLI, hosted API, or a future replacement.
+`contextForSwitch()` must return a bounded plain-text/Markdown packet. The rest of Hari should not know whether it came from local MCP, CLI, hosted API, or a future replacement.
 
 Target budget for the incoming context should initially be about 2k-4k tokens, not the complete raw transcript.
 
@@ -139,7 +139,7 @@ Thus `requestOutgoingHandoff()` is **not deleted**. It becomes fallback behavior
 
 ## Capture strategy
 
-Do not stream every token/delta into UltraContext. MonoCode already normalizes provider output.
+Do not stream every token/delta into UltraContext. Hari already normalizes provider output.
 
 Capture at stable boundaries:
 
@@ -152,10 +152,10 @@ Prefer one append per settled turn rather than dozens of event-level writes.
 
 There are two possible UltraContext modes:
 
-1. **Observer mode:** let the UltraContext daemon auto-ingest Claude/Codex provider-native sessions. Lowest integration effort, but not universal for MonoCode's other providers.
-2. **Write-through mode:** MonoCode writes its normalized cross-provider session into one UltraContext context. This is the desired universal design, but requires a confirmed writable local interface or use of the hosted Context API.
+1. **Observer mode:** let the UltraContext daemon auto-ingest Claude/Codex provider-native sessions. Lowest integration effort, but not universal for Hari's other providers.
+2. **Write-through mode:** Hari writes its normalized cross-provider session into one UltraContext context. This is the desired universal design, but requires a confirmed writable local interface or use of the hosted Context API.
 
-If write-through mode is used, persist an optional `sharedContextId`/UltraContext context id with the MonoCode session so all providers append to the same context.
+If write-through mode is used, persist an optional `sharedContextId`/UltraContext context id with the Hari session so all providers append to the same context.
 
 Never block a coding turn because UltraContext is unavailable. Capture and retrieval failures must be silent/fallback-safe.
 
@@ -175,7 +175,7 @@ Do **not** modify each harness adapter for V1. Shared context belongs above the 
 
 ## Estimated code size
 
-- Observer-mode experiment: **0-80 LOC** in MonoCode; mostly external setup.
+- Observer-mode experiment: **0-80 LOC** in Hari; mostly external setup.
 - Rich switch retrieval only: **~150-300 LOC** plus tests.
 - Universal write-through with persistence, retries and tests: **~300-550 LOC** total.
 
@@ -201,12 +201,12 @@ They are valuable even though they are not true transcript forks:
 - **Handoff** creates a new side session and asks another provider to continue from a focused packet.
 - **Second Opinion** creates a new side session and asks another provider to review/fix a completed turn.
 
-A future true-fork feature should instead clone the full MonoCode transcript/session state into a second session. UltraContext's Context API supports a fork/clone primitive, so it may become useful there later, but that is a separate feature.
+A future true-fork feature should instead clone the full Hari transcript/session state into a second session. UltraContext's Context API supports a fork/clone primitive, so it may become useful there later, but that is a separate feature.
 
 ## Recommended implementation order
 
 1. Run the zero-code UltraContext capture experiment.
-2. Compare UltraContext's captured context with MonoCode's own `Session.blocks`.
+2. Compare UltraContext's captured context with Hari's own `Session.blocks`.
 3. Prototype `SharedContextProvider` with current deterministic handoff as fallback.
 4. Integrate only normal provider switching.
 5. Measure switch quality before adding write-through capture for every provider.

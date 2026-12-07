@@ -22,7 +22,7 @@ This is an execution checklist, not a request to implement build automation.
 Allowed changes per run:
 
 - `package.json:4`: app version; npm updates package-lock.json root metadata.
-- `Cargo.toml:7`: workspace package version; Cargo updates Cargo.lock's monocode entry.
+- `Cargo.toml:7`: workspace package version; Cargo updates Cargo.lock's hari entry.
 - `src-tauri/tauri.conf.json:4`: app version.
 - `docs/notes/windows-<version>-build/`: unique per-run README and check logs.
 - Current numbered changelog, found through `docs/changelog/CHANGELOG.md`.
@@ -61,7 +61,7 @@ If the user supplied a version, use it exactly after validating consistency and
 that its installer destination does not already exist. Otherwise:
 
 1. Read package.json version and verify npm lock root, workspace Cargo version,
-   Cargo.lock monocode version and Tauri version all match. If they disagree,
+   Cargo.lock hari version and Tauri version all match. If they disagree,
    stop and report the values instead of guessing which is authoritative.
 2. For `X.Y.Z-localN-label`, keep X.Y.Z and label. Choose one greater than the
    highest N for that same base/label across the manifest and archived installers.
@@ -136,7 +136,7 @@ Cleanup requires explicit authorization.
    kill the other process or alter build directories. If it prevents progress,
    report the lock owner and request coordination.
 7. **Verify before archive.** Find the exact new filename reported by Tauri
-   (normally target/release/bundle/nsis/MonoCode_<version>_x64-setup.exe).
+   (normally target/release/bundle/nsis/Hari_<version>_x64-setup.exe).
    Require successful packaging exit code, existing nonempty file and matching
    FileVersion/ProductVersion. Inspect Authenticode and report NotSigned for the
    ordinary unsigned build. Stop on unexpected metadata/signature behavior;

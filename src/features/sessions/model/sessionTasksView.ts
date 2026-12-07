@@ -18,7 +18,7 @@ export const DEFAULT_SESSION_TASKS_VIEW: SessionTasksView = {
   collapsed: [],
 };
 
-const STORAGE_KEY = "monocode.sessionTasks.view";
+const STORAGE_KEY = "hari.sessionTasks.view";
 
 /** Anything malformed falls back to the default (every status shown, no groups). */
 export function parseSessionTasksView(raw: string | null): SessionTasksView {

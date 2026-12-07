@@ -22,7 +22,7 @@ import { createNote, noteTitle } from "../../notes";
 import { loadNotesEnabled, subscribeNotesEnabled } from "../../settings/model/settings";
 import { createTask } from "../../tasks/tasks";
 import { openWebLink } from "../../browser/model/openWebLink";
-import { openInMonoBrowser } from "../../browser/model/browserRequest";
+import { openInSakhaBrowser } from "../../browser/model/browserRequest";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { formatFileSize, isImagePath, sniffImageMime } from "../../files/model/filePreview";
 import { AgentMarkdown } from "../../sessions/ui/AgentMarkdown";
@@ -258,7 +258,7 @@ export function ShareBubble({
   const linkItems: ExplorerMenuItem[] = menu?.href
     ? [
         { kind: "item", id: "link-default", label: "Open in default browser", icon: <ExternalLink className={ICON} aria-hidden /> },
-        { kind: "item", id: "link-mono", label: "Open in MonoCode browser", icon: <Globe className={ICON} aria-hidden /> },
+        { kind: "item", id: "link-sakha", label: "Open in Hari browser", icon: <Globe className={ICON} aria-hidden /> },
         { kind: "item", id: "link-copy", label: "Copy link", icon: <Copy className={ICON} aria-hidden /> },
         { kind: "sep" },
       ]
@@ -285,7 +285,7 @@ export function ShareBubble({
     const href = menu?.href;
     setMenu(null);
     if (id === "link-default" && href) run(() => openUrl(href));
-    else if (id === "link-mono" && href) openInMonoBrowser(href);
+    else if (id === "link-sakha" && href) openInSakhaBrowser(href);
     else if (id === "link-copy" && href) run(() => copyText(href));
     else if (id === "copy") run(copyAll);
     else if (id === "note") run(addNote);

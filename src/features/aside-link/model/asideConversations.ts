@@ -1,5 +1,5 @@
 /**
- * Fork (L-274): which MonoCode session each Aside chat runs in.
+ * Fork (L-274): which Hari session each Aside chat runs in.
  *
  * Aside names no conversation, but each request repeats every earlier user
  * text in order. A chat is keyed by those texts: the key before the newest
@@ -7,7 +7,7 @@
  * An edited or regenerated message changes the key, so it starts afresh.
  */
 
-const STORAGE_KEY = "monocode.asideLink.conversations";
+const STORAGE_KEY = "hari.asideLink.conversations";
 const MAX_ENTRIES = 500;
 
 type Stored = { key: string; sessionId: string }[];
@@ -62,9 +62,9 @@ export function rememberConversation(store: KeyValueStore, key: string, sessionI
 /**
  * Fork (L-449): Aside's chat ID (`x-session-affinity`) per session, so a chat
  * whose texts no longer match still finds its session, and a message typed in
- * MonoCode can go back through Aside (`aside session resume`).
+ * Hari can go back through Aside (`aside session resume`).
  */
-const CHATS_KEY = "monocode.asideLink.chats";
+const CHATS_KEY = "hari.asideLink.chats";
 
 export type AsideChat = {
   chat: string;

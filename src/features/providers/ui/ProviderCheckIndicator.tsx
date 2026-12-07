@@ -10,7 +10,7 @@ import {
 export const READY_VISIBLE_MS = 2000;
 const FADE_MS = 300;
 /** Opens Settings → Providers; App listens for it. */
-export const OPEN_PROVIDER_SETTINGS_EVENT = "monocode:open-provider-settings";
+export const OPEN_PROVIDER_SETTINGS_EVENT = "hari:open-provider-settings";
 
 type ReadyPhase = "hidden" | "visible" | "fading";
 

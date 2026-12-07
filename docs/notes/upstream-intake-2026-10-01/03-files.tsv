@@ -282,8 +282,8 @@ src/features/sessions/model/messageQueue.test.ts	X	content	M	v0.2.0	M	U-011
 src/features/sessions/model/messageQueue.ts	X	content	M	v0.2.0	M	U-011	L-06
 src/features/sessions/model/models.test.ts	E		M	v0.1.56,v0.2.0,v0.4.0	-	U-004,U-044,U-069,U-070	
 src/features/sessions/model/models.ts	B		M	v0.1.56,v0.2.0,v0.4.0	M	U-004,U-044,U-069,U-070	
-src/features/sessions/model/monocodeToolCall.test.ts	N		A	v0.2.0,v0.4.0	-	U-009	
-src/features/sessions/model/monocodeToolCall.ts	N		A	v0.2.0,v0.4.0	-	U-009	
+src/features/sessions/model/hariToolCall.test.ts	N		A	v0.2.0,v0.4.0	-	U-009	
+src/features/sessions/model/hariToolCall.ts	N		A	v0.2.0,v0.4.0	-	U-009	
 src/features/sessions/model/operatorCommand.test.ts	N		A	v0.2.0	-	U-009	
 src/features/sessions/model/operatorCommand.ts	N		A	v0.2.0	-	U-009	
 src/features/sessions/model/orchestratorCommand.ts	N		A	v0.6.0	-	U-032	
@@ -332,7 +332,7 @@ src/features/sessions/ui/McpServerPicker.tsx	N		A	v0.6.0	-	U-030
 src/features/sessions/ui/ModelPicker.css	N		A	post-v0.6.0	-	U-033	
 src/features/sessions/ui/ModelPicker.test.ts	B		M	post-v0.6.0	M	U-033	
 src/features/sessions/ui/ModelPicker.tsx	X	content	M	v0.1.56,v0.2.0,v0.3.0,v0.5.0,post-v0.6.0	M	U-004,U-008,U-012,U-023,U-033	
-src/features/sessions/ui/MonocodeSparkles.tsx	N		A	v0.2.0,v0.4.0	-	U-009,U-022	
+src/features/sessions/ui/HariSparkles.tsx	N		A	v0.2.0,v0.4.0	-	U-009,U-022	
 src/features/sessions/ui/OrchestratorConstellation.tsx	N		A	v0.4.0	-	U-022	
 src/features/sessions/ui/PlanStepsBurst.tsx	N		A	v0.4.0	-	U-022	
 src/features/sessions/ui/SecondOpinionButton.test.ts	E		M	v0.3.0	-	U-059,U-060	

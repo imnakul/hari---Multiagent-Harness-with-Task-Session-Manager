@@ -38,7 +38,7 @@ L-90 stays removed by L-94. Never discard newer L-93–L-104 work.
   upstream idle-agent limits must not bypass those checks or kill background work.
 - Preserve local provider, queue, task/session manager, notifications, hover, wallpaper,
   usage-polling and Windows containment contracts while adding upstream performance,
-  code/diff, Mono, media/artifact, terminal-link and remote-host changes.
+  code/diff, Sakha, media/artifact, terminal-link and remote-host changes.
 - Use upstream version 0.14.0 in source metadata while retaining the dev profile and
   fork build scripts; no installer build or new local installer number is requested.
 - Union upstream editor/emoji/link dependencies with local xterm WebGL; no sysinfo.
@@ -55,7 +55,7 @@ behavior described in the corresponding row.
 
 1. **Layout:** retain upstream's opt-in New layout and default classic layout; carry
    local Tasks, Session Manager, usage, notifications and composer actions into both.
-   Accept incoming Mono overview behavior; preserve local per-turn sessions/activity
+   Accept incoming Sakha overview behavior; preserve local per-turn sessions/activity
    access through it rather than maintaining a second competing overview.
 2. **Resources:** recommend one combined process view backed by local native APIs,
    retaining GPU, partial totals, app row, descendant ownership and Stop controls.
@@ -86,27 +86,27 @@ behavior described in the corresponding row.
 | `src-tauri/src/harness.rs` (4 hunks) | Windows job ownership, activity timestamps and durable Windows PATH discovery. | Process identities, batched stdout and cached GUI PATH for Git. | Keep job containment and touch activity before batching; add process identities and nonblocking cached PATH without bypassing Windows discovery. | Approved 2026-10-18 |
 | `src-tauri/src/lib.rs` (3 hunks) | Task/prompt/provider-history/Interactive modules and image commands. | Account transfer, deferred tool detail and new media commands. | Register both feature sets exactly once; retain existing fork commands and Windows setup. Reconcile account/resource ownership under approved product choices. | Approved 2026-10-18 |
 | `src-tauri/src/session_store.rs` (2 hunks) | Queue-status-aware persistence and durable queue timestamps. | Optimized prior-block retrieval and tool-output storage. | Keep queue contents/status in change detection while adopting incoming block storage; verify every SQL tuple, column and mapping and restart durability. | Approved 2026-10-18 |
-| `src-tauri/tauri.conf.json` (2 hunks) | Local version and blob connections needed by local previews. | 0.14.0 plus sandboxed monoartifact frames. | Use 0.14.0; retain required blob connection support and add only upstream artifact frame origins. Keep separate dev profile and Windows config. | Approved 2026-10-18 |
-| `src/app/App.tsx` (36 hunks) | Task/Session managers, durable queues, provider/Interactive controls, notification center, usage, linked chats and L-102 account rebind. | New optional layout, session external-store/performance plumbing, Mono overview, resource pressure, account transfer and new tab lifecycle. | Combine at each hook/render path; keep fork managers, all-account footer and local callbacks in both layouts. Preserve queue persistence/removal and Interactive no-steer/helpers/idle protections; reconcile resources/accounts as proposed below. | Approved 2026-10-18 |
-| `src/app/shell/MonoRailSection.tsx` (1 hunks) | One-time inline Mono introduction. | Per-project Mono lists in the new layout. | Retain the introduction and dismissal state; apply project filtering for the new layout. | Approved 2026-10-18 |
+| `src-tauri/tauri.conf.json` (2 hunks) | Local version and blob connections needed by local previews. | 0.14.0 plus sandboxed sakhaartifact frames. | Use 0.14.0; retain required blob connection support and add only upstream artifact frame origins. Keep separate dev profile and Windows config. | Approved 2026-10-18 |
+| `src/app/App.tsx` (36 hunks) | Task/Session managers, durable queues, provider/Interactive controls, notification center, usage, linked chats and L-102 account rebind. | New optional layout, session external-store/performance plumbing, Sakha overview, resource pressure, account transfer and new tab lifecycle. | Combine at each hook/render path; keep fork managers, all-account footer and local callbacks in both layouts. Preserve queue persistence/removal and Interactive no-steer/helpers/idle protections; reconcile resources/accounts as proposed below. | Approved 2026-10-18 |
+| `src/app/shell/SakhaRailSection.tsx` (1 hunks) | One-time inline Sakha introduction. | Per-project Sakha lists in the new layout. | Retain the introduction and dismissal state; apply project filtering for the new layout. | Approved 2026-10-18 |
 | `src/app/shell/ProjectRail.tsx` (2 hunks) | Shared hover highlight and existing title/navigation. | Headerless/new-layout support, fullscreen window-control insets and reorder. | Keep hover behavior while accepting upstream layout/reorder/inset support. | Approved 2026-10-18 |
 | `src/app/shell/Sidebar.tsx` (18 hunks) | Task/chat mode, Drafts, provider panel, linked sidechat/fork trees, Remote Control markers and dismiss-working controls. | New-layout sidebar/right panel, project spaces, animated rows and operator-started child groups. | Retain all fork entry points and local child relationships; integrate upstream operator children without duplicate rows or replacing local tree links. Keep classic sidebar behavior and new right-panel wiring. | Approved 2026-10-18 |
-| `src/app/shell/TitleBar.tsx` (7 hunks) | Task/Session-manager actions and embedded tab-only strip. | Optional-layout navigation, right-panel toggle and Mono overview/settings. | Keep embedded manager strip and task actions; add incoming layout controls with correct close/archive actions and window-control placement. | Approved 2026-10-18 |
+| `src/app/shell/TitleBar.tsx` (7 hunks) | Task/Session-manager actions and embedded tab-only strip. | Optional-layout navigation, right-panel toggle and Sakha overview/settings. | Keep embedded manager strip and task actions; add incoming layout controls with correct close/archive actions and window-control placement. | Approved 2026-10-18 |
 | `src/app/shell/UsageFooter.tsx` (5 hunks) | Grouped all-account usage, Antigravity quotas, automatic/forced/per-account refresh and local process monitor. | Reusable usage chips, new-layout footer, terminal toggle and resource-pressure slot. | Keep local account/poll/refresh and provider coverage; add upstream variants and terminal toggle. Retain footer in Task/Session managers; one resource view under the agreed opt-in policy. | Approved 2026-10-18 |
 | `src/app/shell/UsageProviderChip.tsx` (3 hunks) | In-use account highlight, Antigravity family windows and per-account Refresh. | Shared footer/composer/new-layout variants. | Preserve highlights, family details and Refresh in every relevant variant; add incoming reusable styling. | Approved 2026-10-18 |
 | `src/features/automations/ui/AutomationsView.test.ts` (1 hunks) | Custom cron/Operator editing regressions. | Project-scoped automation list regression. | Keep both test families; do not weaken custom schedule persistence or incoming scoping. | Approved 2026-10-18 |
 | `src/features/files/editor/editorGit.ts` (1 hunks) | CRLF decoding/encoding for edit/stage parity. | Shared editor line-height metrics. | Keep both imports and behavior; validate partial staging with CRLF. | Approved 2026-10-18 |
 | `src/features/files/ui/FilePane.tsx` (3 hunks) | Local pane-surface selection and full-row/deleted-file Git review. | Mounted review tabs preserve state; deferred body and faster diff surface. | Move local diff kinds into retained incoming tab surfaces; preserve deleted-file/full-row navigation and state across switches. | Approved 2026-10-18 |
-| `src/features/monos/model/monoFiles.ts` (1 hunks) | Monos know Tasks and project-scoped task CLI access. | Emoji reaction guidance and HTML artifact rules. | Keep Tasks instructions and project alias, add reaction and safe HTML artifact instructions. | Approved 2026-10-18 |
-| `src/features/monos/model/monoMessaging.ts` (1 hunks) | Durable queue append helpers. | Dispatch eligibility checks for queued Mono messages. | Keep append durability and add eligibility checks; do not bypass local holds or Interactive no-steer. | Approved 2026-10-18 |
+| `src/features/sakhas/model/sakhaFiles.ts` (1 hunks) | Sakhas know Tasks and project-scoped task CLI access. | Emoji reaction guidance and HTML artifact rules. | Keep Tasks instructions and project alias, add reaction and safe HTML artifact instructions. | Approved 2026-10-18 |
+| `src/features/sakhas/model/sakhaMessaging.ts` (1 hunks) | Durable queue append helpers. | Dispatch eligibility checks for queued Sakha messages. | Keep append durability and add eligibility checks; do not bypass local holds or Interactive no-steer. | Approved 2026-10-18 |
 | `src/features/notes/ui/NotesView.tsx` (3 hunks) | Local optional recents, hover, table/image actions. | Active-project note scoping. | Add scopeProject and required imports; retain optional recents compatibility for local callers and all note actions. | Approved 2026-10-18 |
 | `src/features/quick-composer/main.tsx` (1 hunks) | Windows platform/glass support. | Native context-menu guard. | Keep Windows platform wiring and add incoming context-menu guard. | Approved 2026-10-18 |
 | `src/features/sessions/data/sessionHistory.test.ts` (2 hunks) | Scratch-chat history coverage. | Summary equality/clock stabilization coverage. | Retain both independent test suites and imports. | Approved 2026-10-18 |
 | `src/features/sessions/hooks/useTranscriptSelection.ts` (1 hunks) | Response ID retained for sidechat/source actions. | Clamp whole-last-paragraph selection correctly. | Use clamped incoming range while retaining the response ID and local source recovery. | Approved 2026-10-18 |
 | `src/features/sessions/ui/AgentMarkdown.tsx` (9 hunks) | Table actions, wrap toggle, note/task/project images and local lightbox. | Document images, local video/media, visibility-aware smooth reveal and render workers. | Preserve local actions/image validation and add incoming media/document/reveal support, using separate validated image contexts rather than broadening file access. | Approved 2026-10-18 |
-| `src/features/sessions/ui/AgentTranscript.inlineWork.test.ts` (1 hunks) | Show sessions/activity actions with local note/copy controls. | Revised compact Mono turn actions. | Preserve functional action coverage; update only approved visual/order expectations and add new overview behavior tests. | Approved 2026-10-18 |
+| `src/features/sessions/ui/AgentTranscript.inlineWork.test.ts` (1 hunks) | Show sessions/activity actions with local note/copy controls. | Revised compact Sakha turn actions. | Preserve functional action coverage; update only approved visual/order expectations and add new overview behavior tests. | Approved 2026-10-18 |
 | `src/features/sessions/ui/AgentTranscript.test.ts` (1 hunks) | Mounted-root cleanup and local transcript rendering regressions. | Mid-turn message clock regression. | Keep both setup and clock tests; preserve original full-turn duration and external completion timing. | Approved 2026-10-18 |
-| `src/features/sessions/ui/AgentTranscript.tsx` (7 hunks) | Sidechat/branch, scoped approvals, review-fix actions, saved notes and per-turn sessions. | Mono reactions, hover actions, local media and revised activity/overview. | Retain local actions/approval scope and turn metadata while adding reactions/media/overview; avoid duplicate controls. | Approved 2026-10-18 |
+| `src/features/sessions/ui/AgentTranscript.tsx` (7 hunks) | Sidechat/branch, scoped approvals, review-fix actions, saved notes and per-turn sessions. | Sakha reactions, hover actions, local media and revised activity/overview. | Retain local actions/approval scope and turn metadata while adding reactions/media/overview; avoid duplicate controls. | Approved 2026-10-18 |
 | `src/features/sessions/ui/Composer.tsx` (1 hunks) | Unified Task/Session composer and project/checkout controls. | New-layout workspace bar placement. | Retain task/session/Interactive/account/saved-prompt/Stop controls and move the workspace bar only for incoming layout variants. | Approved 2026-10-18 |
 | `src/features/sessions/ui/ContextMeter.tsx` (3 hunks) | Detailed provider-sourced context/cost inspection and compact controls. | Known-empty ring for a fresh conversation. | Add empty-state support without replacing detailed local usage/cost popover or inventing provider numbers. | Approved 2026-10-18 |
 | `src/features/sessions/ui/EmptySession.tsx` (1 hunks) | Provider/native-resume notices. | Responsive initial-composer layout on short/narrow panes. | Retain notices in the incoming responsive placement so input remains accessible. | Approved 2026-10-18 |
@@ -115,7 +115,7 @@ behavior described in the corresponding row.
 | `src/features/sessions/ui/SessionPane.tsx` (1 hunks) | Read-only native history, Interactive diagnostics/terminal, account and local pane actions. | Stable empty state and settled edit-path computation. | Keep native-history exclusion from send/save/counting; integrate incoming derived state and retained transcript/performance surface. | Approved 2026-10-18 |
 | `src/features/settings/model/appearance.ts` (3 hunks) | Fonts, wallpaper/effects, menu surfaces and Windows acrylic controls. | Optional layout palettes/glass, persisted theme and native tint. | Retain local preferences; keep incoming layout palettes independent and macOS blur changes platform-gated. Do not erase saved wallpaper/font choices. | Approved 2026-10-18 |
 | `src/features/settings/model/settings.ts` (2 hunks) | Local/Remote/Cloud defaults, startup provider check and local experiments. | Keep idle agents ready setting. | Keep both setting sets. Apply upstream idle limits only to eligible generic owners; exclude protected Interactive and desired Remote Control sessions. | Approved 2026-10-18 |
-| `src/features/settings/ui/SettingsView.test.ts` (2 hunks) | Local preferences, platform filtering and explicit Mono sidebar toggle. | Layout-dependent settings and new Mono defaults. | Keep local tests; apply both platform and layout filters and update only the explicitly approved upstream default/sidebar semantics. | Approved 2026-10-18 |
+| `src/features/settings/ui/SettingsView.test.ts` (2 hunks) | Local preferences, platform filtering and explicit Sakha sidebar toggle. | Layout-dependent settings and new Sakha defaults. | Keep local tests; apply both platform and layout filters and update only the explicitly approved upstream default/sidebar semantics. | Approved 2026-10-18 |
 | `src/features/settings/ui/SettingsView.tsx` (13 hunks) | Local helper/provider/MCP/experimentation and wallpaper/menu/font settings. | Layout/glass controls, smooth reveal and idle-agent limit. | Keep both settings sets and their search entries; retain useful local controls in both layouts rather than silently hiding fork settings. | Approved 2026-10-18 |
 | `src/features/source-control/ui/GitChangesPanel.tsx` (1 hunks) | Outside-click cleanup for commit/model menu. | Abort generated commit text on checkout change/unmount. | Keep both cleanup effects and local helper-model selection. | Approved 2026-10-18 |
 | `src/features/source-control/ui/WorkingTreeDiff.tsx` (2 hunks) | Separator-safe full-row focus path matching. | Stable diff caches and hidden-tab lifecycle. | Retain focus-path matching and incoming visibility/caching without stale selection when focusPath changes. | Approved 2026-10-18 |
@@ -194,7 +194,7 @@ no native quota/cache-consumption claim is inferred from a source merge.
 | L-37 | Acrylic window glass strength and font choices | Source retained; automated gate below; native/desktop checks separate |
 | L-38 | .cmd/.bat provider launchers found and started | Source retained; automated gate below; native/desktop checks separate |
 | L-39 | NSIS installer build and local versioning | Source retained; automated gate below; native/desktop checks separate |
-| L-40 | Antigravity temp files under ~/.monocode; Downloads lookup | Source retained; automated gate below; native/desktop checks separate |
+| L-40 | Antigravity temp files under ~/.hari; Downloads lookup | Source retained; automated gate below; native/desktop checks separate |
 | L-41 | Task Manager (tasks, filters, Operator tasks.*, Copy Markdown) | Source retained; automated gate below; native/desktop checks separate |
 | L-42 | Task Manager views: List/Table/Board, peek pane, task tabs | Source retained; automated gate below; native/desktop checks separate |
 | L-43 | Session Manager: 4 columns, tags, 2×2, sidebar counts | Source retained; automated gate below; native/desktop checks separate |
@@ -215,7 +215,7 @@ no native quota/cache-consumption claim is inferred from a source merge.
 | L-58 | Drafts group in the project Sessions list | Source retained; automated gate below; native/desktop checks separate |
 | L-59 | MCP Enable/Disable switches for coding providers | Source retained; automated gate below; native/desktop checks separate |
 | L-60 | Saved prompts: Settings → Prompts, `!` picker in every composer, Add to Prompts (also offered upstream on branch `feature/saved-prompts`) | Source retained; automated gate below; native/desktop checks separate |
-| L-61 | Read-only local Claude/Codex discovery, strict native resume and MonoCode-only archive backend | Source retained; automated gate below; native/desktop checks separate |
+| L-61 | Read-only local Claude/Codex discovery, strict native resume and Hari-only archive backend | Source retained; automated gate below; native/desktop checks separate |
 | L-62 | Local Claude Remote Control lifecycle, remembered choices, isolated phone transcript routing and hidden-chat retention | Source retained; automated gate below; native/desktop checks separate |
 | L-63 | Provider cloud launch, retained IDs and supported CLI actions (backend) | Source retained; automated gate below; native/desktop checks separate |
 | L-64 | Provider conversations UI: refresh-safe ten-row paging, one refresh control, per-chat RC status, native resume/archive/history, Local \| Cloud launch and retained cloud tasks | Source retained; automated gate below; native/desktop checks separate |
@@ -226,7 +226,7 @@ no native quota/cache-consumption claim is inferred from a source merge.
 | L-69 | Separate Antigravity CLI alongside ACP: streaming, resume, quotas/credits, MCP switches and custom agents | Source retained; automated gate below; native/desktop checks separate |
 | L-70 | Task Manager week strip inline beside Focus in the toolbar centre (3·Focus·3 + All, gliding hover/selected pill, sliding weeks, keyboard), Focus = Today with jump-to-today, focus-day history recorded when a day passes in focus, "Focus on" submenu (Today/Tomorrow/+2/+3, Remove), Since/Done card chips, Timeline in task details, day view with Completed/In focus groups and archived included; Review is shown as "Verify" and focus history records a day only for worked statuses; board columns use the Settings card surface (no blur). Partly reverses `a07c7af`: the Menu backdrop-blur slider no longer affects board columns | Source retained; automated gate below; native/desktop checks separate |
 | L-71 | Native Resume session (Settings → Migration, auto-loading; was "Import session"; compaction summary hidden) for Claude Code and Codex; full Claude saved titles and dialog-layer menus; cloud access retained | Source retained; automated gate below; native/desktop checks separate |
-| L-72 | Monos keep the user's to-dos in Tasks: instructions plus a `project` alias on `tasks.list` / `tasks.write` | Source retained; automated gate below; native/desktop checks separate |
+| L-72 | Sakhas keep the user's to-dos in Tasks: instructions plus a `project` alias on `tasks.list` / `tasks.write` | Source retained; automated gate below; native/desktop checks separate |
 | L-73 | Light provider check 2 s after launch (opt-out) with title-bar indicator, shared with Settings → Providers, plus Refresh all | Source retained; automated gate below; native/desktop checks separate |
 | L-74 | Busy project conversation cards can be dismissed from the current run's display without stopping, archiving or deleting the chat | Source retained; automated gate below; native/desktop checks separate |
 | L-75 | New task picker is the searchable project list (same as All projects); TaskPeekPane offers New task; Ctrl/Cmd+Shift+Enter saves before creating/focusing a same-project task | Source retained; automated gate below; native/desktop checks separate |
@@ -237,8 +237,8 @@ no native quota/cache-consumption claim is inferred from a source merge.
 | L-80 | Settings → Debug Inspector: read-only cross-provider metadata trace, scoped token/cache evidence, bounded Claude/Codex local reads and account quota comparison | Source retained; automated gate below; native/desktop checks separate |
 | L-81 | Native Claude/Codex history status sits beside Show earlier above the transcript, without a moving notice after replies | Source retained; automated gate below; native/desktop checks separate |
 | L-82 | Claude Code Interactive in the existing model picker: native PTY, transcript chat, native resume, matching-ID folded-paste acceptance, full-turn timing, process-local suggestion suppression and retained recovery diagnostics | Source retained; automated gate below; native/desktop checks separate |
-| L-83 | Separate local dev profile: `npm run tauri:dev-profile` uses MonoCode Dev app data and webview storage | Source retained; automated gate below; native/desktop checks separate |
-| L-84 | Opt-in bottom-bar CPU/memory monitor for MonoCode itself and its owned process trees, grouped by project, with Stop controls and expandable per-process lists | Source retained; automated gate below; native/desktop checks separate |
+| L-83 | Separate local dev profile: `npm run tauri:dev-profile` uses Hari Dev app data and webview storage | Source retained; automated gate below; native/desktop checks separate |
+| L-84 | Opt-in bottom-bar CPU/memory monitor for Hari itself and its owned process trees, grouped by project, with Stop controls and expandable per-process lists | Source retained; automated gate below; native/desktop checks separate |
 | L-85 | Experimentation toggle "All accounts usage": configured-account chips with "+N" overflow, plus the installed Antigravity CLI saved-account chip across chats | Source retained; automated gate below; native/desktop checks separate |
 | L-86 | Automations list is resizable by dragging its edge (like Notes); double-click resets | Source retained; automated gate below; native/desktop checks separate |
 | L-87 | Chat code blocks have a wrap-lines toggle (on by default) | Source retained; automated gate below; native/desktop checks separate |
@@ -283,7 +283,7 @@ These are paths changed on both sides, not necessarily actual conflicts.
 - `src/app/App.tsx`
 - `src/app/model/quickLaunchSession.test.ts`
 - `src/app/model/quickLaunchSession.ts`
-- `src/app/shell/MonoRailSection.tsx`
+- `src/app/shell/SakhaRailSection.tsx`
 - `src/app/shell/ProjectRail.tsx`
 - `src/app/shell/Sidebar.tsx`
 - `src/app/shell/SidebarRename.test.ts`
@@ -302,8 +302,8 @@ These are paths changed on both sides, not necessarily actual conflicts.
 - `src/features/files/ui/FilePaneNavigation.test.ts`
 - `src/features/files/ui/FileTree.tsx`
 - `src/features/inbox/ui/InboxView.tsx`
-- `src/features/monos/model/monoFiles.ts`
-- `src/features/monos/model/monoMessaging.ts`
+- `src/features/sakhas/model/sakhaFiles.ts`
+- `src/features/sakhas/model/sakhaMessaging.ts`
 - `src/features/notes/ui/NotesView.test.ts`
 - `src/features/notes/ui/NotesView.tsx`
 - `src/features/notifications/model/notifications.ts`
@@ -403,7 +403,7 @@ Status is relative to the common ancestor, not a resolution decision.
 | M | `src-tauri/src/checkpoint.rs` |
 | M | `src-tauri/src/checkpoint/turn.rs` |
 | M | `src-tauri/src/checkpoint/turn/tests.rs` |
-| M | `src-tauri/src/codex_mono_store.rs` |
+| M | `src-tauri/src/codex_sakha_store.rs` |
 | M | `src-tauri/src/control.rs` |
 | M | `src-tauri/src/control_cli.rs` |
 | M | `src-tauri/src/fs.rs` |
@@ -411,7 +411,7 @@ Status is relative to the common ancestor, not a resolution decision.
 | M | `src-tauri/src/lib.rs` |
 | M | `src-tauri/src/macos.rs` |
 | M | `src-tauri/src/main.rs` |
-| M | `src-tauri/src/mono_chat.rs` |
+| M | `src-tauri/src/sakha_chat.rs` |
 | M | `src-tauri/src/pasteboard.rs` |
 | A | `src-tauri/src/provider_session_transfer.rs` |
 | M | `src-tauri/src/pty.rs` |
@@ -422,8 +422,8 @@ Status is relative to the common ancestor, not a resolution decision.
 | M | `src-tauri/src/worktrees.rs` |
 | M | `src-tauri/tauri.conf.json` |
 | M | `src/app/App.tsx` |
-| M | `src/app/hooks/useMonoHabits.test.ts` |
-| M | `src/app/hooks/useMonoHabits.ts` |
+| M | `src/app/hooks/useSakhaHabits.test.ts` |
+| M | `src/app/hooks/useSakhaHabits.ts` |
 | M | `src/app/model/harnessFlush.test.ts` |
 | M | `src/app/model/harnessFlush.ts` |
 | A | `src/app/model/navigationPerformance.ts` |
@@ -433,8 +433,8 @@ Status is relative to the common ancestor, not a resolution decision.
 | M | `src/app/model/quickLaunchSession.ts` |
 | A | `src/app/model/sessionState.test.ts` |
 | A | `src/app/model/sessionState.ts` |
-| M | `src/app/shell/MonoRailSection.test.ts` |
-| M | `src/app/shell/MonoRailSection.tsx` |
+| M | `src/app/shell/SakhaRailSection.test.ts` |
+| M | `src/app/shell/SakhaRailSection.tsx` |
 | A | `src/app/shell/NewLayoutNotice.tsx` |
 | M | `src/app/shell/PiUsage.tsx` |
 | M | `src/app/shell/ProjectRail.tsx` |
@@ -452,7 +452,7 @@ Status is relative to the common ancestor, not a resolution decision.
 | M | `src/app/shell/UsageProviderChip.tsx` |
 | A | `src/app/shell/startedSessions.test.ts` |
 | M | `src/app/shell/useProjectMenu.tsx` |
-| A | `src/debugMonoScroll.ts` |
+| A | `src/debugSakhaScroll.ts` |
 | M | `src/features/agent-app/model/agentApp.test.ts` |
 | M | `src/features/agent-app/model/agentApp.ts` |
 | M | `src/features/artifacts/artifacts.ts` |
@@ -502,54 +502,54 @@ Status is relative to the common ancestor, not a resolution decision.
 | M | `src/features/inbox/hooks/useInboxUnseen.test.ts` |
 | M | `src/features/inbox/hooks/useInboxUnseen.ts` |
 | M | `src/features/inbox/ui/InboxView.tsx` |
-| M | `src/features/monos/floatingMain.tsx` |
-| M | `src/features/monos/model/mono.ts` |
-| M | `src/features/monos/model/monoFiles.ts` |
-| M | `src/features/monos/model/monoHabits.ts` |
-| M | `src/features/monos/model/monoMessaging.ts` |
-| A | `src/features/monos/model/monoReaction.test.ts` |
-| A | `src/features/monos/model/monoReaction.ts` |
-| M | `src/features/monos/model/monoSpawnedSessions.test.ts` |
-| M | `src/features/monos/model/monoSpawnedSessions.ts` |
-| M | `src/features/monos/model/monoUsageLimit.test.ts` |
-| M | `src/features/monos/model/monoUsageLimit.ts` |
-| M | `src/features/monos/ui/FloatingMonoChat.test.ts` |
-| M | `src/features/monos/ui/FloatingMonoChat.tsx` |
-| A | `src/features/monos/ui/HabitsList.test.ts` |
-| A | `src/features/monos/ui/LaunchedSessionCard.tsx` |
-| D | `src/features/monos/ui/MonoActivityPanel.tsx` |
-| R085 | `src/features/monos/ui/MonoActivityPanel.test.ts` → `src/features/monos/ui/MonoActivityView.test.ts` |
-| A | `src/features/monos/ui/MonoActivityView.tsx` |
-| D | `src/features/monos/ui/MonoChangesPanel.tsx` |
-| R050 | `src/features/monos/ui/MonoChangesPanel.test.ts` → `src/features/monos/ui/MonoChangesView.test.ts` |
-| A | `src/features/monos/ui/MonoChangesView.tsx` |
-| M | `src/features/monos/ui/MonoComposer.test.ts` |
-| M | `src/features/monos/ui/MonoComposer.tsx` |
-| D | `src/features/monos/ui/MonoDetails.test.ts` |
-| D | `src/features/monos/ui/MonoDetails.tsx` |
-| M | `src/features/monos/ui/MonoFilePages.tsx` |
-| M | `src/features/monos/ui/MonoHabits.tsx` |
-| M | `src/features/monos/ui/MonoHeader.tsx` |
-| M | `src/features/monos/ui/MonoIntro.test.ts` |
-| M | `src/features/monos/ui/MonoIntro.tsx` |
-| A | `src/features/monos/ui/MonoMemoryPage.test.ts` |
-| A | `src/features/monos/ui/MonoOverview.test.ts` |
-| A | `src/features/monos/ui/MonoOverview.tsx` |
-| D | `src/features/monos/ui/MonoPreferencesPage.tsx` |
-| M | `src/features/monos/ui/MonoProjectCommit.tsx` |
-| M | `src/features/monos/ui/MonoProjects.tsx` |
-| A | `src/features/monos/ui/MonoSessionList.test.ts` |
-| A | `src/features/monos/ui/MonoSessionList.tsx` |
-| D | `src/features/monos/ui/MonoSessionsPanel.test.ts` |
-| D | `src/features/monos/ui/MonoSessionsPanel.tsx` |
-| A | `src/features/monos/ui/MonoSettingsDialog.test.ts` |
-| A | `src/features/monos/ui/MonoSettingsDialog.tsx` |
-| D | `src/features/monos/ui/MonoSettingsPage.test.ts` |
-| D | `src/features/monos/ui/MonoSettingsPage.tsx` |
-| M | `src/features/monos/ui/MonoSidebar.tsx` |
-| M | `src/features/monos/ui/MonoUsageLimitNotice.tsx` |
-| M | `src/features/monos/ui/PanelStack.tsx` |
-| M | `src/features/monos/ui/monoPanelParts.tsx` |
+| M | `src/features/sakhas/floatingMain.tsx` |
+| M | `src/features/sakhas/model/sakha.ts` |
+| M | `src/features/sakhas/model/sakhaFiles.ts` |
+| M | `src/features/sakhas/model/sakhaHabits.ts` |
+| M | `src/features/sakhas/model/sakhaMessaging.ts` |
+| A | `src/features/sakhas/model/sakhaReaction.test.ts` |
+| A | `src/features/sakhas/model/sakhaReaction.ts` |
+| M | `src/features/sakhas/model/sakhaSpawnedSessions.test.ts` |
+| M | `src/features/sakhas/model/sakhaSpawnedSessions.ts` |
+| M | `src/features/sakhas/model/sakhaUsageLimit.test.ts` |
+| M | `src/features/sakhas/model/sakhaUsageLimit.ts` |
+| M | `src/features/sakhas/ui/FloatingSakhaChat.test.ts` |
+| M | `src/features/sakhas/ui/FloatingSakhaChat.tsx` |
+| A | `src/features/sakhas/ui/HabitsList.test.ts` |
+| A | `src/features/sakhas/ui/LaunchedSessionCard.tsx` |
+| D | `src/features/sakhas/ui/SakhaActivityPanel.tsx` |
+| R085 | `src/features/sakhas/ui/SakhaActivityPanel.test.ts` → `src/features/sakhas/ui/SakhaActivityView.test.ts` |
+| A | `src/features/sakhas/ui/SakhaActivityView.tsx` |
+| D | `src/features/sakhas/ui/SakhaChangesPanel.tsx` |
+| R050 | `src/features/sakhas/ui/SakhaChangesPanel.test.ts` → `src/features/sakhas/ui/SakhaChangesView.test.ts` |
+| A | `src/features/sakhas/ui/SakhaChangesView.tsx` |
+| M | `src/features/sakhas/ui/SakhaComposer.test.ts` |
+| M | `src/features/sakhas/ui/SakhaComposer.tsx` |
+| D | `src/features/sakhas/ui/SakhaDetails.test.ts` |
+| D | `src/features/sakhas/ui/SakhaDetails.tsx` |
+| M | `src/features/sakhas/ui/SakhaFilePages.tsx` |
+| M | `src/features/sakhas/ui/SakhaHabits.tsx` |
+| M | `src/features/sakhas/ui/SakhaHeader.tsx` |
+| M | `src/features/sakhas/ui/SakhaIntro.test.ts` |
+| M | `src/features/sakhas/ui/SakhaIntro.tsx` |
+| A | `src/features/sakhas/ui/SakhaMemoryPage.test.ts` |
+| A | `src/features/sakhas/ui/SakhaOverview.test.ts` |
+| A | `src/features/sakhas/ui/SakhaOverview.tsx` |
+| D | `src/features/sakhas/ui/SakhaPreferencesPage.tsx` |
+| M | `src/features/sakhas/ui/SakhaProjectCommit.tsx` |
+| M | `src/features/sakhas/ui/SakhaProjects.tsx` |
+| A | `src/features/sakhas/ui/SakhaSessionList.test.ts` |
+| A | `src/features/sakhas/ui/SakhaSessionList.tsx` |
+| D | `src/features/sakhas/ui/SakhaSessionsPanel.test.ts` |
+| D | `src/features/sakhas/ui/SakhaSessionsPanel.tsx` |
+| A | `src/features/sakhas/ui/SakhaSettingsDialog.test.ts` |
+| A | `src/features/sakhas/ui/SakhaSettingsDialog.tsx` |
+| D | `src/features/sakhas/ui/SakhaSettingsPage.test.ts` |
+| D | `src/features/sakhas/ui/SakhaSettingsPage.tsx` |
+| M | `src/features/sakhas/ui/SakhaSidebar.tsx` |
+| M | `src/features/sakhas/ui/SakhaUsageLimitNotice.tsx` |
+| M | `src/features/sakhas/ui/PanelStack.tsx` |
+| M | `src/features/sakhas/ui/sakhaPanelParts.tsx` |
 | M | `src/features/notes/ui/NotesView.test.ts` |
 | M | `src/features/notes/ui/NotesView.tsx` |
 | M | `src/features/notifications/hooks/useInputNotifications.test.ts` |
@@ -574,7 +574,7 @@ Status is relative to the common ancestor, not a resolution decision.
 | M | `src/features/quick-composer/hooks/useQuickComposerLaunches.ts` |
 | M | `src/features/quick-composer/main.tsx` |
 | M | `src/features/search/ui/SearchView.tsx` |
-| M | `src/features/sessions/data/monoSessionStore.test.ts` |
+| M | `src/features/sessions/data/sakhaSessionStore.test.ts` |
 | M | `src/features/sessions/data/sessionCache.ts` |
 | M | `src/features/sessions/data/sessionHistory.test.ts` |
 | M | `src/features/sessions/data/sessionHistory.ts` |
@@ -822,9 +822,9 @@ Baseline on unchanged application source `b344c56b`:
   resolution for that missing package, not code changes from this task.
 - `npm ci` restored dependencies using the existing lock without tracked changes.
   The thirteen affected files then passed all 156 tests. Strict `npx tsc --noEmit`
-  passed after installation. Logs: `/tmp/monocode-014-baseline-vitest.log`,
-  `/tmp/monocode-014-baseline-webgl-recheck.log`,
-  `/tmp/monocode-014-baseline-tsc-after-ci.log`, `/tmp/monocode-014-npm-ci.log`.
+  passed after installation. Logs: `/tmp/hari-014-baseline-vitest.log`,
+  `/tmp/hari-014-baseline-webgl-recheck.log`,
+  `/tmp/hari-014-baseline-tsc-after-ci.log`, `/tmp/hari-014-npm-ci.log`.
 - `git diff --check` passed for the preparation documents. No application code
   or conflict resolution had been committed at that preparation checkpoint.
   Baseline runs do not count as the merged result's full gate.
@@ -841,8 +841,8 @@ will have both pinned parents; publication is a separate explicit instruction.
   and footer access. A shared footer predicate and seven regressions preserve the
   classic manager exception as well as inset app-tab behavior. Local sidebar card order, drafts, linked chats, Remote Control,
   working-chat dismissal, provider conversations and notifications remain wired.
-  The upstream Mono overview replaces competing panels; per-turn sessions/activity
-  open its existing tabs, and Mono instructions keep `tasks.list` / `tasks.write`.
+  The upstream Sakha overview replaces competing panels; per-turn sessions/activity
+  open its existing tabs, and Sakha instructions keep `tasks.list` / `tasks.write`.
 - **Resources:** the one mounted view is local `ProcessMonitor`. CPU/RAM/GPU,
   partial totals, app row and 10s/3s cadence stay; off means no sampler/timer/IPC.
   Incoming pressure detection is under that toggle and shrinks the transcript pool.
@@ -881,8 +881,8 @@ will have both pinned parents; publication is a separate explicit instruction.
 ### Gate repairs and attribution
 
 - Initial merged full web run: 9 failures, 7,409 passes. Fixed the actual integration gaps:
-  Mono classic cards omitted project labels; Mono Tasks wording changed case; focused-file
-  changes reloaded Git; upstream Mono-store subscriptions lacked server snapshots used by
+  Sakha classic cards omitted project labels; Sakha Tasks wording changed case; focused-file
+  changes reloaded Git; upstream Sakha-store subscriptions lacked server snapshots used by
   fork rendering tests; document-image paths were intercepted by local image rewriting.
   Extended the incoming settings-search expectation for the intentionally retained local
   Glass strength row, and restored the matching classic-only Color/Translucency UI gates.

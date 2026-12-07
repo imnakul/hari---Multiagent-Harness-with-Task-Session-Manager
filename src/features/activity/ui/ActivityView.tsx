@@ -251,7 +251,7 @@ export function ActivityView({
                 totals={totals}
                 aw={awData?.available ? awData : null}
                 phoneMs={phoneOn ? phoneActiveMs : null}
-                showAgents={sources.includes("monocode")}
+                showAgents={sources.includes("hari")}
               />
               {awData && !awData.available ? <ActivityWatchHint reason={awData.error} /> : null}
               {scope === "day" ? (
@@ -297,7 +297,7 @@ export function ActivityView({
                 aria-label="Time breakdown"
                 className={`flex flex-col gap-6 ${SCROLL_COLUMN}`}
               >
-                {sources.includes("monocode") ? <ProjectBreakdown projects={projects} /> : null}
+                {sources.includes("hari") ? <ProjectBreakdown projects={projects} /> : null}
                 {sources.includes("browser") || sources.includes("other") ? (
                   <AppsBreakdown aw={awData} />
                 ) : null}

@@ -5,7 +5,7 @@ import { useBackSwipe, useDrawerActions, useDrawerSwipe, useHasDrawer } from "@/
 
 /**
  * Fork (Hari, L-346): whether this place was opened over another screen
- * (from Settings, or in the Monos-only layout, which has no side menu)
+ * (from Settings, or in the Sakhas-only layout, which has no side menu)
  * rather than switched to from the side menu; then it closes back there.
  */
 export function usePlaceOpenedOver() {
@@ -32,7 +32,7 @@ export function SidebarButton() {
   const drawer = useDrawerActions();
   const hasDrawer = useHasDrawer();
   if (!hasDrawer) return null;
-  return <HeaderButton icon="sidebar" label="Projects and monos" onPress={drawer.open} />;
+  return <HeaderButton icon="sidebar" label="Projects and sakhas" onPress={drawer.open} />;
 }
 
 /** Close, for a place opened over another screen; nothing otherwise. */

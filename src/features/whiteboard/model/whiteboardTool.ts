@@ -48,12 +48,12 @@ export function parseWhiteboardDrawInput(input: Record<string, unknown>): Whiteb
 /** Instructions added to a turn sent with the Whiteboard item on. */
 export function whiteboardToolContext(cli: string): string {
   return [
-    "<monocode_whiteboard>",
-    `The user turned on the Whiteboard for this message: show the visual they ask for (diagram, flow, architecture, mind map, wireframe, timeline) by drawing it on MonoCode's Whiteboard with \`${cli} whiteboard.draw\`. Run \`${cli} --help\` once for the element format.`,
+    "<hari_whiteboard>",
+    `The user turned on the Whiteboard for this message: show the visual they ask for (diagram, flow, architecture, mind map, wireframe, timeline) by drawing it on Hari's Whiteboard with \`${cli} whiteboard.draw\`. Run \`${cli} --help\` once for the element format.`,
     'One call makes a new sheet, opens it on the Whiteboard and draws: {"name":"Sign-in flow","ops":{"add":[...]}}. It returns the sheetId; pass {"sheetId":"...","ops":{...}} to change that sheet later (update or remove by element id, or add more).',
     "Give every shape an id and join them with arrows by id. Leave about 60px between shapes; a normal box is about 180x70. At most 60 new elements per call; split bigger drawings over several calls to the same sheet.",
     "Reply briefly with what you drew; do not repeat the element JSON in chat.",
-    "</monocode_whiteboard>",
+    "</hari_whiteboard>",
   ].join("\n");
 }
 
@@ -110,13 +110,13 @@ export function describeSheetForAgent(elements: readonly SceneElementLike[]): st
  */
 export function whiteboardSheetChatContext(cli: string, sheetId: string): string {
   return [
-    "<monocode_whiteboard_sheet>",
-    `This chat belongs to one sheet on MonoCode's Whiteboard (sheetId "${sheetId}"). The user sees the sheet beside this chat.`,
+    "<hari_whiteboard_sheet>",
+    `This chat belongs to one sheet on Hari's Whiteboard (sheetId "${sheetId}"). The user sees the sheet beside this chat.`,
     `Before changing the drawing, see what is on it with \`${cli} whiteboard.read\` (one line per element: id, type, x, y, width, height, label, colours). Draw with \`${cli} whiteboard.draw\` and {"ops":{...}}: both act on this sheet when sheetId is left out. Run \`${cli} --help\` once for the element format.`,
     "Update or remove existing elements by id instead of drawing them again. Give every new shape an id and join shapes with arrows by id. Leave about 60px between shapes; a normal box is about 180x70. At most 60 new elements per call.",
     "Only whiteboard.* app actions work in this chat. Read attached files and images yourself, and turn them into a drawing when the user asks.",
     "Reply briefly with what you drew; do not repeat the element JSON in chat.",
-    "</monocode_whiteboard_sheet>",
+    "</hari_whiteboard_sheet>",
   ].join("\n");
 }
 

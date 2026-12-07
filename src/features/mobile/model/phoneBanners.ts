@@ -11,12 +11,12 @@ import {
  * the OS call.
  */
 
-export const PHONE_BANNERS_KEY = "monocode.phoneBanners.v1";
-const PHONE_BANNERS_EVENT = "monocode-phone-banners-changed";
+export const PHONE_BANNERS_KEY = "hari.phoneBanners.v1";
+const PHONE_BANNERS_EVENT = "hari-phone-banners-changed";
 /** At most one banner per app package in this window. */
 export const PHONE_BANNER_WINDOW_MS = 10_000;
 const LINE_MAX = 240;
-const HARI_PACKAGE_PREFIX = "com.hardbeat920.monocode";
+const HARI_PACKAGE_PREFIX = "com.imnakul.hari";
 
 export function loadPhoneBanners(): boolean {
   try {

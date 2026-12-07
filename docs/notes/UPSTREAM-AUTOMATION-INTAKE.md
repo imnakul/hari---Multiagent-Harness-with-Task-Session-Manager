@@ -1,6 +1,6 @@
 # Upstream automation intake contract
 
-This file controls the daily, read-only comparison of upstream MonoCode with
+This file controls the daily, read-only comparison of upstream with
 `nakul/windows-support`. The result is an evidence-backed intake report for
 Nakul and a later spec writer. It is not a merge plan or permission to merge.
 
@@ -12,7 +12,7 @@ Nakul and a later spec writer. It is not a merge plan or permission to merge.
   branch or tag creation, PR, issue, comment, gist, release, upload, or
   mutating API call to either `origin` or `personal`.
 - Return the report in the automation response only. Do not save a Markdown,
-  JSON, or other report artifact in the checkout, MonoCode's brain/artifact
+  JSON, or other report artifact in the checkout, Hari's brain/artifact
   folders, GitHub, or another persistent location. If a complete manifest
   cannot fit, continue in response parts or report it as incomplete.
 - A disposable analysis clone **outside** this repository is allowed only
@@ -26,7 +26,7 @@ Nakul and a later spec writer. It is not a merge plan or permission to merge.
   intake runbook), the latest relevant `docs/upstream-merge-*.md` decisions,
   `docs/changelog/LOCAL-CHANGELOG.md`, and `docs/WINDOWS-CHANGES.md`. These records are
   background; verify present behavior against current source and tests.
-- Use `origin` = `hardbeat920/monocode` only as upstream and
+- Use `origin` = `imnakul/hari` only as upstream and
   `nakul/windows-support` as the local integration branch. Record `HEAD`,
   upstream `main` SHA, the source of that SHA, comparison base, tag SHAs, and
   observation time. Compare `git ls-remote origin refs/heads/main` with the

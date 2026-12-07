@@ -1,4 +1,13 @@
-# Changelog 06 — MonoCode Windows fork
+# Changelog 06 — Hari Windows fork
+
+## 2026-12-07 16:30 IST — Hari: own repo, every former name renamed, data import, release on push (L-480, L-481, L-482)
+- Type: chore (rename) + feature (import, releases)
+- Why: user asked for a separate Hari repo with no trace of the upstream app's name in code, packages, data or logo; a README listing every feature; `main` + `feature-development-local16`; a release with a version bump for Windows and Android on every push to `main`.
+- What: the brand becomes Hari everywhere (ids `com.imnakul.hari.*`, `hari.db`, `~/.hari`, `HARI_*` env vars, crates `hari`/`hari-mobile-link`, packages `hari-desktop`/`hari-mobile`, phone package `com.imnakul.hari`, link handshake `hari-mobile/1`, logo and installer art); Monos become Sakhas (UI, code, files, routes, commands, tables). A one-time importer copies the old app's data, databases, localStorage and keyring entries on first launch (L-480). Versions are MAJOR.MINOR.BUILD from 0.16.93; every push to `main` bumps BUILD, `#minor`/`#major` more, then builds the installer and APK (L-481). `scripts/rebrand.mjs` re-applies the rename after upstream merges (L-482). New README with every feature; LICENSE keeps the upstream MIT notice and adds Nakul's; NOTICE, AGENTS, NOTES, WORKING-AGREEMENT and building docs updated. Every change is listed in `monocode2harimigration.md`.
+- Decision: docs/DECISIONS.md 2026-12-07 (Hari becomes its own repo).
+- Files: [monocode2harimigration.md](monocode2harimigration.md:1), [README.md](README.md:1), [legacy_import.rs](src-tauri/src/legacy_import.rs:1), [legacyNames.ts](src/platform/legacy/legacyNames.ts:1), [importLegacyStorage.ts](src/platform/legacy/importLegacyStorage.ts:1), [rebrand.mjs](scripts/rebrand.mjs:1), [bump-version.mjs](scripts/bump-version.mjs:1), [hari-release.yml](.github/workflows/hari-release.yml:1), [app.config.js](mobile/app.config.js:1), about 1,250 renamed or edited files (list in the migration record)
+- Commit: this commit
+- Verified: desktop tsc ✅ vitest 8,735 ✅ (`SettingsView` appearance, pre-existing; icon catalog timed out under load and passes alone) | Hari tsc ✅ lint ✅ (2 pre-existing warnings in dictation.ts) vitest 460 ✅ (4 ProjectScreen + watchFrames, pre-existing) | cargo fmt ✅ test 1,077 + 33 ✅ (QUIC IPv6 test needs IPv6, not in this container) clippy ✗ same 37 Linux-only errors as before the change | host 113 ✅ (1 pre-existing Command Code list) | bump-version + release-channel 12 ✅ | `node scripts/rebrand.mjs` 0 changes | `git grep -i monocode` only the allowed files
 
 ## 2026-12-06 19:38 IST — Release 0.16.0-local92
 - Type: chore
@@ -51,7 +60,7 @@
 
 ## 2026-12-05 18:31 IST — Hari: More drop-up menu and one-line Sessions header (L-476)
 - Type: feat
-- What: Tapping More on the bar opens a menu that rises from the tab (Monos, Tasks, Notes, Notifications, Settings) instead of a More page, so it sits under the right thumb; the More page has no heading and shows only if the app reopens on it. A project's Sessions page puts the project name, search and filter on one line; tapping search slides the field open over the name (transform and opacity only), and a tap elsewhere shrinks it back to an icon unless it holds text.
+- What: Tapping More on the bar opens a menu that rises from the tab (Sakhas, Tasks, Notes, Notifications, Settings) instead of a More page, so it sits under the right thumb; the More page has no heading and shows only if the app reopens on it. A project's Sessions page puts the project name, search and filter on one line; tapping search slides the field open over the name (transform and opacity only), and a tap elsewhere shrinks it back to an icon unless it holds text.
 - Why: items 2–4 of the 2026-12-04 request, missed when only auto-hibernate (L-468) was built.
 - Files: [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx), [HariTabBar.tsx](mobile/src/features/tabs/HariTabBar.tsx), [more.tsx](mobile/src/app/(tabs)/more.tsx), [CollapsingSearch.tsx](mobile/src/features/sessions/CollapsingSearch.tsx), [SessionsPage.tsx](mobile/src/features/sessions/SessionsPage.tsx), [sessions.tsx](mobile/src/app/(tabs)/sessions.tsx)
 - Commit: see git log
@@ -75,7 +84,7 @@
 
 ## 2026-12-05 16:38 IST — Skill preview: open or delete each copy, copy-only toolbar (L-474)
 - Type: change
-- What: Each path in the skill preview has Open skill file and Delete buttons. Delete removes that copy's whole folder (the folder holding its SKILL.md), after a confirm that names the folder; the title-row Delete removes every copy. The modal stays open on a remaining copy and closes when none are left. A safety check refuses any SKILL.md whose folder is a skills root, a dot folder or near the drive root. Preview / Source is gone from the skill preview (it can't be edited in MonoCode); copying uses the hover copy on each heading, and Open skill file covers the full file.
+- What: Each path in the skill preview has Open skill file and Delete buttons. Delete removes that copy's whole folder (the folder holding its SKILL.md), after a confirm that names the folder; the title-row Delete removes every copy. The modal stays open on a remaining copy and closes when none are left. A safety check refuses any SKILL.md whose folder is a skills root, a dot folder or near the drive root. Preview / Source is gone from the skill preview (it can't be edited in Hari); copying uses the hover copy on each heading, and Open skill file covers the full file.
 - Why: user feedback.
 - Files: [SkillPanel.tsx](src/features/skills/ui/SkillPanel.tsx), [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [skills.ts](src/features/skills/model/skills.ts) (`skillFolderOf`), tests
 - Commit: uncommitted
@@ -115,8 +124,8 @@
 
 ## 2026-12-05 15:12 IST — MCP and Skills pages redesign (L-473, L-474)
 - Type: feature
-- What: Settings → MCP now has one row per server with provider badges, copy between providers, a per-project switch, add and test, and presets. Settings → Skills has compact cards in By step, By provider and Most used views, a side panel, real on/off (the folder moves), ~/.agents/skills as a home that MonoCode copies to ~/.claude/skills, and a Fix duplicates dialog.
-- Why: spec docs/specs/mcp-skills-redesign-plan.md. Skills turned off in MonoCode were still loaded by providers; MCP servers were listed once per provider with no way to copy or switch them per project.
+- What: Settings → MCP now has one row per server with provider badges, copy between providers, a per-project switch, add and test, and presets. Settings → Skills has compact cards in By step, By provider and Most used views, a side panel, real on/off (the folder moves), ~/.agents/skills as a home that Hari copies to ~/.claude/skills, and a Fix duplicates dialog.
+- Why: spec docs/specs/mcp-skills-redesign-plan.md. Skills turned off in Hari were still loaded by providers; MCP servers were listed once per provider with no way to copy or switch them per project.
 - Files: [McpSettings.tsx](src/features/settings/ui/McpSettings.tsx), [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [skills/manage.rs](src-tauri/src/skills/manage.rs), [mcp/library.rs](src-tauri/src/mcp/library.rs) and the files listed in L-473 and L-474 of docs/LOCAL-FEATURES.md
 - Commit: uncommitted
 - Verified: tsc ✅ vitest (settings, skills, codex, opencode, windowArgs) 1,182 ✅ cargo test mcp:: 58 ✅ skills:: 47 ✅ rustfmt ✅ | not run: build, desktop manual checks (see the spec)
@@ -179,7 +188,7 @@
 ## 2026-12-04 12:45 IST — Configurable auto-hibernate with a countdown on top of everything (L-468)
 - Type: feature
 - What: Auto-hibernate now has settings on the desktop (Settings → General) and in Hari (Settings → Computer): on/off, idle time (default 10 min) and countdown (default 1 min). The computer is idle when no chat is working and the keyboard and mouse are untouched. The countdown shows in a small glass pill above every app (hidden from screen sharing), on the moon button, on Hari's Control tile, and as a phone notification with a live countdown and Stop. Stop snoozes everywhere and the feature stays on.
-- Why: the old version was one-shot with fixed 2 min / 30 s times, and its notice was only inside MonoCode, so a countdown went unseen during a meeting with the app hidden.
+- Why: the old version was one-shot with fixed 2 min / 30 s times, and its notice was only inside Hari, so a countdown went unseen during a meeting with the app hidden.
 - Files: [idle_hibernate.rs](src-tauri/src/idle_hibernate.rs), [window.rs](src-tauri/src/window.rs), [lib.rs](src-tauri/src/lib.rs), [mobile_pc.rs](src-tauri/src/mobile_pc.rs), [mobile_pc_extra.rs](src-tauri/src/mobile_pc_extra.rs), [IdleHibernate.tsx](src/app/shell/IdleHibernate.tsx), [idleHibernateModel.ts](src/app/shell/idleHibernateModel.ts), [HibernateCountdown.tsx](src/app/shell/hibernate-countdown/HibernateCountdown.tsx), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), Hari [idleHibernate.ts](mobile/src/features/pc/idleHibernate.ts), [DeviceControls.tsx](mobile/src/features/pc/DeviceControls.tsx), [settings/index.tsx](mobile/src/app/settings/index.tsx), [LiveUpdates.tsx](mobile/src/features/liveUpdates/LiveUpdates.tsx), [liveCards.ts](mobile/src/features/liveUpdates/liveCards.ts), [HariLive.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariLive.kt)
 - Commit: uncommitted
 - Verified: desktop tsc ✅ vitest 547 (settings, model, windowArgs) ✅ cargo test idle_hibernate/window 28 ✅ | Hari tsc ✅ lint ✅ vitest 20 ✅ Kotlin compile ✅ | desktop lint — (no root ESLint config) | manual desktop and phone checks pending
@@ -268,9 +277,9 @@
 - Type: feature
 - What: The sidebar's Working dock now shows a chat's saved label, in the accent, like the chat list. In the model picker, another provider's tab now offers its account and, for Claude, Structured or Interactive; they apply with the model you pick. Changing the account of a provider switch not sent yet applies at once instead of opening the Continue card.
 - Why: Switching a Gemini chat to Claude landed on the default account in the last mode, and fixing the account then asked to continue the chat, though the new provider starts fresh anyway.
-- Files: [LiveAgentsPreview.tsx](src/features/sessions/ui/LiveAgentsPreview.tsx), [ModelPicker.tsx](src/features/sessions/ui/ModelPicker.tsx), [App.tsx](src/app/App.tsx), [SessionPane.tsx](src/features/sessions/ui/SessionPane.tsx), [Composer.tsx](src/features/sessions/ui/Composer.tsx), [PaneTree.tsx](src/features/workspace/ui/PaneTree.tsx), [MonoSettingsDialog.tsx](src/features/monos/ui/MonoSettingsDialog.tsx); tests in LiveAgentsPreview.test.ts and ModelPicker.test.ts
+- Files: [LiveAgentsPreview.tsx](src/features/sessions/ui/LiveAgentsPreview.tsx), [ModelPicker.tsx](src/features/sessions/ui/ModelPicker.tsx), [App.tsx](src/app/App.tsx), [SessionPane.tsx](src/features/sessions/ui/SessionPane.tsx), [Composer.tsx](src/features/sessions/ui/Composer.tsx), [PaneTree.tsx](src/features/workspace/ui/PaneTree.tsx), [SakhaSettingsDialog.tsx](src/features/sakhas/ui/SakhaSettingsDialog.tsx); tests in LiveAgentsPreview.test.ts and ModelPicker.test.ts
 - Commit: uncommitted
-- Verified: typecheck ✅ lint — (desktop ESLint config needs migrating) tests ✅ (sessions, monos, app, workspace: 3172 passed) build —
+- Verified: typecheck ✅ lint — (desktop ESLint config needs migrating) tests ✅ (sessions, sakhas, app, workspace: 3172 passed) build —
 
 ## 2026-12-02 14:08 IST — Release 0.16.0-local84
 - Type: chore
@@ -306,7 +315,7 @@
 
 ## 2026-12-02 13:07 IST — Aside link: one conversation, visible steps, lighter prompts (L-449)
 - Type: feature
-- What: Hari replies in Aside list the agent's steps as lines instead of an empty "Thinking…" row. Messages typed in MonoCode for an Aside chat go through `aside session resume`, so Aside shows them; when Aside can't take one, the chat shows "Open Aside to continue this chat" with Open Aside and Retry. The page note is sent only when it changes and the side-panel guide once per session (the bubble shows a Page chip). Sessions are found by Aside's chat ID; pictures and files attached in Aside become real attachments.
+- What: Hari replies in Aside list the agent's steps as lines instead of an empty "Thinking…" row. Messages typed in Hari for an Aside chat go through `aside session resume`, so Aside shows them; when Aside can't take one, the chat shows "Open Aside to continue this chat" with Open Aside and Retry. The page note is sent only when it changes and the side-panel guide once per session (the bubble shows a Page chip). Sessions are found by Aside's chat ID; pictures and files attached in Aside become real attachments.
 - Why: user reported the empty Thinking row and that Hari-side messages never appeared in Aside; chose the six stable improvements over a relay.
 - Files: [asideReply.ts](../../src/features/aside-link/model/asideReply.ts), [asideRequest.ts](../../src/features/aside-link/model/asideRequest.ts), [asideConversations.ts](../../src/features/aside-link/model/asideConversations.ts), [asideResume.ts](../../src/features/aside-link/model/asideResume.ts), [asideSendState.ts](../../src/features/aside-link/model/asideSendState.ts), [AsideLinkBar.tsx](../../src/features/aside-link/ui/AsideLinkBar.tsx), [useAsideLink.ts](../../src/features/aside-link/hooks/useAsideLink.ts), [App.tsx](../../src/app/App.tsx), [SessionPane.tsx](../../src/features/sessions/ui/SessionPane.tsx), [AgentTranscript.tsx](../../src/features/sessions/ui/AgentTranscript.tsx), [aside_link.rs](../../src-tauri/src/aside_link.rs), spec [aside-link-sync-plan.md](../specs/aside-link-sync-plan.md)
 - Commit: d9be7092
@@ -419,7 +428,7 @@
 
 ## 2026-12-02 00:55 IST — Interactive Claude: a message with attachments no longer fails after a long pause (L-435)
 - Type: fix
-- What: after a chat sat idle for a while, sending a message with images or files to Interactive Claude could fail with "Claude changed state while saving attachments. No prompt was sent.", and sending it again worked. MonoCode now waits up to 4 seconds for Claude's screen to finish redrawing after it saves the files, and still stops at once if something real changed (Claude started work, a dialog opened, or you are typing in its terminal). When it does stop, the reason is recorded in Copy diagnostics.
+- What: after a chat sat idle for a while, sending a message with images or files to Interactive Claude could fail with "Claude changed state while saving attachments. No prompt was sent.", and sending it again worked. Hari now waits up to 4 seconds for Claude's screen to finish redrawing after it saves the files, and still stops at once if something real changed (Claude started work, a dialog opened, or you are typing in its terminal). When it does stop, the reason is recorded in Copy diagnostics.
 - Why: the check after saving attachments looked once and gave up on any terminal output from the last 180 ms. After a long idle the readiness wait repaints Claude's stale screen, and the end of that redraw could still be arriving when the files were saved. User saw it twice in a row, both after long gaps; a send in quick succession worked.
 - Files: [claudeInteractive.ts](src/integrations/harness/providers/claude/claudeInteractive.ts) (`waitForIdlePrompt`, `ATTACHMENT_SETTLE_MS`, attachment check), [claudeInteractive.test.ts](src/integrations/harness/providers/claude/claudeInteractive.test.ts) ("a send with attachments to a running Claude")
 - Commit: uncommitted

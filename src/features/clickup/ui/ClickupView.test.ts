@@ -71,11 +71,11 @@ function props(patch: Partial<Props> = {}): Props {
     tabbed: true,
     projects: ["/work/app"],
     currentProject: "/work/app",
-    monos: [],
+    sakhas: [],
     samePath: (a, b) => a === b,
     onClose: vi.fn(),
     onStartSession: vi.fn(),
-    onGiveToMono: vi.fn(),
+    onGiveToSakha: vi.fn(),
     onContinueSession: vi.fn(),
     ...patch,
   };
@@ -282,17 +282,17 @@ describe("ClickupView (L-381)", () => {
     );
   });
 
-  it("lists only the Monos that work on the project, and disables one never started (AC-C12)", async () => {
+  it("lists only the Sakhas that work on the project, and disables one never started (AC-C12)", async () => {
     linkProject();
     api.isConnected.mockResolvedValue(true);
-    const onGiveToMono = vi.fn();
+    const onGiveToSakha = vi.fn();
     await render(
       props({
-        onGiveToMono,
-        monos: [
-          { id: "a", name: "MonoCrab", sessionId: "s-a", projects: ["/work/app"] },
-          { id: "b", name: "MonoGhost", projects: ["/work/app"] },
-          { id: "c", name: "MonoOther", sessionId: "s-c", projects: ["/elsewhere"] },
+        onGiveToSakha,
+        sakhas: [
+          { id: "a", name: "SakhaCrab", sessionId: "s-a", projects: ["/work/app"] },
+          { id: "b", name: "SakhaGhost", projects: ["/work/app"] },
+          { id: "c", name: "SakhaOther", sessionId: "s-c", projects: ["/elsewhere"] },
         ],
       }),
     );
@@ -306,20 +306,20 @@ describe("ClickupView (L-381)", () => {
       button("Start session").click();
     });
     const menu = document.body.textContent ?? "";
-    expect(menu).toContain("MonoCrab");
-    expect(menu).toContain("MonoGhost");
+    expect(menu).toContain("SakhaCrab");
+    expect(menu).toContain("SakhaGhost");
     expect(menu).toContain("Not started yet");
-    expect(menu).not.toContain("MonoOther");
+    expect(menu).not.toContain("SakhaOther");
     await act(async () => {
       [...document.querySelectorAll<HTMLButtonElement>("[role=menuitem]")]
-        .find((item) => item.textContent?.includes("MonoCrab"))
+        .find((item) => item.textContent?.includes("SakhaCrab"))
         ?.click();
     });
     // The task goes over with its details as text and its files downloaded for the composer.
     await vi.waitFor(() =>
-      expect(onGiveToMono).toHaveBeenCalledWith("a", expect.stringContaining("Write docs"), ["C:/cache/a1/screen.png"]),
+      expect(onGiveToSakha).toHaveBeenCalledWith("a", expect.stringContaining("Write docs"), ["C:/cache/a1/screen.png"]),
     );
-    expect(onGiveToMono.mock.calls[0]?.[1]).toContain("Attached files: screen.png");
+    expect(onGiveToSakha.mock.calls[0]?.[1]).toContain("Attached files: screen.png");
     expect(api.downloadAttachment).toHaveBeenCalledWith("1", "a1");
   });
 
@@ -354,7 +354,7 @@ describe("ClickupView (L-381)", () => {
     });
     const headers = [...container.querySelectorAll("th[scope=col]")].map((cell) => cell.textContent);
     expect(headers).toEqual(expect.arrayContaining(["Name", "Status", "Severity", "Task ID"]));
-    expect(JSON.parse(stored.get("monocode.clickup.view") ?? "{}")).toMatchObject({
+    expect(JSON.parse(stored.get("hari.clickup.view") ?? "{}")).toMatchObject({
       view: "table",
       collapsed: ["status:in progress"],
     });
@@ -362,7 +362,7 @@ describe("ClickupView (L-381)", () => {
     await act(async () => {
       container.querySelector<HTMLElement>("th[scope=colgroup]")?.click();
     });
-    expect(JSON.parse(stored.get("monocode.clickup.view") ?? "{}").collapsed).toEqual(["status:in progress", "status:to do"]);
+    expect(JSON.parse(stored.get("hari.clickup.view") ?? "{}").collapsed).toEqual(["status:in progress", "status:to do"]);
 
     await act(async () => {
       button("Board").click();
@@ -382,7 +382,7 @@ describe("ClickupView (L-381)", () => {
   it("sorts from a Table header and flips direction on a second click", async () => {
     linkProject();
     api.isConnected.mockResolvedValue(true);
-    stored.set("monocode.clickup.view", JSON.stringify({ view: "table", groupBy: "none" }));
+    stored.set("hari.clickup.view", JSON.stringify({ view: "table", groupBy: "none" }));
     api.tasks.mockResolvedValue({
       tasks: [makeTask("1", { name: "beta" }), makeTask("2", { name: "alpha" })],
       lastPage: true,
@@ -401,7 +401,7 @@ describe("ClickupView (L-381)", () => {
       button("Name").click();
     });
     expect(ids()).toEqual(["1", "2"]);
-    expect(JSON.parse(stored.get("monocode.clickup.view") ?? "{}").sort).toEqual({ field: "name", dir: "desc" });
+    expect(JSON.parse(stored.get("hari.clickup.view") ?? "{}").sort).toEqual({ field: "name", dir: "desc" });
   });
 
   it("starts with every used status ticked; unticking one hides it (L-387)", async () => {
@@ -440,7 +440,7 @@ describe("ClickupView (L-381)", () => {
     expect(options()[0]?.getAttribute("aria-selected")).toBe("false");
     expect(container.textContent).toContain("Write docs");
     expect(container.textContent).not.toContain("Check copy");
-    expect(JSON.parse(stored.get("monocode.clickup.view") ?? "{}").hiddenStatuses).toEqual(["review"]);
+    expect(JSON.parse(stored.get("hari.clickup.view") ?? "{}").hiddenStatuses).toEqual(["review"]);
     await act(async () => {
       options()[0]?.click();
     });
@@ -470,7 +470,7 @@ describe("ClickupView (L-381)", () => {
     expect(assignee?.className).toContain("bg-amber-400/15");
     expect(container.textContent).toContain("Mine");
     expect(container.textContent).not.toContain("Someone else's");
-    expect(JSON.parse(stored.get("monocode.clickup.view") ?? "{}").mine).toBe(true);
+    expect(JSON.parse(stored.get("hari.clickup.view") ?? "{}").mine).toBe(true);
   });
 
   it("shows the task's links, attachments, checklist, relations and comments in the panel", async () => {

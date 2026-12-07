@@ -99,14 +99,14 @@ it("stored identity reads never enter transcript repair/save pathways", async ()
     ["debug_inspector_session_identity", { sessionId: "chat" }],
   ]);
 });
-it("rejects Mono private Codex evidence instead of falling back to ordinary account storage", async () => {
+it("rejects Sakha private Codex evidence instead of falling back to ordinary account storage", async () => {
   invoke.mockResolvedValue({
-    sessionId: "mono-chat",
+    sessionId: "sakha-chat",
     provider: "codex",
     nativeId: "native-1",
     accountId: "default",
   });
-  await expect(readStoredIdentity("mono-chat", true)).rejects.toThrow(
+  await expect(readStoredIdentity("sakha-chat", true)).rejects.toThrow(
     "private Codex store",
   );
   expect(invoke).toHaveBeenCalledTimes(1);

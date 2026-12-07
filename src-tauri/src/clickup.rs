@@ -2,7 +2,7 @@
 //! `clickup.*` agent actions.
 //!
 //! The personal token lives only in the OS keychain (service
-//! `com.monocode.clickup`, account `personal-token`). No command returns it,
+//! `com.imnakul.hari.clickup`, account `personal-token`). No command returns it,
 //! and error values never carry it or any request header. Commands take plain
 //! arguments (no window), so a workspace window can call them (L-218).
 
@@ -15,7 +15,7 @@ use serde_json::{json, Map, Value};
 
 const API: &str = "https://api.clickup.com/api/v2";
 const HTTP_TIMEOUT: Duration = Duration::from_secs(20);
-const KEYCHAIN_SERVICE: &str = "com.monocode.clickup";
+const KEYCHAIN_SERVICE: &str = "com.imnakul.hari.clickup";
 const KEYCHAIN_ACCOUNT: &str = "personal-token";
 const MAX_TOKEN_LEN: usize = 200;
 /// A comment longer than this is refused before the network.
@@ -163,15 +163,18 @@ fn read_reply(result: Result<ureq::Response, ureq::Error>) -> Result<Value, Clic
                 .ok()
                 .and_then(|text| serde_json::from_str::<Value>(&text).ok())
                 .and_then(|value| value.get("err").and_then(Value::as_str).map(str::to_owned));
-            Err(error_for_status(status, reset.as_deref(), message, now_seconds()))
+            Err(error_for_status(
+                status,
+                reset.as_deref(),
+                message,
+                now_seconds(),
+            ))
         }
         Err(_) => Err(ClickupError::Network),
     }
 }
 
-fn with_token<T>(
-    action: impl FnOnce(&str) -> Result<T, ClickupError>,
-) -> Result<T, ClickupError> {
+fn with_token<T>(action: impl FnOnce(&str) -> Result<T, ClickupError>) -> Result<T, ClickupError> {
     let token = read_token()?.ok_or(ClickupError::NotConnected)?;
     action(&token)
 }
@@ -265,18 +268,31 @@ fn custom_field_from_json(field: &Value) -> Option<Value> {
         "drop_down" => {
             let option = options?.iter().find(|option| match value {
                 Value::Number(_) => number_of(option.get("orderindex")) == number_of(Some(value)),
-                Value::String(text) => option.get("id").and_then(Value::as_str) == Some(text.as_str())
-                    || number_of(option.get("orderindex")) == text.parse::<i64>().ok(),
+                Value::String(text) => {
+                    option.get("id").and_then(Value::as_str) == Some(text.as_str())
+                        || number_of(option.get("orderindex")) == text.parse::<i64>().ok()
+                }
                 _ => false,
             })?;
-            (text_of(option.get("name")), option.get("color").and_then(Value::as_str).map(str::to_owned))
+            (
+                text_of(option.get("name")),
+                option
+                    .get("color")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+            )
         }
         "labels" => {
             let chosen = value.as_array()?;
             let names = options?
                 .iter()
                 .filter(|option| chosen.iter().any(|id| option.get("id") == Some(id)))
-                .filter_map(|option| option.get("label").or_else(|| option.get("name")).and_then(Value::as_str))
+                .filter_map(|option| {
+                    option
+                        .get("label")
+                        .or_else(|| option.get("name"))
+                        .and_then(Value::as_str)
+                })
                 .collect::<Vec<_>>();
             (names.join(", "), None)
         }
@@ -337,7 +353,9 @@ fn list_from_json(value: &Value) -> Value {
 fn checked_id(id: &str) -> Result<&str, ClickupError> {
     let valid = !id.is_empty()
         && id.len() <= 40
-        && id.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_');
+        && id
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_');
     if valid {
         Ok(id)
     } else {
@@ -419,7 +437,15 @@ pub async fn clickup_disconnect() -> Result<(), ClickupError> {
 pub async fn clickup_list(list_id: String) -> Result<Value, ClickupError> {
     run_blocking(move || {
         let id = checked_id(&list_id)?.to_owned();
-        with_token(|token| Ok(list_from_json(&request(token, "GET", &format!("/list/{id}"), &[], None)?)))
+        with_token(|token| {
+            Ok(list_from_json(&request(
+                token,
+                "GET",
+                &format!("/list/{id}"),
+                &[],
+                None,
+            )?))
+        })
     })
     .await
 }
@@ -480,7 +506,13 @@ pub async fn clickup_task(task_id: String) -> Result<Value, ClickupError> {
         let id = checked_id(&task_id)?.to_owned();
         with_token(|token| {
             let query = [("include_markdown_description", "true".to_owned())];
-            Ok(task_from_json(&request(token, "GET", &format!("/task/{id}"), &query, None)?))
+            Ok(task_from_json(&request(
+                token,
+                "GET",
+                &format!("/task/{id}"),
+                &query,
+                None,
+            )?))
         })
     })
     .await
@@ -512,7 +544,11 @@ pub async fn clickup_task_details(task_id: String) -> Result<Value, ClickupError
 }
 
 fn array_of<'a>(value: &'a Value, key: &str) -> &'a [Value] {
-    value.get(key).and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
+    value
+        .get(key)
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
 }
 
 /// Only web links are passed on; anything else (javascript:, file:) is dropped.
@@ -595,12 +631,14 @@ fn task_details_from_json(task: &Value, comments: Option<&Value>) -> Value {
     let comments_json = comments.map(|reply| {
         array_of(reply, "comments")
             .iter()
-            .map(|comment| json!({
-                "id": text_of(comment.get("id")),
-                "text": text_of(comment.get("comment_text")),
-                "user": member_from_json(comment.get("user").unwrap_or(&Value::Null)),
-                "date": number_of(comment.get("date")),
-            }))
+            .map(|comment| {
+                json!({
+                    "id": text_of(comment.get("id")),
+                    "text": text_of(comment.get("comment_text")),
+                    "user": member_from_json(comment.get("user").unwrap_or(&Value::Null)),
+                    "date": number_of(comment.get("date")),
+                })
+            })
             .collect::<Vec<_>>()
     });
     json!({
@@ -627,7 +665,13 @@ pub async fn clickup_create_task(list_id: String, input: Value) -> Result<Value,
         let id = checked_id(&list_id)?.to_owned();
         let body = task_body(&input)?;
         with_token(|token| {
-            Ok(task_from_json(&request(token, "POST", &format!("/list/{id}/task"), &[], Some(&body))?))
+            Ok(task_from_json(&request(
+                token,
+                "POST",
+                &format!("/list/{id}/task"),
+                &[],
+                Some(&body),
+            )?))
         })
     })
     .await
@@ -671,27 +715,39 @@ fn upload_bytes(path: Option<&str>, data: Option<&str>) -> Result<Vec<u8>, Click
         (Some(path), None) => {
             let meta = std::fs::metadata(path).map_err(|_| ClickupError::NotFound)?;
             if !meta.is_file() {
-                return Err(ClickupError::Invalid { message: "Pick a file, not a folder.".to_owned() });
+                return Err(ClickupError::Invalid {
+                    message: "Pick a file, not a folder.".to_owned(),
+                });
             }
             if meta.len() > MAX_UPLOAD_BYTES {
-                return Err(ClickupError::Invalid { message: "Files must be 25 MB or smaller.".to_owned() });
+                return Err(ClickupError::Invalid {
+                    message: "Files must be 25 MB or smaller.".to_owned(),
+                });
             }
             std::fs::read(path).map_err(|_| ClickupError::NotFound)
         }
         (None, Some(data)) => {
             // Refuse before decoding: base64 is 4 characters per 3 bytes.
             if (data.len() as u64) / 4 * 3 > MAX_UPLOAD_BYTES + 3 {
-                return Err(ClickupError::Invalid { message: "Files must be 25 MB or smaller.".to_owned() });
+                return Err(ClickupError::Invalid {
+                    message: "Files must be 25 MB or smaller.".to_owned(),
+                });
             }
             let bytes = base64::engine::general_purpose::STANDARD
                 .decode(data)
-                .map_err(|_| ClickupError::Invalid { message: "That file couldn't be read.".to_owned() })?;
+                .map_err(|_| ClickupError::Invalid {
+                    message: "That file couldn't be read.".to_owned(),
+                })?;
             if bytes.len() as u64 > MAX_UPLOAD_BYTES {
-                return Err(ClickupError::Invalid { message: "Files must be 25 MB or smaller.".to_owned() });
+                return Err(ClickupError::Invalid {
+                    message: "Files must be 25 MB or smaller.".to_owned(),
+                });
             }
             Ok(bytes)
         }
-        _ => Err(ClickupError::Invalid { message: "Send a path or data, not both.".to_owned() }),
+        _ => Err(ClickupError::Invalid {
+            message: "Send a path or data, not both.".to_owned(),
+        }),
     }
 }
 
@@ -709,9 +765,11 @@ pub async fn clickup_upload_attachment(
         let bytes = upload_bytes(path.as_deref(), data.as_deref())?;
         let file_name = clean_file_name(&name);
         let mime = mime
-            .filter(|value| !value.is_empty() && value.len() <= 100 && !value.contains(['\r', '\n']))
+            .filter(|value| {
+                !value.is_empty() && value.len() <= 100 && !value.contains(['\r', '\n'])
+            })
             .unwrap_or_else(|| "application/octet-stream".to_owned());
-        let boundary = format!("----monocode{}", uuid::Uuid::new_v4().simple());
+        let boundary = format!("----hari{}", uuid::Uuid::new_v4().simple());
         let body = multipart_body(&boundary, &file_name, &mime, &bytes);
         let url = format!("{API}/task/{id}/attachment");
         with_token(|token| {
@@ -720,7 +778,10 @@ pub async fn clickup_upload_attachment(
                 .post(&url)
                 .set("Authorization", token)
                 .set("Accept", "application/json")
-                .set("Content-Type", &format!("multipart/form-data; boundary={boundary}"))
+                .set(
+                    "Content-Type",
+                    &format!("multipart/form-data; boundary={boundary}"),
+                )
                 .send_bytes(&body);
             let reply = read_reply(result)?;
             Ok(json!({ "id": text_of(reply.get("id")), "title": text_of(reply.get("title")) }))
@@ -735,7 +796,13 @@ pub async fn clickup_update_task(task_id: String, input: Value) -> Result<Value,
         let id = checked_id(&task_id)?.to_owned();
         let body = task_body(&input)?;
         with_token(|token| {
-            Ok(task_from_json(&request(token, "PUT", &format!("/task/{id}"), &[], Some(&body))?))
+            Ok(task_from_json(&request(
+                token,
+                "PUT",
+                &format!("/task/{id}"),
+                &[],
+                Some(&body),
+            )?))
         })
     })
     .await
@@ -748,7 +815,15 @@ pub async fn clickup_post_comment(task_id: String, text: String) -> Result<Value
     run_blocking(move || {
         let id = checked_id(&task_id)?.to_owned();
         let body = comment_body(&text)?;
-        with_token(|token| request(token, "POST", &format!("/task/{id}/comment"), &[], Some(&body)))
+        with_token(|token| {
+            request(
+                token,
+                "POST",
+                &format!("/task/{id}/comment"),
+                &[],
+                Some(&body),
+            )
+        })
     })
     .await
 }
@@ -774,7 +849,9 @@ fn checked_attachment_id(id: &str) -> Result<&str, ClickupError> {
         && id.len() <= 80
         && id != "."
         && id != ".."
-        && id.chars().all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'));
+        && id
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'));
     if valid {
         Ok(id)
     } else {
@@ -799,12 +876,22 @@ fn is_clickup_host(url: &url::Url) -> bool {
 fn safe_file_name(title: &str, extension: &str, id: &str) -> String {
     let cleaned: String = title
         .chars()
-        .map(|ch| if ch.is_control() || r#"<>:"/\|?*"#.contains(ch) { '_' } else { ch })
+        .map(|ch| {
+            if ch.is_control() || r#"<>:"/\|?*"#.contains(ch) {
+                '_'
+            } else {
+                ch
+            }
+        })
         .collect();
     let mut name = cleaned.trim().trim_end_matches(['.', ' ']).to_owned();
     if name.is_empty() || name.starts_with('.') {
         name = format!("attachment-{id}");
-        let extension: String = extension.chars().filter(char::is_ascii_alphanumeric).take(10).collect();
+        let extension: String = extension
+            .chars()
+            .filter(char::is_ascii_alphanumeric)
+            .take(10)
+            .collect();
         if !extension.is_empty() && !name.ends_with(&format!(".{extension}")) {
             name.push('.');
             name.push_str(&extension);
@@ -815,7 +902,11 @@ fn safe_file_name(title: &str, extension: &str, id: &str) -> String {
             Some(dot) if name.len() - dot <= 11 => (name[..dot].to_owned(), name[dot..].to_owned()),
             _ => (name.clone(), String::new()),
         };
-        name = stem.chars().take(120 - extension.chars().count()).collect::<String>() + &extension;
+        name = stem
+            .chars()
+            .take(120 - extension.chars().count())
+            .collect::<String>()
+            + &extension;
     }
     name
 }
@@ -845,7 +936,12 @@ fn download_attachment(token: &str, start: url::Url) -> Result<Vec<u8>, ClickupE
             }
             Err(ureq::Error::Status(status, response)) => {
                 let reset = response.header("X-RateLimit-Reset").map(str::to_owned);
-                return Err(error_for_status(status, reset.as_deref(), None, now_seconds()));
+                return Err(error_for_status(
+                    status,
+                    reset.as_deref(),
+                    None,
+                    now_seconds(),
+                ));
             }
             Err(_) => return Err(ClickupError::Network),
         };
@@ -905,7 +1001,11 @@ fn cached_attachment(
         .ok()
         .filter(|url| url.scheme() == "https")
         .ok_or(ClickupError::NotFound)?;
-    let name = safe_file_name(&text_of(file.get("title")), &text_of(file.get("extension")), file_id);
+    let name = safe_file_name(
+        &text_of(file.get("title")),
+        &text_of(file.get("extension")),
+        file_id,
+    );
     let path = attachment_path(cache, task_id, file_id, &name);
     let expected = number_of(file.get("size")).and_then(|size| u64::try_from(size).ok());
     if let Ok(meta) = std::fs::metadata(&path) {
@@ -1020,16 +1120,23 @@ mod tests {
     #[test]
     fn maps_http_statuses() {
         assert_eq!(error_for_status(401, None, None, 0), ClickupError::Auth);
-        assert_eq!(error_for_status(403, None, None, 0), ClickupError::Forbidden);
+        assert_eq!(
+            error_for_status(403, None, None, 0),
+            ClickupError::Forbidden
+        );
         assert_eq!(error_for_status(404, None, None, 0), ClickupError::NotFound);
         assert_eq!(error_for_status(503, None, None, 0), ClickupError::Server);
         assert_eq!(
             error_for_status(400, None, Some("Status invalid".into()), 0),
-            ClickupError::Invalid { message: "Status invalid".into() }
+            ClickupError::Invalid {
+                message: "Status invalid".into()
+            }
         );
         assert_eq!(
             error_for_status(429, Some("130"), None, 100),
-            ClickupError::RateLimited { retry_after_seconds: 30 }
+            ClickupError::RateLimited {
+                retry_after_seconds: 30
+            }
         );
     }
 
@@ -1042,9 +1149,18 @@ mod tests {
 
     #[test]
     fn errors_serialise_with_a_kind() {
-        let value = serde_json::to_value(ClickupError::RateLimited { retry_after_seconds: 5 }).unwrap();
-        assert_eq!(value, json!({ "kind": "rateLimited", "retryAfterSeconds": 5 }));
-        assert_eq!(serde_json::to_value(ClickupError::NotConnected).unwrap(), json!({ "kind": "notConnected" }));
+        let value = serde_json::to_value(ClickupError::RateLimited {
+            retry_after_seconds: 5,
+        })
+        .unwrap();
+        assert_eq!(
+            value,
+            json!({ "kind": "rateLimited", "retryAfterSeconds": 5 })
+        );
+        assert_eq!(
+            serde_json::to_value(ClickupError::NotConnected).unwrap(),
+            json!({ "kind": "notConnected" })
+        );
     }
 
     #[test]
@@ -1115,7 +1231,10 @@ mod tests {
         assert_eq!(details["checklists"][0]["items"][0]["resolved"], true);
         assert_eq!(details["subtasks"][0]["status"], "open");
         assert_eq!(details["linkedTaskIds"], json!(["t9", "t8"]));
-        assert_eq!(details["dependencies"], json!([{ "id": "t2", "kind": "waitingOn" }, { "id": "t3", "kind": "blocking" }]));
+        assert_eq!(
+            details["dependencies"],
+            json!([{ "id": "t2", "kind": "waitingOn" }, { "id": "t3", "kind": "blocking" }])
+        );
         assert_eq!(details["creator"]["username"], "Kalyani");
         assert_eq!(details["comments"][0]["text"], "Seen on prod");
         assert_eq!(details["commentsFailed"], false);
@@ -1197,7 +1316,10 @@ mod tests {
         assert!(upload_bytes(None, None).is_err());
         assert!(upload_bytes(Some("a"), Some("b")).is_err());
         let big = "A".repeat(40 * 1024 * 1024);
-        assert!(matches!(upload_bytes(None, Some(&big)), Err(ClickupError::Invalid { .. })));
+        assert!(matches!(
+            upload_bytes(None, Some(&big)),
+            Err(ClickupError::Invalid { .. })
+        ));
         assert_eq!(upload_bytes(None, Some("AQID")).unwrap(), vec![1, 2, 3]);
         let dir = std::env::temp_dir();
         assert!(upload_bytes(Some(dir.to_str().unwrap()), None).is_err());

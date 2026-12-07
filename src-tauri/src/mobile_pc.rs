@@ -60,7 +60,7 @@ const MAX_NAME_CHARS: usize = 60;
 const RESTART_WAIT: Duration = Duration::from_secs(15);
 /// A phone sends its stats this long after the desktop last asked.
 const PHONE_STATS_FOR_MS: u64 = 60_000;
-const PHONE_STATS_EVENT: &str = "monocode-phone-stats";
+const PHONE_STATS_EVENT: &str = "hari-phone-stats";
 /// Screenshots older than this are removed from the app's cache.
 const SCREENSHOT_KEEP: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// Windows' own processes that End refuses (stopping them breaks the session).
@@ -78,7 +78,7 @@ const PROTECTED: [&str; 8] = [
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 enum Target {
-    /// This app (Hari / MonoCode) itself.
+    /// This app (Hari) itself.
     #[serde(rename = "self")]
     Myself,
     /// A Microsoft Store app, found by package name; `exe` is inside it.
@@ -196,7 +196,7 @@ fn save(pc: &Pc) {
     let temp = path.with_extension("json.tmp");
     if std::fs::write(&temp, bytes).is_ok() {
         if let Err(error) = std::fs::rename(&temp, path) {
-            eprintln!("monocode: couldn't save the phone's apps: {error}");
+            eprintln!("hari: couldn't save the phone's apps: {error}");
         }
     }
 }
@@ -584,7 +584,7 @@ fn power(action: &str) -> Result<Value, String> {
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(500));
         if let Err(error) = act() {
-            eprintln!("monocode: phone power action failed: {error}");
+            eprintln!("hari: phone power action failed: {error}");
         }
     });
     Ok(json!({ "done": true }))
@@ -749,7 +749,7 @@ fn shortcut_action(app: &AppHandle, params: &Value) -> Result<Value, String> {
                     std::thread::sleep(Duration::from_millis(500));
                 }
                 if let Err(error) = native::launch(&exe) {
-                    eprintln!("monocode: couldn't reopen {}: {error}", exe.display());
+                    eprintln!("hari: couldn't reopen {}: {error}", exe.display());
                 }
             });
             Ok(json!({ "done": true, "note": "Restarting" }))

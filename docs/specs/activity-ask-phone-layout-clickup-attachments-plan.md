@@ -6,13 +6,13 @@
 - **ClickUp New task:** you can attach images and files with a paperclip, by pasting, or by dropping them on the form. They upload right after the task is created. The List, Assignees, Priority, Status and date fields use the app's glass look, not solid dark boxes.
 - **Activity, Ask:** a new Ask tab in Activity opens a normal chat (the same composer, harness and model picker). You can ask things like "what did we do on 7 October?" or "how many meetings did I have last week?", and the agent reads your activity to answer. Past Ask chats are kept in Activity.
 - **More notes:** an hour with computer use but no prompts now gets a short note too (apps, websites by domain, meetings).
-- **Phone:** Hari reads your Android screen time (with your permission) and sends it to the PC. Activity gets source filters (MonoCode, Browser, Other apps, Phone). All are on except Phone.
+- **Phone:** Hari reads your Android screen time (with your permission) and sends it to the PC. Activity gets source filters (Hari, Browser, Other apps, Phone). All are on except Phone.
 - **Layout:** the Activity page fits the window. The header and the day strip stay put. The left sections fold and scroll on their own, and so does the log on the right.
 
 ## Goal and user stories
 - As Nakul, I want to attach files when creating a ClickUp task, so I don't have to open ClickUp in the browser to add them.
 - As Nakul, I want to ask questions about my past activity in plain words, using any harness, so I can recall what I did without scrolling the log.
-- As Nakul, I want notes for the hours I worked outside MonoCode, so the log covers my whole day.
+- As Nakul, I want notes for the hours I worked outside Hari, so the log covers my whole day.
 - As Nakul, I want my phone use in Activity, filterable by source, so I can see where my time went.
 - As Nakul, I want the Activity page to fit the screen, with each area scrolling on its own, so I can read the log while keeping the overview in view.
 
@@ -80,18 +80,18 @@
 - `src-tauri/src/activity/mod.rs` has the commands. `RANGE_MAX_MS` is 32 days.
 
 ### Chats, app CLI, Hari
-- Embedding a full chat outside a tab has a precedent: Zen's Mono chat.
-  - `App.tsx:6613` `onZenOpenMono` loads a session with `ensureOpenSession` (5771) behind a request counter.
+- Embedding a full chat outside a tab has a precedent: Zen's Sakha chat.
+  - `App.tsx:6613` `onZenOpenSakha` loads a session with `ensureOpenSession` (5771) behind a request counter.
   - `App.tsx:18337` passes `<SessionPane {...sessionPaneProps} session=… />` as the `chat` prop.
 - `App.tsx:15450` `onNewChat`: `newDefaultSession("~")` → `ensureScratchChat(id)` → adds the session and a tab.
 - App access:
   - `operatorAccess` is set at App.tsx:9597.
-  - App context is pushed at App.tsx:10810. It holds the `<monocode_app>` block and the Whiteboard extra (L-394).
+  - App context is pushed at App.tsx:10810. It holds the `<hari_app>` block and the Whiteboard extra (L-394).
   - `appAccess: operatorAccess` is set at 10665.
   - `handleAgentApp(source, …)` (`agentApp.ts:1132`) receives the calling session.
   - Field lists are at agentApp.ts:299.
   - Action allowlist and help text are in `src-tauri/src/control_cli.rs` (`APP_ACTIONS`, `APP_USAGE`, test at 868).
-  - Tool labels are in `monocodeToolCall.ts:36`.
+  - Tool labels are in `hariToolCall.ts:36`.
 - Chats list: `scratchChatSummaries` (`sessionHistory.ts:320`) lists every scratch-cwd chat.
 - Hari:
   - The phone calls `command(method, params)`.
@@ -144,11 +144,11 @@
     - a `SearchableSelect` (`variant="transparent"`) of past Ask chats, newest first, labelled by title and the local date of creation (`Ask · 26 Nov`);
     - a "New chat" button (`Plus` icon);
     - a delete button for the selected chat (`Trash2`, confirm with the existing `Modal`: "Delete this Ask chat?").
-  - **The chat:** `askChat`, a ReactNode prop from App, a `SessionPane` exactly like Zen's Mono chat (App.tsx:18341), with `monoComposerUsage` off.
+  - **The chat:** `askChat`, a ReactNode prop from App, a `SessionPane` exactly like Zen's Sakha chat (App.tsx:18341), with `sakhaComposerUsage` off.
 - **An Ask chat is a normal scratch chat with three differences:**
   1. Its id is in the Ask registry (`activityAsk.ts`).
   2. It is hidden from the Chats sidebar (`scratchChatSummaries` skips registered ids).
-  3. Every turn has app access restricted to `activity.*` actions, plus the `<monocode_activity>` context.
+  3. Every turn has app access restricted to `activity.*` actions, plus the `<hari_activity>` context.
 - **Opening Ask:**
   - Ask reopens the last open Ask chat (`lastOpenId`).
   - If there is none, or it no longer loads, it creates one.
@@ -264,15 +264,15 @@
   - `available` is false when no device has ever synced.
 
 #### Source filters
-- **A row of four toggle chips** at the end of the PeriodNav row: "MonoCode", "Browser", "Other apps", "Phone".
+- **A row of four toggle chips** at the end of the PeriodNav row: "Hari", "Browser", "Other apps", "Phone".
   - Use `SegmentedSwitch`'s chip look if it supports multi-select. Otherwise use plain `<button aria-pressed>` with the same classes as `SegmentedSwitch` items.
-  - The default is the first three on and Phone off. The choice is saved in localStorage `monocode.activity.sources.v1`.
+  - The default is the first three on and Phone off. The choice is saved in localStorage `hari.activity.sources.v1`.
   - At least one must stay on: turning off the last one does nothing.
 - **What each source controls:**
 
   | Source | Shows |
   |---|---|
-  | MonoCode | Projects section; prompt, turn and prompt-note log items; agent stat tiles; agent spans in the timeline |
+  | Hari | Projects section; prompt, turn and prompt-note log items; agent stat tiles; agent spans in the timeline |
   | Browser | Sites section; browser apps in the Apps section and its totals (browser = app name matches `chrome`, `msedge`, `firefox`, `brave`, `opera`, `vivaldi`, `arc`, `zen`, `chromium`, case-insensitive, without `.exe`) |
   | Other apps | Apps section rows that are not browsers; meetings; hourly notes |
   | Phone | A fourth left section "Phone" (top apps, synced device and last sync time); a phone lane in DayTimeline; phone time in the Active stat when on |
@@ -288,7 +288,7 @@
 - **Left column:** Projects, Apps, Sites (and Phone when on), each collapsible.
   - The `Section` header becomes a `<button aria-expanded>` with a `ChevronRight` that rotates 90° (transform, 150 ms, reduced motion respected).
   - The body opens and closes with `RevealHeight` from `src/shared/ui`.
-  - The collapsed state is saved per section in localStorage `monocode.activity.collapsed.v1` (`{projects, apps, sites, phone}`, default all open).
+  - The collapsed state is saved per section in localStorage `hari.activity.collapsed.v1` (`{projects, apps, sites, phone}`, default all open).
   - Collapsed sections keep their header with the total in `aside`.
 - **Right column:** the log feed scrolls in place. Its filter row (`LogFilter`) is sticky at the top of that column (`sticky top-0` with the glass backdrop the page already uses for headers).
 - **Below `lg`** (one column): only the fixed top stays fixed, and the single column below scrolls as one. Fixed panes would be too short on a small window.
@@ -381,12 +381,12 @@
 2. App:
    1. `const request = ++askRequest.current`.
    2. If `id` is set: `session = await ensureOpenSession(id)`. If null, prune `id` from the registry and fall through to create.
-   3. Create: `draft = newDefaultSession("~")`, `cwd = await ensureScratchChat(draft.id)`, `registerAskSession(draft.id)` before adding the session (so the Chats list never flashes it), then add the session to `sessionsRef`/`setSessions` the way `onZenOpenMono` does. No tab is added.
+   3. Create: `draft = newDefaultSession("~")`, `cwd = await ensureScratchChat(draft.id)`, `registerAskSession(draft.id)` before adding the session (so the Chats list never flashes it), then add the session to `sessionsRef`/`setSessions` the way `onZenOpenSakha` does. No tab is added.
    4. If `request !== askRequest.current`, stop. A newer pick won. A session created by the stale request stays registered as an empty chat. It is pruned on the next load only if it has no user turn and is not the newest; `pruneAskRegistry` keeps at most one empty chat.
    5. `setAskSessionId(session.id)` and `saveLastOpen(session.id)`.
 3. Submit path, App.tsx near 9597: `const activityAsk = isActivityAskSession(sessionId)`.
    - Include `activityAsk` in `operatorAccess`.
-   - In the context block at 10810, when `activityAsk`, push `activityAskContext(cli, new Date())` instead of the general `<monocode_app>` block, so the agent is not told about actions it cannot use.
+   - In the context block at 10810, when `activityAsk`, push `activityAskContext(cli, new Date())` instead of the general `<hari_app>` block, so the agent is not told about actions it cannot use.
 4. `handleAgentApp`:
    - First line after `fields()`: if `host.isActivityAsk?.(source.id)` and `!action.startsWith("activity.")`, throw.
    - Then `case "activity.read"` calls `host.activity.read(parseActivityReadInput(input, now, tzOffset))`.
@@ -455,7 +455,7 @@
   - Register the command in `lib.rs`'s handler list next to `clickup_save_attachment`.
 
 ### L-396
-- `src/features/activity/model/activityAsk.ts` (new): the registry in localStorage `monocode.activityAsk.v1` = `{ids: string[], lastOpenId: string | null}`, validated with Zod on load (bad data → empty). Functions:
+- `src/features/activity/model/activityAsk.ts` (new): the registry in localStorage `hari.activityAsk.v1` = `{ids: string[], lastOpenId: string | null}`, validated with Zod on load (bad data → empty). Functions:
   - `listAskSessions`
   - `registerAskSession`
   - `unregisterAskSession`
@@ -479,7 +479,7 @@
   - Pass `askChat`, `askThreads`, `onAskOpen`, `onAskDelete` to `<ActivityView>` (18923).
   - Build `askChat` like 18341.
 - `src/features/sessions/data/sessionHistory.ts:320`: skip `isActivityAskSession(id)`. Check other chat lists (Zen `zenChatSources`, recents) and skip there too.
-- `src/features/sessions/model/monocodeToolCall.ts`: `"activity.read": "Read activity"`.
+- `src/features/sessions/model/hariToolCall.ts`: `"activity.read": "Read activity"`.
 - `src-tauri/src/control_cli.rs`: add `activity.read` to `APP_ACTIONS`, a usage line in `APP_USAGE`, and a test like the one at 868.
 - `src/features/activity/ui/ActivityView.tsx`: the mode switch, plus `ActivityAskPanel.tsx` (new) holding the thread bar and the `askChat` slot.
 
@@ -540,7 +540,7 @@
   - "Couldn't start an Ask chat."
   - "Retry"
   - "Hourly"
-  - "MonoCode", "Browser", "Other apps", "Phone"
+  - "Hari", "Browser", "Other apps", "Phone"
   - "No phone data yet. Turn on Share screen time in Hari."
   - "Last sync {relative time}"
   - On the phone: "Share screen time with PC", "Sends which apps you used and for how long. App names and times only, nothing inside apps.", "Usage access is off. Turn it on".
@@ -605,7 +605,7 @@
    - "What was I doing around 5 pm on 9 October?"
    - "How many meetings did I have in the past week?"
    The answers match the log. Restart the app: the chat is still there and not in Chats.
-4. Leave MonoCode idle but use the browser for an hour: a note tagged Hourly appears within a few minutes of the hour ending.
+4. Leave Hari idle but use the browser for an hour: a note tagged Hourly appears within a few minutes of the hour ending.
 5. Hari:
    - turn on Share screen time;
    - grant usage access;
@@ -622,7 +622,7 @@
 **Facts:** listed under Current behavior, verified at 75b93390.
 
 **Decisions:**
-- **Ask chats are real sessions,** embedded like Zen's Mono chat, so the composer, harness picker, attachments and history all come for free (the user picked "any harness + activity CLI").
+- **Ask chats are real sessions,** embedded like Zen's Sakha chat, so the composer, harness picker, attachments and history all come for free (the user picked "any harness + activity CLI").
 - **Ask chats get read-only app access** (`activity.*`), because a model-triggered write would need confirmation.
 - **Ask chats are hidden from Chats.** "History kept per Activity" was read as living in Activity.
 - **`activity.read` returns domains only, never page or window titles.** This matches the L-240 privacy rule for what models see.
@@ -660,7 +660,7 @@ None blocking. Worth deciding later:
 - L-395 ClickUp New task attachments (paperclip, paste, drop; upload after create with retry) and glass form controls.
 - L-396 Activity Ask: chat tab with any harness, `activity.read` app CLI action, Ask chats kept in Activity.
 - L-397 Hourly AI notes for hours with computer use but no prompts.
-- L-398 Phone screen time from Hari (Android usage access) in Activity, with MonoCode, Browser, Other apps and Phone source filters.
+- L-398 Phone screen time from Hari (Android usage access) in Activity, with Hari, Browser, Other apps and Phone source filters.
 - L-399 Activity page fits the window: fixed top, collapsible left sections and a log that scroll in place.
 
 ## Implementer report format

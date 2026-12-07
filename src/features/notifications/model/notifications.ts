@@ -5,7 +5,7 @@ import {
   allowsProjectNotification,
   type NotificationSubject,
 } from "./notificationPreferences";
-import { monoReplyText } from "../../monos/model/monoReaction";
+import { sakhaReplyText } from "../../sakhas/model/sakhaReaction";
 import { projectKey, projectName } from "../../../shared/lib/paths";
 import {
   loadTabGroupLabels,
@@ -18,15 +18,15 @@ import {
 import { knownNotificationProject } from "./notificationProjects";
 import { recordCenterNotification } from "./notificationCenter";
 
-const KEY = "monocode.notifications";
+const KEY = "hari.notifications";
 
 /** Off until the user opts in; enabling asks the OS for permission. */
 export const NOTIFICATIONS_DEFAULT = false;
 
-export const NOTIFICATIONS_CHANGE_EVENT = "monocode:notifications-change";
+export const NOTIFICATIONS_CHANGE_EVENT = "hari:notifications-change";
 
 /** Rust emits this with the session id when a notification is clicked. */
-export const NOTIFICATION_CLICK_EVENT = "monocode:notification-click";
+export const NOTIFICATION_CLICK_EVENT = "hari:notification-click";
 
 export type NotificationPermission =
   "prompt" | "granted" | "denied" | "unsupported";
@@ -180,7 +180,7 @@ export function notificationText(
   session: Session,
   event: NotificationEvent,
 ): NotificationText {
-  const title = "MonoCode";
+  const title = "Hari";
   const subtitle = sessionDisplayTitle(session.title, session.harness);
   const harness = HARNESS_TITLE[session.harness];
   if (event !== "finished") {
@@ -214,7 +214,7 @@ export function notificationText(
   return {
     title,
     subtitle,
-    body: clip((reply && monoReplyText(reply.text)) || `${harness} finished`),
+    body: clip((reply && sakhaReplyText(reply.text)) || `${harness} finished`),
   };
 }
 

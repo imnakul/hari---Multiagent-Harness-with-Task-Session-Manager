@@ -6,7 +6,7 @@ import { join } from "node:path";
 const require = createRequire(import.meta.url);
 const pty = require(
   join(
-    process.env.MONOCODE_INTERACTIVE_TEST_NODE_PTY_ROOT,
+    process.env.HARI_INTERACTIVE_TEST_NODE_PTY_ROOT,
     "node_modules/node-pty",
   ),
 );
@@ -56,7 +56,7 @@ async function dispatch(request) {
         const env = {
           ...process.env,
           ...request.env,
-          TERM_PROGRAM: "MonoCode",
+          TERM_PROGRAM: "Hari",
         };
         for (const key of [
           "CLAUDECODE",

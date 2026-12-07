@@ -20,7 +20,7 @@ type PathPointerDrag = {
 };
 
 /**
- * Fork (L-261): drag a saved file (a sent image chip) inside MonoCode and drop
+ * Fork (L-261): drag a saved file (a sent image chip) inside Hari and drop
  * it on any composer, which attaches it again. Rides the file explorer's
  * pointer-drag channel, so `useFileDrop` handles the drop the same way. HTML5
  * drag-and-drop is not used: Tauri's native drop handler swallows it on

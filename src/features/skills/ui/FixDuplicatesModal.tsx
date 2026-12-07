@@ -123,7 +123,7 @@ export function FixDuplicatesModal({
       >
         <span className="min-w-0 flex-1">
           {pending.kind === "copy"
-            ? `Keep this copy of ${pending.group}? ${pending.drops.length} other ${pending.drops.length === 1 ? "copy moves" : "copies move"} to ~/.monocode/skill-backups. Nothing is deleted.`
+            ? `Keep this copy of ${pending.group}? ${pending.drops.length} other ${pending.drops.length === 1 ? "copy moves" : "copies move"} to ~/.hari/skill-backups. Nothing is deleted.`
             : `Keep ${pending.keep.name}? ${pending.drops.map((entry) => entry.name).join(", ")} will be turned off, not deleted.`}
         </span>
         <SecondaryButton disabled={working} onClick={() => setPending(null)}>

@@ -9,10 +9,10 @@
 Today Hari is one long stack of screens. Opening a project, Share or Computer from the side menu throws away
 the screen you were on and builds the new one from scratch, so pages reload, and the Share/Control swipe
 sometimes sticks. After this, Settings has a new layout called **Tabs**: five tabs at the bottom
-(Sessions, Share, Monos, Computer, Running) that stay alive once opened, so switching between them is instant.
-Sessions and Monos have a curved row of circles above the bar (All, then your last five) to jump between
-projects or Monos, each with an icon you can pick. A floating + button at the bottom right starts a new
-session or Mono. Notes, Tasks, Notifications and Settings move into the side menu. The current layout stays
+(Sessions, Share, Sakhas, Computer, Running) that stay alive once opened, so switching between them is instant.
+Sessions and Sakhas have a curved row of circles above the bar (All, then your last five) to jump between
+projects or Sakhas, each with an icon you can pick. A floating + button at the bottom right starts a new
+session or Sakha. Notes, Tasks, Notifications and Settings move into the side menu. The current layout stays
 as an option. Separately, a **Hari Dev** app installs next to Hari so code changes show on the phone
 in seconds, without a release.
 
@@ -28,7 +28,7 @@ in seconds, without a release.
 1. Phase 0: the Hari Dev build (L-413). Build it first; it's used to test Phases 1 to 4.
 2. Phase 1: the layout setting, the tabs group, the custom tab bar (floating or fixed, gliding highlight,
    thumb slide) and the side menu for the Tabs layout.
-3. Phase 2: the arc on Sessions and Monos, the 5 kept projects or Monos, and phone-only icons.
+3. Phase 2: the arc on Sessions and Sakhas, the 5 kept projects or Sakhas, and phone-only icons.
 4. Phase 3: the + button and the New session project picker.
 5. Phase 4: the Running tab.
 
@@ -37,7 +37,7 @@ in seconds, without a release.
 - iOS. The fork builds Android only. Code must still compile for iOS, but nothing is tested there.
 - Icons shared with the desktop. Icons are phone-only.
 - A left-handed + button position.
-- Changes to the Classic or Monos-only layouts, other than moving their setting into the new Layout choice.
+- Changes to the Classic or Sakhas-only layouts, other than moving their setting into the new Layout choice.
 - Expo's native tabs (`expo-router/unstable-native-tabs`). They can't show the gliding highlight or thumb
   slide, and they're marked unstable.
 - Any desktop or protocol change. Everything the Running tab needs is already on the phone (see Facts).
@@ -49,18 +49,18 @@ in seconds, without a release.
   - [src/app/_layout.tsx:177-271](../../mobile/src/app/_layout.tsx) `LinkedWorkspace`: a `WorkspaceLayout`,
     then `ScenePagerHost drawer={<WorkspaceDrawer/>}`, then `SessionFrame`, then one native `Stack`
     with `animation: "none"`.
-  - Places (project, Mono, Tasks, Notes, Notifications, Share, Computer) are swapped in place, as Stack
+  - Places (project, Sakha, Tasks, Notes, Notifications, Share, Computer) are swapped in place, as Stack
     screens.
 - **Layout setting:**
-  - [src/features/settings/monoOnly.ts](../../mobile/src/features/settings/monoOnly.ts) stores
-    `layout.monoOnly` in `expo-sqlite/kv-store`, read through `useSyncExternalStore`.
+  - [src/features/settings/sakhaOnly.ts](../../mobile/src/features/settings/sakhaOnly.ts) stores
+    `layout.sakhaOnly` in `expo-sqlite/kv-store`, read through `useSyncExternalStore`.
   - `useChangeLayout` covers the app with `DitherLoading`, closes Settings, resets navigation, then flips the
     value (`DISMISS_MS` 500, `SETTLE_MS` 400).
-  - It's used in `_layout.tsx:182`, `app/index.tsx:11`, `app/mono/[monoId].tsx:58` and
-    `app/settings/index.tsx:72-85, 243-262` (Settings shows a "Monos only" switch under "Layout", gated by
-    `MONOS_ENABLED`, which is `true` in `features/connection/selection.ts:8`).
+  - It's used in `_layout.tsx:182`, `app/index.tsx:11`, `app/sakha/[sakhaId].tsx:58` and
+    `app/settings/index.tsx:72-85, 243-262` (Settings shows a "Sakhas only" switch under "Layout", gated by
+    `SAKHAS_ENABLED`, which is `true` in `features/connection/selection.ts:8`).
 - **Side menu:** [WorkspaceDrawer.tsx](../../mobile/src/features/workspace/WorkspaceDrawer.tsx):
-  - Projects, Monos, running sessions per project (`runningByProject`, lines 151-165), then Tasks, Notes,
+  - Projects, Sakhas, running sessions per project (`runningByProject`, lines 151-165), then Tasks, Notes,
     Notifications, Computer and Settings.
   - It opens places with `showPlace` / `showSession` from
     [placeStack.ts](../../mobile/src/features/workspace/placeStack.ts), after `drawer.closeThen`.
@@ -74,8 +74,8 @@ in seconds, without a release.
   `placeMemory.ts`, both per desktop fingerprint.
 - **Running state:**
   - `isRunning(session)` in `features/liveUpdates/liveCards.ts:61` covers project sessions that are busy or
-    waiting, and excludes Mono sessions.
-  - Mono status comes from `useWorkspace().monos` and the drawer roster: `"working" | "needs-you" | "idle"`.
+    waiting, and excludes Sakha sessions.
+  - Sakha status comes from `useWorkspace().sakhas` and the drawer roster: `"working" | "needs-you" | "idle"`.
   - Sessions come from the workspace catalog (`WorkspaceProvider.tsx:57`, `sessions: SessionSummary[]`).
 - **Project screen:**
   - `ProjectScreen` ([ProjectScreen.tsx:95](../../mobile/src/features/workspace/ProjectScreen.tsx)) has two
@@ -90,15 +90,15 @@ in seconds, without a release.
     `detachInactiveScreens` (`types.d.ts:181-295`).
   - `expo-router/build/layouts/Tabs.js` exposes `Tabs`.
 - **Build:**
-  - `app.config.js` sets name "Hari", the version code and the plugins. `app.json` sets scheme `monocode`
-    and package `com.hardbeat920.monocodemobile`.
+  - `app.config.js` sets name "Hari", the version code and the plugins. `app.json` sets scheme `hari`
+    and package `com.imnakul.hari`.
   - `expo-dev-client ~57.0.20` is already a dependency.
   - `mobile/android` is generated and not tracked.
   - Release APKs are built in `.github/workflows/hari-release.yml` (`expo prebuild`, then
     `assembleRelease`).
   - `with-hari-signing` uses the Hari key only when `HARI_KEYSTORE_PATH` is set; otherwise the debug key.
   - `with-hari-shortcuts.js:32,44` uses `${pkg}`, not a hard-coded package.
-  - The only hard-coded deep links are `liveCards.ts:55,58` (`monocode:///`).
+  - The only hard-coded deep links are `liveCards.ts:55,58` (`hari:///`).
 - **This PC:** the Android SDK is at `E:\Installed\AndroidSDK` (`ANDROID_HOME` is set, and `adb` is on PATH),
   and JDK 17 is at `E:\Installed\JDK17`.
 
@@ -108,7 +108,7 @@ in seconds, without a release.
 
 - When `APP_VARIANT=dev`, `app.config.js` produces:
   - name `Hari Dev`
-  - Android package `com.hardbeat920.monocodemobile.dev`
+  - Android package `com.imnakul.hari.dev`
   - scheme `hari-dev`
   - `extra.hari.variant: "dev"`
 - With no `APP_VARIANT`, the config is byte-for-byte what it is today, so release builds don't change.
@@ -122,16 +122,16 @@ in seconds, without a release.
 ### Phases 1 to 4: Tabs layout (L-412)
 
 - **Layout setting:**
-  - Settings → Layout becomes a choice of three: **Classic**, **Tabs**, **Monos only**.
+  - Settings → Layout becomes a choice of three: **Classic**, **Tabs**, **Sakhas only**.
   - **Tab bar** (Floating / Fixed) shows under it only when Tabs is chosen.
   - Switching layouts reuses the existing covered switch (`useChangeLayout`).
 - **Tab bar:**
-  - Tabs, in order: Sessions, Share, Monos, Computer, Running.
-  - With `MONOS_ENABLED` false, the Monos tab is left out (4 tabs).
+  - Tabs, in order: Sessions, Share, Sakhas, Computer, Running.
+  - With `SAKHAS_ENABLED` false, the Sakhas tab is left out (4 tabs).
   - Each tab mounts on first visit and stays mounted while the Tabs layout is on. A hidden tab is frozen,
     not unmounted, so scroll position, drafts and loaded data survive.
   - Pressing the active tab again scrolls its list to the top. It doesn't remount it.
-  - A chat, file, diff, Changes, Settings, Tasks, Notes, Notifications or a Mono chat opens over the tabs as
+  - A chat, file, diff, Changes, Settings, Tasks, Notes, Notifications or a Sakha chat opens over the tabs as
     a full screen. The tab bar, arc and + button aren't shown there, and back returns to the same tab in the
     same state.
   - The open tab and each tab's arc selection are remembered per desktop and restored at launch.
@@ -141,8 +141,8 @@ in seconds, without a release.
   - Its items push over the tabs.
 - **No sideways page swipes** inside any tab. The only sideways gestures are the arc, the tab bar and the
   side-menu edge strip.
-- **Arc** (Sessions and Monos tabs):
-  - "All", then up to 5 recently opened projects (or Monos), newest next to All.
+- **Arc** (Sessions and Sakhas tabs):
+  - "All", then up to 5 recently opened projects (or Sakhas), newest next to All.
   - Opening a 6th drops the least recently opened one.
   - A project the desktop no longer has is dropped from the arc and its icon is deleted.
 - **Kept views:** the Sessions tab keeps one session list mounted for each project in its arc (at most 5),
@@ -150,19 +150,19 @@ in seconds, without a release.
 - **+ button:**
   - Sessions: opens the New session sheet listing every project, with the selected one first; picking one
     opens that project's new-session page.
-  - Monos: opens New Mono (`/mono-new`).
+  - Sakhas: opens New Sakha (`/sakha-new`).
   - It isn't shown on Share, Computer or Running.
 - **Running tab:**
-  - Lists every running or waiting project session, plus every Mono whose status isn't `"idle"`.
+  - Lists every running or waiting project session, plus every Sakha whose status isn't `"idle"`.
   - Ordered: needs-you or waiting first, then by most recent activity.
   - Updates live from the catalog.
-- **Classic and Monos-only** behave exactly as they do today.
+- **Classic and Sakhas-only** behave exactly as they do today.
 
 ## States and transitions
 
 | State | Event | Next state | User sees |
 |---|---|---|---|
-| Layout classic or monos | Settings: pick Tabs | Changing (covered) | Settings closes; the loading cover shows |
+| Layout classic or sakhas | Settings: pick Tabs | Changing (covered) | Settings closes; the loading cover shows |
 | Changing | Reset done, value saved | Tabs on, restoring | Cover fades out over the saved tab, or Sessions if none |
 | Tabs, tab A open | Tap tab B | Tab B (mounted if new, else unfrozen) | Highlight glides to B; B shows at once, as it was |
 | Tabs, tab A open | Tap tab A | Same | A's list scrolls to the top |
@@ -188,13 +188,13 @@ in seconds, without a release.
 
 - **AC-0.1:**
   - Given `APP_VARIANT` is unset, when `app.config.js` is evaluated, then the result deep-equals the output
-    at snapshot `c70ef78c` (name "Hari", package `com.hardbeat920.monocodemobile`, scheme `monocode`).
+    at snapshot `c70ef78c` (name "Hari", package `com.imnakul.hari`, scheme `hari`).
   - Given `APP_VARIANT=dev`, then the name is "Hari Dev", the package is
-    `com.hardbeat920.monocodemobile.dev`, the scheme is `hari-dev` and `extra.hari.variant === "dev"`.
+    `com.imnakul.hari.dev`, the scheme is `hari-dev` and `extra.hari.variant === "dev"`.
 - **AC-0.2:** Given Hari Dev is running, when `HariUpdatePrompt` checks for updates, then it never shows a
   prompt.
 - **AC-0.3:** Given the app's scheme is `hari-dev`, when `sessionUrl(session)` and `HOME_URL` are built, then
-  they start with `hari-dev:///`. With scheme `monocode`, they're unchanged from today.
+  they start with `hari-dev:///`. With scheme `hari`, they're unchanged from today.
 - **AC-0.4:**
   - Given the phone is on USB with debugging on, when the developer runs `npm run android:dev` in `mobile/`,
     then Hari Dev builds, installs next to Hari, opens, and loads JavaScript from Metro.
@@ -204,8 +204,8 @@ in seconds, without a release.
 ### Phases 1 to 4 (L-412)
 
 - **AC-1:**
-  - Given no `layout.app` value and `layout.monoOnly === "true"`, when the app starts, then the layout is
-    `"monos"`.
+  - Given no `layout.app` value and `layout.sakhaOnly === "true"`, when the app starts, then the layout is
+    `"sakhas"`.
   - Given neither value is set, then it's `"classic"`.
   - Given `layout.app` is `"tabs"`, then it's `"tabs"`.
   - Any other stored value reads as `"classic"`.
@@ -214,9 +214,9 @@ in seconds, without a release.
     sheet closes, navigation resets to `/`, and `layout.app` is saved as `"tabs"`.
   - The first screen shown is the saved tab for this desktop, else Sessions.
 - **AC-3:**
-  - Given the Tabs layout, the tab bar shows Sessions, Share, Monos, Computer and Running in that order, with
+  - Given the Tabs layout, the tab bar shows Sessions, Share, Sakhas, Computer and Running in that order, with
     the labels and icons in UI details.
-  - When `MONOS_ENABLED` is false, Monos isn't rendered.
+  - When `SAKHAS_ENABLED` is false, Sakhas isn't rendered.
 - **AC-4:**
   - Given the Share tab has been opened and scrolled, when the user switches to Computer and back, then
     Share shows the same rows at the same scroll position.
@@ -238,7 +238,7 @@ in seconds, without a release.
   - Given `"fixed"`, it spans the full width and sits on the safe-area bottom.
   - Changing it in Settings applies at once, without the covered switch.
 - **AC-9:**
-  - Given any tab, when a session chat, Mono chat, file, diff, Changes, Settings, Tasks, Notes or
+  - Given any tab, when a session chat, Sakha chat, file, diff, Changes, Settings, Tasks, Notes or
     Notifications opens, then it covers the tabs completely (no bar, no arc, no +).
   - Back returns to the same tab, which hasn't remounted.
 - **AC-10:**
@@ -273,7 +273,7 @@ in seconds, without a release.
   - Picking an icon or entering one emoji saves it for that id on this desktop and the circle shows it at
     once.
   - "Use letter" removes it.
-  - With no icon, the circle shows the first letter of the name on `projectColor(name)`. Monos show their
+  - With no icon, the circle shows the first letter of the name on `projectColor(name)`. Sakhas show their
     existing avatar.
 - **AC-17:**
   - Given the Sessions tab, when the user taps +, then a `ModalSheet` lists every project, the selected arc
@@ -281,17 +281,17 @@ in seconds, without a release.
   - Picking project R closes the sheet, adds R to the arc, and pushes R's new-session page (the
     `ProjectScreen` `"chat"` page).
 - **AC-18:**
-  - Given the Monos tab, when the user taps +, then `/mono-new` opens.
+  - Given the Sakhas tab, when the user taps +, then `/sakha-new` opens.
   - Given the Share, Computer or Running tab, no + is shown.
 - **AC-19:**
-  - Given the Monos tab with the arc on All, the tab shows the Mono list (`MonoHome`'s list).
-  - Tapping a Mono circle pushes that Mono's chat, and the circle becomes the arc's selection and its newest
+  - Given the Sakhas tab with the arc on All, the tab shows the Sakha list (`SakhaHome`'s list).
+  - Tapping a Sakha circle pushes that Sakha's chat, and the circle becomes the arc's selection and its newest
     entry.
 - **AC-20:**
-  - Given sessions S1 (busy, updated 10:00), S2 (waiting, 09:00), S3 (idle) and Mono M1 (`"working"`,
+  - Given sessions S1 (busy, updated 10:00), S2 (waiting, 09:00), S3 (idle) and Sakha M1 (`"working"`,
     active 09:30), the Running tab lists S2, M1, S1, and not S3.
-  - Each row shows the project or Mono name, the session title and a status ("Needs you" or "Working").
-  - Tapping S1 pushes its chat; tapping M1 pushes the Mono chat.
+  - Each row shows the project or Sakha name, the session title and a status ("Needs you" or "Working").
+  - Tapping S1 pushes its chat; tapping M1 pushes the Sakha chat.
 - **AC-21:**
   - Given nothing is running, the Running tab shows "Nothing running" with "Sessions you start show here
     while they work."
@@ -299,7 +299,7 @@ in seconds, without a release.
   - Given the Tabs layout and Android reduce motion on, the highlight and arc move without spring overshoot
     (timing of 0 ms or a short linear timing). Haptics still follow the setting.
 - **AC-23:**
-  - Given the Classic or Monos-only layout, all existing tests pass unchanged and `WorkspaceDrawer` renders
+  - Given the Classic or Sakhas-only layout, all existing tests pass unchanged and `WorkspaceDrawer` renders
     as today.
 
 ## Ordering contracts
@@ -353,7 +353,7 @@ in seconds, without a release.
 - **`mobile/src/features/updates/appVariant.ts` (new):**
   - `isDevVariant()` reads `Constants.expoConfig?.extra?.hari?.variant === "dev"`, validated with a small
     Zod schema or a type guard.
-  - `appScheme()` returns `Constants.expoConfig?.scheme` as a string, else `"monocode"`.
+  - `appScheme()` returns `Constants.expoConfig?.scheme` as a string, else `"hari"`.
 - **`HariUpdatePrompt.tsx`:** return `null` early when `isDevVariant()`.
 - **`liveCards.ts:55-58`:** build `HOME_URL` and `sessionUrl` from `appScheme()`.
 - **`mobile/package.json` scripts:** add `"android:dev": "cross-env APP_VARIANT=dev npm run android"` only
@@ -377,19 +377,19 @@ in seconds, without a release.
 ### Phase 1: Layout setting, tabs, bar, side menu
 
 - **`mobile/src/features/settings/appLayout.ts` (new):**
-  - `type AppLayout = "classic" | "tabs" | "monos"`, key `layout.app`, with the migration in AC-1.
+  - `type AppLayout = "classic" | "tabs" | "sakhas"`, key `layout.app`, with the migration in AC-1.
   - `useAppLayout()` returns `[layout, setLayout]` with the same `useSyncExternalStore` pattern as
-    `monoOnly.ts`.
+    `sakhaOnly.ts`.
   - `type TabBarStyle = "floating" | "fixed"`, key `layout.tabBar`, default `"floating"`, via
     `useTabBarStyle()`.
-- **`monoOnly.ts`:**
-  - `useMonoOnlyLayout()` becomes a wrapper: `[layout === "monos", (on) => setLayout(on ? "monos" : "classic")]`.
+- **`sakhaOnly.ts`:**
+  - `useSakhaOnlyLayout()` becomes a wrapper: `[layout === "sakhas", (on) => setLayout(on ? "sakhas" : "classic")]`.
     Existing callers stay unchanged.
   - `useChangeLayout` takes `next: AppLayout` and calls `setLayout(next)`.
   - Update the one caller in `settings/index.tsx`.
 - **`mobile/src/app/settings/index.tsx:243-262`:**
-  - Replace the "Monos only" switch with a `SegmentedSwitch` of Classic / Tabs / Monos only (Monos only
-    present only when `MONOS_ENABLED`).
+  - Replace the "Sakhas only" switch with a `SegmentedSwitch` of Classic / Tabs / Sakhas only (Sakhas only
+    present only when `SAKHAS_ENABLED`).
   - When the layout is tabs, add a second row with a `SegmentedSwitch` of Floating / Fixed.
   - Copy is in UI details.
 - **Route group `mobile/src/app/(tabs)/`:**
@@ -397,7 +397,7 @@ in seconds, without a release.
     - `screenOptions={{ headerShown: false, lazy: true, freezeOnBlur: true, animation: "none" }}`
     - `tabBar={(props) => <HariTabBar {...props} />}`
     - `initialRouteName` from `readTabsMemory(desktop).tab`
-  - Screens: `sessions.tsx`, `share.tsx`, `monos.tsx`, `computer.tsx`, `running.tsx`.
+  - Screens: `sessions.tsx`, `share.tsx`, `sakhas.tsx`, `computer.tsx`, `running.tsx`.
   - Each screen saves itself as the open tab in a focus effect (`useFocusEffect`), via
     `rememberTab(desktop, name)`.
   - The `(tabs)` route names must not collide with the existing `share` and `computer` routes. Expo Router
@@ -409,17 +409,17 @@ in seconds, without a release.
   - Add `<Stack.Screen name="(tabs)" />`.
   - When the layout is tabs:
     - `ScenePagerHost drawer={<TabsSideMenu />}`.
-    - `SessionFrame standAside` (like Monos only), so the frame doesn't wrap the tabs.
-    - Pushed screens (`project/[projectId]/session/[sessionId]`, `mono/[monoId]`, `tasks`, `notes`,
+    - `SessionFrame standAside` (like Sakhas only), so the frame doesn't wrap the tabs.
+    - Pushed screens (`project/[projectId]/session/[sessionId]`, `sakha/[sakhaId]`, `tasks`, `notes`,
       `notifications`, `project/[projectId]/index`) use `screens.session` or `screens.page` push animation,
       not `animation: "none"`.
     - `WorkspaceLayout sidebar={false}`.
-  - Keep the classic and monos branches identical to today.
+  - Keep the classic and sakhas branches identical to today.
 - **`mobile/src/app/index.tsx`:** when the layout is tabs, `<Redirect href="/(tabs)/<saved tab or sessions>" />`.
 - **`mobile/src/features/tabs/tabsMemory.ts` (new):**
   - Per desktop key `hari.tabs.<fingerprint>`, JSON validated on read:
     ```
-    { tab: TabName; arcs: { sessions: { recent: string[]; selected: string | "all" }; monos: { recent: string[]; selected: string | "all" } } }
+    { tab: TabName; arcs: { sessions: { recent: string[]; selected: string | "all" }; sakhas: { recent: string[]; selected: string | "all" } } }
     ```
   - Pure functions `pushRecent(recent, id, max = 5)`, `pruneRecent(recent, existingIds)` and
     `nextSelection(...)` are exported for tests.
@@ -476,8 +476,8 @@ in seconds, without a release.
       `ui/Icon.tsx`'s set; don't invent names.
     - An emoji `TextInput`.
     - "Use letter" and "Done".
-- **`ArcCircle`:** shows the icon, the emoji, or the letter on `projectColor(name)`. Monos use the same
-  avatar component `MonoHome` rows use; find it in `MonoHome.tsx` near line 400.
+- **`ArcCircle`:** shows the icon, the emoji, or the letter on `projectColor(name)`. Sakhas use the same
+  avatar component `SakhaHome` rows use; find it in `SakhaHome.tsx` near line 400.
 - **Sessions tab (`(tabs)/sessions.tsx`):**
   - `selected === "all"`: a list of all projects (reuse the projects list rows from `app/projects/index.tsx`
     if they're exportable; otherwise a simple list styled like the drawer rows), each showing its running
@@ -488,18 +488,18 @@ in seconds, without a release.
     id, so they don't remount.
   - Find what `SessionsPage` needs from `ProjectScreen` (`worktree`, `active` and others, near
     `ProjectScreen.tsx:507`) and pass the same values for a project with no worktree selection.
-- **Monos tab (`(tabs)/monos.tsx`):**
-  - `MonoHome`'s list. If it isn't separable from its header, extract the list part into
-    `MonoList` in the same file and use it in both.
-  - Arc selection on a Mono pushes `/mono/[monoId]`.
+- **Sakhas tab (`(tabs)/sakhas.tsx`):**
+  - `SakhaHome`'s list. If it isn't separable from its header, extract the list part into
+    `SakhaList` in the same file and use it in both.
+  - Arc selection on a Sakha pushes `/sakha/[sakhaId]`.
 
 ### Phase 3: + button and New session
 
 - **`mobile/src/features/tabs/PlusButton.tsx` (new):**
   - 64 pt glass rounded square (radius 20) with the `plus` icon.
   - Positioned bottom-right: 16 pt from the right edge, and 12 pt above the arc's top on the Sessions and
-    Monos tabs.
-  - Press feedback: scale 0.92. Label "New session" or "New Mono".
+    Sakhas tabs.
+  - Press feedback: scale 0.92. Label "New session" or "New Sakha".
 - **`mobile/src/features/tabs/NewSessionSheet.tsx` (new):**
   - A `ModalSheet` listing projects per AC-17.
   - On pick: close, then on dismiss call `pushRecent`, then
@@ -514,14 +514,14 @@ in seconds, without a release.
 ### Phase 4: Running tab
 
 - **`mobile/src/features/tabs/runningRows.ts` (new):** a pure
-  `runningRows(sessions, monos, projectsById): RunningRow[]` per AC-20.
+  `runningRows(sessions, sakhas, projectsById): RunningRow[]` per AC-20.
   - Sessions: `isRunning(session)`.
-  - Monos: `status !== "idle"`.
-  - Sort key: `needsYou` (session `waiting`, or Mono `"needs-you"`) first, then `updatedAt` or
+  - Sakhas: `status !== "idle"`.
+  - Sort key: `needsYou` (session `waiting`, or Sakha `"needs-you"`) first, then `updatedAt` or
     `lastActiveAt` descending.
 - **`(tabs)/running.tsx`:**
   - A `FlatList` of rows (reuse `SessionCard` or the drawer's running row visuals, if exported).
-  - Tap: `router.push` to the session route or `/mono/[monoId]`.
+  - Tap: `router.push` to the session route or `/sakha/[sakhaId]`.
   - Shows the AC-21 empty state.
 
 ### Records
@@ -533,24 +533,24 @@ in seconds, without a release.
 
 - **Settings → Layout:**
   - Heading "Layout".
-  - Segments "Classic", "Tabs", "Monos only".
+  - Segments "Classic", "Tabs", "Sakhas only".
   - Note under it, which changes with the choice:
-    - Classic: "Projects and Monos in the side menu."
-    - Tabs: "Sessions, Share, Monos, Computer and Running as tabs at the bottom."
-    - Monos only: "A list of your Monos and their chats, with no sidebar or projects."
+    - Classic: "Projects and Sakhas in the side menu."
+    - Tabs: "Sessions, Share, Sakhas, Computer and Running as tabs at the bottom."
+    - Sakhas only: "A list of your Sakhas and their chats, with no sidebar or projects."
   - Second row "Tab bar": segments "Floating", "Fixed".
 - **Tab labels and icons:** use existing `Icon` names; check `ui/Icon.tsx` for the closest match before
   adding any.
   - Sessions → `chat`
   - Share → the icon `SharePanel`'s header uses today
-  - Monos → the Mono icon the drawer uses
+  - Sakhas → the Sakha icon the drawer uses
   - Computer → the Computer icon the drawer uses
   - Running → `bolt` (as the drawer's "Working now" filter, `WorkspaceDrawer.tsx:379`)
 - **Bar contents:** icons 22 pt and labels 11 pt, from theme type. Active tab: accent colour. Inactive: the
   theme's secondary text colour.
 - **Side menu:** title "More". Rows "Notes", "Tasks", "Notifications", "Settings".
 - **Arc circle menu (`ChoiceMenu`):** "Change icon", "Remove from arc". The All circle is labelled
-  "All projects" (or "All Monos") and has no menu.
+  "All projects" (or "All Sakhas") and has no menu.
 - **New session sheet:** title "New session", search placeholder "Search projects", rows with the project's
   arc icon or letter, name, and last-active time (`relativeTime.ts`).
 - **Running:**
@@ -572,16 +572,16 @@ in seconds, without a release.
 | AC or risk | Level | File | Scenario |
 |---|---|---|---|
 | AC-0.1 | unit | `mobile/tests/appConfig.test.ts` | Config with and without `APP_VARIANT=dev`; snapshot equality for release |
-| AC-0.3 | unit | `mobile/tests/liveCards.test.ts` (extend or new) | URLs under schemes `hari-dev` and `monocode` (mock `expo-constants`) |
+| AC-0.3 | unit | `mobile/tests/liveCards.test.ts` (extend or new) | URLs under schemes `hari-dev` and `hari` (mock `expo-constants`) |
 | AC-0.2 | unit | `mobile/tests/appVariant.test.ts` | `isDevVariant` true or false from mocked `Constants`; malformed `extra` → false |
-| AC-1 | unit | `mobile/tests/appLayout.test.ts` | Migration table: none, monoOnly true, app=tabs, garbage |
+| AC-1 | unit | `mobile/tests/appLayout.test.ts` | Migration table: none, sakhaOnly true, app=tabs, garbage |
 | AC-2 | unit | `mobile/tests/appLayout.test.ts` | `useChangeLayout` order with fake timers: close → changing → reset → set; second call ignored |
 | AC-12, 15 | unit | `mobile/tests/tabsMemory.test.ts` | `pushRecent` (front, dedupe, cap 5, drop oldest); `pruneRecent`; selection falls back to all |
 | AC-15 risk | unit | `mobile/tests/tabsMemory.test.ts` | Empty project list before load → no prune |
 | Memory read | unit | `mobile/tests/tabsMemory.test.ts` | Corrupt JSON, unknown tab, non-array recent → defaults |
 | AC-16 | unit | `mobile/tests/placeIcons.test.ts` | Validation drops unknown icon names; emoji trimmed to 1 grapheme; remove deletes key |
 | AC-6, 7, 13 | unit | `mobile/tests/tabGestures.test.ts` | Pure helpers `indexAt(x, width, count)`, `crossings(from, to)`, `snapIndex(position, velocity, current)` (fling capped at ±2), `cancelsSlide(dy)` |
-| AC-20, 21 | unit | `mobile/tests/runningRows.test.ts` | Ordering example from AC-20; Mono sessions excluded from project rows; empty |
+| AC-20, 21 | unit | `mobile/tests/runningRows.test.ts` | Ordering example from AC-20; Sakha sessions excluded from project rows; empty |
 | AC-4, 5, 9, 10, 11, 17, 18 | manual | — | Navigation and mount behavior on device (see Manual checks); the repo has no RN render test setup (Vitest, node) |
 | AC-23 | suite | existing | `npx vitest run` in `mobile/` stays green |
 
@@ -622,12 +622,12 @@ Worklets call them (mark them `"worklet"`).
    - Change an icon (icon and emoji); "Use letter".
    - Remove from arc.
    - Scroll the list down; the arc shrinks, then comes back.
-6. +: Sessions opens the picker, and picking opens the new-session composer without the bar. Monos opens
-   New Mono.
+6. +: Sessions opens the picker, and picking opens the new-session composer without the bar. Sakhas opens
+   New Sakha.
 7. Running: start a session on the desktop; it appears, then leaves when done. A waiting session is first.
 8. Open a chat from each tab; there's no bar, and back returns to the same tab and scroll.
 9. Side menu: right-edge swipe and header button; each of the 4 items opens over the tabs.
-10. Classic and Monos only: still behave as before.
+10. Classic and Sakhas only: still behave as before.
 11. TalkBack: tabs announce their names and selected state; arc circles are reachable.
 
 ## Facts, decisions, assumptions
@@ -639,15 +639,15 @@ The facts are as stated in Current behavior, with their file references.
 ### Decisions
 
 - **Settings model:** a single `layout.app` value of three, not a second boolean. This avoids impossible
-  combinations, and `useMonoOnlyLayout` stays as a wrapper so existing callers don't change.
+  combinations, and `useSakhaOnlyLayout` stays as a wrapper so existing callers don't change.
 - **Tab bar:** the JS `Tabs` navigator with a custom bar, not native tabs. The gliding highlight and thumb
   slide need it, and native tabs are unstable in 57.
 - **Kept tabs:** `lazy` plus `freezeOnBlur`, so hidden tabs keep their state but don't re-render.
-- **Mono arc:** selecting a Mono opens its chat (pushed). Selecting a project filters the session list in
-  place. A Mono has no list of its own worth showing inside the tab, and its chat needs the full screen for
+- **Sakha arc:** selecting a Sakha opens its chat (pushed). Selecting a project filters the session list in
+  place. A Sakha has no list of its own worth showing inside the tab, and its chat needs the full screen for
   its composer.
-- **"All":** the first circle in both arcs. It shows the full project list, or the Mono list.
-- **Running tab:** built from the phone's existing catalog and Mono roster, with no desktop change.
+- **"All":** the first circle in both arcs. It shows the full project list, or the Sakha list.
+- **Running tab:** built from the phone's existing catalog and Sakha roster, with no desktop change.
 - **Hari Dev:** a separate package (`.dev`) and scheme (`hari-dev`), built locally with
   `expo run:android` (debug). There's no CI workflow for it (a CI change is Ask-first; it can be a
   follow-up).
@@ -682,6 +682,6 @@ None blocking. The user settled icons (phone only), "All" in the arc, and the la
 
 ## Handoff retro
 
-Stopped after Phases 0, 1 and 4 (no phone connected, so no device run). Phases 2 (place arc, icon picker, kept sessions pages, All list, MonoList) and 3 (+ button, new-session sheet, `inTabs` on ProjectScreen) are not built. The Sessions tab lists projects and the Monos tab lists Monos as plain lists. Share and Computer routes are `share-tab`/`computer-tab` (root `share` and `computer` exist). Next: Phase 2.
+Stopped after Phases 0, 1 and 4 (no phone connected, so no device run). Phases 2 (place arc, icon picker, kept sessions pages, All list, SakhaList) and 3 (+ button, new-session sheet, `inTabs` on ProjectScreen) are not built. The Sessions tab lists projects and the Sakhas tab lists Sakhas as plain lists. Share and Computer routes are `share-tab`/`computer-tab` (root `share` and `computer` exist). Next: Phase 2.
 
-2026-11-28 (second pass, checked on the phone by screenshot): the worker's bar collapsed to a thin strip (`LiquidView fill` with no fixed parent height) and its highlight used a spring that overshot; fixed with no `fill` and a 240 ms cubic-out timing. The bar now reports its height through `BottomTabBarHeightCallbackContext`, so Share and Sessions place content above it. Phases 2 and 3 built: `PlaceArc` (one shared float `position`, continuous `arcPlacement`), `ArcMenu` + `IconPickerSheet`, `NewSessionSheet`, `PlusButton`; Sessions keeps visited project pages mounted inside `SheetLayout` (new optional `bottom` and `keyboardOffset`). Decisions: picking a place already on the arc does not reorder it (AC-20); circles fall back to the desktop mascot. Not done: arc collapse on scroll, `inTabs` on ProjectScreen (drawer swipe still on), recording a Mono as recent when opened from outside the Monos tab. Spec gaps: no rule for where the bar's height comes from; Monos arc behaviour on turn (vs tap) was unspecified, chosen: turn pins the Mono at the top of the list, tap opens its chat.
+2026-11-28 (second pass, checked on the phone by screenshot): the worker's bar collapsed to a thin strip (`LiquidView fill` with no fixed parent height) and its highlight used a spring that overshot; fixed with no `fill` and a 240 ms cubic-out timing. The bar now reports its height through `BottomTabBarHeightCallbackContext`, so Share and Sessions place content above it. Phases 2 and 3 built: `PlaceArc` (one shared float `position`, continuous `arcPlacement`), `ArcMenu` + `IconPickerSheet`, `NewSessionSheet`, `PlusButton`; Sessions keeps visited project pages mounted inside `SheetLayout` (new optional `bottom` and `keyboardOffset`). Decisions: picking a place already on the arc does not reorder it (AC-20); circles fall back to the desktop mascot. Not done: arc collapse on scroll, `inTabs` on ProjectScreen (drawer swipe still on), recording a Sakha as recent when opened from outside the Sakhas tab. Spec gaps: no rule for where the bar's height comes from; Sakhas arc behaviour on turn (vs tap) was unspecified, chosen: turn pins the Sakha at the top of the list, tap opens its chat.

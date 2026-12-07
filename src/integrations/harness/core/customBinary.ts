@@ -1,6 +1,6 @@
 import type { HarnessId } from "../../../features/sessions/model/session";
 
-const CUSTOM_BINARY_KEY_PREFIX = "monocode.customBinary.";
+const CUSTOM_BINARY_KEY_PREFIX = "hari.customBinary.";
 
 export function getCustomBinary(id: HarnessId): string | null {
   try {

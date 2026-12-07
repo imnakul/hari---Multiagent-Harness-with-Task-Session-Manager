@@ -1,7 +1,7 @@
 # Antigravity ACP implementation notes (2026-09-06)
 
-Branch `feature/antigravity-acp`, worktree `E:\Developing\OpenSource\mono-clone-antigravity-acp`
-(copied byte-for-byte from the Codex worktree `C:\Users\gclna\.codex\worktrees\b79b\mono-clone`,
+Branch `feature/antigravity-acp`, worktree `E:\Developing\OpenSource\hari-antigravity-acp`
+(copied byte-for-byte from the Codex worktree `C:\Users\gclna\.codex\worktrees\b79b\hari`,
 branch `codex/antigravity-acp` @ `dbe21cff`, which remains untouched as a backup).
 
 ## What replaced what
@@ -19,7 +19,7 @@ branch `codex/antigravity-acp` @ `dbe21cff`, which remains untouched as a backup
 ## Deliberate differences from T3 (researched @ 2271a27)
 
 1. **fs callbacks stay off.** T3 advertises `fs.readTextFile/writeTextFile` on chat so edits
-   route through the client as permission requests. MonoCode has no canonical-path/symlink
+   route through the client as permission requests. Hari has no canonical-path/symlink
    enforcement in the backend yet, so we advertise `fs: false` and let the agent use its own
    tools. Until path containment exists in Rust, do not flip this on.
 2. **Sign-in-required probes as available.** The Rust availability probe only runs
@@ -27,13 +27,13 @@ branch `codex/antigravity-acp` @ `dbe21cff`, which remains untouched as a backup
    handshake, the probe reports "Google sign-in required" but still marks the runtime
    installed, so the Settings sign-in button stays reachable. Account access is validated by
    catalog discovery and chat startup instead (mirrors Claude's login-expiry handling).
-3. **No client-side permission auto-answer.** T3 surfaces options in every mode. MonoCode
+3. **No client-side permission auto-answer.** T3 surfaces options in every mode. Hari
    additionally maps its supervision levels onto the agent's `mode` config option
    (`supervised→default`, `auto-accept-edits→auto_edit`, `full-access→yolo`, `auto→default`),
    so the agent itself stops asking in the looser modes; anything it still asks is shown to
    the user. Option selection matches by option `kind` (`allow_once`/`allow_always`/
    `reject_once`/`reject_always`), never by ID spelling.
-4. **Local approval IDs.** MonoCode's approval UI uses numeric request IDs, but ACP reverse
+4. **Local approval IDs.** Hari's approval UI uses numeric request IDs, but ACP reverse
    requests may carry opaque string IDs. The adapter keeps a `Map<localId, nativeId>` and
    replies with the original native ID and the chosen `optionId`.
 5. **Cancellation.** `session/cancel` is sent as a notification, then the adapter waits up to
@@ -60,22 +60,22 @@ branch `codex/antigravity-acp` @ `dbe21cff`, which remains untouched as a backup
 - `probe_antigravity_acp` spawns the runtime with the full profile env, sends one
   `initialize`, and validates the official agent identity (bounded read, no URL leakage).
 - `prepare_child` grew an `agy_acp_server` arm that applies the isolated profile
-  (`~/.monocode/providers/antigravity`), `AGY_ACP_FORCE_FILE_STORAGE=1`,
-  `ANTIGRAVITY_HARNESS_PATH=<helper>`, and `BROWSER='<monocode.exe>' --antigravity-auth-url %s`
+  (`~/.hari/providers/antigravity`), `AGY_ACP_FORCE_FILE_STORAGE=1`,
+  `ANTIGRAVITY_HARNESS_PATH=<helper>`, and `BROWSER='<hari.exe>' --antigravity-auth-url %s`
   so no spawn can open a real browser. `prepare_child` is now fallible and propagates
   configuration errors to the caller before the child is spawned.
 - The browser helper intercepts `--antigravity-auth-url <url>` in `main.rs` before Tauri
-  boots, prints `__MONOCODE_ANTIGRAVITY_AUTH_URL__<json>` to stderr, and exits 0.
+  boots, prints `__HARI_ANTIGRAVITY_AUTH_URL__<json>` to stderr, and exits 0.
 
 ## Verification (2026-09-06)
 
 - `npx tsc --noEmit` — clean.
 - `npm test` — 107 files / 1139 tests passed (baseline before this work: 1126 passed,
   6 failed in `antigravityAcpLive.test.ts`; those are the spec tests now green).
-- `cargo test -p monocode` — 170 passed; the 13 failures are the documented pre-existing
+- `cargo test -p hari` — 170 passed; the 13 failures are the documented pre-existing
   CRLF/git-dependent `checkpoint`/`fs`/`skills` tests (unchanged set from
   `docs/WINDOWS-CHANGES.md`).
-- `cargo fmt --check` — clean. `cargo clippy -p monocode --all-targets` — no warnings in any
+- `cargo fmt --check` — clean. `cargo clippy -p hari --all-targets` — no warnings in any
   changed file; remaining warnings are the documented pre-existing `pty.rs`/unix-gated items.
 - `npm run build` — clean production web build.
 - ESLint: the repo has no ESLint config or dependency, so `npx eslint . --fix` is
@@ -95,7 +95,7 @@ https://dl.google.com/agy-extensions/releases/windows/agy-acp-server-agy_acp_ser
 - Contains exactly `agy_acp_server.exe` + `localharness_external.exe`.
 - Live handshake verified: `agentInfo.name = "antigravity-acp"`, version `agy_acp_server_1.1.1`,
   `sessionCapabilities.resume`, `promptCapabilities {image, audio, embeddedContext}`,
-  `authMethods` includes `oauth-personal` — every field MonoCode's probe/adapter expects.
+  `authMethods` includes `oauth-personal` — every field Hari's probe/adapter expects.
 - The setup panel links the Windows ZIP directly (platform-aware) and keeps the registry link
   for other platforms/newer versions. When Google ships a newer runtime, refresh
   `WINDOWS_RUNTIME_DOWNLOAD` in `AntigravitySetupPanel.tsx` from the manifest.
@@ -111,8 +111,8 @@ https://dl.google.com/agy-extensions/releases/windows/agy-acp-server-agy_acp_ser
      `terminate` (taskkill /T /F), a 3s self-exit grace before it, and a bounded channel
      receive (5s) for the stderr text instead of `join`.
   2. **Temp leak:** any killed runtime abandons its extraction folder. The launch env now
-     points `TMP`/`TEMP` at `~/.monocode/providers/antigravity/tmp` and `configure()` sweeps
-     extractions older than 24h, so leaks are contained to MonoCode's own directory and
+     points `TMP`/`TEMP` at `~/.hari/providers/antigravity/tmp` and `configure()` sweeps
+     extractions older than 24h, so leaks are contained to Hari's own directory and
      self-heal. (Live measurement before the fix: 13 leaked folders ≈ 7 GB on C:.)
   3. **Cold-start latency:** self-extraction alone can exceed 10s, so the probe budget is 30s
      and a first prompt after an idle park can take 5-15s to start streaming.
@@ -126,7 +126,7 @@ The first end-to-end use hit two failures. Both are now understood as **launch c
 not auth or protocol defects**:
 
 - **Sign-in reverted to "Sign in with Google" after a successful browser OAuth.** The token
-  HAD persisted (`~/.monocode/providers/antigravity/antigravity-acp/acp_token.json`); the
+  HAD persisted (`~/.hari/providers/antigravity/antigravity-acp/acp_token.json`); the
   panel reverted because the `authenticate` RPC response never settled in time.
 - **"Antigravity ACP process exited (-1)" ~3s into the first chat turn.**
 
@@ -140,7 +140,7 @@ Root-cause chain, confirmed by manual reproduction outside the app:
 3. The system drive was at 97% full, stretching every extraction further.
 
 A taskkill-based tree kill reports exit code 1, not -1, so the -1 came from the runtime
-dying mid-extraction on its own, not from MonoCode's `terminate` path.
+dying mid-extraction on its own, not from Hari's `terminate` path.
 
 With a clean slate (no stray processes, no leftover extractions) the exact app sequence was
 replayed manually: `initialize` + `authenticate` with the stored token → silent refresh →
@@ -157,7 +157,7 @@ Google" card is stale UI state — account access is carried by the stored token
 - Install the runtime in a stable directory (not Downloads); `agy_acp_server.exe` and
   `localharness_external.exe` must stay together in the same folder.
 - After a crash, sign-in/chat may keep failing from leftovers alone: kill stray
-  `agy_acp_server` processes, delete `~/.monocode/providers/antigravity/tmp/_MEI*`,
+  `agy_acp_server` processes, delete `~/.hari/providers/antigravity/tmp/_MEI*`,
   restart the app, Recheck. The token survives all of this — never re-run sign-in just
   because the card is stale.
 
@@ -180,7 +180,7 @@ for them too and is simply tolerated. What keeps it invisible for them is the li
   it, and the runtime is only retired on abnormal exit (`retireRuntime`). Setup, probe, and
   text generation use the same runtime layer with `fs` capabilities off — they do not spawn
   extra instances per check.
-- MonoCode's port instead spawns a fresh onefile instance per availability probe, per
+- Hari's port instead spawns a fresh onefile instance per availability probe, per
   catalog discovery, per sign-in, and per chat session, each on a 30 s budget. Same per-
   launch cost as T3, multiplied by every UI action — which is exactly the round-2 incident.
 - Other T3 deltas worth knowing: their browser helper is the Electron binary running as Node
@@ -197,7 +197,7 @@ rather than load-bearing mitigations.
 ### Long-lived runtime: implemented (2026-09-06)
 
 `antigravityRuntimeHost.ts` now owns **one** shared `agy_acp_server` process per app run
-(`monocode-antigravity-runtime` harness slot): initialize + authenticate happen once, and
+(`hari-antigravity-runtime` harness slot): initialize + authenticate happen once, and
 catalog discovery, every chat session, and resume attach to it as native sessions demuxed by
 `sessionId` (unbound `session/update` traffic is buffered per session and flushed on attach).
 The per-session transport, per-catalog spawn, and per-chat process are gone; the setup panel's
@@ -265,7 +265,7 @@ Packaged verification:
 
 ```
 Version: 0.1.35-local2-antigravity-acp
-Installer: target/release/bundle/nsis/MonoCode_0.1.35-local2-antigravity-acp_x64-setup.exe
+Installer: target/release/bundle/nsis/Hari_0.1.35-local2-antigravity-acp_x64-setup.exe
 Size: 9,324,699 bytes
 SHA256: C7C784EC8DE58CCE1A2070FCF17F9E7C0BFB4B4B2F2DA0F96FF0D224F028FF7D
 ```
@@ -302,11 +302,11 @@ When ACP becomes unavailable or unstable on Windows, use this sequence before ch
    extracted official archive under a `Downloads\agy-acp-server*` directory.
 4. If a crash is followed by repeated startup/sign-in failures, kill stray
    `agy_acp_server` process trees and delete abandoned `_MEI*` directories under
-   `~/.monocode/providers/antigravity/tmp`, then restart MonoCode and Recheck.
+   `~/.hari/providers/antigravity/tmp`, then restart Hari and Recheck.
 5. Check free disk space; keep roughly 10 GB available because the PyInstaller onefile runtime
    extracts about 500 MB per cold launch.
 6. A stale sign-in card does not prove authentication was lost. Check the persisted token at
-   `~/.monocode/providers/antigravity/antigravity-acp/acp_token.json` before repeating OAuth.
+   `~/.hari/providers/antigravity/antigravity-acp/acp_token.json` before repeating OAuth.
 7. If a binary path changes, the shared host should retire the old runtime automatically. If
    it does not, inspect binary-resolution/runtime-host invalidation before adding another
    process lifecycle.
@@ -337,7 +337,7 @@ TypeScript: clean
 Rust Antigravity-specific verification:
 
 ```
-cargo test -p monocode antigravity
+cargo test -p hari antigravity
 14 passed, 0 failed
 ```
 

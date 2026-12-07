@@ -31,10 +31,10 @@ export const DEFAULT_NOTES_INSTRUCTIONS = `Group points by thread of work: one f
 - Mark decisions as "Decided: …" and surprises or gotchas as "Found: …".
 - No intro and no overall summary.`;
 
-const SETTINGS_KEY = "monocode.sessionMetadataAi";
-const SETTINGS_EVENT = "monocode:session-metadata-ai-change";
-const AUTO_KEY = "monocode.sessionAutoNotes";
-const AUTO_EVENT = "monocode:session-auto-notes-change";
+const SETTINGS_KEY = "hari.sessionMetadataAi";
+const SETTINGS_EVENT = "hari:session-metadata-ai-change";
+const AUTO_KEY = "hari.sessionAutoNotes";
+const AUTO_EVENT = "hari:session-auto-notes-change";
 const AUTO_MAX_ENTRIES = 500;
 
 const DEFAULT_SETTINGS: SessionMetadataAiSettings = {

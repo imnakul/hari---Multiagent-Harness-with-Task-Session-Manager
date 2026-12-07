@@ -40,10 +40,10 @@ pub(crate) async fn handle(app: &AppHandle, method: &str, params: Value) -> Resu
         .await
         .map_err(|error| error.to_string())??;
     if matches!(method, "tasks.create" | "tasks.update") {
-        let _ = app.emit("monocode://tasks-changed", ());
+        let _ = app.emit("hari://tasks-changed", ());
     }
     if method == "notes.save" && result["conflict"] != true {
-        let _ = app.emit("monocode://notes-changed", ());
+        let _ = app.emit("hari://notes-changed", ());
     }
     Ok(result)
 }
@@ -267,7 +267,7 @@ pub(crate) fn receive(app: &AppHandle, kind: &str, payload: &Value) -> Result<()
                 let task = create_task(app, id, payload)?;
                 record(&task.id, task.updated_at);
             }
-            let _ = app.emit("monocode://tasks-changed", ());
+            let _ = app.emit("hari://tasks-changed", ());
         }
         "tasks.update" => {
             let task = tasks_get_blocking(app.state(), id.clone())?
@@ -277,7 +277,7 @@ pub(crate) fn receive(app: &AppHandle, kind: &str, payload: &Value) -> Result<()
             }
             let task = update_task(app, task, payload)?;
             record(&task.id, task.updated_at);
-            let _ = app.emit("monocode://tasks-changed", ());
+            let _ = app.emit("hari://tasks-changed", ());
         }
         "notes.save" => {
             let current = notes_get_blocking(app.state(), id.clone())?;
@@ -293,7 +293,7 @@ pub(crate) fn receive(app: &AppHandle, kind: &str, payload: &Value) -> Result<()
             }
             let note = write_note(app, payload, current)?;
             record(&note.id, note.updated_at);
-            let _ = app.emit("monocode://notes-changed", ());
+            let _ = app.emit("hari://notes-changed", ());
         }
         _ => return Err("Unsupported item".into()),
     }

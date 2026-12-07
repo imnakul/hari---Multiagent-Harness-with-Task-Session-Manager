@@ -15,7 +15,7 @@ export type SessionMetadata = {
 
 /** Emitted by the backend to every window after a save. */
 export const SESSION_METADATA_CHANGED_EVENT =
-  "monocode:session-metadata-changed";
+  "hari:session-metadata-changed";
 
 export const SESSION_LABEL_MAX = 120;
 export const SESSION_NOTES_MAX = 100_000;

@@ -99,7 +99,7 @@ export function focusChatInfo(session: {
   };
 }
 
-const SHOW_MODEL_KEY = "monocode.focusPickerShowModel.v1";
+const SHOW_MODEL_KEY = "hari.focusPickerShowModel.v1";
 
 function loadShowModel(): boolean {
   try {

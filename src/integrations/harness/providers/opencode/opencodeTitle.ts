@@ -21,7 +21,7 @@ export async function generateOpenCodeSessionTitle(input: {
     });
     return parseGeneratedSessionTitle(output, input.message);
   } catch (error) {
-    console.debug("[monocode] session title", error);
+    console.debug("[hari] session title", error);
     return null;
   }
 }

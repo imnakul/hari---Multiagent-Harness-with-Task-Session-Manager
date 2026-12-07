@@ -35,7 +35,7 @@ export {
   forgetCodexSession,
   bindCodexSession,
   hasLiveCodexSession,
-  migrateMonoCodexSession,
+  migrateSakhaCodexSession,
 } from "./providers/codex/codex";
 export {
   sendOpenCodeTurn,

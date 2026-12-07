@@ -111,7 +111,7 @@ async function run(
     await Notifications.scheduleNotificationAsync({
       identifier,
       content: {
-        title: content.title ?? "MonoCode",
+        title: content.title ?? "Hari",
         ...(content.subtitle ? { subtitle: content.subtitle } : {}),
         body: failureNote(action.verb, message, Reflect.get(content.data ?? {}, "text")),
         data: content.data ?? {},

@@ -124,7 +124,7 @@ fn init_with(
     open: impl FnOnce(PathBuf) -> Result<SessionStore, String>,
     manage: impl FnOnce(SessionStore),
 ) -> Result<(), String> {
-    let store = open(data_dir()?.join("monocode.db"))?;
+    let store = open(data_dir()?.join("hari.db"))?;
     manage(store);
     Ok(())
 }
@@ -729,14 +729,18 @@ pub(crate) fn session_delete_blocking(
         .map(|record| record.cwd)
         .filter(|cwd| crate::fs::scratch_chat_folder(cwd).is_some());
     image_paths.extend(
-        crate::mono_transcript::generated_image_paths(&conn, &session_id)
+        crate::sakha_transcript::generated_image_paths(&conn, &session_id)
             .map_err(|e| e.to_string())?,
     );
     delete_session(&conn, &session_id).map_err(|e| e.to_string())?;
     let scratch_cwd = match scratch_cwd {
         Some(cwd) => {
             let shared: bool = conn
-                .query_row("SELECT EXISTS(SELECT 1 FROM sessions WHERE cwd = ?1)", [&cwd], |row| row.get(0))
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sessions WHERE cwd = ?1)",
+                    [&cwd],
+                    |row| row.get(0),
+                )
                 .unwrap_or(true);
             (!shared).then_some(cwd)
         }
@@ -1360,7 +1364,7 @@ fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     crate::session_panel::ensure_table(conn)?;
     crate::provider_sessions::ensure_table(conn)?;
     ensure_orchestration_history(conn)?;
-    crate::mono_transcript::ensure_tables(conn)?;
+    crate::sakha_transcript::ensure_tables(conn)?;
     Ok(())
 }
 
@@ -1772,8 +1776,8 @@ fn search_sessions_sql(include_archived: bool, cwd_scoped: bool) -> String {
                  OR CASE WHEN octet_length(blocks_json) <= ?2
                          THEN LOWER(blocks_json) LIKE LOWER(?1) ESCAPE '\\'
                          ELSE 0 END
-                 OR EXISTS(SELECT 1 FROM mono_blocks
-                           WHERE mono_blocks.session_id = sessions.id
+                 OR EXISTS(SELECT 1 FROM sakha_blocks
+                           WHERE sakha_blocks.session_id = sessions.id
                              AND search_text LIKE LOWER(?1) ESCAPE '\\'))",
     );
     if !include_archived {
@@ -1925,8 +1929,8 @@ fn search_sessions_with_connection_for_platform(
                 String::from_utf8_lossy(value.as_bytes().map_err(|e| e.to_string())?).into_owned()
             }
         };
-        let blocks = if crate::mono_transcript::is_indexed(conn, &id).map_err(|e| e.to_string())? {
-            crate::mono_transcript::matching_blocks(
+        let blocks = if crate::sakha_transcript::is_indexed(conn, &id).map_err(|e| e.to_string())? {
+            crate::sakha_transcript::matching_blocks(
                 conn,
                 &id,
                 &needle,
@@ -2398,8 +2402,8 @@ fn list_scratch(conn: &Connection) -> rusqlite::Result<Vec<SessionSummary>> {
          FROM sessions
          WHERE has_user_message = 1
            AND is_sidechat = 0
-           AND (cwd LIKE '%.monocode/scratch/%'
-             OR cwd LIKE '%.monocode\\scratch\\%')
+           AND (cwd LIKE '%.hari/scratch/%'
+             OR cwd LIKE '%.hari\\scratch\\%')
          ORDER BY updated_at DESC, id ASC",
     )?;
     let rows = statement.query_map([], |row| {
@@ -2796,20 +2800,20 @@ mod tests {
     use std::sync::atomic::AtomicUsize;
 
     #[test]
-    fn search_keeps_older_mono_messages_available_after_conversion() {
+    fn search_keeps_older_sakha_messages_available_after_conversion() {
         let store = SessionStore::open_in_memory().unwrap();
         let conn = store.lock_conn().unwrap();
-        let mut mono = sample("mono", "/tmp/a", "Mono");
-        mono.blocks = json!([{ "id":"old", "role":"user", "text":"Archived needle" }, { "id":"answer", "role":"assistant", "text":"Done" }]);
-        upsert_session(&conn, &mono).unwrap();
-        crate::mono_transcript::migrate_transcript(&conn, "mono").unwrap();
+        let mut sakha = sample("sakha", "/tmp/a", "Sakha");
+        sakha.blocks = json!([{ "id":"old", "role":"user", "text":"Archived needle" }, { "id":"answer", "role":"assistant", "text":"Done" }]);
+        upsert_session(&conn, &sakha).unwrap();
+        crate::sakha_transcript::migrate_transcript(&conn, "sakha").unwrap();
         let result = search_sessions(
             &conn,
             &SessionSearchOptions {
                 query: "Archived needle".into(),
                 cwd: None,
                 include_archived: false,
-                search_owner: "mono-search".into(),
+                search_owner: "sakha-search".into(),
             },
         )
         .unwrap();
@@ -2820,14 +2824,14 @@ mod tests {
     #[test]
     fn startup_does_not_read_saved_transcripts() {
         let data_dir = std::env::temp_dir().join(format!(
-            "monocode-startup-transcripts-{}-{}",
+            "hari-startup-transcripts-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos()
         ));
-        let path = data_dir.join("monocode.db");
+        let path = data_dir.join("hari.db");
         {
             let store = SessionStore::open(path.clone()).unwrap();
             let conn = store.lock_conn().unwrap();
@@ -3090,16 +3094,16 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(5));
         upsert_session(
             &conn,
-            &sample("s2", "/home/u/.monocode/scratch/abc", "Scratch posix"),
+            &sample("s2", "/home/u/.hari/scratch/abc", "Scratch posix"),
         )
         .unwrap();
         std::thread::sleep(std::time::Duration::from_millis(5));
         upsert_session(
             &conn,
-            &sample("s3", "C:\\Users\\u\\.monocode\\scratch\\def", "Scratch win"),
+            &sample("s3", "C:\\Users\\u\\.hari\\scratch\\def", "Scratch win"),
         )
         .unwrap();
-        let mut quiet = sample("s4", "/home/u/.monocode/scratch/quiet", "Quiet");
+        let mut quiet = sample("s4", "/home/u/.hari/scratch/quiet", "Quiet");
         quiet.blocks = json!([{ "id": "b1", "role": "assistant", "text": "hi" }]);
         upsert_session(&conn, &quiet).unwrap();
 
@@ -3116,7 +3120,7 @@ mod tests {
     fn list_scratch_carries_draft_and_automation_id() {
         let store = SessionStore::open_in_memory().unwrap();
         let conn = store.conn.lock().unwrap();
-        let mut session = sample("s1", "/home/u/.monocode/scratch/abc", "Scratch");
+        let mut session = sample("s1", "/home/u/.hari/scratch/abc", "Scratch");
         session.automation_id = Some("automation-id".into());
         session.sidebar_hidden = true;
         session.blocks = json!([{ "id": "b1", "role": "user", "text": "hello", "draft": true }]);
@@ -3901,7 +3905,7 @@ mod tests {
     #[test]
     fn upsert_snapshots_git_branch() {
         let dir = std::env::temp_dir().join(format!(
-            "monocode-session-git-{}-{}",
+            "hari-session-git-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -4106,7 +4110,7 @@ mod tests {
     #[test]
     fn migrate_creates_workspace_tables_when_versions_already_recorded() {
         let path = std::env::temp_dir().join(format!(
-            "monocode-stale-migrations-{}-{}.db",
+            "hari-stale-migrations-{}-{}.db",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -4164,7 +4168,7 @@ mod tests {
     #[test]
     fn migrate_restores_the_covering_index_when_versions_already_recorded() {
         let path = std::env::temp_dir().join(format!(
-            "monocode-stale-index-{}-{}.db",
+            "hari-stale-index-{}-{}.db",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -4234,7 +4238,7 @@ mod tests {
     #[test]
     fn writer_connection_uses_wal_with_normal_sync() {
         let path = std::env::temp_dir().join(format!(
-            "monocode-session-sync-{}-{}.db",
+            "hari-session-sync-{}-{}.db",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -4261,7 +4265,7 @@ mod tests {
     #[test]
     fn list_reads_use_the_list_connection_while_a_write_holds_the_store() {
         let path = std::env::temp_dir().join(format!(
-            "monocode-session-list-conn-{}-{}.db",
+            "hari-session-list-conn-{}-{}.db",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -4320,7 +4324,7 @@ mod tests {
     #[test]
     fn session_search_uses_a_query_only_read_connection() {
         let path = std::env::temp_dir().join(format!(
-            "monocode-session-read-conn-{}-{}.db",
+            "hari-session-read-conn-{}-{}.db",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -4726,14 +4730,14 @@ mod tests {
         let store = SessionStore::open_in_memory().unwrap();
         let conn = store.conn.lock().unwrap();
         for (id, cwd) in [
-            ("legacy", r"E:\Projects\MonoCode"),
-            ("current", "E:/Projects/MonoCode"),
-            ("lower-drive", "e:/Projects/MonoCode"),
+            ("legacy", r"E:\Projects\Hari"),
+            ("current", "E:/Projects/Hari"),
+            ("lower-drive", "e:/Projects/Hari"),
             ("other", "E:/Projects/Other"),
         ] {
             upsert_session(&conn, &sample(id, cwd, "Needle title")).unwrap();
         }
-        let mut huge = sample("huge", r"E:\Projects\MonoCode", "Needle title");
+        let mut huge = sample("huge", r"E:\Projects\Hari", "Needle title");
         huge.blocks = json!([{
             "id": "huge-block", "role": "user", "text": "needle ".repeat(1_500_000)
         }]);
@@ -4742,7 +4746,7 @@ mod tests {
             &conn,
             &SessionSearchOptions {
                 query: "needle".into(),
-                cwd: Some("E:/Projects/MonoCode/".into()),
+                cwd: Some("E:/Projects/Hari/".into()),
                 include_archived: false,
                 search_owner: String::new(),
             },
@@ -4774,12 +4778,12 @@ mod tests {
         let conn = store.conn.lock().unwrap();
         upsert_session(
             &conn,
-            &sample("legacy-case", r"e:\projects\MONOCODE", "Needle title"),
+            &sample("legacy-case", r"e:\projects\HARI", "Needle title"),
         )
         .unwrap();
         let options = SessionSearchOptions {
             query: "needle".into(),
-            cwd: Some("E:/Projects/MonoCode".into()),
+            cwd: Some("E:/Projects/Hari".into()),
             include_archived: false,
             search_owner: String::new(),
         };
@@ -4968,7 +4972,7 @@ mod tests {
     #[test]
     fn upstream_v13_database_upgrades_to_v21_and_gains_queue_columns() {
         let path = std::env::temp_dir().join(format!(
-            "monocode-upgrade-v13-to-v14-{}-{}.db",
+            "hari-upgrade-v13-to-v14-{}-{}.db",
             std::process::id(),
             now_millis()
         ));
@@ -5054,7 +5058,7 @@ mod tests {
     #[test]
     fn local5_v12_database_upgrades_to_v20_and_preserves_queued_data() {
         let path = std::env::temp_dir().join(format!(
-            "monocode-upgrade-local5-to-v14-{}-{}.db",
+            "hari-upgrade-local5-to-v14-{}-{}.db",
             std::process::id(),
             now_millis()
         ));
@@ -5243,7 +5247,7 @@ mod tests {
             &conn,
             &sample(
                 "s_legacy",
-                r"E:\Developing\OpenSource\mono-clone",
+                r"E:\Developing\OpenSource\hari",
                 "Legacy session",
             ),
         )
@@ -5260,7 +5264,7 @@ mod tests {
             &conn,
             &sample(
                 "s_current",
-                "E:/Developing/OpenSource/mono-clone",
+                "E:/Developing/OpenSource/hari",
                 "Current session",
             ),
         )
@@ -5286,11 +5290,7 @@ mod tests {
         // Store legacy Inbox Ask row (must remain excluded)
         upsert_session(
             &conn,
-            &sample(
-                "s_inbox",
-                r"E:\Developing\OpenSource\mono-clone",
-                "Inbox chat",
-            ),
+            &sample("s_inbox", r"E:\Developing\OpenSource\hari", "Inbox chat"),
         )
         .unwrap();
         conn.execute(
@@ -5300,7 +5300,7 @@ mod tests {
         .unwrap();
 
         // 3. Query using the current forward-slash project path
-        let rows = list_by_project(&conn, "E:/Developing/OpenSource/mono-clone").unwrap();
+        let rows = list_by_project(&conn, "E:/Developing/OpenSource/hari").unwrap();
 
         // 4. Confirm both sessions are returned
         assert_eq!(
@@ -5334,7 +5334,7 @@ mod tests {
             &conn,
             &SessionSearchOptions {
                 query: "session".into(),
-                cwd: Some("E:/Developing/OpenSource/mono-clone".into()),
+                cwd: Some("E:/Developing/OpenSource/hari".into()),
                 include_archived: true,
                 search_owner: String::new(),
             },
@@ -5426,11 +5426,7 @@ mod tests {
         // Requirement 12: Confirm the project-history query is served through the intended index
         let store = SessionStore::open_in_memory().unwrap();
         let conn = store.conn.lock().unwrap();
-        upsert_session(
-            &conn,
-            &sample("s1", "E:/Developing/OpenSource/mono-clone", "A1"),
-        )
-        .unwrap();
+        upsert_session(&conn, &sample("s1", "E:/Developing/OpenSource/hari", "A1")).unwrap();
 
         // Verify multi-candidate IN query plan uses covering index
         let plan: String = conn
@@ -5445,10 +5441,10 @@ mod tests {
                    AND id NOT IN (SELECT id FROM sessions WHERE inbox_ask IS NOT NULL)
                  ORDER BY updated_at DESC, id ASC",
                 params![
-                    "E:/Developing/OpenSource/mono-clone",
-                    r"E:\Developing\OpenSource\mono-clone",
-                    "e:/Developing/OpenSource/mono-clone",
-                    r"e:\Developing\OpenSource\mono-clone",
+                    "E:/Developing/OpenSource/hari",
+                    r"E:\Developing\OpenSource\hari",
+                    "e:/Developing/OpenSource/hari",
+                    r"e:\Developing\OpenSource\hari",
                 ],
                 |row| row.get(3),
             )
@@ -5462,27 +5458,26 @@ mod tests {
     #[test]
     fn project_cwd_candidates_platform_generates_expected_variants() {
         // Windows drive letters and separators
-        let win_candidates =
-            project_cwd_candidates_platform("E:/Developing/OpenSource/mono-clone", true);
+        let win_candidates = project_cwd_candidates_platform("E:/Developing/OpenSource/hari", true);
         assert_eq!(
             win_candidates,
             vec![
-                "E:/Developing/OpenSource/mono-clone",
-                r"E:\Developing\OpenSource\mono-clone",
-                "e:/Developing/OpenSource/mono-clone",
-                r"e:\Developing\OpenSource\mono-clone",
+                "E:/Developing/OpenSource/hari",
+                r"E:\Developing\OpenSource\hari",
+                "e:/Developing/OpenSource/hari",
+                r"e:\Developing\OpenSource\hari",
             ]
         );
 
         let win_candidates_bs =
-            project_cwd_candidates_platform(r"E:\Developing\OpenSource\mono-clone", true);
+            project_cwd_candidates_platform(r"E:\Developing\OpenSource\hari", true);
         assert_eq!(
             win_candidates_bs,
             vec![
-                "E:/Developing/OpenSource/mono-clone",
-                r"E:\Developing\OpenSource\mono-clone",
-                "e:/Developing/OpenSource/mono-clone",
-                r"e:\Developing\OpenSource\mono-clone",
+                "E:/Developing/OpenSource/hari",
+                r"E:\Developing\OpenSource\hari",
+                "e:/Developing/OpenSource/hari",
+                r"e:\Developing\OpenSource\hari",
             ]
         );
 

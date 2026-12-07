@@ -141,7 +141,7 @@ export function ClickupSetup({
           />
         </label>
         <p className="text-[12px] text-content/50">
-          In ClickUp, open Settings › Apps and generate a personal token. MonoCode keeps it in Windows Credential
+          In ClickUp, open Settings › Apps and generate a personal token. Hari keeps it in Windows Credential
           Manager on this computer.
         </p>
         {connectError ? (

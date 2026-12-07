@@ -1,8 +1,8 @@
-//! Fork (L-362, L-473): per-project MCP switches that MonoCode keeps itself.
+//! Fork (L-362, L-473): per-project MCP switches that Hari keeps itself.
 //!
-//! Claude's own servers (user scope, in `~/.claude.json` or a MonoCode
+//! Claude's own servers (user scope, in `~/.claude.json` or a Hari
 //! account's file) are off until switched on for a project: Claude keeps its
-//! off list per project, so every new project started them all. MonoCode keeps
+//! off list per project, so every new project started them all. Hari keeps
 //! the on list here and denies the rest at launch (`deniedMcpServers` in
 //! `--settings`). Codex servers start on; its off list is passed at launch as
 //! `-c mcp_servers.<name>.enabled=false`.
@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 pub(crate) fn file(home: &Path) -> PathBuf {
-    home.join(".monocode").join("mcp-on-demand.json")
+    home.join(".hari").join("mcp-on-demand.json")
 }
 
 /// One spelling per folder: forward slashes, no trailing slash, and on
@@ -145,7 +145,7 @@ mod tests {
     use super::*;
 
     fn scratch() -> PathBuf {
-        std::env::temp_dir().join(format!("monocode-od-{}", uuid::Uuid::new_v4()))
+        std::env::temp_dir().join(format!("hari-od-{}", uuid::Uuid::new_v4()))
     }
 
     #[test]

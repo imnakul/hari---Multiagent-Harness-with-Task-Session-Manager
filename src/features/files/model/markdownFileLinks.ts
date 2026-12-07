@@ -10,7 +10,7 @@ type MarkdownNode = {
   children?: MarkdownNode[];
 };
 
-export const PROJECT_MARKDOWN_IMAGE_PREFIX = "monocode-project-image:";
+export const PROJECT_MARKDOWN_IMAGE_PREFIX = "hari-project-image:";
 
 function normalizedDefinitionId(value: string): string {
   return value.trim().replace(/\s+/g, " ").toLowerCase();

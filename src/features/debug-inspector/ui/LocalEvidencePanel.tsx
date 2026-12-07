@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import type { SessionSummary } from "../../sessions/data/sessionStore";
-import { isMonoSession } from "../../monos/model/mono";
+import { isSakhaSession } from "../../sakhas/model/sakha";
 import { providerAccounts } from "../../providers/model/providerAccounts";
 import { SecondaryButton } from "../../../shared/ui/SecondaryButton";
 import { SearchableSelect } from "../../../shared/ui/SearchableSelect";
@@ -53,7 +53,7 @@ export function LocalEvidencePanel({
       const selected = sessions.find((session) => session.id === sessionId);
       const identity =
         mode === "session"
-          ? await readStoredIdentity(sessionId, isMonoSession(sessionId))
+          ? await readStoredIdentity(sessionId, isSakhaSession(sessionId))
           : { provider, nativeId: nativeId.trim(), accountId };
       if (generation.current !== request) return;
       if (
@@ -94,7 +94,7 @@ export function LocalEvidencePanel({
     <div className="space-y-4">
       <p className="text-sm leading-relaxed text-content/55">
         Read Claude Code or Codex transcript metadata on this machine. Choose a
-        saved MonoCode chat, or provide an exact native ID from an accessible
+        saved Hari chat, or provide an exact native ID from an accessible
         interactive/Desktop session in the same account store. Desktop sessions
         outside that store and other providers’ local formats are unsupported.
       </p>
@@ -104,7 +104,7 @@ export function LocalEvidencePanel({
           value={mode}
           onChange={setMode}
           options={[
-            { value: "session", label: "Selected MonoCode chat" },
+            { value: "session", label: "Selected Hari chat" },
             { value: "native", label: "Exact native session" },
           ]}
           searchable={false}

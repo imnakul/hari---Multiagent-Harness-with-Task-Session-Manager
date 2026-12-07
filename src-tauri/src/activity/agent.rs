@@ -260,7 +260,7 @@ impl NotesAgent {
             .name("activity-notes".into())
             .spawn(move || worker(app, shared));
         if let Err(err) = spawned {
-            eprintln!("monocode: activity: notes worker failed to start: {err}");
+            eprintln!("hari: activity: notes worker failed to start: {err}");
         }
     }
 
@@ -600,7 +600,8 @@ fn run_hourly_turn(app: &AppHandle, shared: &Arc<Shared>) {
 }
 
 fn instant_at(at_ms: i64) -> Instant {
-    Instant::now() + Duration::from_millis(u64::try_from((at_ms - now_millis()).max(0)).unwrap_or(0))
+    Instant::now()
+        + Duration::from_millis(u64::try_from((at_ms - now_millis()).max(0)).unwrap_or(0))
 }
 
 const HOUR_MS: i64 = 3_600_000;
@@ -673,9 +674,7 @@ fn run_hourly(app: &AppHandle, shared: &Arc<Shared>) -> Result<bool, AgentError>
             lock_state(shared).checked_hours.push(start);
             continue;
         }
-        let previous = db
-            .with(store::latest_note_any)
-            .map_err(AgentError::Other)?;
+        let previous = db.with(store::latest_note_any).map_err(AgentError::Other)?;
         let binary = resolve_agy().ok_or(AgentError::Missing)?;
         let prompt = build_hourly_prompt(
             start,
@@ -1439,7 +1438,10 @@ sleep 30"#,
         let ist = 330;
         // 2026-11-26 10:30 IST = 05:00 UTC; next local boundary is 11:00 IST (05:30 UTC).
         let now = 1_795_755_600_000;
-        assert_eq!(next_hourly_check(now, ist), now + 30 * 60_000 + HOURLY_DELAY_MS);
+        assert_eq!(
+            next_hourly_check(now, ist),
+            now + 30 * 60_000 + HOURLY_DELAY_MS
+        );
         // Right after the boundary (11:01 IST) the same hour's check is still ahead.
         let just_after = now + 31 * 60_000;
         assert_eq!(

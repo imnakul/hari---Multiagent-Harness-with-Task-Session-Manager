@@ -3,7 +3,7 @@
  * back to a chat after the "Open Session overview when you come back" wait
  * opens its Session overview on Summary.
  */
-const KEY = "monocode.sessionLastSeen";
+const KEY = "hari.sessionLastSeen";
 const MAX_ENTRIES = 300;
 
 function read(): Record<string, number> {

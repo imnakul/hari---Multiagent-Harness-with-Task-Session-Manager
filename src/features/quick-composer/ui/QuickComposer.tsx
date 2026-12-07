@@ -289,7 +289,7 @@ export function QuickComposer({
       } catch (reason) {
         setCloudOutcomeDialogOpen(true);
         throw new Error(
-          `Cloud task ${outcome.record.id} started, but its details could not reach MonoCode. Keep this ID and retry saving the record if needed. ${reason instanceof Error ? reason.message : String(reason)}`,
+          `Cloud task ${outcome.record.id} started, but its details could not reach Hari. Keep this ID and retry saving the record if needed. ${reason instanceof Error ? reason.message : String(reason)}`,
         );
       }
     },
@@ -993,7 +993,7 @@ export function QuickComposer({
               ? "Task title (Shift+Enter for a description)…"
               : cwd
                 ? `Start a ${HARNESS_TITLE[model.harness]} session in ${projectName(cwd)}…`
-                : "Open a project in MonoCode first"
+                : "Open a project in Hari first"
           }
           disabled={!taskMode && !cwd}
           aria-label={taskMode ? "Task" : "Prompt"}
@@ -1085,7 +1085,7 @@ export function QuickComposer({
               })
               .catch((reason: unknown) => {
                 setError(
-                  `Task ${record.id} was saved, but its details could not reach MonoCode. Refresh the provider list to reload it. ${reason instanceof Error ? reason.message : String(reason)}`,
+                  `Task ${record.id} was saved, but its details could not reach Hari. Refresh the provider list to reload it. ${reason instanceof Error ? reason.message : String(reason)}`,
                 );
               });
           }}

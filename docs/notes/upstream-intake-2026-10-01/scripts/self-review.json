@@ -429,12 +429,12 @@
     "stash@{2}"
   ],
   "worktrees": [
-    "mono-clone",
-    "mono-clone-hari",
-    "mono-clone-remote"
+    "hari",
+    "hari-hari",
+    "hari-remote"
   ],
   "remote": "1e97594ddf6f40aa24671f7fa09f2048deb1d5eb",
-  "scratch": "E:\\Developing\\OpenSource\\mono-clone-scratch\\intake-trial-20261001-1849",
+  "scratch": "E:\\Developing\\OpenSource\\hari-scratch\\intake-trial-20261001-1849",
   "scratch_bytes": 65877470,
   "ledger": 128,
   "instructions": 23,

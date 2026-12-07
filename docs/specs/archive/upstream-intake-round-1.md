@@ -2,7 +2,7 @@
 
 - Tier: complex · Snapshot: local `c2c8bf6c2127521b55f3a16e4a1ae58e25014eb6`, target `611e05bcde80c096433ef65f3b085693a1be18c5`.
 - Workflow status: Done — superseded 2026-10-03: upstream 0.6.0 and 0.7.0 were merged instead (Changelog 02). Kept as the record of the round-1 analysis.
-- Worktree path: `E:\Developing\OpenSource\mono-clone`; branch `nakul/windows-support`; base/current start `c2c8bf6`. No extra worktree proposed.
+- Worktree path: `E:\Developing\OpenSource\hari`; branch `nakul/windows-support`; base/current start `c2c8bf6`. No extra worktree proposed.
 
 ## In plain words
 
@@ -18,7 +18,7 @@ One merge of v0.1.56 (19 commits; 170 changed upstream paths by `git diff --name
 
 ## Out of scope
 
-Later releases and post-tag commits, remote host, MCP manager, executable updater, parked Hari/orchestration, redesign, dependency upgrades unrelated to this tag, installer, deployment, push, stash operations and native/browser UI inspection by the MonoCode worker. Commits require separate explicit permission. No source task starts while required decisions remain unanswered.
+Later releases and post-tag commits, remote host, MCP manager, executable updater, parked Hari/orchestration, redesign, dependency upgrades unrelated to this tag, installer, deployment, push, stash operations and native/browser UI inspection by the Hari worker. Commits require separate explicit permission. No source task starts while required decisions remain unanswered.
 
 ## Current behavior and recorded baseline
 
@@ -191,7 +191,7 @@ Unanswered D parameter; missing version tooling approval; start mismatch; source
 
 ## Manual checks — separate follow-up
 
-Nakul or a separate desktop-access session after automated gates; never the worker inside MonoCode:
+Nakul or a separate desktop-access session after automated gates; never the worker inside Hari:
 
 1. Drawer/hidden-rail menus, Escape and outside dismissal; Chat and settings/search/inbox/notes overlays; menu always visible and hover continuous.
 2. Cline selection, project/global default/visibility, unknown ACP then explicit discovery; custom path/Recheck and no stray console windows.

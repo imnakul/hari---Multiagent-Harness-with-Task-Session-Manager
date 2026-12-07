@@ -47,7 +47,7 @@ describe("perf debug store", () => {
       ownFill: false,
     });
     expect(hoverDebugEvents()[0]).toMatchObject({ kind: "snap", item: "A" });
-    expect(localStorage.getItem("monocode.perfOverlay")).toBe("true");
+    expect(localStorage.getItem("hari.perfOverlay")).toBe("true");
     clearHoverDebugEvents();
     expect(hoverDebugEvents()).toHaveLength(0);
   });

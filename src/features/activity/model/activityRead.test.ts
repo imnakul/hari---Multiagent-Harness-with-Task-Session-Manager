@@ -118,6 +118,6 @@ describe("activityAskContext", () => {
     const text = activityAskContext("hari app", new Date("2026-11-26T08:00:00Z"), IST);
     expect(text).toContain("Thursday 2026-11-26 13:30 (UTC+05:30)");
     expect(text).toContain("hari app activity.read");
-    expect(text).toContain("<monocode_activity>");
+    expect(text).toContain("<hari_activity>");
   });
 });

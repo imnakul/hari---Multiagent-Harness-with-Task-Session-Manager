@@ -141,7 +141,7 @@ Implementation commit: `647cf0919e77cbbb30c714aa0797525a79ef90ae`.
 Verified on Linux in the managed workspace:
 - `npm run check:web`: 479 files, 5,263 tests; TypeScript clean.
 - `npm run check:rust`: fmt and Clippy clean, 596 tests passed / 2 ignored.
-- `cargo check -p monocode --locked`: passed.
+- `cargo check -p hari --locked`: passed.
 - `npm run build`: passed; existing generated CSS / chunk-size warnings remain.
 - `npm run host:build`: passed; `npm run test:host`: 96 passed / 5 skipped.
 - Focused TypeScript feature suite: 503 tests; OpenCode focused suite: 87 tests.

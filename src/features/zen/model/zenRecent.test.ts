@@ -59,7 +59,7 @@ describe("Zen's recent chats (L-230)", () => {
     expect(groups[2]!.chats.map((each) => each.id)).toEqual(["x", "y"]);
   });
 
-  it("hides workers, hidden and archived chats, automations, Monos and hidden runs", () => {
+  it("hides workers, hidden and archived chats, automations, Sakhas and hidden runs", () => {
     const saved = (id: string, extra: object = {}) => ({
       ...chat(id, "/p", 10),
       ...extra,
@@ -72,7 +72,7 @@ describe("Zen's recent chats (L-230)", () => {
           saved("worker", { orchestrationLeadId: "lead" }),
           saved("archived", { archived: true }),
           saved("auto", { automationId: "a1" }),
-          saved("mono"),
+          saved("sakha"),
         ],
         sessions: [
           { ...chat("open", "/p", 0) },
@@ -103,7 +103,7 @@ describe("Zen's recent chats (L-230)", () => {
         ],
         working: new Set(["open"]),
         listed: (session) => session.id !== "blank",
-        hiddenId: (id) => id === "mono",
+        hiddenId: (id) => id === "sakha",
       }),
     );
     expect(chats.map((each) => [each.id, each.status])).toEqual([

@@ -22,7 +22,7 @@ import {
   type WhiteboardSheet,
 } from "./sheets";
 
-/** Whiteboard files under `~/.monocode/whiteboards` (fork, L-194). */
+/** Whiteboard files under `~/.hari/whiteboards` (fork, L-194). */
 let dirPromise: Promise<string> | undefined;
 
 export function whiteboardDir(): Promise<string> {

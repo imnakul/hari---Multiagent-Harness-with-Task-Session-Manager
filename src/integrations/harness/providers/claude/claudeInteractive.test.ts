@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
   silentSend: false,
   /** Pastes Claude discards (it shows an empty prompt instead). */
   dropPastes: 0,
-  /** Claude's input box as MonoCode reads it from the screen. */
+  /** Claude's input box as Hari reads it from the screen. */
   draft: "" as string | null,
   submits: [] as string[],
   outputAge: 1000,
@@ -298,7 +298,7 @@ describe("interactive turn delivery", () => {
     const note = {
       id: "note-1",
       name: "Page feedback: 1 item",
-      mimeType: "application/x-monocode-context",
+      mimeType: "application/x-hari-context",
       kind: "file" as const,
       size: 20,
       text: "1. asdas\r\n\telement: <span>",
@@ -391,7 +391,7 @@ describe("interactive turn delivery", () => {
   it("leaves the folder trust dialog to Claude when the setting is off", async () => {
     vi.stubGlobal("localStorage", {
       getItem: (key: string) =>
-        key === "monocode.interactiveFolderTrust" ? "false" : null,
+        key === "hari.interactiveFolderTrust" ? "false" : null,
     });
     try {
       const turn = sendInteractiveClaude(input());

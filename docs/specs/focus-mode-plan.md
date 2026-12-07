@@ -52,7 +52,7 @@ Starting points found in the code (verify before relying on them):
 1. **Model (pure, tested):** `src/features/focus/model/focusGrid.ts`
    - `FocusGrid = { columns: string[][] }` (each column has 1–2 session ids).
    - `addToFocusGrid`, `removeFromFocusGrid`, `moveInFocusGrid(grid, id, target, edge | "swap")`, `focusGridLayout(grid): LayoutNode`, `pruneFocusGrid(grid, sessionIds)`, `FOCUS_GRID_MAX = 8`.
-   - Storage: localStorage `monocode.focusGrid.v1`, validated with Zod on load; malformed data is ignored.
+   - Storage: localStorage `hari.focusGrid.v1`, validated with Zod on load; malformed data is ignored.
 2. **Mode state** in `App.tsx`: `focusMode` on/off, saved layout to restore on exit, and the effect that adds newly working sessions (rule 7).
 3. **UI:** `src/features/focus/ui/FocusView.tsx` (grid via `PaneTree`, or a thin wrapper if `PaneTree` is too tied to `WorkspaceTab`); `FocusTopBar.tsx` (New split button and inline Start new controls, Continue dropdown, "+N more"); `FocusPaneHeader` (project label and status tag); empty state reusing `EmptySession`.
 4. **Title bar:** Focus button at the top left, and hiding the sidebars, rail and tab strip while Focus is on.

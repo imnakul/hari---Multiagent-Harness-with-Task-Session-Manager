@@ -86,7 +86,7 @@ it("exposes the Windows default and explicitly assigns Alt+Space", async () => {
     enabled: true,
     shortcut: "Option+Space",
   });
-  expect(data.get("monocode.quickComposerShortcut")).toBe("Option+Space");
+  expect(data.get("hari.quickComposerShortcut")).toBe("Option+Space");
   expect(input.value).toBe("Alt+Space");
   await act(async () =>
     container
@@ -108,7 +108,7 @@ it("retains the previous Windows hotkey when Alt+Space registration fails", asyn
     container.querySelectorAll<HTMLButtonElement>("button"),
   ).find((button) => button.textContent === "Use Alt+Space")!;
   await act(async () => preset.click());
-  expect(data.has("monocode.quickComposerShortcut")).toBe(false);
+  expect(data.has("hari.quickComposerShortcut")).toBe(false);
   expect(
     container.querySelector<HTMLInputElement>(
       '[aria-label="Change quick composer shortcut"]',
@@ -141,6 +141,6 @@ it("exposes the General toggle and keeps it enabled after native disabling fails
   vi.mocked(invoke).mockRejectedValueOnce("Could not unregister shortcut");
   await act(async () => toggle.click());
   expect(toggle.getAttribute("aria-checked")).toBe("true");
-  expect(data.get("monocode.quickComposerEnabled")).not.toBe("0");
+  expect(data.get("hari.quickComposerEnabled")).not.toBe("0");
   expect(container.textContent).toContain("Could not unregister shortcut");
 });

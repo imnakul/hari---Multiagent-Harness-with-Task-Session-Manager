@@ -31,7 +31,7 @@ export type OwnedProcess = {
   status: "live" | "unavailable" | "exited";
   children: ProcessDetail[];
 };
-/** MonoCode's own process tree (host and web view), minus the owned rows. */
+/** Hari's own process tree (host and web view), minus the owned rows. */
 export type AppProcess = {
   pid: number;
   /** Null until a second sample, or when no app process could be read. */

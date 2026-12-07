@@ -43,7 +43,7 @@ beforeEach(() => {
   calls.length = 0;
   notices = [notice("old")];
   receiving = true;
-  localStorage.setItem("monocode.notifications", "1");
+  localStorage.setItem("hari.notifications", "1");
   localStorage.setItem(PHONE_BANNERS_KEY, "1");
   setSharePanelOpen(false);
   setShareView("share");
@@ -78,7 +78,7 @@ describe("usePhoneNotificationBanners", () => {
     emit();
     await flush();
     localStorage.setItem(PHONE_BANNERS_KEY, "1");
-    localStorage.setItem("monocode.notifications", "0");
+    localStorage.setItem("hari.notifications", "0");
     notices = [notice("old"), notice("n1", 2), notice("n2", 3)];
     emit();
     await flush();

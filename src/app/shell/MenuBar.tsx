@@ -22,7 +22,7 @@ import {
 
 type MenuKey = "file" | "view" | "terminal";
 
-const MENU_BAR_VISIBLE_KEY = "monocode.menuBarVisible";
+const MENU_BAR_VISIBLE_KEY = "hari.menuBarVisible";
 
 /** The menu bar shows unless the user hid it with View: Toggle Menu Bar. */
 function loadMenuBarVisible(): boolean {

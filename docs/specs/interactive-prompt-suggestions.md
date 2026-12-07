@@ -16,7 +16,7 @@ notification script; do not remove or replace the user's hooks to hide that.
 The installed CLI 2.1.301 schema defines `promptSuggestionEnabled: false` as
 disabling suggestions; its initialization checks this setting. Its actual
 `--help` confirms `--settings <file-or-json>` for additional per-launch settings.
-MonoCode already sends its HTTP hooks and Fast setting through this mechanism.
+Hari already sends its HTTP hooks and Fast setting through this mechanism.
 
 ## Plan
 

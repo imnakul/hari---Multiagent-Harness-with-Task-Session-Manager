@@ -40,7 +40,7 @@ function shortcutsXml(pkg) {
     android:shortcutLongLabel="@string/hari_shortcut_share_long">
     <intent
       android:action="android.intent.action.VIEW"
-      android:data="monocode://share"
+      android:data="hari://share"
       android:targetPackage="${pkg}"
       android:targetClass="${pkg}.MainActivity" />
   </shortcut>

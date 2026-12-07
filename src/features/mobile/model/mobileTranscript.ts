@@ -1,17 +1,17 @@
-import { monoReactionBlocks } from "../../monos/model/monoReaction";
+import { sakhaReactionBlocks } from "../../sakhas/model/sakhaReaction";
 import {
   mobileAttachmentRefs,
   type MobileAttachmentRef,
 } from "./mobileAttachmentPreview";
 import {
   launchAnchors,
-  monoSpawnedSessions,
+  sakhaSpawnedSessions,
   type LaunchedSessionState,
-} from "../../monos/model/monoSpawnedSessions";
+} from "../../sakhas/model/sakhaSpawnedSessions";
 import { visibleUserPrompt } from "../../orchestration/model/orchestration";
 import { isEmojiOnlyMessage } from "../../sessions/model/emojiMessage";
 import { resolveModel } from "../../sessions/model/models";
-import { monoWorkStatus } from "../../sessions/model/monoWorkStatus";
+import { sakhaWorkStatus } from "../../sessions/model/sakhaWorkStatus";
 import {
   isOperatorUserTurn,
   operatorUserPrompt,
@@ -20,7 +20,7 @@ import {
   hasPendingApproval,
   type Block,
   type HarnessId,
-  type MonoSpawnedSession,
+  type SakhaSpawnedSession,
   type Session,
   type TurnMetrics,
 } from "../../sessions/model/session";
@@ -31,8 +31,8 @@ import {
   foldableWork,
   isNoticeBlock,
   isProseBlock,
-  monoTurnLatestStart,
-  monoTurnRuns,
+  sakhaTurnLatestStart,
+  sakhaTurnRuns,
   needsApproval,
   opensNewStretch,
   toolCallLabel,
@@ -55,7 +55,7 @@ export type MobilePhase = {
   title: string;
   steps: MobileStep[];
 };
-/** A session a Mono started, as its card in the Mono's chat. */
+/** A session a Sakha started, as its card in the Sakha's chat. */
 export type MobileLaunchedSession = {
   id: string;
   /** The phone's ID for the project it runs in. */
@@ -88,7 +88,7 @@ export type MobileTurnItem =
       compact?: boolean;
     }
   | { type: "text"; id: string; text: string; streaming?: boolean }
-  /** The turn's status line: the fold line, or a Mono's signature. */
+  /** The turn's status line: the fold line, or a Sakha's signature. */
   | {
       type: "header";
       id: string;
@@ -106,12 +106,12 @@ export type MobileTurnItem =
   /** Work left open in the turn: live, or after the last answer. */
   | { type: "work"; id: string; live: boolean; phases: MobilePhase[] }
   | { type: "notice"; id: string; text: string; error?: boolean }
-  /** Sessions the Mono started, as cards under the reply after the launch. */
+  /** Sessions the Sakha started, as cards under the reply after the launch. */
   | { type: "sessions"; id: string; sessions: MobileLaunchedSession[] };
 
 export type MobileTurn = {
   id: string;
-  /** A day stamp above the turn, for a Mono's conversation kept over days. */
+  /** A day stamp above the turn, for a Sakha's conversation kept over days. */
   stampAt?: number;
   items: MobileTurnItem[];
   /** When the answer landed, for the line under a settled turn. */
@@ -119,7 +119,7 @@ export type MobileTurn = {
   footer?: boolean;
   /** What the footer's copy button copies: the turn's replies, as on desktop. */
   copyText?: string;
-  /** Token accounting for the footer's metrics button; Monos leave it out. */
+  /** Token accounting for the footer's metrics button; Sakhas leave it out. */
   metrics?: TurnMetrics;
   durationMs?: number;
 };
@@ -129,11 +129,11 @@ const MAX_STEPS = 40;
 
 type Options = {
   busy: boolean;
-  mono?: { name: string };
+  sakha?: { name: string };
   pendingQuestion?: boolean;
   backgroundTasks?: string[];
-  /** A Mono's launched session as its card shows it: where it runs, and how it stands. */
-  launch?: (launch: MonoSpawnedSession) => MobileLaunchedSession;
+  /** A Sakha's launched session as its card shows it: where it runs, and how it stands. */
+  launch?: (launch: SakhaSpawnedSession) => MobileLaunchedSession;
   /**
    * Which turns to build, as [start, end) over every turn's ID; the latest
    * MAX_TURNS without one. Grouping covers the whole session, but building a
@@ -146,15 +146,15 @@ export function mobileTranscript(
   session: Session,
   options: Options,
 ): MobileTurn[] {
-  const inlineWork = !!options.mono;
+  const inlineWork = !!options.sakha;
   const blocks = inlineWork
-    ? monoReactionBlocks(session.blocks)
+    ? sakhaReactionBlocks(session.blocks)
     : session.blocks;
   const cache = new TranscriptTurnCache();
   const turns = cache.group(blocks, false, inlineWork);
   const activeTurnIndex = turns.reduce(
     (latest, turn, index) =>
-      turn[0].monoHabit || turn[0].role === "handoff" ? latest : index,
+      turn[0].sakhaHabit || turn[0].role === "handoff" ? latest : index,
     -1,
   );
   const model = resolveModel(session.harness, session.model).name;
@@ -169,19 +169,19 @@ export function mobileTranscript(
   ];
   return turns.slice(first, end).map((turn, offset) => {
     const index = first + offset;
-    const runs = inlineWork ? monoTurnRuns(turn) : [turn];
+    const runs = inlineWork ? sakhaTurnRuns(turn) : [turn];
     const userBlock = inlineWork
-      ? monoTurnUserBlock(runs[0])
+      ? sakhaTurnUserBlock(runs[0])
       : turnUserBlock(turn);
     const lastRun =
-      runs.length > 1 ? monoTurnUserBlock(runs[runs.length - 1]) : userBlock;
-    const habit = turn[0].monoHabit;
-    const agentName = options.mono?.name;
+      runs.length > 1 ? sakhaTurnUserBlock(runs[runs.length - 1]) : userBlock;
+    const habit = turn[0].sakhaHabit;
+    const agentName = options.sakha?.name;
     const standaloneReply =
       !userBlock && !!(agentName || habit) && turn.some(isProseBlock);
     const durationMs =
       runs.length > 1
-        ? sumDurations(runs.map((run) => monoTurnUserBlock(run)?.durationMs))
+        ? sumDurations(runs.map((run) => sakhaTurnUserBlock(run)?.durationMs))
         : userBlock?.durationMs;
     const settled = !(
       options.busy &&
@@ -194,9 +194,9 @@ export function mobileTranscript(
     const previousAt = !previous
       ? undefined
       : inlineWork
-        ? monoTurnLatestStart(previous)
+        ? sakhaTurnLatestStart(previous)
         : (turnUserBlock(previous)?.startedAt ??
-          previous[0].monoHabit?.at ??
+          previous[0].sakhaHabit?.at ??
           previous[0].startedAt);
     const stampAt =
       inlineWork && startedAt != null && opensNewStretch(startedAt, previousAt)
@@ -209,7 +209,7 @@ export function mobileTranscript(
       items.every(
         (item) => item.type === "block" && item.block.role === "user",
       ) &&
-      items.some((item) => item.type === "block" && !!item.block.monoReaction);
+      items.some((item) => item.type === "block" && !!item.block.sakhaReaction);
     const fold = inlineWork ? undefined : foldableWork(items);
     const firstWork =
       habit || standaloneReply
@@ -270,7 +270,7 @@ export function mobileTranscript(
         const activity = turn.filter(
           (block) => !block.internal && !block.draft,
         );
-        let label = monoWorkStatus(activity, true).label;
+        let label = sakhaWorkStatus(activity, true).label;
         if (options.pendingQuestion && !activity.some(needsApproval))
           label = "Waiting for answers…";
         else if (options.backgroundTasks?.length)
@@ -300,11 +300,11 @@ export function mobileTranscript(
     // that reply has finished streaming; one no reply followed waits for the
     // turn to end.
     const launchCards = options.launch
-      ? launchAnchors(items, inlineWork ? monoSpawnedSessions(turn) : [])
+      ? launchAnchors(items, inlineWork ? sakhaSpawnedSessions(turn) : [])
       : undefined;
     const launches = (
       id: string,
-      entries: readonly MonoSpawnedSession[] | undefined,
+      entries: readonly SakhaSpawnedSession[] | undefined,
     ): MobileTurnItem[] =>
       options.launch && entries?.length
         ? [{ type: "sessions", id, sessions: entries.map(options.launch) }]
@@ -315,7 +315,7 @@ export function mobileTranscript(
       if (showHeader && itemIndex === headerAt) out.push(header());
       if (fold && itemIndex >= fold.start && itemIndex <= fold.end) return;
       if (item.type !== "block") {
-        // A Mono's process lives in its status line; only what needs you shows.
+        // A Sakha's process lives in its status line; only what needs you shows.
         if (inlineWork) {
           for (const block of item.blocks.filter(needsApproval))
             out.push({
@@ -399,7 +399,7 @@ function blockItem(block: Block, cwd: string): MobileTurnItem | null {
       id: block.id,
       text,
       at: block.sentAt ?? block.startedAt,
-      ...(block.monoReaction ? { reaction: block.monoReaction } : {}),
+      ...(block.sakhaReaction ? { reaction: block.sakhaReaction } : {}),
       ...(text && isEmojiOnlyMessage(text) ? { emojiOnly: true } : {}),
       ...(block.attachments?.length
         ? {
@@ -493,7 +493,7 @@ function turnUserBlock(blocks: Block[]): Block | undefined {
 }
 
 /** As AgentTranscript: the run's latest started prompt, hidden ones included. */
-function monoTurnUserBlock(blocks: Block[]): Block | undefined {
+function sakhaTurnUserBlock(blocks: Block[]): Block | undefined {
   return (
     [...blocks]
       .reverse()

@@ -1,7 +1,7 @@
 use super::*;
 
 fn scratch() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("monocode-skills-{}", uuid::Uuid::new_v4()));
+    let dir = std::env::temp_dir().join(format!("hari-skills-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -28,7 +28,7 @@ fn turning_a_skill_off_moves_it_and_records_where_it_was() {
     let moved = set_enabled_in(&home, &text(&file), false).unwrap();
     assert!(!file.exists());
     assert!(Path::new(&moved).is_file());
-    assert!(norm(Path::new(&moved)).contains("/.monocode/disabled-skills/claude/user/review/"));
+    assert!(norm(Path::new(&moved)).contains("/.hari/disabled-skills/claude/user/review/"));
     let listed = disabled_list_in(&home);
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].name, "review");
@@ -110,7 +110,7 @@ fn enabling_rejects_a_path_that_is_not_in_the_index() {
     let home = scratch();
     let other = skill(
         &home,
-        ".monocode/disabled-skills/claude/user",
+        ".hari/disabled-skills/claude/user",
         "ghost",
         "Planted",
     );
@@ -123,7 +123,7 @@ fn a_forged_index_entry_cannot_restore_outside_the_roots() {
     let home = scratch();
     let dir = skill(
         &home,
-        ".monocode/disabled-skills/claude/user",
+        ".hari/disabled-skills/claude/user",
         "ghost",
         "Planted",
     );
@@ -381,8 +381,7 @@ fn keep_moves_the_loser_to_a_dated_backup() {
     keep_in(&home, &text(&keep), &[text(&drop)], "2026-12-05").unwrap();
     assert!(!drop.exists());
     assert!(keep.is_file());
-    let backup =
-        home.join(".monocode/skill-backups/2026-12-05/claude-user-frontend-design/SKILL.md");
+    let backup = home.join(".hari/skill-backups/2026-12-05/claude-user-frontend-design/SKILL.md");
     assert!(std::fs::read_to_string(backup)
         .unwrap()
         .contains("Claude text"));
@@ -398,7 +397,7 @@ fn keeping_a_provider_copy_replaces_the_home_copy_it_beat() {
         .unwrap()
         .contains("Claude text"));
     assert!(home
-        .join(".monocode/skill-backups/2026-12-05/agents-user-design/SKILL.md")
+        .join(".hari/skill-backups/2026-12-05/agents-user-design/SKILL.md")
         .is_file());
 }
 
@@ -418,7 +417,7 @@ fn backups_do_not_overwrite_an_earlier_backup_of_the_same_day() {
     keep_in(&home, &text(&keep), &[text(&first)], "2026-12-05").unwrap();
     let second = skill(&home, ".claude/skills", "a", "Second");
     keep_in(&home, &text(&keep), &[text(&second)], "2026-12-05").unwrap();
-    let day = home.join(".monocode/skill-backups/2026-12-05");
+    let day = home.join(".hari/skill-backups/2026-12-05");
     assert!(day.join("claude-user-a/SKILL.md").is_file());
     assert!(day.join("claude-user-a-2/SKILL.md").is_file());
 }

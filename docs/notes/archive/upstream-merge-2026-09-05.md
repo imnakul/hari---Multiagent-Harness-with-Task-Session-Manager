@@ -82,7 +82,7 @@ before resolving — nothing auto-decided. If something breaks later, start here
 - `npx tsc --noEmit` — clean.
 - `npx vitest run` — 122 files, 1294 tests, all passed.
 - `cargo fmt --check` — clean.
-- `cargo check -p monocode` — no errors (pre-existing warnings only).
+- `cargo check -p hari` — no errors (pre-existing warnings only).
 - ESLint — skipped, repo has no eslint config.
 - 132 files auto-merged without conflicts; only the 6 above needed review.
 

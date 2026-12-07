@@ -25,7 +25,7 @@ function mockLocalStorage() {
     },
     configurable: true,
   });
-  data.set("monocode:tab-group:key-version", "2");
+  data.set("hari:tab-group:key-version", "2");
 }
 
 const PROJECT = "E:/code/app";

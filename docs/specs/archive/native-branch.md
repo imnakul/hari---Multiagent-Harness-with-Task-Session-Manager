@@ -10,19 +10,19 @@
 - Position in the batch: fourth of six (umbrella slice 3). Order: slice 1 approvals → slice 2 Claude live controls → slice 4 context → slice 3 native branch → slice 5 AI helpers → slice 6 forms. Implement and integrate one slice at a time: each slice is merged into `nakul/windows-support` and verified before the next worktree is cut.
 - Prerequisite baseline: the `nakul/windows-support` commit that contains the umbrella baseline checkpoint and slices 1, 2 and 4 integrated and verified. Nakul gives its SHA in the handoff prompt as `<BASELINE_SHA>`, and the checkpoint SHA recorded in the umbrella plan as `a65bd4e4b0c2742cd0fc54a4087358471efc3888`.
 - Dependencies: Slice 1: build the fork flags on its version of `buildClaudeSpawnArgs` (with `allowedTools`). Slice 2: a fork spawn is a fresh spawn, so initialize slice 2's `Live` fields (`liveKey`, `pendingControls`, `generation`) for it the same way as any spawn; live switching never applies to a fork spawn. Slice 4: its `context.stale` event and freshness fields must keep working in a branch.
-- Verify before starting: `git -C E:\Developing\OpenSource\mono-clone cat-file -e <BASELINE_SHA>^{commit}` succeeds; `git -C E:\Developing\OpenSource\mono-clone merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 <BASELINE_SHA>` succeeds; `git -C E:\Developing\OpenSource\mono-clone merge-base --is-ancestor <BASELINE_SHA> nakul/windows-support` succeeds; the SPECS.md rows for slices 1, 2 and 4 read Done. If any check fails, or either SHA is missing from the handoff, stop and report Blocked. Don't pick a baseline yourself.
-- Worktree: once this spec is Todo, you are authorized to create this slice's worktree yourself, from the verified baseline only: `git -C E:\Developing\OpenSource\mono-clone worktree add E:\Developing\OpenSource\mono-clone-native-branch -b feature/native-branch <BASELINE_SHA>`. Run the storage check first; the worktree needs its own `npm install` (about 400 MB). Don't create any other branch or worktree. If the path or branch already exists, stop and ask.
-- Local docs and profile: `docs/` is ignored by the committed `.gitignore`, and `.agents/` by `.git/info/exclude`, which every worktree shares. The new worktree therefore has neither. Read them by absolute path from the main checkout: `E:\Developing\OpenSource\mono-clone\docs\...` and `E:\Developing\OpenSource\mono-clone\.agents\PROFILE.local.md`. Write status, retro and changelog updates to those main-checkout files only. Don't copy them into the worktree; never `git add -f` them.
-- Shared resources: don't edit source, run installs or write build output (`node_modules`, `dist`, Cargo `target`) in the main checkout or any other worktree. Leave `mono-clone-hari`, `mono-clone-remote` and the stashes untouched.
+- Verify before starting: `git -C E:\Developing\OpenSource\hari cat-file -e <BASELINE_SHA>^{commit}` succeeds; `git -C E:\Developing\OpenSource\hari merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 <BASELINE_SHA>` succeeds; `git -C E:\Developing\OpenSource\hari merge-base --is-ancestor <BASELINE_SHA> nakul/windows-support` succeeds; the SPECS.md rows for slices 1, 2 and 4 read Done. If any check fails, or either SHA is missing from the handoff, stop and report Blocked. Don't pick a baseline yourself.
+- Worktree: once this spec is Todo, you are authorized to create this slice's worktree yourself, from the verified baseline only: `git -C E:\Developing\OpenSource\hari worktree add E:\Developing\OpenSource\hari-native-branch -b feature/native-branch <BASELINE_SHA>`. Run the storage check first; the worktree needs its own `npm install` (about 400 MB). Don't create any other branch or worktree. If the path or branch already exists, stop and ask.
+- Local docs and profile: `docs/` is ignored by the committed `.gitignore`, and `.agents/` by `.git/info/exclude`, which every worktree shares. The new worktree therefore has neither. Read them by absolute path from the main checkout: `E:\Developing\OpenSource\hari\docs\...` and `E:\Developing\OpenSource\hari\.agents\PROFILE.local.md`. Write status, retro and changelog updates to those main-checkout files only. Don't copy them into the worktree; never `git add -f` them.
+- Shared resources: don't edit source, run installs or write build output (`node_modules`, `dist`, Cargo `target`) in the main checkout or any other worktree. Leave `hari-hari`, `hari-remote` and the stashes untouched.
 
 ## In plain words
-Today, **Branch from here** opens a new chat with a copy of the transcript and puts a text summary of the conversation in the message box, which you then send. The new chat starts a fresh provider conversation that only knows what the summary says. After this change, for Claude, Codex and OpenCode, the branch continues the provider's own conversation up to the turn you clicked, with all tool output and files it had read. The message box starts empty, and a small divider says what happened. Other providers keep exactly today's behavior. When a native branch isn't possible, the divider says why and you get today's copied summary instead. If the provider refuses the branch before it gets your first message, MonoCode sends that message once with a copied summary and says so. If MonoCode can't tell whether the provider got your message, it never sends it again on its own: the divider says the message wasn't confirmed, and you decide whether to send it again.
+Today, **Branch from here** opens a new chat with a copy of the transcript and puts a text summary of the conversation in the message box, which you then send. The new chat starts a fresh provider conversation that only knows what the summary says. After this change, for Claude, Codex and OpenCode, the branch continues the provider's own conversation up to the turn you clicked, with all tool output and files it had read. The message box starts empty, and a small divider says what happened. Other providers keep exactly today's behavior. When a native branch isn't possible, the divider says why and you get today's copied summary instead. If the provider refuses the branch before it gets your first message, Hari sends that message once with a copied summary and says so. If Hari can't tell whether the provider got your message, it never sends it again on its own: the divider says the message wasn't confirmed, and you decide whether to send it again.
 
 ## Storage-full hard blocker (mandatory)
 Before installs, builds or large test runs, check free space on every required drive, including TEMP/TMP, caches and Cargo/build outputs. If storage is full, a write fails with ENOSPC, disk-full or insufficient space, or the verified space cannot support the operation, stop task work immediately. Do not retry, keep editing, relocate temp/cache/output directories or delete anything automatically. Safely cancel task-owned operations and preserve existing work. Report the affected drive/path, the measured space or error, the last completed step and the remaining work. Mark this spec and its index row Blocked only if that is safe to write; otherwise report Blocked without further writes. Resume only after space is restored and rechecked and partial outputs are assessed. Any cleanup needs Nakul's explicit authorization.
 
 ## Goal and user story
-As a MonoCode user, when I click **Branch from here** on a Claude Code, Codex or OpenCode turn, I want the new chat to continue the provider's own conversation history up to that turn, so that the branch keeps full memory (tool output, files read, plans) instead of a truncated text copy pasted into the composer.
+As a Hari user, when I click **Branch from here** on a Claude Code, Codex or OpenCode turn, I want the new chat to continue the provider's own conversation history up to that turn, so that the branch keeps full memory (tool output, files read, plans) instead of a truncated text copy pasted into the composer.
 
 Routing:
 
@@ -40,7 +40,7 @@ Branch from here
 2. Persist a native or copied decision on a visible "Branched from …" divider block (no database migration). Legacy branches get no divider.
 3. Perform the native fork lazily, on the branch's first send, inside the three adapters.
 4. If a native branch can't fork at first send, and the adapter proves the failure happened before the user's message was written (`NativeForkError`), fall back automatically to a copied summary sent once as a hidden prefix, disclose it on the divider and in a status row, and deliver the user's message once.
-5. If the first native send fails in any other way, MonoCode can't know whether the provider accepted the message. The branch enters an explicit "not confirmed" recovery state, resends nothing, and tells the user what to do.
+5. If the first native send fails in any other way, Hari can't know whether the provider accepted the message. The branch enters an explicit "not confirmed" recovery state, resends nothing, and tells the user what to do.
 5. Record the provider positions needed to fork at earlier turns:
    - Claude: the transcript entry uuid per turn (new).
    - OpenCode: the user message id per turn (new).
@@ -111,7 +111,7 @@ Branch from here
 7. Legacy branches (any provider other than Claude, Codex and OpenCode) behave exactly as today: same title, blocks, `composerSeed: bundle.text`, no divider, no `branchOrigin`, no copied account or worktree, no prompt wrapping.
 8. A copied branch of a supported provider made at click time behaves like today (bundle in the composer, first send unwrapped) plus the divider.
 9. A hidden summary prefix is used only for the first-send fallback of a native branch, where the composer was empty. It is sent once and disclosed.
-10. MonoCode never resends automatically when the message might already have been accepted. The only automatic resend is the single prefix send after `NativeForkError`, which adapters throw only before the user message is written. Every other first-send outcome without `session.providerBound` goes to `native/uncertain`, and only a new user action sends again.
+10. Hari never resends automatically when the message might already have been accepted. The only automatic resend is the single prefix send after `NativeForkError`, which adapters throw only before the user message is written. Every other first-send outcome without `session.providerBound` goes to `native/uncertain`, and only a new user action sends again.
 
 ### Data model (all in `src/features/sessions/model/session.ts`)
 Add to `Block`:
@@ -134,7 +134,7 @@ export type BranchSummaryReason =
   | "fork-failed";         // the provider rejected the fork at first send
 
 export type BranchOrigin = {
-  /** MonoCode id of the branch session that owns this divider. Copies in later branches carry an old id and are inert. */
+  /** Hari id of the branch session that owns this divider. Copies in later branches carry an old id and are inert. */
   sessionId: string;
   sourceSessionId: string;
   sourceTitle: string;
@@ -252,13 +252,13 @@ Algorithm, in this order:
 - AC-11 Given a native branch whose first send rejects with an error that is not `NativeForkError`, or resolves without `session.providerBound`, and the turn was not stopped, then:
   - exactly one `sendHarnessTurn` call was made (no automatic resend, with or without prefix)
   - the divider becomes `status: "uncertain"`, keeping `mode: "native"` and `fork`
-  - the status row "Couldn't confirm that {Provider} received your first message in this branch. MonoCode didn't resend it. If no reply appears, send your message again." is added once
+  - the status row "Couldn't confirm that {Provider} received your first message in this branch. Hari didn't resend it. If no reply appears, send your message again." is added once
   - when the user later sends "again", that send runs the first-send flow (preflight, then `fork` unless the adapter already has a resume entry), and the transcript shows both user blocks as sent.
 - AC-11a Given a Claude fork spawn that initialized, whose child wrote the user message and then exited before the first `result`, then the adapter does not throw `NativeForkError`, the App reaches `native/uncertain` (AC-11), and no second spawn happens until the user sends again.
 - AC-11b Given a Codex branch where `thread/fork` succeeded (`session.providerBound` emitted) and `turn/start` then fails, then the divider is `done` (the fork exists), the existing error notice shows, and nothing is resent.
 - AC-11c Given the user presses Stop while the first native send is in flight, then no resend happens and the divider does not change to uncertain or summary.
 - AC-11d Given a `native/uncertain` divider, when the app restarts, then the divider restores as `uncertain` with its `fork`, and the next user send follows AC-11.
-- AC-12 Given a Claude fork spawn where the child exits before init, then the adapter throws `NativeForkError`, deletes the `resumeByThread` entry for that MonoCode session, and emits no `session.providerBound`.
+- AC-12 Given a Claude fork spawn where the child exits before init, then the adapter throws `NativeForkError`, deletes the `resumeByThread` entry for that Hari session, and emits no `session.providerBound`.
 - AC-13 Given a Claude fork spawn that initialized but whose child exits before the first `result`, then `resumeByThread` for that session is deleted, so the next send spawns with the fork flags again (with a new `--session-id`).
 - AC-14 Given a Claude turn that completes, then a `turn.forkPoint` event carries the uuid of the last top-level (non-subagent) `assistant` message of that turn; the latest user block stores it as `providerForkPoint`, and it survives save and reload.
 - AC-15 Given an OpenCode turn, then the first `message.updated` for a non-hidden user message of the main session during an active turn emits `turn.started` with that message id, once per turn; the latest user block stores it as `providerTurnId`.
@@ -348,7 +348,7 @@ Divider (mirrors the `HandoffDivider` classes; `HarnessIcon` for the provider; t
 - Summary, composer: `Branched from “{sourceTitle}” · starts from a copied summary in the message box ({reason text})`
 - Summary, prefix: `Branched from “{sourceTitle}” · continued from a copied summary sent with your first message ({reason text})`
 - Native, not confirmed: `Branched from “{sourceTitle}” · {Provider} may not have received your first message. Nothing was resent.`
-- Not-confirmed status row: `Couldn't confirm that {Provider} received your first message in this branch. MonoCode didn't resend it. If no reply appears, send your message again.`
+- Not-confirmed status row: `Couldn't confirm that {Provider} received your first message in this branch. Hari didn't resend it. If no reply appears, send your message again.`
 
 Reason text:
 | reason | text |
@@ -405,7 +405,7 @@ Decisions:
 - Fork details live on a visible divider block, not a new Session column. This avoids a SQLite migration (ask-first) and tells the user which kind of branch they got.
 - Other providers keep today's flow exactly (umbrella plan, 30 Sept). Supported providers that can't fork at click also keep today's composer flow, plus a divider explaining why. This replaces the earlier draft's hidden-prefix rule for these cases.
 - The hidden prefix is used only for the first-send fallback of a native branch, because the composer is empty and there is no refill channel. It is disclosed on the divider and in a status row. Nakul confirmed this fallback on 30 September for failures before message acceptance.
-- When acceptance is unknown, MonoCode never resends. It moves to `native/uncertain` and waits for the user; a duplicate message is worse than one extra click.
+- When acceptance is unknown, Hari never resends. It moves to `native/uncertain` and waits for the user; a duplicate message is worse than one extra click.
 - Native branches copy `providerAccountId`, `worktreeCwd` and `branch` from the source, because Claude transcripts are stored per account and per working folder.
 - OpenCode fork point: the next user message id (exclusive), checked against the source's message list first, because an unknown id silently copies everything.
 - Codex `excludeTurns: true` only trims the response payload.
@@ -427,18 +427,18 @@ Use only after Nakul approves this contract, moves it to Todo and fills in `<BAS
 ```text
 Implement umbrella slice 3 of the provider batch: Native Branch (provider-owned fork).
 
-Spec: E:\Developing\OpenSource\mono-clone\docs\specs\native-branch.md
+Spec: E:\Developing\OpenSource\hari\docs\specs\native-branch.md
 
 1. Read, by absolute path from the main checkout (they are git-ignored, so the new worktree won't have them; don't copy them and never git add -f them):
-   E:\Developing\OpenSource\mono-clone\.agents\PROFILE.local.md, E:\Developing\OpenSource\mono-clone\AGENTS.md, E:\Developing\OpenSource\mono-clone\docs\WORKING-AGREEMENT.md,
-   E:\Developing\OpenSource\mono-clone\docs\changelog\CHANGELOG.md (then its Current numbered file), E:\Developing\OpenSource\mono-clone\docs\specs\SPECS.md,
-   E:\Developing\OpenSource\mono-clone\docs\WINDOWS-CHANGES.md, then the spec above.
+   E:\Developing\OpenSource\hari\.agents\PROFILE.local.md, E:\Developing\OpenSource\hari\AGENTS.md, E:\Developing\OpenSource\hari\docs\WORKING-AGREEMENT.md,
+   E:\Developing\OpenSource\hari\docs\changelog\CHANGELOG.md (then its Current numbered file), E:\Developing\OpenSource\hari\docs\specs\SPECS.md,
+   E:\Developing\OpenSource\hari\docs\WINDOWS-CHANGES.md, then the spec above.
 2. Baseline: <BASELINE_SHA> on nakul/windows-support, containing the umbrella baseline checkpoint and slices 1, 2 and 4 integrated and verified.
    Checkpoint: a65bd4e4b0c2742cd0fc54a4087358471efc3888. Dependencies: see "Baseline, dependencies and worktree" in the spec.
    Run every check in that section. If one fails, stop and report Blocked.
 3. Storage-full hard blocker (mandatory): Before installs, builds or large test runs, check free space on every required drive, including TEMP/TMP, caches and Cargo/build outputs. If storage is full, a write fails with ENOSPC, disk-full or insufficient space, or the verified space cannot support the operation, stop task work immediately. Do not retry, keep editing, relocate temp/cache/output directories or delete anything automatically. Safely cancel task-owned operations and preserve existing work. Report the affected drive/path, the measured space or error, the last completed step and the remaining work. Mark this spec and its index row Blocked only if that is safe to write; otherwise report Blocked without further writes. Resume only after space is restored and rechecked and partial outputs are assessed. Any cleanup needs Nakul's explicit authorization.
 4. After the storage check, you are authorized to create exactly one worktree from the verified baseline:
-   git -C E:\Developing\OpenSource\mono-clone worktree add E:\Developing\OpenSource\mono-clone-native-branch -b feature/native-branch <BASELINE_SHA>
+   git -C E:\Developing\OpenSource\hari worktree add E:\Developing\OpenSource\hari-native-branch -b feature/native-branch <BASELINE_SHA>
    If the path or branch already exists, stop and ask. Run npm install inside that worktree only. Work only there.
 5. Load the skills listed in the spec and the spec-implement skill.
 6. Set this spec's status to Progress (its heading and its row in the main-checkout SPECS.md) when you start, Review when you finish,
@@ -446,7 +446,7 @@ Spec: E:\Developing\OpenSource\mono-clone\docs\specs\native-branch.md
 7. Implement the spec exactly. Run its Verification commands in the worktree.
 8. Add the changelog entry to the Current numbered changelog file in the main checkout (Commit: uncommitted).
 9. Don't commit, push, merge, build a package, run native desktop or smoke tests, or drive the Tauri window.
-   Don't touch the main checkout's source, mono-clone-hari, mono-clone-remote or the stashes.
+   Don't touch the main checkout's source, hari-hari, hari-remote or the stashes.
 10. Report in the spec's Implementer report format. Copy the spec's Manual checks unchanged as a separate follow-up for Nakul;
     they are not your task.
 ```

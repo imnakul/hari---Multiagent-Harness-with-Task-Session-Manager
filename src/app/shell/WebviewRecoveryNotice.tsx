@@ -49,13 +49,13 @@ export function WebviewRecoveryNotice(): ReactNode {
   return createPortal(
     <section
       role="status"
-      aria-label="MonoCode reloaded"
+      aria-label="Hari reloaded"
       style={{ zIndex: LAYER.toast }}
       className="fixed bottom-4 left-1/2 isolate flex w-[min(420px,calc(100vw-24px))] -translate-x-1/2 items-start gap-2 overflow-hidden rounded-xl border border-content/10 text-content shadow-xl"
     >
       <GlassBackdrop />
       <p className="relative z-[1] flex-1 px-3 py-2.5 text-[12px] leading-relaxed text-content/80">
-        MonoCode reloaded after its display crashed. Unsent text was kept.
+        Hari reloaded after its display crashed. Unsent text was kept.
       </p>
       <button
         type="button"

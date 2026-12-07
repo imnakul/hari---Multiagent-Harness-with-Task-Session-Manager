@@ -1417,8 +1417,7 @@ mod tests {
 
     #[test]
     fn attachments_persist_decoded_text_and_reject_unsupported_or_binary_files() {
-        let dir =
-            std::env::temp_dir().join(format!("monocode-attachments-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("hari-attachments-{}", uuid::Uuid::new_v4()));
         let file = || InteractiveAttachment {
             name: "../../notes.md".into(),
             mime_type: "text/markdown".into(),
@@ -1444,8 +1443,7 @@ mod tests {
 
     #[test]
     fn attachments_keep_pdfs_and_reject_other_binaries() {
-        let dir =
-            std::env::temp_dir().join(format!("monocode-attachments-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("hari-attachments-{}", uuid::Uuid::new_v4()));
         let pdf = |data: &str| InteractiveAttachment {
             name: "spec.pdf".into(),
             mime_type: "application/pdf".into(),
@@ -1814,8 +1812,7 @@ mod tests {
     fn forked_transcripts_start_at_the_first_record_after_launch() {
         // Claude 2.1.322 shape: metadata, file-history snapshots stamped now but
         // without a session, the copied history, then the new turn.
-        let path =
-            std::env::temp_dir().join(format!("monocode-fork-{}.jsonl", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("hari-fork-{}.jsonl", uuid::Uuid::new_v4()));
         let since = time::OffsetDateTime::parse(
             "2026-11-10T18:00:49.300Z",
             &time::format_description::well_known::Rfc3339,
@@ -1847,10 +1844,8 @@ mod tests {
 
     #[test]
     fn transcript_paths_cannot_escape_the_selected_account() {
-        let temp = std::env::temp_dir().join(format!(
-            "monocode-interactive-test-{}",
-            uuid::Uuid::new_v4()
-        ));
+        let temp =
+            std::env::temp_dir().join(format!("hari-interactive-test-{}", uuid::Uuid::new_v4()));
         let project = temp.join("projects").join("project");
         std::fs::create_dir_all(&project).unwrap();
         let valid = project.join("native-test.jsonl");

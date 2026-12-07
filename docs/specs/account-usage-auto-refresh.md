@@ -19,7 +19,7 @@ Orca can also ingest Claude quota windows from its CLI statusLine, with a
 feed can update sooner than the HTTP poll. This task adds periodic/focus refresh;
 it does not install or replace the user's CLI statusLine.
 
-MonoCode already defines 15-minute and five-minute constants, but its shared
+Hari already defines 15-minute and five-minute constants, but its shared
 cache reads each account once unless explicitly forced. Only the separate Pi
 and Antigravity CLI paths had polling. Reuse existing quota reads, not chat or
 model requests, and preserve account identity, manual refresh and initial loads.

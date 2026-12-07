@@ -294,7 +294,7 @@ export type ReplaySessionOptions = {
 };
 
 /**
- * Create a fresh MonoCode session prefilled with replayed history.
+ * Create a fresh Hari session prefilled with replayed history.
  * Deliberately NOT bound to any native id: the next turn starts a new
  * provider conversation with the summary as context.
  */

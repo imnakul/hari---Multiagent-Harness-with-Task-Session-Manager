@@ -7,12 +7,12 @@ Tier: Large (new harness/provider)
 
 ## Idea
 Nakul bought a Command Code subscription and installed its CLI (`command-code` on npm,
-binary `cmdc`). Use it in MonoCode like any other provider: pick it for a chat, choose
+binary `cmdc`). Use it in Hari like any other provider: pick it for a chat, choose
 its model and effort, approve its tool calls, resume it later. Also allow it as the
 AI helper (titles, commit and PR text, Session overview, Improve prompt, Continue).
 
-- User story: As a MonoCode user with a Command Code plan, I want to chat with its
-  models in MonoCode and let it write my session overviews and improved prompts, so
+- User story: As a Hari user with a Command Code plan, I want to chat with its
+  models in Hari and let it write my session overviews and improved prompts, so
   I can use the plan without leaving the app.
 - Fork-only: upstream closes new-provider PRs (`docs/WORKING-AGREEMENT.md`).
 - Privacy: prompts, session text and project names go to Command Code's servers
@@ -91,7 +91,7 @@ discovery, session import, Activity notes (stay on agy), Hari phone UI changes.
 
 ## Issues and fixes
 - Full vitest run: 6 failures in 5 files, all from the new provider being in the lists. The model picker's provider rail gets one more tab (+36px: flyout 476→512px, frame 478→514), the npm update channels gain `command-code`, and the AI-helper fallback order (Continue, session overview) ends with `command-code`. Expectations updated; no behaviour weakened.
-- `rustfmt --check` on `lib.rs`: `mod command_code;` was out of alphabetical order (after `codex_mono_store`, not before). Fixed. The other diffs it reports (`browser_servers`, `browser_view` order, and files it follows) were already there.
+- `rustfmt --check` on `lib.rs`: `mod command_code;` was out of alphabetical order (after `codex_sakha_store`, not before). Fixed. The other diffs it reports (`browser_servers`, `browser_view` order, and files it follows) were already there.
 
 ## Learnings
 - `cmdc acp` lists about 95 models; ids are bare (`claude-*`, `gpt-*`) or vendor-prefixed (`google/…`, `stealth/…:free`). The account's current model comes first in the picker.
@@ -103,7 +103,7 @@ discovery, session import, Activity notes (stay on agy), Hari phone UI changes.
 
 ## Headless rewrite, plan locks, copy and drag (L-258 to L-261)
 
-Added 2026-11-12 16:40 (IST). User decisions: "we are on Go plan, other ones, u can show greyed and locked, and show Free badge, whereever possible"; "Hide/Lock pay per use ones also"; "we dont use supervised mode at all"; Muse Ember must be usable; "Dragg - do inside monocode only, and fix the bug, leave to other apps". Reply "go" to the plan.
+Added 2026-11-12 16:40 (IST). User decisions: "we are on Go plan, other ones, u can show greyed and locked, and show Free badge, whereever possible"; "Hide/Lock pay per use ones also"; "we dont use supervised mode at all"; Muse Ember must be usable; "Dragg - do inside hari only, and fix the bug, leave to other apps". Reply "go" to the plan.
 
 - Goal: Command Code chats can use every model the CLI offers on the Go plan (ACP listed fewer, so Muse Ember was missing), locked models are visible but can't be picked, sent images can be copied after a restart and dragged onto a composer.
 - User story: As a Go-plan Command Code user, I want the full model list with clear Free and locked marks so that I pick a model that will run.
@@ -114,7 +114,7 @@ Added 2026-11-12 16:40 (IST). User decisions: "we are on Go plan, other ones, u 
   - Exit codes 3/5/6/7/8/10 give an actionable message.
   - The picker reads Command Code's cached catalog: hidden models skipped, "Account default (<model>)" first, provider groups, efforts, context window. Go-plan models are usable; other plans show greyed with a lock and "Needs <Plan> plan"; pay-per-use ones show "Pay per use". Free models get a Free pill. Locked models sit after usable ones and can't be picked by click or Enter; a chat saved with one fails before starting `cmdc`.
   - Copy on a sent message copies its images even after a restart (read from the saved path); a missing file is skipped and the text still copies.
-  - A sent image or file chip (not a composer chip) can be dragged onto any chat composer in MonoCode, which attaches it; Escape cancels; the drag doesn't open the lightbox.
+  - A sent image or file chip (not a composer chip) can be dragged onto any chat composer in Hari, which attaches it; Escape cancels; the drag doesn't open the lightbox.
 - States: no catalog cache yet (only Account default); locked model selected in an old chat (error before run); file gone (copy skips it); drop outside a composer (nothing).
 - Out of scope: approval prompts (print mode has none, so the access choices are Read only and Full access), steering a running turn, reading the account's real plan (fixed to Go, `TODO(nakul)`), dragging out to other apps.
 - Open questions: none.

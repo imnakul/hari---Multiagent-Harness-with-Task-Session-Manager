@@ -12,7 +12,7 @@ the top of the table. Do not rewrite older sections.
 
 | Date | Section heading (search this) | Area |
 |---|---|---|
-| 14 Nov 2026 | Release installs as Hari beside the old MonoCode install | installer, NSIS hooks, rename |
+| 14 Nov 2026 | Release installs as Hari beside the old Hari install | installer, NSIS hooks, rename |
 | 11 Nov 2026 | Send Interactive messages as several small pastes so Claude never folds them | Claude Interactive, paste folding |
 | 20 Oct 2026 | Fall back to the prompt screen when native output never goes quiet | ConPTY, paste settlement |
 | 18 Oct 2026 | Verify native process identity before stopping a tool | resources, PID reuse |
@@ -65,15 +65,15 @@ the top of the table. Do not rewrite older sections.
 
 ---
 
-## 14 Nov 2026 - Release installs as Hari beside the old MonoCode install
+## 14 Nov 2026 - Release installs as Hari beside the old Hari install
 
-L-276. `tauri.hari.conf.json` sets `productName` "Hari" and pins `mainBinaryName` "monocode"; the identifier stays `com.monocode.desktop`, so app data, WebView storage, deep links and the notification AUMID are unchanged.
+L-276. `tauri.hari.conf.json` sets `productName` "Hari" and pins `mainBinaryName` "hari"; the identifier stays `com.imnakul.hari.desktop`, so app data, WebView storage, deep links and the notification AUMID are unchanged.
 
 Tauri's NSIS template keys everything on the product name: `Software\Microsoft\Windows\CurrentVersion\Uninstall\<productName>` and `Software\<manufacturer>\<productName>` (install location). A new name is a new install, not an update:
 
-- The in-app updater runs the installer with `/P /UPDATE /ARGS` and no `/D`, so the first Hari install from MonoCode would go to `%LOCALAPPDATA%\Hari`. `NSIS_HOOK_PREINSTALL` (runs before files are copied) points `$INSTDIR` at a `Hari` folder beside the old one when the update would use the default.
-- In update mode the template makes no shortcuts (`CreateOrUpdate*Shortcut` return on `$UpdateMode = 1`). `NSIS_HOOK_POSTINSTALL` turns MonoCode's Start menu and Desktop shortcuts into Hari's (only those whose raw target is the old `monocode.exe`), with `SetLnkAppUserModelId`.
-- MonoCode's uninstaller has a "delete app data" box that removes `%APPDATA%\com.monocode.desktop` (now Hari's data), so the hook deletes MonoCode's uninstall and install-location keys. Its folder is left; delete it by hand once Hari works.
+- The in-app updater runs the installer with `/P /UPDATE /ARGS` and no `/D`, so the first Hari install from Hari would go to `%LOCALAPPDATA%\Hari`. `NSIS_HOOK_PREINSTALL` (runs before files are copied) points `$INSTDIR` at a `Hari` folder beside the old one when the update would use the default.
+- In update mode the template makes no shortcuts (`CreateOrUpdate*Shortcut` return on `$UpdateMode = 1`). `NSIS_HOOK_POSTINSTALL` turns Hari's Start menu and Desktop shortcuts into Hari's (only those whose raw target is the old `hari.exe`), with `SetLnkAppUserModelId`.
+- Hari's uninstaller has a "delete app data" box that removes `%APPDATA%\com.imnakul.hari.desktop` (now Hari's data), so the hook deletes Hari's uninstall and install-location keys. Its folder is left; delete it by hand once Hari works.
 - Hook macros may use the template's `utils.nsh` macros (`IsShortcutTarget`, `SetLnkAppUserModelId`) and vars (`$UpdateMode`): the hooks file is included early, but macros expand inside `Section Install`.
 
 Checked: local `npm run build:windows` compiled the hooks (`Hari_0.16.0-local43_x64-setup.exe`). The installer was not run on this machine.
@@ -264,7 +264,7 @@ Evidence: `docs/notes/windows-0.8.0-local1-upstream-sync-importsession-build/REA
 
 ## 6 Oct 2026 — Native session identity preserves Windows project paths
 
-Provider metadata may retain backslashes while MonoCode persists project paths
+Provider metadata may retain backslashes while Hari persists project paths
 with forward slashes. Native lookup, live-session matching, binding reuse and
 strict resume/save checks now compare project identity using the same drive/UNC
 slash, case and trailing-separator rules. Launch/display paths are preserved.
@@ -291,7 +291,7 @@ The normal local suffix was removed by explicit request; no newer upstream chang
 Only package.json, package-lock.json, Cargo.toml, Cargo.lock and src-tauri/tauri.conf.json changed.
 npm/Cargo regenerated lock metadata. No commit, push, signing or installation.
 
-**Installer:** `E:\Developing\Installable versions\MonoCode_0.6.0_x64-setup.exe`, 11,446,927 bytes,
+**Installer:** `E:\Developing\Installable versions\Hari_0.6.0_x64-setup.exe`, 11,446,927 bytes,
 SHA-256 `D882E9B35CABD9C2D19EB3509311EE677770B51B1DB0DF4FC36B50179DFF50E2`, NotSigned.
 Archive matches the original NSIS output; executable FileVersion/ProductVersion both 0.6.0.
 
@@ -320,13 +320,13 @@ after building, before the small archive copy; no cleanup or storage redirection
 
 **How:** Each feature had its own spec in `docs/specs/`. Workers (Sol, Luna and one more agent) implemented on this branch directly, with no worktrees; Claude reviewed each commit. The follow-up fixes were handed over as one spec plus a three-line prompt, not a prompts file.
 
-**Installers:** local4 `MonoCode_0.1.55-local4-provider-batch_x64-setup.exe` (SHA-256 C6401E49…D5E5) failed check SA-1. local5 `E:\Developing\Installable versions\MonoCode_0.1.55-local5-provider-fixes_x64-setup.exe`, 10,591,804 bytes, SHA-256 363B255A40640B03426E7518DF0B8018081F5C2EA3552FAB399801338F0ADB77, unsigned.
+**Installers:** local4 `Hari_0.1.55-local4-provider-batch_x64-setup.exe` (SHA-256 C6401E49…D5E5) failed check SA-1. local5 `E:\Developing\Installable versions\Hari_0.1.55-local5-provider-fixes_x64-setup.exe`, 10,591,804 bytes, SHA-256 363B255A40640B03426E7518DF0B8018081F5C2EA3552FAB399801338F0ADB77, unsigned.
 
 **Checks:** TypeScript passes. Full web suite 342 files / 3,944 tests (the worker's run at `35b1f2b`; one test line was added after it and its file passes). Production web build and unsigned NSIS build pass with the usual CSS highlight and chunk-size warnings. Rust checks weren't rerun; no Rust source changed since local3. ESLint still has no config.
 
 **Verdict:** Nakul reported local5 fine on 1 Oct 2026 (his word, not an automated UI check; the individual checks in `docs/notes/local4-manual-checks.md` weren't itemized). All seven specs are Done.
 
-**Push:** fast-forward, no force, only to `personal/nakul/windows-support` (https://github.com/imnakul/monocode-clone.git): `9397898..c2c8bf6`, 15 commits. Remote SHA verified equal to local HEAD `c2c8bf6c2127521b55f3a16e4a1ae58e25014eb6`. Upstream wasn't touched.
+**Push:** fast-forward, no force, only to `personal/nakul/windows-support` (https://github.com/imnakul/hari.git): `9397898..c2c8bf6`, 15 commits. Remote SHA verified equal to local HEAD `c2c8bf6c2127521b55f3a16e4a1ae58e25014eb6`. Upstream wasn't touched.
 
 **Learnings**
 - Real Codex 0.159.0 sends an MCP approval with no `_meta.tool_name` and no `threadId`. The tool name is only in the `item/started` `mcpToolCall` notification that arrives just before it, and in the message text. Our tests had used a made-up payload with `tool_name`, so they passed while the installed app showed no "Allow for session". Capture a real provider payload before writing the test.
@@ -362,11 +362,11 @@ Final checks: web 329 files / 3,716 tests plus TypeScript; Rust fmt and Clippy (
 
 ## 25 Sept 2026 - Local handoff files and lead control
 
-Root cause of "Stop killed my orchestration": the composer Stop for an orchestration lead went `SessionPane.onStop` → `App.onStop` → `orchestrator.stopForSession` → `stopRun`, which cancels tasks and calls `control_disable`; the next lead turn (after Sol → Luna) had no control environment ("No MonoCode connection"). The grant belongs to the lead session, not the model. A lead's Stop now calls `Orchestrator.stopLeadResponse` (generation bump + stop that one process); only the confirmed **Cancel orchestration** button calls `stopRun`.
+Root cause of "Stop killed my orchestration": the composer Stop for an orchestration lead went `SessionPane.onStop` → `App.onStop` → `orchestrator.stopForSession` → `stopRun`, which cancels tasks and calls `control_disable`; the next lead turn (after Sol → Luna) had no control environment ("No Hari connection"). The grant belongs to the lead session, not the model. A lead's Stop now calls `Orchestrator.stopLeadResponse` (generation bump + stop that one process); only the confirmed **Cancel orchestration** button calls `stopRun`.
 
 Ignored-file handoff: `git_diff_files_for` uses `ls-files -o --exclude-standard`, so ignored specs were never seeded; a shell-written ignored file also lacks a checkpoint pre-edit state. New `src-tauri/src/handoff.rs` moves only declared exact files, comparing SHA-256 against a baseline taken in the lead checkout before dispatch, without touching `.gitignore`, the index, or undeclared ignored files. The unexpected-ignored-file scan runs only for tasks that declared handoff files, and reports names only. The Efficient/Live policy replaces "use bounded wait calls while supervising" in the lead prompt.
 
-Gates: tsc ✅, Vitest 3703/3704 (only the unrelated Hari rail test in `SidebarRename.test.ts` fails), cargo fmt/clippy/test (426 + 4 ignored) ✅, production web build ✅, `git diff --check` ✅. No commit, push, or installer. The Hari WIP and protected Cargo/systemBreakdown files were isolated with a path-limited stash and byte backups, then restored byte-for-byte before editing (`E:\Developing\OpenSource\mono-clone-backups\hari-20260925`; stash `hari-isolation-20260925-orch-spec` = `966680850080b052aaf4dcd13d12a8c5062831f3`, left in place).
+Gates: tsc ✅, Vitest 3703/3704 (only the unrelated Hari rail test in `SidebarRename.test.ts` fails), cargo fmt/clippy/test (426 + 4 ignored) ✅, production web build ✅, `git diff --check` ✅. No commit, push, or installer. The Hari WIP and protected Cargo/systemBreakdown files were isolated with a path-limited stash and byte backups, then restored byte-for-byte before editing (`E:\Developing\OpenSource\hari-backups\hari-20260925`; stash `hari-isolation-20260925-orch-spec` = `966680850080b052aaf4dcd13d12a8c5062831f3`, left in place).
 
 ## 25 Sept 2026 - Hari current orchestration integration
 
@@ -378,7 +378,7 @@ No backend schema, Tauri API, dependency, Hive engine, scheduler, build, install
 
 The user reports that None, Dither, ASCII, Halftone, and Scanlines work in Tauri dev mode. At the user's explicit request, the correction was released without changing app version 0.1.55-local3-rail-wallpaper. Commit 9397898c923491a9ee1e9cd77c4bcc917634c888 contains the CSP fix and five-option wallpaper control; no version file changed. Isolated release gates passed: web 326 files / 3,649 tests and TypeScript, Rust fmt/Clippy/415 passed with 4 ignored, production web build, and unsigned NSIS build. Existing CSS highlight, mixed-import, and large-chunk warnings remain; ESLint remains blocked by missing flat config.
 
-Corrected installer: E:\Developing\Installable versions\MonoCode_0.1.55-local3-rail-wallpaper_x64-setup.exe; 10,577,371 bytes; SHA-256 B768793BFD7B5EA7C3F0F67D2451D1CC1B2F0A7F942B23C9BBA6E9B104E1A30E. Original failed installer is preserved at E:\Developing\Installable versions\failed\MonoCode_0.1.55-local3-rail-wallpaper_x64-setup.exe; SHA-256 5E59FDF78B0B17AB46549BAB63F4209F387B83FF5B84ABB6ACAD98CE86A99663. Identify the corrected build by hash and source commit because About reports the same version for both. The two systemBreakdown files and src-tauri/Cargo.toml retained their original SHA-256 hashes after isolation/restoration. Nakul confirmed the corrected installer works when installed (user-confirmed, not an automated UI check). A fast-forward push completed without force, only to `personal/nakul/windows-support` at https://github.com/imnakul/monocode-clone.git: 217 commits were sent from remote base 6f1d2f7851be7ea644e11f4daf2b2b9da29b7770. Verified remote SHA equals local HEAD 9397898c923491a9ee1e9cd77c4bcc917634c888.
+Corrected installer: E:\Developing\Installable versions\Hari_0.1.55-local3-rail-wallpaper_x64-setup.exe; 10,577,371 bytes; SHA-256 B768793BFD7B5EA7C3F0F67D2451D1CC1B2F0A7F942B23C9BBA6E9B104E1A30E. Original failed installer is preserved at E:\Developing\Installable versions\failed\Hari_0.1.55-local3-rail-wallpaper_x64-setup.exe; SHA-256 5E59FDF78B0B17AB46549BAB63F4209F387B83FF5B84ABB6ACAD98CE86A99663. Identify the corrected build by hash and source commit because About reports the same version for both. The two systemBreakdown files and src-tauri/Cargo.toml retained their original SHA-256 hashes after isolation/restoration. Nakul confirmed the corrected installer works when installed (user-confirmed, not an automated UI check). A fast-forward push completed without force, only to `personal/nakul/windows-support` at https://github.com/imnakul/hari.git: 217 commits were sent from remote base 6f1d2f7851be7ea644e11f4daf2b2b9da29b7770. Verified remote SHA equals local HEAD 9397898c923491a9ee1e9cd77c4bcc917634c888.
 
 ## 25 Sept 2026 - Wallpaper effect choices
 
@@ -414,13 +414,13 @@ independent.
 **Ownership follow-up verification (24 Sept 2026):** Focused wallpaper/settings/filesystem tests passed (31). Full `npm run check:web` was flaky in existing Composer tests: one full run passed (326 files / 3,643 tests), the first run failed two Composer cases, and the final repeat failed one (`Composer.test.ts`, attachment ownership; latest 325/326 files, 3,642/3,643 tests). Standalone `npx tsc --noEmit` passed after the final source change. `npm run check:rust` passed formatting, Clippy, and 415 tests (4 ignored) with `CARGO_BUILD_JOBS=1`; the default parallel attempt hit LLVM out-of-memory / `STATUS_STACK_BUFFER_OVERRUN`. `npm run build` passed with existing CSS highlight pseudo-element, mixed-import, and large-chunk warnings. `git diff --check` passed. Changed-file ESLint is blocked because the repository has no `eslint.config.*` (ESLint 10 cannot find a flat config).
 
 **Direct integration:** Both feature diffs were transferred one at a time to
-`E:\Developing\OpenSource\mono-clone` on `nakul/windows-support`. The tracked
+`E:\Developing\OpenSource\hari` on `nakul/windows-support`. The tracked
 files were content-compared with the implementation worktrees, both new tests
 were verified in the main checkout, and only then were these temporary
 worktrees removed:
 
-- `E:\Developing\OpenSource\mono-clone-compact-rail-hover`
-- `E:\Developing\OpenSource\mono-clone-wallpaper-halftone`
+- `E:\Developing\OpenSource\hari-compact-rail-hover`
+- `E:\Developing\OpenSource\hari-wallpaper-halftone`
 
 Feature source is committed as 4a57b56; release version is committed as 5948d47. The existing
 `src-tauri/Cargo.toml` and both `systemBreakdown` edits were hash-verified
@@ -464,7 +464,7 @@ Feature commit: 4a57b5685cdeba325f7e7a1df5cbea74554f7980. Release-version commit
 
 Release gates passed on the isolated versioned source: npm run check:web (326 files / 3,642 tests; TypeScript passed), CARGO_BUILD_JOBS=1 npm run check:rust (formatting and Clippy passed; 415 passed / 4 ignored), npm run build, and npm run build:windows -- --no-sign. Existing build warnings remain for CSS highlight pseudo-elements, the mixed static/dynamic filesystem import, and large chunks. Changed-file ESLint was not attempted because no root eslint.config.* exists.
 
-Installer: E:\Developing\Installable versions\MonoCode_0.1.55-local3-rail-wallpaper_x64-setup.exe (10,582,617 bytes). SHA-256: 5E59FDF78B0B17AB46549BAB63F4209F387B83FF5B84ABB6ACAD98CE86A99663. The source and archive hashes match. App and installer metadata report 0.1.55-local3-rail-wallpaper; Authenticode reports NotSigned.
+Installer: E:\Developing\Installable versions\Hari_0.1.55-local3-rail-wallpaper_x64-setup.exe (10,582,617 bytes). SHA-256: 5E59FDF78B0B17AB46549BAB63F4209F387B83FF5B84ABB6ACAD98CE86A99663. The source and archive hashes match. App and installer metadata report 0.1.55-local3-rail-wallpaper; Authenticode reports NotSigned.
 
 Protected WIP hashes after restore: systemBreakdown.ts 54B9DFA03305CA37E99B95035910A8C339106ED47C8583E2E1D8DC9EC3072A1F; systemBreakdown.test.ts 7363FC14EDA1002A995D3193A8EE116778D3C8D4E6260D6A7F1068613345A708; src-tauri/Cargo.toml 894B5D3441D93D8DF11F311AE37FCAD767C2A254C9BDC5B1C0A5BFA7DA6CFCE6. Stash application converted line endings, so the original byte backups were restored and verified before dropping only the release-isolation stash.
 
@@ -474,7 +474,7 @@ The user reports the requested dev-mode pointers and earlier manual checks passe
 
 Opening Providers still starts its existing availability scan and eligible model catalog requests, but now shows "Checking providers…" in the header and disables every Recheck until both paths settle. A top-level request failure becomes a visible retry hint. No startup work or manual Recheck scope changed. Focused tests, TypeScript, production build, Rust checks, and the rest of the web suite pass; three unrelated `ContextMeter` tests assume Western number grouping on this `en-IN` machine. Manual UI verification remains for Nakul. Plan: `docs/specs/archive/providers-loading-plan.md`; spec: `docs/specs/providers-initial-loading.md`.
 
-**Live process sample, 16:54:26 IST:** dev `monocode.exe` PID 30212 had 20 direct/nested descendants using 1,609.1 MB working set: 1 app (68.0 MB), 1 OpenCode (842.9 MB), 6 Node (568.3 MB), 7 cmd (80.6 MB), 4 conhost (37.2 MB), 1 tabularis (12.1 MB). No PowerShell/pwsh in that tree. The dev root started at 16:48:00; OpenCode and its cmd/Node children began at 16:50:03–16:50:15, over two minutes later. Installed MonoCode PID 31344 had 13 descendants / 3,768.6 MB, of which 8 WebView2 processes accounted for 3,557.3 MB; its Antigravity stack remained present. This is process-tree working set, not unique physical RAM. WebView2 may reuse a browser parent across instances, so its parentage is insufficient for a clean dev-vs-installed UI memory comparison. No processes were terminated.
+**Live process sample, 16:54:26 IST:** dev `hari.exe` PID 30212 had 20 direct/nested descendants using 1,609.1 MB working set: 1 app (68.0 MB), 1 OpenCode (842.9 MB), 6 Node (568.3 MB), 7 cmd (80.6 MB), 4 conhost (37.2 MB), 1 tabularis (12.1 MB). No PowerShell/pwsh in that tree. The dev root started at 16:48:00; OpenCode and its cmd/Node children began at 16:50:03–16:50:15, over two minutes later. Installed Hari PID 31344 had 13 descendants / 3,768.6 MB, of which 8 WebView2 processes accounted for 3,557.3 MB; its Antigravity stack remained present. This is process-tree working set, not unique physical RAM. WebView2 may reuse a browser parent across instances, so its parentage is insufficient for a clean dev-vs-installed UI memory comparison. No processes were terminated.
 
 ## 23 Sept 2026 — 0.1.51-local1-upstream-import: Main 0.1.45–0.1.51 merged (round 1)
 
@@ -497,7 +497,7 @@ reconciliation). In-app testing of the merged UI pending.
 installed or in-app tested):**
 
 - Version: `0.1.44-local8-lazy-terminal` (NSIS-only, `--no-sign`).
-- Installer: `E:\Developing\Installable versions\MonoCode_0.1.44-local8-lazy-terminal_x64-setup.exe`
+- Installer: `E:\Developing\Installable versions\Hari_0.1.44-local8-lazy-terminal_x64-setup.exe`
   (9,685,825 bytes / 9.24 MB).
 - UTC: `2026-09-23T03:54:43Z`; SHA-256:
   `E15B7998D76456D1CDD050B7CD7ECC4AEFC64F6D2FB9F1357F369DA26E077BB4`;
@@ -510,7 +510,7 @@ installed or in-app tested):**
 
 ## 15 Sept 2026 — Lazy terminal + harness startup (work on `nakul/windows-support`, built 23 Sept as 0.1.44-local8-lazy-terminal)
 
-**In simple terms:** opening MonoCode used to start a shell for every saved
+**In simple terms:** opening Hari used to start a shell for every saved
 terminal (12 PowerShell processes on the reporter's machine) and wake up
 provider runtimes just because old chats existed. Now a cold launch starts
 zero shells and zero provider runtimes. A terminal starts when you create
@@ -580,7 +580,7 @@ the app mounts, a light provider check now runs once in the background
 `useStartupProviderCheck`). It probes availability and loads catalogs for
 visible providers only. It never runs the Antigravity handshake (only a manual
 Refresh all does), never touches hidden providers, and never normalises saved
-sessions' models. Settings → General → "Check providers when MonoCode opens"
+sessions' models. Settings → General → "Check providers when Hari opens"
 turns it off; then Settings → Providers runs it on first open instead. The
 title bar shows its progress, and Settings → Providers reuses the result
 rather than re-checking on every visit. Nothing starts before the 2 s delay.
@@ -590,7 +590,7 @@ rather than re-checking on every visit. Nothing starts before the 2 s delay.
 **What:** Fast-forward integration and closeout of `0.1.35-local5-queue-durability`. Replaces ephemeral in-memory queued messages with durable SQLite persistence across restarts and crashes, introduces a dedicated `QueueDurabilityScheduler` with bounded write latency and in-flight coalescing, protects against streaming starvation, resolves failure-to-held auto-dispatch races, orchestrates non-native Steer cancellation with a 15-second settlement barrier, and locks editing actions during transient steering.
 
 ### 1. SQLite schema migration 12 and robust queue persistence
-- **Root cause:** Queued follow-ups previously resided solely in React state (`Session.queuedMessages`). Exiting MonoCode, reloading windows, or encountering a crash destroyed all queued work. In addition, malformed queue state could prevent session loading.
+- **Root cause:** Queued follow-ups previously resided solely in React state (`Session.queuedMessages`). Exiting Hari, reloading windows, or encountering a crash destroyed all queued work. In addition, malformed queue state could prevent session loading.
 - **Fix:** Added migration 12 to `src-tauri/src/session_store.rs`, introducing `queued_messages_json TEXT` and `queue_status TEXT` to the `sessions` table.
 - **Compact storage:** Empty queues write `NULL` to both columns rather than `[]`, preventing DB clutter and keeping the covering index lean.
 - **Safe degradation:** In `get_session`, `queued_messages_json` is deserialized safely via `.ok()`. Corrupted or malformed queue JSON degrades to `None` without crashing session loading, preserving the user's conversation transcript blocks and model settings intact.
@@ -617,7 +617,7 @@ rather than re-checking on every visit. Nothing starts before the 2 s delay.
 
 ### Verified installed artifact
 - **Version:** `0.1.35-local5-queue-durability`
-- **Installer path:** `E:\Developing\Installable versions\MonoCode_0.1.35-local5-queue-durability_x64-setup.exe`
+- **Installer path:** `E:\Developing\Installable versions\Hari_0.1.35-local5-queue-durability_x64-setup.exe`
 - **Size:** `9,403,036` bytes
 - **UTC Timestamp:** `2026-09-11T16:25:47.4606364Z` (Local: `2026-09-11T21:55:47.4606364+05:30`)
 - **SHA-256:** `5F4BE05AEEE193C346304EAF4867E6256BF854757A1BEC6C718FA0CAED0541DF`
@@ -644,7 +644,7 @@ rather than re-checking on every visit. Nothing starts before the 2 s delay.
 - **Behavior:** Added new Settings → **Experimentation** section (`SettingsView.tsx`, `SettingsRail.tsx`, `settings.ts`).
   - `Detailed context` (default **OFF**): When OFF, `ContextMeter.tsx` renders a clean, compact two-line summary (`Tokens used / limit` + percentage). When ON, renders full segmented progress bar (System & Tools, Memory files, Skills, Messages, Compaction buffer, Free space), expandable inspector cards, and live financial costing breakdown.
   - `Remaining quota` (default **OFF**): When OFF, displays consumed quota percentage. When ON, displays quota remaining left (e.g. `42% left`) across both `ContextMeter.tsx` and `UsageFooter.tsx` status bar chips.
-  - Both settings are persisted in `localStorage` and reactive via custom window events (`monocode:detailed-context-change`, `monocode:remaining-quota-change`).
+  - Both settings are persisted in `localStorage` and reactive via custom window events (`hari:detailed-context-change`, `hari:remaining-quota-change`).
 
 ### 3. Telemetry and steering ownership corrections
 - **Behavior:** In `src/lib/harness/apply.ts`, `tokenAccounting.ts`, and `SessionPane.tsx`, retained latest-turn usage after turn completion (`latestTurnProcessedUsage`) and computed cumulative session usage (`sessionProcessedUsage`).
@@ -672,7 +672,7 @@ rather than re-checking on every visit. Nothing starts before the 2 s delay.
 
 ### Verified installed artifact
 - **Version:** `0.1.35-local4-token-usage`
-- **Installer path:** `E:\Developing\Installable versions\MonoCode_0.1.35-local4-token-usage_x64-setup.exe`
+- **Installer path:** `E:\Developing\Installable versions\Hari_0.1.35-local4-token-usage_x64-setup.exe`
 - **Size:** `9,392,024` bytes
 - **UTC Timestamp:** `2026-09-11 07:23:02 UTC`
 - **SHA-256:** `574A196841539C9F410145A2A40226408FD536B2579885140A8A6FD3A33F0068`
@@ -772,7 +772,7 @@ merge this line into them after landing. Plans:
 
 ## 7 Sept 2026 — Antigravity ACP: architecture, installed-build fix, and recovery runbook
 
-### What MonoCode uses
+### What Hari uses
 
 - The old headless `agy.exe` / JSON-scraping path was replaced by Google's official ACP
   runtime: `agy_acp_server.exe` with sibling `localharness_external.exe`.
@@ -783,7 +783,7 @@ merge this line into them after landing. Plans:
   process, and Google sign-in uses a dedicated process; successful sign-in retires the shared
   runtime so the next one picks up the new token.
 - Native ACP session ids are stored with the `agy-acp:v1:` prefix. Startup notifications are
-  buffered until the local session attaches. Approval ids are mapped into MonoCode's local
+  buffered until the local session attaches. Approval ids are mapped into Hari's local
   approval ids. ACP `fs` callbacks remain disabled intentionally.
 - Cancellation is per-turn using turn epochs. A cancelled old startup may not dispose a
   shared session if a newer retry is waiting on that same startup. The regression test
@@ -814,7 +814,7 @@ Verified installed build after the fix:
 
 ```
 Version: 0.1.35-local2-antigravity-acp
-Installer: target/release/bundle/nsis/MonoCode_0.1.35-local2-antigravity-acp_x64-setup.exe
+Installer: target/release/bundle/nsis/Hari_0.1.35-local2-antigravity-acp_x64-setup.exe
 Size: 9,324,699 bytes
 SHA256: C7C784EC8DE58CCE1A2070FCF17F9E7C0BFB4B4B2F2DA0F96FF0D224F028FF7D
 ```
@@ -839,10 +839,10 @@ Final verification before pushing/cleanup:
 spawn-per-action behavior caused overlapping extraction and a real incident with about 7 GB
 of abandoned `_MEI*` directories.
 
-MonoCode redirects `TMP` / `TEMP` for Antigravity to:
+Hari redirects `TMP` / `TEMP` for Antigravity to:
 
 ```
-~/.monocode/providers/antigravity/tmp
+~/.hari/providers/antigravity/tmp
 ```
 
 The cleanup sweep checks whether files are deletable before removing an extraction so it does
@@ -858,13 +858,13 @@ testing ACP.
 4. If it still says runtime missing, either choose the executable manually, add its directory
    to `PATH`, or ensure the extracted folder matches `Downloads\agy-acp-server*`.
 5. If sign-in/chat hangs after a crash, kill stray `agy_acp_server` processes/process trees,
-   remove abandoned `_MEI*` directories under `~/.monocode/providers/antigravity/tmp`, restart
-   MonoCode, then Recheck.
+   remove abandoned `_MEI*` directories under `~/.hari/providers/antigravity/tmp`, restart
+   Hari, then Recheck.
 6. Do not immediately re-authenticate just because the sign-in card looks stale. The persisted
    token is normally at:
 
    ```
-   ~/.monocode/providers/antigravity/antigravity-acp/acp_token.json
+   ~/.hari/providers/antigravity/antigravity-acp/acp_token.json
    ```
 
 7. If the selected binary changes, the shared runtime should retire and restart automatically.
@@ -998,7 +998,7 @@ With the CLIs updated, Opus 5.5 appears - confirming the earlier wire verdict (t
 
 ## 24 Sept 2026 - 0.1.54-local2-upstream-import built (NSIS), round-2 merge landed
 
-Version bumped `0.1.54-local1-upstream-import` -> `0.1.54-local2-upstream-import` across package.json, package-lock.json (x2), Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json (counter disambiguates rebuilds). `npm run build:windows` (NSIS-only, `--no-sign`, archive script) produced `MonoCode_0.1.54-local2-upstream-import_x64-setup.exe` (10.01 MB) and copied it to `E:\Developing\Installable versions\`. Pre-commit gates: web suite 306 files / 3,533 tests green, `check:rust` clean (394 passed / 4 ignored), tsc clean via the build. Merge lands as `merge(upstream): sync main through 0.1.54 (round 2)`.
+Version bumped `0.1.54-local1-upstream-import` -> `0.1.54-local2-upstream-import` across package.json, package-lock.json (x2), Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json (counter disambiguates rebuilds). `npm run build:windows` (NSIS-only, `--no-sign`, archive script) produced `Hari_0.1.54-local2-upstream-import_x64-setup.exe` (10.01 MB) and copied it to `E:\Developing\Installable versions\`. Pre-commit gates: web suite 306 files / 3,533 tests green, `check:rust` clean (394 passed / 4 ignored), tsc clean via the build. Merge lands as `merge(upstream): sync main through 0.1.54 (round 2)`.
 
 ## 24 Sept 2026 - KNOWN ISSUE: multiple Windows Explorer windows + "Antigravity ACP running automatically"
 

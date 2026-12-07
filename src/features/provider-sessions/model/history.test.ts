@@ -495,7 +495,7 @@ describe("trimHistoryBefore", () => {
     expect(trimHistoryBefore(items, undefined, new Set(["old"]))).toEqual([]);
     expect(trimHistoryBefore(items, undefined, new Set(["missing"]))).toEqual(items);
   });
-  it("drops items MonoCode already holds as its own turns", () => {
+  it("drops items Hari already holds as its own turns", () => {
     const items = parseProviderHistory("claude", claudeFixture, "0");
     const cutoff = Date.parse("2026-10-04T00:00:03Z");
     expect(trimHistoryBefore(items, cutoff).map((i) => i.text)).toEqual(["How do I add a route?", "Thanks"]);
@@ -584,11 +584,11 @@ describe("display blocks", () => {
 
   it("keeps an Operator turn only once when native history includes the production instruction suffix", () => {
     const local: Block[] = [
-      { id: "operator", role: "user", text: "/operator Check the task", startedAt: 1000, durationMs: 1000, monocode: true },
+      { id: "operator", role: "user", text: "/operator Check the task", startedAt: 1000, durationMs: 1000, hari: true },
       { id: "answer", role: "assistant", text: "Local answer" },
     ];
     const shown = reconcileNativeHistory([
-      { id: "history:own", role: "user", text: "Check the task\n\n<monocode_app>\nOperator instructions\n</monocode_app>", at: 1100 },
+      { id: "history:own", role: "user", text: "Check the task\n\n<hari_app>\nOperator instructions\n</hari_app>", at: 1100 },
       { id: "history:answer", role: "assistant", text: "Duplicate native answer" },
       { id: "history:other", role: "user", text: "Check another task", at: 2100 },
     ], local);

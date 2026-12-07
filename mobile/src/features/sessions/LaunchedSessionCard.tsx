@@ -15,7 +15,7 @@ import { themedStyles, useColors, withAlpha, type Palette } from "@/ui/theme";
 import { ProviderLogo } from "./ProviderLogo";
 
 /**
- * Opens a session a Mono started over its chat, as a sheet, as a file opens.
+ * Opens a session a Sakha started over its chat, as a sheet, as a file opens.
  * It may run in any of the desktop's projects, picked for the phone or not;
  * only one the desktop no longer has can't open.
  */
@@ -52,7 +52,7 @@ const STATUS: Record<
   done: { label: "Done", icon: "check", color: () => "rgba(52,211,153,0.9)" },
 };
 
-/** The sessions a Mono started, as the desktop's cards under its reply. */
+/** The sessions a Sakha started, as the desktop's cards under its reply. */
 export function LaunchedSessions({ sessions }: { sessions: LaunchedSession[] }) {
   const styles = useStyles();
   return (
@@ -65,7 +65,7 @@ export function LaunchedSessions({ sessions }: { sessions: LaunchedSession[] }) 
 }
 
 /**
- * A session the Mono started: a mark for how it stands, its title, shimmering
+ * A session the Sakha started: a mark for how it stands, its title, shimmering
  * while it works, and the project it runs in. A tap opens it.
  */
 function LaunchedSessionCard({ session }: { session: LaunchedSession }) {

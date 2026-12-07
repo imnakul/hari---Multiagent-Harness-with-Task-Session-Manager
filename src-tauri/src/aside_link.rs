@@ -1,4 +1,4 @@
-//! Fork (L-274): Aside's "Ask Aside" panel runs on MonoCode's CLIs.
+//! Fork (L-274): Aside's "Ask Aside" panel runs on Hari's CLIs.
 //!
 //! A local OpenAI-compatible endpoint that Aside lists as custom providers.
 //! This side is only transport: each chat request goes to the attached
@@ -26,8 +26,6 @@ const KEEPALIVE: Duration = Duration::from_secs(5);
 const IDLE_LIMIT: Duration = Duration::from_secs(20 * 60);
 /// Aside's model picker shows the provider key, so it reads "hari-…" (L-283).
 const PROVIDER_PREFIX: &str = "hari-";
-/// Keys written before L-283; replaced on the next "Add models to Aside".
-const LEGACY_PREFIX: &str = "monocode-";
 /// Aside names its chat here when a model sets `compat.sendSessionAffinityHeaders`.
 const SESSION_HEADER: &str = "x-session-affinity";
 const MAX_SESSION_ID: usize = 128;
@@ -118,7 +116,7 @@ fn save(link: &AsideLink, config: &Config) -> Result<(), String> {
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let parent = path.parent().ok_or("Invalid settings path")?;
     std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    let temporary = parent.join(format!(".monocode-{}.tmp", uuid::Uuid::new_v4()));
+    let temporary = parent.join(format!(".hari-{}.tmp", uuid::Uuid::new_v4()));
     std::fs::write(&temporary, bytes).map_err(|e| e.to_string())?;
     std::fs::rename(&temporary, path).map_err(|e| {
         let _ = std::fs::remove_file(&temporary);
@@ -219,7 +217,7 @@ fn json_response(status: u16, body: &Value) -> tiny_http::Response<std::io::Curs
 }
 
 fn error_body(message: &str) -> Value {
-    json!({ "error": { "message": message, "type": "monocode_error" } })
+    json!({ "error": { "message": message, "type": "hari_error" } })
 }
 
 #[derive(Debug, PartialEq)]
@@ -247,13 +245,13 @@ fn handle(app: &AppHandle, link: &AsideLink, mut request: tiny_http::Request) {
         let _ = request.respond(json_response(status, &body));
     };
     if !authorized(&request, &key) {
-        return respond(request, 401, error_body("Invalid MonoCode key"));
+        return respond(request, 401, error_body("Invalid Hari key"));
     }
     match route(request.method(), request.url()) {
         Route::Models => {
             let data: Vec<Value> = models
                 .iter()
-                .map(|id| json!({ "id": id, "object": "model", "owned_by": "monocode" }))
+                .map(|id| json!({ "id": id, "object": "model", "owned_by": "hari" }))
                 .collect();
             respond(request, 200, json!({ "object": "list", "data": data }))
         }
@@ -292,7 +290,7 @@ fn handle(app: &AppHandle, link: &AsideLink, mut request: tiny_http::Request) {
                     .remove(&id);
                 match reply.and_then(|text| serde_json::from_str::<Value>(&text).ok()) {
                     Some(value) => respond(request, 200, value),
-                    None => respond(request, 502, error_body("MonoCode did not answer")),
+                    None => respond(request, 502, error_body("Hari did not answer")),
                 }
             }
         }
@@ -314,9 +312,9 @@ fn open(
     let window = inner
         .window
         .clone()
-        .ok_or((503, "Open MonoCode to use its models".to_string()))?;
+        .ok_or((503, "Open Hari to use its models".to_string()))?;
     if inner.pending.len() >= MAX_IN_FLIGHT {
-        return Err((429, "MonoCode is busy; try again".into()));
+        return Err((429, "Hari is busy; try again".into()));
     }
     let id = uuid::Uuid::new_v4().to_string();
     let (sink, receiver) = mpsc::channel();
@@ -330,13 +328,13 @@ fn open(
     if app
         .emit_to(
             window.as_str(),
-            "monocode-aside-request",
+            "hari-aside-request",
             json!({ "id": id, "stream": stream, "body": body, "session": session }),
         )
         .is_err()
     {
         inner.pending.remove(&id);
-        return Err((503, "MonoCode window is unavailable".into()));
+        return Err((503, "Hari window is unavailable".into()));
     }
     Ok((id, window, receiver))
 }
@@ -406,7 +404,7 @@ fn stream_reply(
         .is_some();
     // Aside stopped or closed the chat while the turn ran.
     if !connected && was_open {
-        let _ = app.emit_to(window, "monocode-aside-cancel", json!({ "id": id }));
+        let _ = app.emit_to(window, "hari-aside-cancel", json!({ "id": id }));
     }
 }
 
@@ -530,7 +528,7 @@ pub fn aside_link_finish(
     send_piece(&window, &link, &id, Piece::Done)
 }
 
-/// Aside's models.json with MonoCode's providers replacing any older ones.
+/// Aside's models.json with Hari's providers replacing any older ones.
 /// Other providers and fields are kept as they are.
 fn merge_providers(
     existing: Value,
@@ -549,7 +547,10 @@ fn merge_providers(
     let target = entry
         .as_object_mut()
         .ok_or("Aside's models.json has no providers object")?;
-    target.retain(|name, _| !name.starts_with(PROVIDER_PREFIX) && !name.starts_with(LEGACY_PREFIX));
+    // Keys an earlier build wrote are replaced on the next "Add models to Aside".
+    target.retain(|name, _| {
+        !name.starts_with(PROVIDER_PREFIX) && !crate::legacy_import::is_legacy_aside_provider(name)
+    });
     for (name, provider) in providers {
         let valid_name = name.starts_with(PROVIDER_PREFIX)
             && name.len() <= 64
@@ -589,7 +590,7 @@ fn aside_model_files(home: &Path) -> Vec<PathBuf> {
     files
 }
 
-/// Adds MonoCode's models to every Aside account on this computer. The first
+/// Adds Hari's models to every Aside account on this computer. The first
 /// write keeps a backup beside the file.
 #[tauri::command]
 pub fn aside_link_write_models(
@@ -613,7 +614,7 @@ pub fn aside_link_write_models(
             _ => Value::Null,
         };
         let merged = merge_providers(existing, &providers, &base_url, &key)?;
-        let backup = file.with_extension("json.monocode-backup");
+        let backup = file.with_extension("json.hari-backup");
         if file.is_file() && !backup.exists() {
             std::fs::copy(file, &backup).map_err(|e| e.to_string())?;
         }
@@ -664,9 +665,9 @@ fn resume_args(chat: &str, text: &str, queue: bool) -> Vec<String> {
     args
 }
 
-/// Fork (L-449): sends a message typed in MonoCode to the Aside chat it
+/// Fork (L-449): sends a message typed in Hari to the Aside chat it
 /// belongs to, so Aside shows it and runs the turn through this link. Returns
-/// once the CLI started; `monocode-aside-resume-exit` reports how it ended.
+/// once the CLI started; `hari-aside-resume-exit` reports how it ended.
 #[tauri::command]
 pub fn aside_link_resume(
     app: AppHandle,
@@ -725,7 +726,7 @@ pub fn aside_link_resume(
         let code = child.wait().ok().and_then(|status| status.code());
         let _ = app.emit_to(
             label.as_str(),
-            "monocode-aside-resume-exit",
+            "hari-aside-resume-exit",
             json!({
                 "chat": chat,
                 "code": code,
@@ -836,7 +837,7 @@ A message names the page the user has open when it changes.\n\n\
 - Never use the `aside` MCP server's `exec` tool: it would ask this same chat to answer itself.\n\
 - Never run `aside exec` or `aside task` in a shell without `-m` naming one of Aside's own models: \
 without it Aside uses its default model, which may be this same Hari chat, and the request loops back here.\n";
-/// Every guide MonoCode wrote starts with this; such a file is kept current.
+/// Every guide Hari wrote starts with this; such a file is kept current.
 const GUIDE_HEADING: &str = "# Aside chats\n";
 
 /// The folder Aside's chats run in, set up on first use.
@@ -861,7 +862,7 @@ pub fn aside_link_project(link: State<'_, AsideLink>) -> Result<String, String> 
     Ok(crate::fs::path_to_js(project))
 }
 
-/// A missing file is written; an older guide MonoCode wrote is brought up to
+/// A missing file is written; an older guide Hari wrote is brought up to
 /// date; anything the user wrote instead is left alone.
 fn needs_write(current: Option<&str>, contents: &str) -> bool {
     match current {
@@ -886,11 +887,11 @@ mod tests {
     }
 
     #[test]
-    fn merging_replaces_older_hari_and_monocode_providers_and_keeps_the_rest() {
+    fn merging_replaces_older_hari_providers_and_keeps_the_rest() {
         let existing = json!({
             "providers": {
                 "openrouter": { "baseUrl": "https://openrouter.ai/api/v1", "models": [] },
-                "monocode-claude": { "models": [] },
+                "hari-claude": { "models": [] },
                 "hari-old": { "models": [] }
             },
             "other": 1
@@ -899,7 +900,7 @@ mod tests {
             merge_providers(existing, &providers(), "http://127.0.0.1:4518/v1", "k").unwrap();
         let list = merged["providers"].as_object().unwrap();
         assert!(list.contains_key("openrouter"));
-        assert!(!list.contains_key("monocode-claude"));
+        assert!(!list.contains_key("hari-claude"));
         assert!(!list.contains_key("hari-old"));
         let claude = &list["hari-claude-interactive"];
         assert_eq!(claude["baseUrl"], "http://127.0.0.1:4518/v1");
@@ -912,8 +913,8 @@ mod tests {
     fn merging_refuses_names_outside_hari_and_providers_without_models() {
         let foreign = json!({ "openrouter": { "models": [] } });
         assert!(merge_providers(Value::Null, foreign.as_object().unwrap(), "u", "k").is_err());
-        let legacy = json!({ "monocode-claude": { "models": [] } });
-        assert!(merge_providers(Value::Null, legacy.as_object().unwrap(), "u", "k").is_err());
+        let unprefixed = json!({ "claude": { "models": [] } });
+        assert!(merge_providers(Value::Null, unprefixed.as_object().unwrap(), "u", "k").is_err());
         let bare = json!({ "hari-x": { "name": "x" } });
         assert!(merge_providers(Value::Null, bare.as_object().unwrap(), "u", "k").is_err());
         assert!(merge_providers(json!([]), &providers(), "u", "k").is_err());

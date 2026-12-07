@@ -48,7 +48,7 @@ vi.mock("@/features/sessions/ProviderLogo", () => ({ ProviderLogo: () => null })
 vi.mock("@/features/workspace/WorkspaceProvider", () => ({
   useWorkspace: () => ({
     projects: [{ id: "encoded-project", path: "/work/project", name: "Project" }],
-    monos: [],
+    sakhas: [],
     sessions: [
       { id: "session-1", projectId: "encoded-project", title: "First session", updatedAt: 1 },
       { id: "session-2", projectId: "encoded-project", title: "Latest session", updatedAt: 2 },
@@ -157,7 +157,7 @@ it("uses window width before measurement, then the local pane width", () => {
   expect(container.querySelector("[data-width]")!.getAttribute("data-width")).toBe("740");
 });
 
-it("hides the workspace sidebar for Mono-only mode without replacing the conversation", () => {
+it("hides the workspace sidebar for Sakha-only mode without replacing the conversation", () => {
   act(() => root.render(<WorkspaceLayout><input defaultValue="Keep my draft" /></WorkspaceLayout>));
   resize(1000, 740);
   expect(container.querySelector('[data-testid="workspace-sidebar"]')).not.toBeNull();

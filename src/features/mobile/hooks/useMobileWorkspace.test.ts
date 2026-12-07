@@ -31,7 +31,7 @@ function deferred<T>() {
 }
 const catalog = (id: string) => ({
   projects: [],
-  monos: [],
+  sakhas: [],
   sessions: [{ id }],
 });
 
@@ -66,7 +66,7 @@ describe("new mobile session publication", () => {
     );
     desktop.listen.mockImplementation(
       async (event: string, handler: typeof request) => {
-        if (event === "monocode-mobile-request") request = handler;
+        if (event === "hari-mobile-request") request = handler;
         return () => {};
       },
     );

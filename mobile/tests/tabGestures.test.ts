@@ -82,15 +82,15 @@ describe("tab entrance side", () => {
   it("comes in from the side it lies on the bar", () => {
     expect(entranceSide("running", "share")).toBe(1);
     expect(entranceSide("share", "sessions")).toBe(-1);
-    expect(entranceSide("monos", "sessions")).toBe(1);
+    expect(entranceSide("sakhas", "sessions")).toBe(1);
   });
   it("doesn't move for the same tab or the first one", () => {
     expect(entranceSide("sessions", "sessions")).toBe(0);
     expect(entranceSide("sessions", undefined)).toBe(0);
   });
-  it("brings Monos in beside More, which opens it", () => {
-    expect(entranceSide("monos", "more")).toBe(1);
-    expect(entranceSide("more", "monos")).toBe(-1);
+  it("brings Sakhas in beside More, which opens it", () => {
+    expect(entranceSide("sakhas", "more")).toBe(1);
+    expect(entranceSide("more", "sakhas")).toBe(-1);
   });
 });
 
@@ -101,9 +101,9 @@ describe("tab swipe (L-422)", () => {
     expect(neighbourTab("share", -1)).toBeUndefined();
     expect(neighbourTab("more", 1)).toBeUndefined();
   });
-  it("goes from Monos back to More only", () => {
-    expect(neighbourTab("monos", -1)).toBe("more");
-    expect(neighbourTab("monos", 1)).toBeUndefined();
+  it("goes from Sakhas back to More only", () => {
+    expect(neighbourTab("sakhas", -1)).toBe("more");
+    expect(neighbourTab("sakhas", 1)).toBeUndefined();
   });
   it("finger left opens the next tab, finger right the previous", () => {
     expect(tabSwipeStep(-80, 0)).toBe(1);

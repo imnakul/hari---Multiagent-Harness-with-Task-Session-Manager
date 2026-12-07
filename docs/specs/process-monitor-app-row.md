@@ -1,18 +1,18 @@
-# Review — Process monitor: MonoCode app row
+# Review — Process monitor: Hari app row
 
 Extends L-84 (`interactive-lifecycle-and-process-monitor-plan.md`). Medium task.
 
 ## Goal
 
-The monitor counts only chats and terminals MonoCode starts, so with nothing running it shows
+The monitor counts only chats and terminals Hari starts, so with nothing running it shows
 `CPU 0.0% · 0 MiB` and an empty list. Users expect what Orca shows: the app's own cost too.
 
-- User story: As a MonoCode user, I want to see how much CPU and memory MonoCode itself uses
+- User story: As a Hari user, I want to see how much CPU and memory Hari itself uses
   (host process plus its WebView2 browser processes), so the chip reflects the real cost of the app.
 
 ## Acceptance criteria
 
-- The popover shows one **MonoCode app** row first, outside the project groups: CPU %, working-set
+- The popover shows one **Hari app** row first, outside the project groups: CPU %, working-set
   memory, process count. No Stop button and never part of "Stop all idle".
 - The app row is the app process tree **minus** every chat/terminal tree already listed. A process
   is counted once, under its nearest listed owner (existing `tree` rule).
@@ -45,7 +45,7 @@ no chats/terminals. App row never shows "exited".
 
 - On Windows each terminal's `conhost.exe`/`OpenConsole.exe` is a child of the app, not of the
   shell, so it counts under the app row, not the terminal. Small; noted as a follow-up.
-- In `tauri dev` the tree starts at `monocode.exe`; cargo/vite are its parents, not counted.
+- In `tauri dev` the tree starts at `hari.exe`; cargo/vite are its parents, not counted.
 
 ## Out of scope
 
@@ -59,7 +59,7 @@ User asked to see the processes inside each row (the app's 11 processes, a chat'
   Expanded, it lists each process in tree order, indented by depth: name, PID, CPU %, memory.
 - View only: no per-process Stop. Killing one WebView2 process can crash the window, and killing a
   chat's tool behind the chat confuses it. The row's existing Stop remains the way to stop.
-- Names come from the snapshot MonoCode already takes (Windows Toolhelp exe name, Linux `stat`
+- Names come from the snapshot Hari already takes (Windows Toolhelp exe name, Linux `stat`
   comm, macOS bsd info name). No new API or crate.
 - `msedgewebview2.exe` labels: "Web view (main)" when its parent is the app, "Web view helper"
   otherwise. Renderer/GPU/network types need each process's command line (a lower-level Windows
@@ -68,7 +68,7 @@ User asked to see the processes inside each row (the app's 11 processes, a chat'
   list. Expanded state survives refreshes (keyed by row id + PID).
 - Checklist: [x] names in snapshots · [x] `children` on rows + DFS order tests · [x] expandable UI +
   tests · [x] checks · [x] records · [ ] manual desktop check (human): the app row expands to
-  monocode.exe plus web view processes; a terminal row expands; lists stay open across refreshes.
+  hari.exe plus web view processes; a terminal row expands; lists stay open across refreshes.
 
 ## Checklist
 

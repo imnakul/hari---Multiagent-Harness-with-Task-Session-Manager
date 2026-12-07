@@ -230,7 +230,7 @@ export function ComputerControl({ onOpenShare, active }: { onOpenShare: () => vo
     if (on) monitorPress.current = { off: true, at: Date.now() };
   };
 
-  // Asks first, naming the apps it will close (picked in MonoCode's Settings).
+  // Asks first, naming the apps it will close (picked in Hari's Settings).
   const minimal = async () => {
     if (stats?.minimal) {
       void setMinimal(false);
@@ -249,10 +249,10 @@ export function ComputerControl({ onOpenShare, active }: { onOpenShare: () => vo
     }
     const closing = apps.length
       ? `Closes ${apps.join(", ")} (they can ask to save).`
-      : "Closes no apps: pick them in MonoCode → Settings → Connections.";
+      : "Closes no apps: pick them in Hari → Settings → Connections.";
     Alert.alert(
       "Turn on Minimal mode?",
-      `${closing} Sets power mode to Best power efficiency and turns the monitor off. MonoCode and the network stay on. Tap Minimal again to undo it all.`,
+      `${closing} Sets power mode to Best power efficiency and turns the monitor off. Hari and the network stay on. Tap Minimal again to undo it all.`,
       [
         { text: "Cancel", style: "cancel" },
         { text: "Turn on", onPress: () => void setMinimal(true) },

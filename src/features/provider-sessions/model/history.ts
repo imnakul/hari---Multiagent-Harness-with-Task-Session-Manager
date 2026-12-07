@@ -20,7 +20,7 @@ export type HistoryItem = {
   at?: number;
   /** Stable provider record identity, when the transcript supplies one. */
   nativeId?: string;
-  /** Provider-reported turn model, kept separate from MonoCode's composer choice. */
+  /** Provider-reported turn model, kept separate from Hari's composer choice. */
   turnModel?: NonNullable<Block["turnModel"]>;
 };
 
@@ -419,7 +419,7 @@ export function historyBlocks(items: readonly HistoryItem[]): Block[] {
 }
 
 /**
- * Drop provider items recorded at or after MonoCode's own first turn. Those
+ * Drop provider items recorded at or after Hari's own first turn. Those
  * turns are already in the session's blocks (the provider file also holds
  * them once the chat has been continued here), so showing both would repeat them.
  */
@@ -428,7 +428,7 @@ export function trimHistoryBefore(
   cutoffMs: number | undefined,
   representedNativeIds?: ReadonlySet<string>,
 ): HistoryItem[] {
-  // Provider timestamps can precede the moment MonoCode receives the phone turn.
+  // Provider timestamps can precede the moment Hari receives the phone turn.
   // Trim the entire replayed suffix, including undated responses and tools.
   const boundary = items.findIndex((item) => item.nativeId !== undefined && representedNativeIds?.has(item.nativeId));
   const earlier = boundary < 0 ? items : items.slice(0, boundary);
@@ -442,7 +442,7 @@ export function withHistory(history: Block[], blocks: Block[]): Block[] {
 }
 
 /**
- * Merge read-only native turns around saved MonoCode turns. Keep the richer
+ * Merge read-only native turns around saved Hari turns. Keep the richer
  * local blocks for turns we already own, but retain later external turns.
  * Native data is never assigned to session.blocks or used as a send payload.
  */
@@ -498,7 +498,7 @@ export function reconcileNativeHistory(
             if (
               first.text !== localText &&
               !first.text.endsWith(`\n${localText}`) &&
-              !first.text.startsWith(`${localText}\n\n<monocode_app>`) &&
+              !first.text.startsWith(`${localText}\n\n<hari_app>`) &&
               !first.text.startsWith(`${localText}${INTERACTIVE_ATTACHMENTS_HEADER}`) &&
               !first.text.startsWith(`${localText}${INTERACTIVE_NOTE_OPEN}`)
             )
@@ -610,7 +610,7 @@ const NONE: NativeHistoryState = { status: "none" };
 /**
  * Per-session read-only history cache. Loaded when a Claude/Codex chat with a
  * native binding is shown; read through the provider's own store, never
- * written, never persisted as MonoCode turns, never sent to the provider.
+ * written, never persisted as Hari turns, never sent to the provider.
  */
 export class NativeHistoryStore {
   private states = new Map<string, NativeHistoryState>();

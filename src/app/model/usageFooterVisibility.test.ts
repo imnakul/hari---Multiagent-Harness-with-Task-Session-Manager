@@ -8,7 +8,7 @@ it.each([false, true])("keeps usage, process and terminal controls in both manag
   expect(usageFooterVisible(inset, "settings")).toBe(false);
 });
 
-it.each(["search", "inbox", "notes", "automations", "mono"] as const)(
+it.each(["search", "inbox", "notes", "automations", "sakha"] as const)(
   "uses the shared outer footer for inset %s, while keeping classic behavior",
   (view) => {
     expect(usageFooterVisible(false, view)).toBe(false);

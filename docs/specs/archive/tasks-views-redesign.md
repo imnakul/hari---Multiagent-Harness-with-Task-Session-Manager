@@ -6,7 +6,7 @@
 
 ## Goal and user story
 
-As a MonoCode user I keep Tasks next to my agent sessions. Today the Tasks screen looks like a settings form and does not match Notes. I want:
+As a Hari user I keep Tasks next to my agent sessions. Today the Tasks screen looks like a settings form and does not match Notes. I want:
 
 1. Tasks to use the same visual language as Notes (header, toolbar, cards, editor, tabs, project marks, empty and loading states).
 2. No task sidebar. The whole Tasks surface is one main view with three modes of the same filtered tasks: List (default, full-width rows), Table (grouped by status, resizable/sortable/hideable columns) and Board (Kanban by status, drag a card to change its status).
@@ -130,10 +130,10 @@ View switcher and persistence
 
 - AC-13 Header segmented control `role="tablist"` `aria-label="Tasks view"` with three `role="tab"` buttons with icon + text: `List` (`ListBullet`), `Table` (`PanelTop`), `Board` (`DashboardSquare`). Do not use `PanelLeft`; the sidebar toggle uses it. Styling copies `MarkdownModeToggle`'s segmented pill (`src/features/sessions/ui/MarkdownModeToggle.tsx:34-45`). ArrowLeft/ArrowRight move between tabs. Default `list`.
 - AC-14 Persist in `localStorage`, read once on mount, validated by hand (no zod in the repo):
-  - `monocode.tasks.view`: `"list" | "table" | "board"`.
-  - `monocode.tasks.peekWidth`: number, clamped on read.
-  - `monocode.tasks.table`: `{ widths: Record<ColumnId, number>, hidden: ColumnId[], sort: { column: ColumnId, dir: "asc" | "desc" }, collapsed: TaskStatus[] }`.
-  - `monocode.tasks.board`: `{ columnWidth: number, hidden: TaskStatus[] }`.
+  - `hari.tasks.view`: `"list" | "table" | "board"`.
+  - `hari.tasks.peekWidth`: number, clamped on read.
+  - `hari.tasks.table`: `{ widths: Record<ColumnId, number>, hidden: ColumnId[], sort: { column: ColumnId, dir: "asc" | "desc" }, collapsed: TaskStatus[] }`.
+  - `hari.tasks.board`: `{ columnWidth: number, hidden: TaskStatus[] }`.
   Unknown keys, wrong types, unknown column ids or statuses are dropped individually; out-of-range numbers are clamped. Filters are not persisted (same as today).
 
 Table
@@ -153,7 +153,7 @@ Board
 
 Peek pane
 
-- AC-24 In every view mode, when a task is selected, a right pane renders `TaskEditor` in its `compact` variant (AC-3). Width via `useDragResize({ direction: "left", min: 360, max: () => Math.min(720, Math.round(window.innerWidth * 0.6)), defaultWidth: 440 })`, separator on its left edge `aria-label="Resize task panel"`, persisted to `monocode.tasks.peekWidth`. The pane header (`h-9`, border-b) has `Open beside session` (icon `PanelRight`, `aria-label="Open beside session"`) and close (`X`, `aria-label="Close task panel"`).
+- AC-24 In every view mode, when a task is selected, a right pane renders `TaskEditor` in its `compact` variant (AC-3). Width via `useDragResize({ direction: "left", min: 360, max: () => Math.min(720, Math.round(window.innerWidth * 0.6)), defaultWidth: 440 })`, separator on its left edge `aria-label="Resize task panel"`, persisted to `hari.tasks.peekWidth`. The pane header (`h-9`, border-b) has `Open beside session` (icon `PanelRight`, `aria-label="Open beside session"`) and close (`X`, `aria-label="Close task panel"`).
 - AC-25 Switching the selected task while the peek has unsaved edits flushes them (existing `TaskEditor` unmount flush, `key={task.id}`); nothing is lost (test with fake timers before the 400 ms debounce).
 
 Open beside session
@@ -166,7 +166,7 @@ Open beside session
 
 Session board rename
 
-- AC-31 Every user-facing "Kanban" for the session board becomes `Session board`, and its icon changes from `PanelLeft` to `MessageMultiple`: `src/app/shell/Sidebar.tsx:2484` (IconButton label) and `:2676` (CompactRailAction label), `src/app/shell/ProjectRail.tsx:427` (label and ariaLabel), `src/app/shell/TitleBar.tsx:890`, `src/app/shell/MenuBar.tsx:346` (menu label), and `src/features/session-board/ui/SessionBoardView.tsx` header text (`Kanban` → `Session board`) and region `aria-label` (`Session Kanban` → `Session board`). Internal names stay unchanged to keep the diff small: `onOpenKanban`, `kanbanActive`, `recordKind "kanban"`, `data-app-kanban`, menu id `open_kanban`, `monocode.boardWidth`. Search `src` for any other visible "Kanban" string and include it in the report.
+- AC-31 Every user-facing "Kanban" for the session board becomes `Session board`, and its icon changes from `PanelLeft` to `MessageMultiple`: `src/app/shell/Sidebar.tsx:2484` (IconButton label) and `:2676` (CompactRailAction label), `src/app/shell/ProjectRail.tsx:427` (label and ariaLabel), `src/app/shell/TitleBar.tsx:890`, `src/app/shell/MenuBar.tsx:346` (menu label), and `src/features/session-board/ui/SessionBoardView.tsx` header text (`Kanban` → `Session board`) and region `aria-label` (`Session Kanban` → `Session board`). Internal names stay unchanged to keep the diff small: `onOpenKanban`, `kanbanActive`, `recordKind "kanban"`, `data-app-kanban`, menu id `open_kanban`, `hari.boardWidth`. Search `src` for any other visible "Kanban" string and include it in the report.
 
 Session board layout and styling
 

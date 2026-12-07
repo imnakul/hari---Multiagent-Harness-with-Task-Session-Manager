@@ -34,7 +34,7 @@ sent until the user sends their first message; the card goes with that message o
 | Thorough | yes | yes | long: newest ~400k chars |
 
 Advanced: helper (Automatic or a provider and model), passes (1 or 2), context (short or long).
-The picker remembers the last choice for each project (`monocode.continueChoice`, keyed by project folder).
+The picker remembers the last choice for each project (`hari.continueChoice`, keyed by project folder).
 
 **Context card** = helper sections (Goal, Decisions made, Current state, Open questions, Next step) +
 sections from data: the user's rules verbatim, files edited, latest plan and tasks, last two exchanges verbatim,

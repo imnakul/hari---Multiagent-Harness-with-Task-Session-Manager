@@ -1,7 +1,7 @@
 # Performance patterns from T3 Code and Orca
 
 Research record, 2026-10-21. It asks how two other multi-agent harnesses keep the app
-responsive, and which of their patterns fit MonoCode after the L-163 slowdown (git ran while
+responsive, and which of their patterns fit Hari after the L-163 slowdown (git ran while
 holding the one database lock).
 
 Sources read (local copies, code only, nothing run):
@@ -18,7 +18,7 @@ Rechecked the same day against fresh shallow clones in `E:\tmp-research` (see
 
 ## What each app does
 
-| Concern | MonoCode today | T3 Code | Orca |
+| Concern | Hari today | T3 Code | Orca |
 |---|---|---|---|
 | Where heavy work runs | Tauri commands inside the app process; blocking bodies run on the same tokio workers as window commands | A separate backend process that the desktop shell spawns (`apps/desktop/src/backend/DesktopBackendManager.ts:488`); UI talks to it over WebSocket | Electron main, but every synchronous process launch is a CI failure (`config/scripts/check-main-sync-spawn-ratchet.mjs`). Its comment says each one freezes every window, and on Windows antivirus slows every launch |
 | Getting the branch | Starts up to 3 git processes per lookup; 3 s cache per folder; no timeout | The thread's branch is stored data, set by an explicit command with a compare-and-set (`orchestration/decider.ts:814`). Saving never asks git | Reads `.git/HEAD`, `commondir` and the loose ref as files (`git/source-control/worktree-diff-stamp.ts:131`), with no git process |
@@ -50,7 +50,7 @@ Rechecked the same day against fresh shallow clones in `E:\tmp-research` (see
 `.git` file reads are unchanged. The newest commit (#31513) makes the sidebar list come from
 cached git scans joined with stored metadata at read time: "a metadata write publishes without
 waiting on git; scans refresh apart" (`main/runtime/sidebar-inputs/workspace-rows-producer.ts:69`).
-That is the exact shape of MonoCode's problem: a session save should not wait for git either.
+That is the exact shape of Hari's problem: a session save should not wait for git either.
 
 ## Patterns worth taking, ranked by payoff for effort
 
@@ -60,7 +60,7 @@ That is the exact shape of MonoCode's problem: a session save should not wait fo
    both do this. With it, patterns 2 to 4 stop being on the save path at all. *Small to medium
    effort.*
 1. **Keep blocking work off the shared workers.** Route database and git commands through
-   `spawn_blocking`. MonoCode already has `background_work::read` (4 permits plus
+   `spawn_blocking`. Hari already has `background_work::read` (4 permits plus
    `spawn_blocking`, used in 13 places), but the session store commands use
    `#[tauri::command(async)]` with blocking bodies, so they still run on tokio workers. With
    this, minimize and the other window commands cannot be starved. *Medium effort, mechanical.*
@@ -87,7 +87,7 @@ That is the exact shape of MonoCode's problem: a session save should not wait fo
 
 - Coalesced, fingerprinted saves: `enqueueSessionWrite` plus `persistFingerprint` already
   match Orca's "one write in flight, skip unchanged".
-- Append-only transcripts: `mono_session_upsert` already writes only the changed suffix.
+- Append-only transcripts: `sakha_session_upsert` already writes only the changed suffix.
 - T3's separate backend process: the strongest isolation, but a rewrite of the Tauri layer.
   Not worth it; pattern 1 gets most of the benefit.
 - Branch as stored data (T3): changes upstream behaviour (the branch shown on old chats).
@@ -95,5 +95,5 @@ That is the exact shape of MonoCode's problem: a session save should not wait fo
 
 ## Upstream note
 
-Patterns 0 to 4 fix code that MonoCode upstream also has (git under the lock since 0.1.0).
+Patterns 0 to 4 fix code that upstream also has (git under the lock since 0.1.0).
 They are candidates for an upstream issue, not only fork rows.

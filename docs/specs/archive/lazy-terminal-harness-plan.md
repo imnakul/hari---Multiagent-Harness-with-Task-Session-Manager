@@ -3,11 +3,11 @@
 - Workflow status: Done (historical spec, labeled at Nakul's request). Existing verification caveats below are preserved.
 
 
-- Worktree path: `E:\Developing\OpenSource\mono-clone` (directly on integration line; user explicitly forbade a worktree/separate branch for this task)
+- Worktree path: `E:\Developing\OpenSource\hari` (directly on integration line; user explicitly forbade a worktree/separate branch for this task)
 - Branch name: `nakul/windows-support`
 - Base commit of `nakul/windows-support`: `7095e9f` (`chore(release): bump version to 0.1.44-local7-upstream-sync`)
 - SocratiCode: no SocratiCode MCP tools are registered in this session, so availability/index status could not be checked. Used targeted native search (`grep`) + direct reads instead, and verified conclusions against source + tests + final diff. No infrastructure rebuilt.
-- Frontend skill: read the `frontend-design` skill. It pushes bold, distinctive aesthetics; this task explicitly requires keeping MonoCode's existing design language with a compact dormant/loading/error state, so the skill is applied as restraint (Tailwind-only, semantic controls, existing conventions) rather than a redesign.
+- Frontend skill: read the `frontend-design` skill. It pushes bold, distinctive aesthetics; this task explicitly requires keeping Hari's existing design language with a compact dormant/loading/error state, so the skill is applied as restraint (Tailwind-only, semantic controls, existing conventions) rather than a redesign.
 
 ## Initial Idea
 

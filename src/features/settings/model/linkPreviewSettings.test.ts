@@ -36,9 +36,9 @@ describe("link preview mode", () => {
     const onChange = () => {
       changes += 1;
     };
-    window.addEventListener("monocode:linkpreviewmodechange", onChange);
+    window.addEventListener("hari:linkpreviewmodechange", onChange);
     saveLinkPreviewMode("always");
-    window.removeEventListener("monocode:linkpreviewmodechange", onChange);
+    window.removeEventListener("hari:linkpreviewmodechange", onChange);
     expect(changes).toBe(1);
   });
 });
@@ -70,9 +70,9 @@ describe("link card style", () => {
     const onChange = () => {
       changes += 1;
     };
-    window.addEventListener("monocode:linkcardstylechange", onChange);
+    window.addEventListener("hari:linkcardstylechange", onChange);
     saveLinkCardStyle("large");
-    window.removeEventListener("monocode:linkcardstylechange", onChange);
+    window.removeEventListener("hari:linkcardstylechange", onChange);
     expect(changes).toBe(1);
   });
 });

@@ -17,7 +17,7 @@ Locked decisions (user, 2026-11-09/10):
   `agy --input-format stream-json --output-format stream-json --print-timeout 170s`, prompt on stdin.
 - The AI sees prompt text, a ≤600-char code-free reply excerpt, repo, branch, app names, website
   domains, meeting times. Never code, tool output, window/tab titles or full URLs.
-- Stored in its own `activity.db`, not `monocode.db`.
+- Stored in its own `activity.db`, not `hari.db`.
 - Settings master switch; Process Monitor shows the tracker's own usage.
 - Day / Week / Month views, date picker, week/month AI summary.
 
@@ -45,7 +45,7 @@ Locked decisions (user, 2026-11-09/10):
 ## Todos
 
 - [x] Rust module, commands, tests (store, aw, agent, summary, time).
-- [x] Own `activity.db`; remove the `monocode.db` table hook.
+- [x] Own `activity.db`; remove the `hari.db` table hook.
 - [x] Records view, rail/sidebar/compact rail/title tab entries, master switch, notes switch.
 - [x] ActivityWatch sites (domains + local tab titles), focused-browser and not-AFK counting.
 - [x] Process Monitor row and totals.
@@ -75,7 +75,7 @@ Locked decisions (user, 2026-11-09/10):
 - Meetings are not intersected with "active": the AFK watcher marks calls as away.
 - ActivityWatch only sees the focused window, so a call in a background window is missed.
 
-## Desktop check (manual — not for an agent inside MonoCode)
+## Desktop check (manual — not for an agent inside Hari)
 
 1. Settings → General: Activity tracker on, Activity notes on. Activity shows on the rail.
    The header pill opens a menu (notes switch, today's counts, last run, Copy details, Retry).
@@ -87,7 +87,7 @@ Locked decisions (user, 2026-11-09/10):
 6. Write summary on a week with notes → summary appears, Rewrite replaces it.
 7. Process Monitor: Activity tracker row with counts; CPU/RAM while `agy` runs.
 8. Activity tracker off → Activity leaves the rail, no new rows are logged.
-9. `activity.db` exists beside `monocode.db` in the app data folder.
+9. `activity.db` exists beside `hari.db` in the app data folder.
 
 ## Done
 

@@ -11,7 +11,7 @@ import {
 
 /**
  * Fork (L-224): "Opened in a background tab", with Show, when a link went to
- * MonoCode's Browser while it wasn't on screen. Same corner as the other
+ * Hari's Browser while it wasn't on screen. Same corner as the other
  * toasts (ApprovalToasts, UpdateToasts).
  */
 export function BackgroundTabToast(): ReactElement | null {

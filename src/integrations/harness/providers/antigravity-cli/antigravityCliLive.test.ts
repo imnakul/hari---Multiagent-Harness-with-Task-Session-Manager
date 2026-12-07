@@ -218,7 +218,7 @@ it("refuses to rebind a chat to another conversation", async () => {
   expect(() => cli.bindCliSession("two", "agy-acp:v1:x", "/repo")).toThrow();
 });
 
-it("maps MonoCode modes and Plan to agy modes before the prompt", async () => {
+it("maps Hari modes and Plan to agy modes before the prompt", async () => {
   const cli = await import("./antigravityCli");
   const first = cli.sendCliTurn({ ...input, runtimeMode: "auto-accept-edits" });
   await finishPrompt();

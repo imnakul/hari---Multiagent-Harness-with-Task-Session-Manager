@@ -98,7 +98,7 @@ describe("wallpaper", () => {
   it("dims for reading under a conversation only", () => {
     expect(isReadingRoute("project/[projectId]/session/[sessionId]")).toBe(true);
     expect(isReadingPath("/project/a/session/b")).toBe(true);
-    expect(isReadingPath("/mono/m1")).toBe(true);
+    expect(isReadingPath("/sakha/m1")).toBe(true);
     expect(isReadingPath("/project/a")).toBe(false);
     expect(isReadingPath("/")).toBe(false);
   });

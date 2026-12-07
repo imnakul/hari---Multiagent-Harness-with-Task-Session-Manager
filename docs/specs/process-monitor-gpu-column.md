@@ -3,11 +3,11 @@
 Created: 2026-10-18 12:28 IST · Tier: Medium · Builds on [process-monitor-app-row.md](process-monitor-app-row.md)
 
 - Goal: show GPU use next to CPU and RAM, and keep the process list calm by hiding Stop until it is wanted.
-- User story: As a MonoCode user, I want to see CPU | RAM | GPU per process tree, and a Stop icon only on the row I point at, so the monitor is easy to scan and hard to misclick.
+- User story: As a Hari user, I want to see CPU | RAM | GPU per process tree, and a Stop icon only on the row I point at, so the monitor is easy to scan and hard to misclick.
 
 ## Acceptance criteria
 
-1. Every row (MonoCode app, chats/terminals, expanded process lists) shows three aligned columns: CPU, RAM, GPU, under a small header.
+1. Every row (Hari app, chats/terminals, expanded process lists) shows three aligned columns: CPU, RAM, GPU, under a small header.
 2. The bottom-bar chip reads `CPU x% · mem · GPU y%`; the GPU part is left out while GPU is unknown.
 3. GPU comes from the Windows "GPU Engine" counters, using Task Manager's rule: sum engines per type, report the busiest type, cap at 100%. Totals are summed and capped at 100%.
 4. The first reading only primes the counter (it is a rate), so GPU shows "—" for one refresh. Machines without the counters (and non-Windows) keep showing "—", with a screen-reader label "GPU not measured".
@@ -17,7 +17,7 @@ Created: 2026-10-18 12:28 IST · Tier: Medium · Builds on [process-monitor-app-
 ## Design notes
 
 - Rust: `process_gpu.rs` keeps one PDH query open in `ProcessStats` (behind its mutex), opened lazily on the first sample and closed on drop. Sampling only happens while the monitor is enabled, as before.
-- Terminals drawn with WebGL (L-99) render in the WebView2 GPU process, so their GPU use appears on the MonoCode app row, not the terminal's row. Agent CLIs normally show 0%. The footer note says this.
+- Terminals drawn with WebGL (L-99) render in the WebView2 GPU process, so their GPU use appears on the Hari app row, not the terminal's row. Agent CLIs normally show 0%. The footer note says this.
 - `windows-sys` gains the `Win32_System_Performance` feature (same crate, no new dependency).
 
 ## States

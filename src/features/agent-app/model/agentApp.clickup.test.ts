@@ -101,7 +101,7 @@ function hostWith(linked: string | null, run = vi.fn(async () => ({ ok: true }))
   run: typeof run;
 } {
   const host = {
-    isMono: () => false,
+    isSakha: () => false,
     clickup: { linkedProject: () => linked, run },
   } as unknown as AgentAppHost;
   return { host, run };
@@ -122,11 +122,11 @@ describe("ClickUp through the app command (L-381)", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("refuses a Mono that does not work on the linked project (AC-C17)", async () => {
+  it("refuses a Sakha that does not work on the linked project (AC-C17)", async () => {
     const source = newSession("codex", "/work/other", "codex:test");
     const { host, run } = hostWith("/work/app");
-    host.isMono = () => true;
-    host.monoOf = () => ({ id: "m", projects: ["/work/other"] });
+    host.isSakha = () => true;
+    host.sakhaOf = () => ({ id: "m", projects: ["/work/other"] });
     await expect(handleAgentApp(source, "r3", "clickup.tasks", {}, host)).rejects.toThrow("ClickUp is linked to app.");
     expect(run).not.toHaveBeenCalled();
   });

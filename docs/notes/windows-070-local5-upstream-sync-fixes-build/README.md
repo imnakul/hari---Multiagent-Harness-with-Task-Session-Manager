@@ -16,8 +16,8 @@ After the blocking results were disclosed, Nakul reiterated the request to build
 this exact version. Resumed packaging without changing source/tests or repeating
 the version bump. Source HEAD and all version values remained unchanged.
 
-- Archive: `E:\Developing\Installable versions\MonoCode_0.7.0-local5-upstream-sync-fixes_x64-setup.exe`.
-- Source: `target/release/bundle/nsis/MonoCode_0.7.0-local5-upstream-sync-fixes_x64-setup.exe`.
+- Archive: `E:\Developing\Installable versions\Hari_0.7.0-local5-upstream-sync-fixes_x64-setup.exe`.
+- Source: `target/release/bundle/nsis/Hari_0.7.0-local5-upstream-sync-fixes_x64-setup.exe`.
 - Size: 11,656,960 bytes.
 - FileVersion and ProductVersion: `0.7.0-local5-upstream-sync-fixes`.
 - Authenticode: NotSigned.

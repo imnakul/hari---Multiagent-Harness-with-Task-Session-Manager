@@ -41,7 +41,7 @@ internals and could break with any Aside update.
   is the reverse lookup used to route Hari sends. A small store (`asideSendState`) holds the link bar's error.
 - `asideReply.ts`: steps become content list lines; `reasoning` stays for real reasoning blocks.
 - Rust `aside_link.rs`: `aside_link_resume { chat, text, queue }` spawns the Aside CLI (no window),
-  refuses when the link is off, and emits `monocode-aside-resume-exit { chat, code, error }`;
+  refuses when the link is off, and emits `hari-aside-resume-exit { chat, code, error }`;
   `aside_link_attachment { chat, path }` reads one file under that chat's `attachments` folder (no `..`,
   20 MB max) as base64; `aside_link_open_app` opens `aside://`.
 - `App.tsx`: `submitSession` routes a linked session's own sends to `aside_link_resume`; Aside's

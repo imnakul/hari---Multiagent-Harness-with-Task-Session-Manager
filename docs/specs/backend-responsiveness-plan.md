@@ -24,7 +24,7 @@ causes remain after L-163:
 
 ## User story
 
-As a MonoCode user with several agents running, I want window buttons and chat actions to
+As a Hari user with several agents running, I want window buttons and chat actions to
 respond at once, so that the app never feels frozen while it saves.
 
 ## Acceptance criteria
@@ -57,16 +57,16 @@ L-168, read lane:
 - Pure list and page reads use a second query-only connection, kept apart from the search
   connection so a long search does not block them (in-memory test stores fall back to the writer):
   `session_list_by_project`, `session_list_scratch`, `session_list_sidechats`,
-  `session_list_linked`, `session_get`, `session_tool_detail`, `mono_session_page`,
-  `mono_session_find`, `tasks_list`, `notes_list`. They no longer wait for a write in progress.
-- `mono_session_get` stays on the writer: it migrates legacy transcripts.
-- `mono_session_page` first checks whether the session still needs migration; if it does, it
+  `session_list_linked`, `session_get`, `session_tool_detail`, `sakha_session_page`,
+  `sakha_session_find`, `tasks_list`, `notes_list`. They no longer wait for a write in progress.
+- `sakha_session_get` stays on the writer: it migrates legacy transcripts.
+- `sakha_session_page` first checks whether the session still needs migration; if it does, it
   uses the writer as today.
 
 ## States
 
 Backend only. The only visible change is speed. A branch label can lag one save behind a
-`git checkout` done outside MonoCode when the files cannot decide it (detached HEAD and the
+`git checkout` done outside Hari when the files cannot decide it (detached HEAD and the
 other cases above); the next save carries the refreshed value.
 
 ## Out of scope

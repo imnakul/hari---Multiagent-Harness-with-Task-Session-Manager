@@ -19,7 +19,7 @@ picker, Settings, MCP, usage footer, Aside, errors and Hari's filter. The id sta
 
 ## User story
 
-As a MonoCode user on Antigravity, I want approvals, Plan mode, real tool rows, images,
+As a Hari user on Antigravity, I want approvals, Plan mode, real tool rows, images,
 cancel and the context meter, like the other providers, without the old ACP runtime's
 slowness and disk use.
 
@@ -58,7 +58,7 @@ crash, refusal, stale model) · completed. Settings row: checking · ready · mo
 
 - Steering a running turn (agy has no mid-turn input; queue as before).
 - Native fork (agy lists no fork capability).
-- Passing MonoCode MCP servers through `session/new` (agy keeps reading its own MCP config).
+- Passing Hari MCP servers through `session/new` (agy keeps reading its own MCP config).
 
 ## Files
 

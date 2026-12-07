@@ -61,8 +61,8 @@ Use existing components and preserve native resume/account/dispatch behavior.
    existing selectors/list outside dialogs retain their layers and behavior.
 6. Run focused tests, TypeScript, Rust fmt/check/tests/Clippy, production build,
    and final full npm run check before commit. Existing validation wrapper:
-   /workspace/monocode-validation/run-rust-checks.sh. Use task-local subreaper
-   /tmp/monocode-upstream-0.8.0-intake/validation-subreaper.py for container PID 1
+   /workspace/hari-validation/run-rust-checks.sh. Use task-local subreaper
+   /tmp/hari-upstream-0.8.0-intake/validation-subreaper.py for container PID 1
    process tests. VITEST_MAX_FORKS=2 and VITEST_MIN_FORKS=2 speed collection.
 7. Update L-71, Current changelog, this spec and index. Preserve all local features,
    0.7.0 branch and two unrelated untracked legacy specs. Primary review passed;
@@ -110,6 +110,6 @@ Web and TypeScript passed at 6,271 tests / 577 files. The first combined
 fixed, then `npm run check:rust` passed format, Clippy and 669 Rust tests (two
 existing ignored). Workspace `cargo check` and production `npm run build` passed.
 Focused regressions passed (33 frontend and 23 Claude-focused Rust tests). Logs
-are under `/tmp/monocode-native-title-menu-repair/`. Final source/docs audit is
+are under `/tmp/hari-native-title-menu-repair/`. Final source/docs audit is
 clean and primary review passed. Source `f3f06563864e1fffada664cdc45b3b76c5013bf6`
 is pushed and remote-verified. Only the signed-in Windows checks above remain.

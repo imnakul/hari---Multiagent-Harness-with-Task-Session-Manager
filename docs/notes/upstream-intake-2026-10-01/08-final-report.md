@@ -70,7 +70,7 @@ Corrections include Haze rendering/dependency descriptions, feature-to-round pla
 
 **Verified:** only authorized ignored documentation was written: the stage reports, TSV, run log and evidence/scripts under `docs/notes/upstream-intake-2026-10-01/`; the new round 1 Draft; one SPECS.md row; one top changelog entry. Existing source was not changed.
 
-Scratch retained at `E:\Developing\OpenSource\mono-clone-scratch\intake-trial-20261001-1849`: **65,877,470 logical file bytes**, approximately 62.8 MiB. Nothing deleted. Nakul or Claude can remove it after review.
+Scratch retained at `E:\Developing\OpenSource\hari-scratch\intake-trial-20261001-1849`: **65,877,470 logical file bytes**, approximately 62.8 MiB. Nothing deleted. Nakul or Claude can remove it after review.
 
 **Verified final main state:** clean `git status --porcelain`; pinned HEAD/cache unchanged; branch `nakul/windows-support`, 17 local branch names, three stash names and three worktree names match stage 0. Other worktrees/stashes were not opened. Final free space: C: 7,528,595,456 bytes; E: 19,788,636,160 bytes. These measurements do not establish future build capacity.
 

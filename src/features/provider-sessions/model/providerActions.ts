@@ -26,7 +26,7 @@ export function liveNativeDependencies(deps: {
     saveSession: async (session) => {
       if (!(await deps.saveNative(session)))
         throw new Error(
-          "The MonoCode conversation was removed before it could be saved.",
+          "The Hari conversation was removed before it could be saved.",
         );
     },
     findNativeSession: async (row) =>
@@ -48,8 +48,8 @@ function reason(error: unknown): string {
 }
 
 /**
- * Archive/unarchive is MonoCode-only visibility. The list flips at once and
- * rolls back on failure. When the row already backs a MonoCode chat, that chat
+ * Archive/unarchive is Hari-only visibility. The list flips at once and
+ * rolls back on failure. When the row already backs a Hari chat, that chat
  * is synchronized through the existing Archive flow; if it refuses, the
  * provider-list flag is undone so the two records never disagree.
  * Returns an error message to show, or null on success.
@@ -57,7 +57,7 @@ function reason(error: unknown): string {
 export async function archiveProviderConversationRow(deps: {
   store: Pick<ProviderConversationStore, "setArchivedLocal" | "restoreRow">;
   setArchived: (key: string, archived: boolean) => Promise<void>;
-  /** Existing MonoCode archive flow; resolves false when it did not apply. */
+  /** Existing Hari archive flow; resolves false when it did not apply. */
   syncSession: (sessionId: string, archived: boolean) => Promise<boolean>;
   row: ProviderConversation;
   archived: boolean;
@@ -74,10 +74,10 @@ export async function archiveProviderConversationRow(deps: {
     rollback();
     return `Could not ${verb} this conversation. ${reason(error)}`;
   }
-  if (!row.monocodeSessionId) return null;
+  if (!row.hariSessionId) return null;
   let synced = false;
   try {
-    synced = await deps.syncSession(row.monocodeSessionId, archived);
+    synced = await deps.syncSession(row.hariSessionId, archived);
   } catch {
     synced = false;
   }
@@ -85,8 +85,8 @@ export async function archiveProviderConversationRow(deps: {
   try {
     await deps.setArchived(row.key, !archived);
     rollback();
-    return `MonoCode could not ${verb} the open chat, so the conversation was left as it was.`;
+    return `Hari could not ${verb} the open chat, so the conversation was left as it was.`;
   } catch (error) {
-    return `The conversation is ${archived ? "archived" : "unarchived"} in the list, but the MonoCode chat could not be updated. ${reason(error)}`;
+    return `The conversation is ${archived ? "archived" : "unarchived"} in the list, but the Hari chat could not be updated. ${reason(error)}`;
   }
 }

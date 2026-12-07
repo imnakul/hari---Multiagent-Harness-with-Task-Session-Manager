@@ -179,7 +179,7 @@ function viewportCentre(appState: AppState) {
 
 /**
  * The Whiteboard tab (fork, L-194): named sheets drawn with Excalidraw, saved
- * under `~/.monocode/whiteboards`, with an agent chat that can draw on them.
+ * under `~/.hari/whiteboards`, with an agent chat that can draw on them.
  */
 export function WhiteboardView({
   tabbed = false,

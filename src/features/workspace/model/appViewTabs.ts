@@ -43,18 +43,18 @@ export function appViewForTab(id: string): AppView | undefined {
     : undefined;
 }
 
-/** A Mono open as a title tab in the inset layout. */
-export function monoTabId(monoId: string): string {
-  return `mono:${monoId}`;
+/** A Sakha open as a title tab in the inset layout. */
+export function sakhaTabId(sakhaId: string): string {
+  return `sakha:${sakhaId}`;
 }
 
-export function monoForTab(id: string): string | undefined {
-  return id.startsWith("mono:") ? id.slice("mono:".length) : undefined;
+export function sakhaForTab(id: string): string | undefined {
+  return id.startsWith("sakha:") ? id.slice("sakha:".length) : undefined;
 }
 
 /** Whether a title tab is a view of its own rather than a workspace tab. */
 export function isViewTab(id: string): boolean {
-  return !!appViewForTab(id) || !!monoForTab(id);
+  return !!appViewForTab(id) || !!sakhaForTab(id);
 }
 
 /** Keep the shared order and append newly opened tabs regardless of type. */

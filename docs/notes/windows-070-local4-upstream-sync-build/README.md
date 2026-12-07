@@ -10,8 +10,8 @@
 
 ## Installer
 
-- Source: `E:\Developing\OpenSource\mono-clone\target\release\bundle\nsis\MonoCode_0.7.0-local4-upstream-sync_x64-setup.exe`.
-- Archive: `E:\Developing\Installable versions\MonoCode_0.7.0-local4-upstream-sync_x64-setup.exe`.
+- Source: `E:\Developing\OpenSource\hari\target\release\bundle\nsis\Hari_0.7.0-local4-upstream-sync_x64-setup.exe`.
+- Archive: `E:\Developing\Installable versions\Hari_0.7.0-local4-upstream-sync_x64-setup.exe`.
 - Size: 11,651,413 bytes. FileVersion and ProductVersion: `0.7.0-local4-upstream-sync`. Authenticode: NotSigned.
 - SHA-256: `A02EE80B68B31153F78AD8AE684227AF58C0198CF7E11FBF20130DA045875601`; source/archive hashes and byte counts match. local2/local3 archives remain.
 

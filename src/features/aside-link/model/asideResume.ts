@@ -1,8 +1,8 @@
 /**
- * Fork (L-449): a message typed in MonoCode for a chat Aside runs is sent
+ * Fork (L-449): a message typed in Hari for a chat Aside runs is sent
  * with `aside session resume` (or `queue` mid-turn). Aside shows it and runs
  * the turn through the link, so both apps hold one conversation. Nothing
- * falls back to a MonoCode-only send: when Aside can't take it, the chat says
+ * falls back to a Hari-only send: when Aside can't take it, the chat says
  * so and keeps the text for Retry.
  */
 import { invoke } from "@tauri-apps/api/core";

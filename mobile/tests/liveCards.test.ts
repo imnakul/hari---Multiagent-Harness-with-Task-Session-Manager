@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-const constants = vi.hoisted(() => ({ expoConfig: { scheme: "monocode" as string } }));
+const constants = vi.hoisted(() => ({ expoConfig: { scheme: "hari" as string } }));
 vi.mock("expo-constants", () => ({ default: constants }));
 
 import {
@@ -55,8 +55,8 @@ describe("liveCards", () => {
     expect(liveCards(input([session("a", { busy: false })]))).toEqual([]);
   });
 
-  it("leaves out a Mono's sessions", () => {
-    expect(liveCards(input([session("a", { monoId: "m1" })]))).toEqual([]);
+  it("leaves out a Sakha's sessions", () => {
+    expect(liveCards(input([session("a", { sakhaId: "m1" })]))).toEqual([]);
   });
 
   it("shows one working session as Working, timed, with Stop and Open", () => {
@@ -193,12 +193,12 @@ describe("pressSettled", () => {
 });
 
 describe("session links follow the app's scheme (L-413)", () => {
-  it("uses monocode in Hari and hari-dev in Hari Dev", () => {
+  it("uses hari in Hari and hari-dev in Hari Dev", () => {
     const target = { id: "s 1", projectId: "p1" };
-    constants.expoConfig.scheme = "monocode";
-    expect(sessionUrl(target)).toBe("monocode:///project/p1/session/s%201");
+    constants.expoConfig.scheme = "hari";
+    expect(sessionUrl(target)).toBe("hari:///project/p1/session/s%201");
     constants.expoConfig.scheme = "hari-dev";
     expect(sessionUrl(target)).toBe("hari-dev:///project/p1/session/s%201");
-    constants.expoConfig.scheme = "monocode";
+    constants.expoConfig.scheme = "hari";
   });
 });

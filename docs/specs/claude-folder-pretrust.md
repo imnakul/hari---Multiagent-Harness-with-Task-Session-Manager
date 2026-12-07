@@ -3,7 +3,7 @@
 Created 2026-10-19 11:57 IST. Amends L-114.
 
 - **Goal:** a chat on an account or folder Claude has never seen stops at Claude's "Do you trust the files in this folder?" dialog. The GUI cannot answer it, so the first message (now on Claude's command line, L-114) waits behind it. After 45 s the user is told to open the native terminal. Orca never shows this dialog because it records the answer before launching Claude. We do the same.
-- **User story:** As a MonoCode user, I want a new chat folder to work on the first send, so that I don't have to answer a dialog in a hidden terminal.
+- **User story:** As a Hari user, I want a new chat folder to work on the first send, so that I don't have to answer a dialog in a hidden terminal.
 - **Behaviour (mirrors Orca `claude-folder-trust-file.ts`):**
   - Runs in `claude_interactive_start`, before the spawn, and only when the setting is on.
   - Config file: `<config dir>/.config.json` if it exists. Otherwise `<config dir or home>/.claude.json`, or `.claude-custom-oauth.json` when `CLAUDE_CODE_CUSTOM_OAUTH_URL` is set. The config dir is the account folder we pass as `CLAUDE_CONFIG_DIR`, else the inherited `CLAUDE_CONFIG_DIR`.

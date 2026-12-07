@@ -85,8 +85,8 @@ describe("whiteboard sheets", () => {
     let { index } = createSheet(emptyWhiteboardIndex(), "s1", 1);
     ({ index } = createSheet(index, "s2", 9));
     expect(sortedSheets(index.sheets).map((sheet) => sheet.id)).toEqual(["s2", "s1"]);
-    expect(sheetScenePath("C:/Users/me/.monocode/whiteboards", "s1")).toBe(
-      "C:/Users/me/.monocode/whiteboards/s1.excalidraw",
+    expect(sheetScenePath("C:/Users/me/.hari/whiteboards", "s1")).toBe(
+      "C:/Users/me/.hari/whiteboards/s1.excalidraw",
     );
     expect(exportFileName('Plan: A/B <v2>? ', "png")).toBe("Plan AB v2.png");
     expect(exportFileName("...", "svg")).toBe("Whiteboard.svg");

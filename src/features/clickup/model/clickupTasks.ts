@@ -156,7 +156,7 @@ export interface SessionPromptExtras {
 }
 
 /**
- * AC-C14, Fork (L-390): what a session, a Mono or Copy gets from a task: only
+ * AC-C14, Fork (L-390): what a session, a Sakha or Copy gets from a task: only
  * the useful part, its name, description and files. ClickUp's own bookkeeping
  * (link, status, priority, list, people, dates, tags, custom fields) is left
  * out on purpose; the user asked for just what the work needs.

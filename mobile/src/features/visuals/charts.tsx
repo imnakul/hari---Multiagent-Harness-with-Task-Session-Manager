@@ -1,4 +1,4 @@
-// The desktop's dithered charts (crates/monocode-gpui/src/visuals/charts.rs),
+// The desktop's dithered charts (crates/hari-gpui/src/visuals/charts.rs),
 // drawn with SVG: the same cells, tones and curves, without its hover
 // readouts and draw-in motion.
 import { useState, type ReactNode } from "react";
@@ -624,7 +624,7 @@ export function Progress({
 }
 
 /**
- * A Mono's contributions as the desktop's dashboard draws them: weeks as
+ * A Sakha's contributions as the desktop's dashboard draws them: weeks as
  * columns, Sunday to Saturday down, each day a square of 4×4 dither cells in
  * the accent, denser the busier it was. Day by day from a Sunday.
  */

@@ -14,7 +14,7 @@ function excalidrawFonts(): Plugin {
   const skip = (path: string) => /[\\/]Xiaolai([\\/]|$)/.test(path);
   let outDir = "dist";
   return {
-    name: "monocode-excalidraw-fonts",
+    name: "hari-excalidraw-fonts",
     configResolved(config) {
       outDir = config.build.outDir;
     },
@@ -79,7 +79,7 @@ export default defineConfig(async ({ mode }) => {
           shareBar: "share-bar.html",
           // Fork (L-468): the auto-hibernate countdown.
           hibernateCountdown: "hibernate-countdown.html",
-          monoChat: "mono-chat.html",
+          sakhaChat: "sakha-chat.html",
           ...(mode.startsWith("benchmark")
             ? { workspaceBenchmark: "tests/browser/workspace-performance.html" }
             : {}),

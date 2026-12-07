@@ -31,22 +31,22 @@ const ACCESSORY_GAP = 10;
 /** The photo is drawn a moment after the screen opens, so it eases in slower. */
 const BACKGROUND_ENTER = FadeIn.duration(520).easing(Easing.out(Easing.quad));
 
-// Empty conversation: a dimmed Monocode logo above the prompt, and the
+// Empty conversation: a dimmed Hari logo above the prompt, and the
 // project's name under it, over the background set for it on this phone, or
 // a still frame of the connect screen's ASCII field where no photo is set.
 // Fork (Hari, L-245): over the app's wallpaper, no ASCII field; a photo set
 // for the project covers the wallpaper, on the page's own colour.
-// A Mono's chat greets with its own mascot instead, on a plain background.
+// A Sakha's chat greets with its own mascot instead, on a plain background.
 export function EmptySession({
   project,
-  mono,
+  sakha,
   background,
   hasPhoto = false,
   accessory,
 }: {
   project?: Project;
-  /** A Mono's chat that has nothing in it yet. */
-  mono?: TranscriptAgent;
+  /** A Sakha's chat that has nothing in it yet. */
+  sakha?: TranscriptAgent;
   /** From useEmptyBackground; none until a photo is picked and drawn. */
   background?: EmptyBackground | null;
   /** Whether a photo is set, drawn yet or not; without one, the ASCII field. */
@@ -81,7 +81,7 @@ export function EmptySession({
           <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
           <FadingBackground {...background} />
         </Animated.View>
-      ) : hasPhoto || mono || hasWallpaper ? null : (
+      ) : hasPhoto || sakha || hasWallpaper ? null : (
         <Animated.View
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
@@ -103,10 +103,10 @@ export function EmptySession({
         ]}
       >
         <Animated.View style={[styles.intro, fade]}>
-          {mono ? (
+          {sakha ? (
             <>
-              <PixelMascot name={mono.mascot} color={mono.color} size={MARK_SIZE} />
-              <Text style={styles.headline}>Say hi to {mono.name}</Text>
+              <PixelMascot name={sakha.mascot} color={sakha.color} size={MARK_SIZE} />
+              <Text style={styles.headline}>Say hi to {sakha.name}</Text>
             </>
           ) : (
             <>
@@ -118,7 +118,7 @@ export function EmptySession({
               <Text style={styles.headline}>{EMPTY_HEADLINE}</Text>
             </>
           )}
-          {project && !mono ? (
+          {project && !sakha ? (
             <Text style={styles.projectName} numberOfLines={1}>
               {project.name}
             </Text>

@@ -295,10 +295,10 @@ index 7d7605c..f7d2c9f 100644
  
 -function nextControlId(live: Live): string {
 -  live.nextControlId += 1;
--  return `monocode_${live.nextControlId}`;
+-  return `hari_${live.nextControlId}`;
 +function nextControlId(): string {
 +  nextClaudeControlId += 1;
-+  return `monocode_${nextClaudeControlId}`;
++  return `hari_${nextClaudeControlId}`;
  }
  
  function writeJson(
@@ -909,7 +909,7 @@ index ca6c367..96e0b15 100644
    emit({ type: "system", subtype: "init", session_id: "sess_1" });
 -  emit({
 -    type: "control_response",
--    response: { subtype: "success", request_id: "monocode_1" },
+-    response: { subtype: "success", request_id: "hari_1" },
 +  respondToControl(initialize?.request_id);
 +  await waitFor(
 +    () => parse().filter((message) => message.type === "user").length > userCount,
@@ -980,7 +980,7 @@ index ca6c367..96e0b15 100644
 +    const requestMessage = outgoingControlRequest("set_model");
 +    const request = requestMessage?.request as Record<string, unknown> | undefined;
 +    expect(request).toEqual({ subtype: "set_model", model: "claude-opus-5" });
-+    expect(requestMessage?.request_id).toMatch(/^monocode_\d+$/);
++    expect(requestMessage?.request_id).toMatch(/^hari_\d+$/);
 +    expect(spawned).toHaveLength(1);
 +    expect(parse().filter((message) => message.type === "user")).toHaveLength(
 +      userCount,

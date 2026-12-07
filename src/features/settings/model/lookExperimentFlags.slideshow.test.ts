@@ -19,7 +19,7 @@ describe("slideshow and grain settings (L-448)", () => {
     saveSlideshowSettings({ seconds: 15 });
     expect(loadSlideshowSeconds()).toBe(15);
     localStorage.clear();
-    localStorage.setItem("monocode.fx.slideshowMinutes", "5");
+    localStorage.setItem("hari.fx.slideshowMinutes", "5");
     expect(loadSlideshowSeconds()).toBe(300);
     expect(nearestSlideshowInterval(40)).toBe(45);
   });

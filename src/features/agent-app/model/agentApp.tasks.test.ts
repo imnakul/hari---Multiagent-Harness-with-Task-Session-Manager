@@ -4,7 +4,7 @@ import { handleAgentApp, type AgentAppHost } from "./agentApp";
 import { newSession } from "../../sessions/model/session";
 import { type Task, type TaskChanges, type TaskUpsert } from "../../tasks";
 function fixture() {
-  const source = { ...newSession("codex", "C:/Work/Mono"), id: "source" };
+  const source = { ...newSession("codex", "C:/Work/Sakha"), id: "source" };
   const rows = new Map<string, Task>([
     [
       "a",
@@ -111,7 +111,7 @@ describe("Operator Tasks", () => {
       await run("tasks.list", {
         status: "blocked",
         tags: ["bug", "windows"],
-        projectCwd: "c:\\work\\mono",
+        projectCwd: "c:\\work\\sakha",
       }),
     ).toMatchObject({ total: 1, tasks: [{ id: "a" }] });
     expect(await run("tasks.list", { projectCwd: null })).toMatchObject({
@@ -139,7 +139,7 @@ describe("Operator Tasks", () => {
       title: "New task",
       body: "",
       status: "in_progress",
-      projectCwd: "C:/Work/Mono",
+      projectCwd: "C:/Work/Sakha",
       sourceSessionId: "source",
       sourceBlockId: "cline:42",
       tags: ["bug"],
@@ -195,7 +195,7 @@ describe("Operator Tasks", () => {
     ).toMatchObject({
       sourceSessionId: undefined,
       sourceBlockId: undefined,
-      projectCwd: "C:/Work/Mono",
+      projectCwd: "C:/Work/Sakha",
     });
     expect(
       await run(
@@ -281,10 +281,10 @@ describe("Operator Tasks", () => {
   });
 });
 
-describe("Mono Tasks project boundary", () => {
-  it("lists only assigned tasks, keeping Personal tasks out of Mono access", async () => {
+describe("Sakha Tasks project boundary", () => {
+  it("lists only assigned tasks, keeping Personal tasks out of Sakha access", async () => {
     const { host, source, run } = fixture();
-    host.monoOf = () => ({ id: "mono", projects: [source.cwd] });
+    host.sakhaOf = () => ({ id: "sakha", projects: [source.cwd] });
     expect(await run("tasks.list", {})).toMatchObject({
       total: 2,
       tasks: [{ id: "a" }, { id: "c" }],
@@ -300,7 +300,7 @@ describe("Mono Tasks project boundary", () => {
     "blocks %s for an unassigned task before mutation",
     async (action) => {
       const { host, run } = fixture();
-      host.monoOf = () => ({ id: "mono", projects: ["D:/Other"] });
+      host.sakhaOf = () => ({ id: "sakha", projects: ["D:/Other"] });
       await expect(
         run(
           action,
@@ -315,7 +315,7 @@ describe("Mono Tasks project boundary", () => {
   );
   it("defaults new tasks to the assigned project and prevents moving them outside it", async () => {
     const { host, source, run } = fixture();
-    host.monoOf = () => ({ id: "mono", projects: [source.cwd] });
+    host.sakhaOf = () => ({ id: "sakha", projects: [source.cwd] });
     expect(await run("tasks.write", { title: "New task" })).toMatchObject({
       projectCwd: source.cwd,
     });
@@ -326,8 +326,8 @@ describe("Mono Tasks project boundary", () => {
   });
 });
 
-describe("Mono Tasks project alias", () => {
-  const monoFixture = () => {
+describe("Sakha Tasks project alias", () => {
+  const sakhaFixture = () => {
     const f = fixture();
     f.rows.set("d", {
       id: "d",
@@ -339,11 +339,11 @@ describe("Mono Tasks project alias", () => {
       createdAt: 1,
       updatedAt: 1,
     });
-    f.host.monoOf = () => ({ id: "mono", projects: [f.source.cwd, "D:/Other"] });
+    f.host.sakhaOf = () => ({ id: "sakha", projects: [f.source.cwd, "D:/Other"] });
     return f;
   };
   it("writes into the named project, by path or name", async () => {
-    const { run, source } = monoFixture();
+    const { run, source } = sakhaFixture();
     expect(await run("tasks.write", { project: source.cwd, title: "x" })).toMatchObject({
       projectCwd: source.cwd,
     });
@@ -352,15 +352,15 @@ describe("Mono Tasks project alias", () => {
     ).toMatchObject({ projectCwd: "D:/Other" });
   });
   it("lists one project, or only assigned projects when none is named", async () => {
-    const { run } = monoFixture();
+    const { run } = sakhaFixture();
     expect(await run("tasks.list", { project: "D:/Other" })).toMatchObject({
       total: 1,
       tasks: [{ id: "d" }],
     });
     expect(await run("tasks.list", {})).toMatchObject({ total: 3 });
   });
-  it("refuses unassigned projects, Personal, both parameters, and non-Mono callers", async () => {
-    const { run, host, source } = monoFixture();
+  it("refuses unassigned projects, Personal, both parameters, and non-Sakha callers", async () => {
+    const { run, host, source } = sakhaFixture();
     await expect(
       run("tasks.write", { project: "C:/Nope", title: "z" }),
     ).rejects.toThrow("Not one of your projects");
@@ -373,9 +373,9 @@ describe("Mono Tasks project alias", () => {
     await expect(
       run("tasks.list", { project: "Other", projectCwd: "D:/Other" }),
     ).rejects.toThrow("Use project or projectCwd, not both");
-    host.monoOf = undefined;
+    host.sakhaOf = undefined;
     await expect(run("tasks.list", { project: source.cwd })).rejects.toThrow(
-      "project is only for a Mono",
+      "project is only for a Sakha",
     );
   });
 });

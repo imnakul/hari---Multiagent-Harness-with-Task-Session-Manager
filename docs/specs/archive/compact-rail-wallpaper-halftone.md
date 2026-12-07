@@ -3,8 +3,8 @@
 - Workflow status: Done. Historical snapshot status and verification notes below are retained.
 
 
-- Goal: Make the collapsed project rail feel consistent with MonoCode's sliding menu highlight, and let Windows users apply the existing Halftone effect to their app wallpaper.
-- User story: As a MonoCode user, I want the compact rail highlight to follow my pointer and focus, and I want to switch my wallpaper between its original image and Halftone without changing my chat background.
+- Goal: Make the collapsed project rail feel consistent with Hari's sliding menu highlight, and let Windows users apply the existing Halftone effect to their app wallpaper.
+- User story: As a Hari user, I want the compact rail highlight to follow my pointer and focus, and I want to switch my wallpaper between its original image and Halftone without changing my chat background.
 - Acceptance criteria:
   - In the collapsed project rail, moving between enabled shortcut buttons moves one shared background highlight. The project picker, workspace tabs, search, inbox, notes, automations, expand, and settings participate when present.
   - Moving across the visual gaps between consecutive shortcuts keeps the highlight alive. Continuity does not span the flexible empty space between the main shortcuts and Settings.
@@ -28,5 +28,5 @@
 3. Tab through the compact rail. Confirm focus is visible, the marker follows focus, disabled actions do not respond, and Enter/Space plus the Inbox context-menu shortcut still work.
 4. Expand the rail and compare its hover behavior; collapse it again and check the popup project list and Inbox menu.
 5. On Windows, choose a wallpaper. Turn Halftone on and off; compare with the original at several wallpaper opacities and in both light and dark themes.
-6. Change the wallpaper while Halftone is on, then restart MonoCode. Confirm the chosen wallpaper and switch setting survive. Remove the wallpaper, choose another, and confirm the saved switch choice applies.
+6. Change the wallpaper while Halftone is on, then restart Hari. Confirm the chosen wallpaper and switch setting survive. Remove the wallpaper, choose another, and confirm the saved switch choice applies.
 7. Switch Halftone rapidly and change theme while processing. The last choice must win. If a theme/toggle re-render fails, keep the committed wallpaper's original image visible with a clear Settings message. If a newly selected image fails persistence, read, or its required render, keep the prior successful wallpaper and report the failed selection.

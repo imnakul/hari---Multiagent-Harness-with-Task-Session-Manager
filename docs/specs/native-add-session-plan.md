@@ -11,7 +11,7 @@ Replace automatic local-conversation folders with an explicit **Add session**
 entry for Claude Code and Codex. Paste a local session ID or native resume
 command, resolve it in the selected provider/account, and continue that exact
 conversation. Do not summarize, copy context into a prompt, or create a new
-provider conversation on failure. Keep MonoCode-created cloud-session access.
+provider conversation on failure. Keep Hari-created cloud-session access.
 Antigravity and OpenCode are excluded.
 
 ## Research
@@ -24,10 +24,10 @@ Antigravity and OpenCode are excluded.
 - Claude Code local CLI conversations can be reopened in Claude Code Desktop
   on supported versions. Codex uses `thread/resume` on the same stored ID.
   Same local account/profile and session files are required in both apps.
-- Another app must release the conversation's writer before MonoCode sends.
+- Another app must release the conversation's writer before Hari sends.
   Switching the active tab alone does not necessarily release Codex's writer.
 - Public share links and cloud IDs are not proof of a locally resumable chat.
-- Existing folders also expose MonoCode-created cloud sessions; preserve that
+- Existing folders also expose Hari-created cloud sessions; preserve that
   access while removing automatic local history browsing.
 
 ## Plan
@@ -72,14 +72,14 @@ Antigravity and OpenCode are excluded.
 - User explicitly requested no push on 2026-10-06: another agent is working
   on this branch. Leave this task's changes local and uncommitted as well.
 - Additional edge review found the production Operator wrapper is appended
-  after the user prompt (`<monocode_app>`). Recognize that suffix when matching
+  after the user prompt (`<hari_app>`). Recognize that suffix when matching
   displayed native history so the saved local turn/answer appear only once.
   This is display deduplication, never a send/replay transformation.
 - A second full gate hit the unchanged Linux process cleanup test
   `harness::tests::kill_all_reaps_term_ignoring_children_before_return` once.
   The first full gate, isolated rerun and subsequent full Rust rerun passed.
   No `harness.rs` changes were made for this task.
-- Windows native metadata can use backslashes while MonoCode saves slash
+- Windows native metadata can use backslashes while Hari saves slash
   paths. Exact string comparisons could reject restore/resume or miss an
   existing chat. Lookup/binding and frontend live/save/send checks now compare
   project identity, preserving original paths and provider/account checks.
@@ -90,7 +90,7 @@ Antigravity and OpenCode are excluded.
 - New flow reuses strict adapters/bindings, not Migration's composer summary.
 - Local discovery is no longer mounted at startup/focus; metadata is scanned
   only on explicit Add session lookup. Cloud retention refresh stays separate.
-- A currently busy matching MonoCode session is focused without rebinding or
+- A currently busy matching Hari session is focused without rebinding or
   clearing its native-history cache.
 - Native transcript rendering is a read-only view: text/tool names only,
   20,000 characters per message, existing bounded JSONL chunks and Show earlier.
@@ -101,33 +101,33 @@ Antigravity and OpenCode are excluded.
 ### Human Windows verification (separate follow-up)
 
 Use this branch with `npm run tauri dev`. Do not drive the native UI from a
-MonoCode implementation agent; AGENTS.md reserves this check for a human or
+Hari implementation agent; AGENTS.md reserves this check for a human or
 a separate desktop-capable Codex session.
 
 1. In Claude Code and Codex, create a local chat and ask it to remember a
    unique phrase. Keep its native ID. Stop/exit the agent and release the
    conversation in the original app. For Codex, merely switching tabs may
    retain its writer; quit that app/process if needed.
-2. In MonoCode's main rail, click Add session. Choose the original provider
+2. In Hari's main rail, click Add session. Choose the original provider
    and matching local account. Paste its ID or `claude --resume <id>` /
    `codex resume <id>`. Confirm old text is visible (Show earlier if needed),
    original cwd is used, and composer contains no summary/seeded prompt.
 3. Ask for the phrase without restating it; verify the provider recalls it.
-   Copy native ID from MonoCode's existing session menu and compare it with
-   the original. Repeat Add session: one MonoCode session/tab identity only.
-4. Close/release MonoCode's agent before reopening the same native ID through
-   the provider CLI/Desktop app. Safest test is quitting MonoCode after its
+   Copy native ID from Hari's existing session menu and compare it with
+   the original. Repeat Add session: one Hari session/tab identity only.
+4. Close/release Hari's agent before reopening the same native ID through
+   the provider CLI/Desktop app. Safest test is quitting Hari after its
    completed turn. Verify that reply and original context there. Add a new
-   provider-app message, stop that agent, reopen in MonoCode and verify the
+   provider-app message, stop that agent, reopen in Hari and verify the
    later message appears once. Desktop must use the same local provider
    store/account and a version supporting these native conversations.
 5. Try a wrong provider/profile, nonexistent ID, public URL and command with
    extra flags. Expect a clear error and no new provider chat. Test an
-   archived MonoCode binding and a busy live match. If another app holds a
+   archived Hari binding and a busy live match. If another app holds a
    writer, a send can fail; never retry as a fresh chat or kill the other app.
-   Repeat after restarting MonoCode with a Windows drive-path project; confirm
-   slash/case spelling differences still reuse the same native/MonoCode IDs.
-6. With a MonoCode-created cloud record, verify the cloud row/icon and its
+   Repeat after restarting Hari with a Windows drive-path project; confirm
+   slash/case spelling differences still reuse the same native/Hari IDs.
+6. With a Hari-created cloud record, verify the cloud row/icon and its
    existing actions remain. Without records, only Add session should appear.
    Confirm native folders and automatic local discovery are gone, and
    Antigravity/OpenCode selectors/resume and Claude RC still work normally.
@@ -174,7 +174,7 @@ resolution: retain all entries, keep remote Task Manager at L-70 and renumber
 native Add session to L-71. The user approved this resolution on 2026-10-06; all entries were
 preserved and native Add session was renumbered to L-71.
 
-Recovery copy: `/tmp/monocode-native-session-before-sync` (full dirty-file
+Recovery copy: `/tmp/hari-native-session-before-sync` (full dirty-file
 archive, SHA-256 manifest, binary patch and overlapping-file previews).
 Unrelated untracked upstream-sync documents are excluded from our commit.
 

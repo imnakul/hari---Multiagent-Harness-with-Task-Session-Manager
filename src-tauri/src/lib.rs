@@ -16,7 +16,7 @@ mod checkpoint;
 mod claude_folder_trust;
 mod claude_interactive;
 mod clickup;
-mod codex_mono_store;
+mod codex_sakha_store;
 mod command_code;
 mod command_code_usage;
 mod control;
@@ -35,6 +35,7 @@ mod inbox_media;
 mod interactive_delivery;
 mod jira;
 mod jsonc;
+mod legacy_import;
 mod linear;
 mod link_preview;
 #[cfg(target_os = "macos")]
@@ -60,13 +61,10 @@ mod mobile_share;
 // Fork (Hari, L-325): the phone's notifications in Share.
 mod mobile_phone_notifications;
 mod mobile_phone_usage;
-mod mono;
+mod sakha;
 // Fork (L-370): repositories inside a project folder that isn't one.
 mod nested_repos;
 // Fork (Hari, L-307): extra dimming of the screens from the phone.
-#[cfg(target_os = "macos")]
-mod mono_chat;
-mod mono_transcript;
 mod notes;
 mod notifications;
 mod pasteboard;
@@ -88,6 +86,9 @@ mod reminders;
 mod remote;
 mod remote_ssh;
 mod resources;
+#[cfg(target_os = "macos")]
+mod sakha_chat;
+mod sakha_transcript;
 mod screen_dim;
 mod search;
 mod session_board;
@@ -116,7 +117,7 @@ mod worktree_lifecycle;
 mod worktrees;
 mod zen_window;
 
-// Phase 1 seam: spawn / kill harness children per MonoCode thread.
+// Phase 1 seam: spawn / kill harness children per Hari thread.
 // Adapters own the protocol; this host only supervises processes.
 
 /// Project directory for new sessions — prefer cwd, else home.
@@ -398,6 +399,9 @@ pub fn run() {
     macos::register_spellcheck_default();
     #[cfg(windows)]
     windows::initialize().expect("Failed to initialize Windows process safety");
+    // Fork (Hari, L-480): before any window exists, so the WebView profile
+    // (localStorage) is imported with the rest.
+    legacy_import::run(&context.config().identifier);
     let builder = tauri::Builder::default();
     // Closing to the tray leaves the process running without a taskbar entry,
     // so a second launch must reopen it instead of starting another instance.
@@ -450,14 +454,14 @@ pub fn run() {
             control::init(app.handle())?;
             // Fork (Hari, L-277): a broken outbox file must not stop the app.
             if let Err(error) = mobile_events::init(app.handle()) {
-                eprintln!("monocode: phone outbox: {error}");
+                eprintln!("hari: phone outbox: {error}");
             }
             if let Err(error) = mobile_share::init(app.handle()) {
-                eprintln!("monocode: Share history: {error}");
+                eprintln!("hari: Share history: {error}");
             }
             // Fork (Hari, L-280): the phone's chosen apps.
             if let Err(error) = mobile_pc::init(app.handle()) {
-                eprintln!("monocode: phone apps: {error}");
+                eprintln!("hari: phone apps: {error}");
             }
             mobile_access::init(app.handle())?;
             // Fork (L-468): after the phone link, so its signal reaches Hari.
@@ -486,7 +490,7 @@ pub fn run() {
             share_bar::init(app.handle());
             #[cfg(target_os = "macos")]
             {
-                mono_chat::init(app.handle())?;
+                sakha_chat::init(app.handle())?;
                 macos::install_dock_menu(app.handle());
                 if let Some(window) = app.get_webview_window("main") {
                     macos::install(&window);
@@ -669,8 +673,8 @@ pub fn run() {
             fs::git_pr_status,
             fs::git_pr_create,
             fs::git_github_status,
-            fs::github_monocode_star_status,
-            fs::github_star_monocode,
+            fs::github_hari_star_status,
+            fs::github_star_hari,
             fs::git_github_repo,
             fs::git_github_repositories,
             fs::git_github_work_item,
@@ -831,9 +835,9 @@ pub fn run() {
             harness::harness_resolve_command_code,
             harness::harness_free_port,
             harness::harness_spawn,
-            codex_mono_store::codex_mono_store_prepare,
-            codex_mono_store::codex_mono_store_copy,
-            codex_mono_store::codex_mono_store_restore_agent_state,
+            codex_sakha_store::codex_sakha_store_prepare,
+            codex_sakha_store::codex_sakha_store_copy,
+            codex_sakha_store::codex_sakha_store_restore_agent_state,
             provider_session_transfer::provider_session_transfer,
             harness::harness_write,
             harness::harness_kill,
@@ -882,10 +886,10 @@ pub fn run() {
             session_store::cancel_session_search,
             session_store::session_get,
             session_store::session_tool_detail,
-            mono_transcript::mono_session_get,
-            mono_transcript::mono_session_page,
-            mono_transcript::mono_session_upsert,
-            mono_transcript::mono_session_find,
+            sakha_transcript::sakha_session_get,
+            sakha_transcript::sakha_session_page,
+            sakha_transcript::sakha_session_upsert,
+            sakha_transcript::sakha_session_find,
             session_store::session_delete,
             session_store::session_set_archived,
             session_store::session_set_pinned,
@@ -938,9 +942,9 @@ pub fn run() {
             session_board::session_board_upsert,
             session_board::session_board_hide,
             session_board::session_board_remove,
-            mono::mono_load,
-            mono::mono_read,
-            mono::mono_save,
+            sakha::sakha_load,
+            sakha::sakha_read,
+            sakha::sakha_save,
             checkpoint::session_checkpoint_ensure,
             checkpoint::session_checkpoint_begin_turn,
             checkpoint::session_checkpoint_finish_turn,
@@ -1009,27 +1013,27 @@ pub fn run() {
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             quick_composer::git_popup::quick_composer_dismiss,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_chat_sync,
+            sakha_chat::sakha_chat_sync,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_chat_publish,
+            sakha_chat::sakha_chat_publish,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_chat_state,
+            sakha_chat::sakha_chat_state,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_chat_ready,
+            sakha_chat::sakha_chat_ready,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_chat_action,
+            sakha_chat::sakha_chat_action,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_chat_take,
+            sakha_chat::sakha_chat_take,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_chat_accept,
+            sakha_chat::sakha_chat_accept,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_chat_reply,
+            sakha_chat::sakha_chat_reply,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_chat_keep_alive,
+            sakha_chat::sakha_chat_keep_alive,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_chat_switch,
+            sakha_chat::sakha_chat_switch,
             #[cfg(target_os = "macos")]
-            mono_chat::mono_menu_bar_set_visible,
+            sakha_chat::sakha_menu_bar_set_visible,
             window_transfer::stage_window_transfer,
             window_transfer::take_window_transfer,
             chat_background::save_chat_background,
@@ -1048,7 +1052,7 @@ pub fn run() {
             project_logo::detect_project_logo,
         ])
         .build(context)
-        .expect("error while building MonoCode");
+        .expect("error while building Hari");
 
     app.run(|handle, event| match event {
         #[cfg(target_os = "macos")]
@@ -1104,7 +1108,7 @@ pub fn run() {
                 .any(|window| window.label() != label);
             control::window_closed(handle, &label);
             #[cfg(target_os = "macos")]
-            mono_chat::window_closed(handle, &label);
+            sakha_chat::window_closed(handle, &label);
             if !other_window {
                 reap_harness_children(handle);
             }

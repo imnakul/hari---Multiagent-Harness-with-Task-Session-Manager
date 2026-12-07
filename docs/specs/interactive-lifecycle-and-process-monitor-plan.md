@@ -6,13 +6,13 @@ Base: `8bcf6db6a99699f8b67f1c0a5c998ea01bebfa4a`
 ## Idea
 
 Keep normal Claude Interactive chat seamless, reduce idle work, add existing UI
-actions, and expose an optional monitor for processes MonoCode owns. This is a
+actions, and expose an optional monitor for processes Hari owns. This is a
 Large change. Preserve native context, single ownership and send-once safety.
 
 ## Research
 
 - The screenshot's `claude-notify.ps1` failure belongs to an inherited command
-  hook. MonoCode installs an HTTP Stop hook and preserves user/project hooks.
+  hook. Hari installs an HTTP Stop hook and preserves user/project hooks.
   Do not erase those settings or silently suppress their failures.
 - `Notification` is currently rendered as a chat status without distinguishing
   `idle_prompt`; normal waiting at an empty prompt is not an unresolved question.
@@ -26,7 +26,7 @@ Large change. Preserve native context, single ownership and send-once safety.
   including before compaction. Never send it or claim a historical native cut.
 - Main system/tool request prefixes match before/after native resume in the probe.
   The CLI also makes its own naming/helper calls; these are counted separately in
-  the fixture, not confused with root turns or MonoCode's disabled title helper.
+  the fixture, not confused with root turns or Hari's disabled title helper.
 - Background Bash reports `PostToolUse.tool_response.backgroundTaskId` and root
   Stop includes `background_tasks` and `session_crons`. Completion emitted a
   task-notification UserPromptSubmit on 2.1.301; regression also covers no such hook.
@@ -187,7 +187,7 @@ passed / two ignored in the corrected container. Windows fixture all-target
 Clippy and macOS metrics cross-check pass. Full Rust fmt/test Clippy still hit
 unchanged debug_inspector formatting and needless_borrow at tests.rs:161.
 Expanded real 2.1.301 loopback probes count 17 API requests / 15 primary requests per permission
-mode: two native naming/helper requests, not extra MonoCode title requests.
+mode: two native naming/helper requests, not extra Hari title requests.
 System/tool prefixes match across a resume with a changed hook URL; fork target
 UUID matches the actual native hook identity. Desktop quota/cache meters remain
 human checks.

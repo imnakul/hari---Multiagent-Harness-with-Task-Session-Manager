@@ -205,7 +205,7 @@ fn fetch(start: i64, end: i64) -> Result<Option<RawBuckets>, String> {
                 .and_then(|body| serde_json::from_str(&body).ok())
                 .unwrap_or_default(),
             Err(err) => {
-                eprintln!("monocode: activity: ActivityWatch bucket {id} failed: {err}");
+                eprintln!("hari: activity: ActivityWatch bucket {id} failed: {err}");
                 continue;
             }
         };
@@ -825,7 +825,7 @@ mod tests {
         assert!(is_browser_app("chrome.exe"));
         // The user's browser; its tab time was dropped before (L-240).
         assert!(is_browser_app("Aside.exe"));
-        assert!(!is_browser_app("monocode.exe"));
+        assert!(!is_browser_app("hari.exe"));
     }
 
     #[test]

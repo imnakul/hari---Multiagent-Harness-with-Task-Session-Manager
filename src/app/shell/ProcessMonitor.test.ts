@@ -83,7 +83,7 @@ const app: AppProcess = {
     {
       pid: 7,
       parent: 1,
-      name: "monocode.exe",
+      name: "hari.exe",
       depth: 0,
       cpu: 1.0,
       memory: 62914560,
@@ -250,7 +250,7 @@ it("shows the app row without Stop and adds it to the chip total", async () => {
   // 1.5% + 2.5% and 100 MiB + 10 MiB.
   expect(chip.textContent).toBe("CPU 4.0% · 110 MiB");
   await act(async () => chip.click());
-  expect(container.textContent).toContain("MonoCode app");
+  expect(container.textContent).toContain("Hari app");
   expect(container.textContent).toContain(
     "App and web view, Whiteboard included · 4 processes",
   );
@@ -435,17 +435,17 @@ it("expands app and chat rows into read-only process lists that survive refreshe
     container.querySelector<HTMLButtonElement>(
       `[aria-label="Show processes for ${label}"]`,
     )!;
-  expect(show("MonoCode app").getAttribute("aria-expanded")).toBe("false");
+  expect(show("Hari app").getAttribute("aria-expanded")).toBe("false");
   expect(container.querySelector("ul")).toBeNull();
-  await act(async () => show("MonoCode app").click());
+  await act(async () => show("Hari app").click());
   await act(async () => show("My chat").click());
   const appList = container.querySelector(
-    '[aria-label="Processes for MonoCode app"]',
+    '[aria-label="Processes for Hari app"]',
   )!;
   expect(
     [...appList.querySelectorAll("li")].map((li) => li.textContent),
   ).toEqual([
-    "monocode.exePID 7CPU 1.0%RAM 60 MiB—GPU not measured",
+    "hari.exePID 7CPU 1.0%RAM 60 MiB—GPU not measured",
     "Web view (main)PID 8CPU 0.5%RAM 40 MiB—GPU not measured",
     "Web view helperPID 9—CPU unavailable—Memory unavailable—GPU not measured",
   ]);
@@ -464,7 +464,7 @@ it("expands app and chat rows into read-only process lists that survive refreshe
   await act(async () =>
     container
       .querySelector<HTMLButtonElement>(
-        '[aria-label="Hide processes for MonoCode app"]',
+        '[aria-label="Hide processes for Hari app"]',
       )!
       .click(),
   );
@@ -512,7 +512,7 @@ it("stops only a verified tool descendant and keeps the app and agent view-only 
   expect(container.querySelector('[aria-label="Stop tool node.exe"]')).toBeNull();
   await act(async () => stop!.click());
   expect(mocks.invoke).toHaveBeenCalledWith("process_stop_tool", {rootId: "chat", rootPid: 42, rootIdentity: "42:100", pid: 43, identity: "43:101"});
-  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Show processes for MonoCode app"]')!.click());
-  expect(container.querySelector('[aria-label="Stop tool monocode.exe"]')).toBeNull();
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Show processes for Hari app"]')!.click());
+  expect(container.querySelector('[aria-label="Stop tool hari.exe"]')).toBeNull();
   expect(container.querySelector('[aria-label="Stop tool msedgewebview2.exe"]')).toBeNull();
 });

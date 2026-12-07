@@ -10,7 +10,7 @@ import {
   parseHariManifest,
 } from "@/features/updates/hariUpdate";
 
-const repo = "imnakul/hari---Multiagent-Harness-with-Task-Session-Manager";
+const repo = "imnakul/hari";
 const apk = `https://github.com/${repo}/releases/download/hari-v0.16.0-local28/Hari.apk`;
 
 describe("Hari updates", () => {
@@ -35,7 +35,7 @@ describe("Hari updates", () => {
   });
 
   it("takes an APK on the repo owner's GitHub Pages", () => {
-    const pages = "https://imnakul.github.io/hari---Multiagent-Harness-with-Task-Session-Manager/Hari.apk";
+    const pages = "https://imnakul.github.io/hari/Hari.apk";
     const base = { version: "0.16.0-local55", versionCode: 160055 };
     expect(parseHariManifest({ ...base, apk: pages }, repo)).toEqual({ ...base, apk: pages });
     expect(parseHariManifest({ ...base, apk: "https://someone.github.io/Hari.apk" }, repo)).toBeUndefined();
@@ -71,7 +71,7 @@ describe("Hari updates", () => {
 
   it("never calls a manifest it cannot read Up to date (L-322)", () => {
     const installed = { version: "0.16.0-local54", versionCode: 160054, repo };
-    const pages = "https://imnakul.github.io/hari---Multiagent-Harness-with-Task-Session-Manager/Hari.apk";
+    const pages = "https://imnakul.github.io/hari/Hari.apk";
     const base = { version: "0.16.0-local55", versionCode: 160055 };
     expect(checkResult(installed, { ...base, apk: pages })).toEqual({
       kind: "newer",

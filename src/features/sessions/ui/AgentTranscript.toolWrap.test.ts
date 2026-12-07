@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 const COMMAND =
-  "cd /e/Developing/OpenSource/mono-clone && npx vitest run src/features/sessions/ui/AgentTranscript.toolWrap.test.ts";
+  "cd /e/Developing/OpenSource/hari && npx vitest run src/features/sessions/ui/AgentTranscript.toolWrap.test.ts";
 
 const blocks: Block[] = [
   { id: "u", role: "user", text: "Run the tests" },

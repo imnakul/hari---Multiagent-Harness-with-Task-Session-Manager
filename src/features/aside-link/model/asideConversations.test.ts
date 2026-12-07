@@ -34,7 +34,7 @@ describe("Aside conversations", () => {
       rememberConversation(store, `k${index}`, `s${index}`);
     expect(findConversation(store, "k0")).toBeUndefined();
     expect(findConversation(store, "k500")).toBe("s500");
-    store.data.set("monocode.asideLink.conversations", "{not json");
+    store.data.set("hari.asideLink.conversations", "{not json");
     expect(findConversation(store, "k500")).toBeUndefined();
   });
 });
@@ -49,7 +49,7 @@ describe("Aside chats (L-449)", () => {
     expect(findAsideChat(store, "c1", "codex/gpt")?.sessionId).toBe("s2");
     expect(asideChatFor(store, "s2")?.model).toBe("codex/gpt");
     expect(asideChatFor(store, "s3")).toBeUndefined();
-    store.setItem("monocode.asideLink.chats", "not json");
+    store.setItem("hari.asideLink.chats", "not json");
     expect(findAsideChat(store, "c1", "claude/opus")).toBeUndefined();
   });
 });

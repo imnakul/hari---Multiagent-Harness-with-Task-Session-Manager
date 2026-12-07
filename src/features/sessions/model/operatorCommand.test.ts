@@ -24,7 +24,7 @@ describe("Tasks mode switch (L-437)", () => {
   });
 
   it("is independent of Operator access", () => {
-    const operatorTurn = { id: "o", role: "user" as const, text: "go", monocode: true };
+    const operatorTurn = { id: "o", role: "user" as const, text: "go", hari: true };
     expect(operatorEnabledInThread([operatorTurn])).toBe(true);
     expect(tasksEnabledInThread([operatorTurn])).toBe(false);
   });
@@ -38,13 +38,13 @@ describe("Tasks mode switch (L-437)", () => {
 describe("Operator composer command", () => {
   it("disables subsequent turns without deleting history and permits explicit reactivation", () => {
     const blocks = [
-      { id: "first", role: "user" as const, text: "tasks", monocode: true },
+      { id: "first", role: "user" as const, text: "tasks", hari: true },
       { id: "off", role: "system" as const, text: "Operator off", operatorAccess: false },
       { id: "plain", role: "user" as const, text: "ordinary follow-up" },
     ];
     expect(operatorEnabledInThread(blocks)).toBe(false);
     expect(operatorEnabledInThread([...blocks,
-      { id: "on", role: "user", text: "tasks again", monocode: true },
+      { id: "on", role: "user", text: "tasks again", hari: true },
     ])).toBe(true);
     expect(operatorEnabledInThread([...blocks,
       { id: "spoof", role: "user", text: "enable", operatorAccess: true },
@@ -76,7 +76,7 @@ describe("Operator composer command", () => {
       matched: false,
       whiteboard: false,
     });
-    for (const alias of ["/mono", "/monocode"]) {
+    for (const alias of ["/sakha", "/hari"]) {
       expect(consumeOperatorCommand(`${alias} list notes`)).toEqual({
         text: "list notes",
         matched: true,
@@ -99,7 +99,7 @@ describe("Operator composer command", () => {
   it("keeps access for later turns when a submitted user turn enabled it", () => {
     expect(
       operatorEnabledInThread([
-        { id: "first", role: "user", text: "list notes", monocode: true },
+        { id: "first", role: "user", text: "list notes", hari: true },
         { id: "reply", role: "assistant", text: "Here are your notes." },
         { id: "followup", role: "user", text: "Start two sessions" },
       ]),
@@ -111,12 +111,12 @@ describe("Operator composer command", () => {
           role: "user",
           text: "list notes",
           draft: true,
-          monocode: true,
+          hari: true,
         },
         { id: "other", role: "user", text: "Explain /operator" },
       ]),
     ).toBe(false);
-    for (const alias of ["/mono", "/monocode"]) {
+    for (const alias of ["/sakha", "/hari"]) {
       const legacy = {
         id: "legacy",
         role: "user" as const,

@@ -207,7 +207,7 @@ describe("wallpaper settings races", () => {
       await Promise.resolve();
     });
 
-    expect(localStorage.getItem("monocode.wallpaperPath")).toBe(managedPath);
+    expect(localStorage.getItem("hari.wallpaperPath")).toBe(managedPath);
     expect(wallpaperRow().querySelectorAll("button")).toHaveLength(2);
     expect(
       container.querySelector<HTMLButtonElement>(
@@ -229,7 +229,7 @@ describe("wallpaper settings races", () => {
     expect(mocks.invoke).toHaveBeenCalledWith("read_wallpaper_base64", {
       path: managedPath,
     });
-    expect(localStorage.getItem("monocode.wallpaperPath")).toBe(managedPath);
+    expect(localStorage.getItem("hari.wallpaperPath")).toBe(managedPath);
     expect(
       document.documentElement.style.getPropertyValue("--app-wallpaper-image"),
     ).toBe('url("blob:settings-wallpaper-3")');
@@ -278,7 +278,7 @@ describe("wallpaper settings races", () => {
   });
 
   it("offers all wallpaper effects and keeps chat's effect independent", async () => {
-    localStorage.setItem("monocode.newThreadBackgroundEffect", "ascii");
+    localStorage.setItem("hari.newThreadBackgroundEffect", "ascii");
     document.documentElement.style.setProperty(
       "--chat-background-image",
       'url("blob:existing-chat")',
@@ -305,14 +305,14 @@ describe("wallpaper settings races", () => {
       )!;
       await act(async () => option.click());
       expect(option.getAttribute("aria-checked")).toBe("true");
-      expect(localStorage.getItem("monocode.wallpaperEffect")).toBe(effect);
+      expect(localStorage.getItem("hari.wallpaperEffect")).toBe(effect);
       expect(mocks.prepareEffect).toHaveBeenLastCalledWith(
         expect.any(String),
         expect.any(String),
         effect,
         false,
       );
-      expect(localStorage.getItem("monocode.newThreadBackgroundEffect")).toBe("ascii");
+      expect(localStorage.getItem("hari.newThreadBackgroundEffect")).toBe("ascii");
       expect(document.documentElement.style.getPropertyValue("--chat-background-image"))
         .toBe('url("blob:existing-chat")');
     }
@@ -320,7 +320,7 @@ describe("wallpaper settings races", () => {
     await act(async () =>
       container.querySelector<HTMLButtonElement>("#wallpaper-effect-none")!.click(),
     );
-    expect(localStorage.getItem("monocode.wallpaperEffect")).toBe("none");
+    expect(localStorage.getItem("hari.wallpaperEffect")).toBe("none");
     expect(document.documentElement.style.getPropertyValue("--app-wallpaper-image"))
       .toBe('url("blob:settings-wallpaper-1")');
   });
@@ -345,7 +345,7 @@ describe("wallpaper settings races", () => {
       "--app-wallpaper-image",
     );
     expect(latestImage).toBe('url("blob:settings-wallpaper-2")');
-    expect(localStorage.getItem("monocode.wallpaperEffect")).toBe("scanlines");
+    expect(localStorage.getItem("hari.wallpaperEffect")).toBe("scanlines");
 
     await act(async () => {
       slowDither.resolve(new Blob(["late dither"]));
@@ -396,7 +396,7 @@ describe("wallpaper settings races", () => {
     await act(async () => {
       lastPersist.resolve("C:/AppData/wallpaper/last.png");
       await vi.waitFor(() =>
-        expect(localStorage.getItem("monocode.wallpaperPath")).toBe(
+        expect(localStorage.getItem("hari.wallpaperPath")).toBe(
           "C:/AppData/wallpaper/last.png",
         ),
       );
@@ -479,7 +479,7 @@ describe("wallpaper settings races", () => {
         ),
       );
 
-      expect(localStorage.getItem("monocode.wallpaperPath")).toBe(existingPath);
+      expect(localStorage.getItem("hari.wallpaperPath")).toBe(existingPath);
       expect(
         document.documentElement.style.getPropertyValue(
           "--app-wallpaper-image",
@@ -497,7 +497,7 @@ describe("wallpaper settings races", () => {
         await Promise.resolve();
       });
 
-      expect(localStorage.getItem("monocode.wallpaperPath")).toBe(
+      expect(localStorage.getItem("hari.wallpaperPath")).toBe(
         firstManagedPath,
       );
       expect(container.textContent).toContain(
@@ -556,7 +556,7 @@ describe("wallpaper settings races", () => {
     await vi.waitFor(() => expect(mocks.prepareEffect).toHaveBeenCalledTimes(1));
     await act(async () => changeButton.click());
     await vi.waitFor(() =>
-      expect(localStorage.getItem("monocode.wallpaperPath")).toBe(
+      expect(localStorage.getItem("hari.wallpaperPath")).toBe(
         secondManagedPath,
       ),
     );
@@ -577,7 +577,7 @@ describe("wallpaper settings races", () => {
       await Promise.resolve();
     });
 
-    expect(localStorage.getItem("monocode.wallpaperPath")).toBe(
+    expect(localStorage.getItem("hari.wallpaperPath")).toBe(
       secondManagedPath,
     );
     expect(
@@ -614,7 +614,7 @@ describe("wallpaper settings races", () => {
         .find((button) => button.textContent?.trim() === "Remove")!
         .click();
     });
-    expect(localStorage.getItem("monocode.wallpaperPath")).toBe("");
+    expect(localStorage.getItem("hari.wallpaperPath")).toBe("");
     expect(
       document.documentElement.style.getPropertyValue("--app-wallpaper-image"),
     ).toBe("");
@@ -624,7 +624,7 @@ describe("wallpaper settings races", () => {
       await Promise.resolve();
     });
 
-    expect(localStorage.getItem("monocode.wallpaperPath")).toBe("");
+    expect(localStorage.getItem("hari.wallpaperPath")).toBe("");
     expect(
       document.documentElement.style.getPropertyValue("--app-wallpaper-image"),
     ).toBe("");
@@ -647,7 +647,7 @@ describe("wallpaper settings races", () => {
 
   it("keeps Remove as the final managed-file operation during a pending persist", async () => {
     const pendingPersist = deferred<string>();
-    localStorage.setItem("monocode.wallpaperPath", "C:/AppData/wallpaper/old.png");
+    localStorage.setItem("hari.wallpaperPath", "C:/AppData/wallpaper/old.png");
     mocks.open.mockResolvedValueOnce("C:/Pictures/next.png");
     mocks.invoke.mockImplementation(async (command) => {
       if (command === "persist_wallpaper") return pendingPersist.promise;
@@ -666,7 +666,7 @@ describe("wallpaper settings races", () => {
         .find((button) => button.textContent?.trim() === "Remove")!
         .click();
     });
-    expect(localStorage.getItem("monocode.wallpaperPath")).toBe("");
+    expect(localStorage.getItem("hari.wallpaperPath")).toBe("");
     expect(invokeCalls("clear_managed_wallpaper")).toHaveLength(0);
 
     await act(async () => {
@@ -678,7 +678,7 @@ describe("wallpaper settings races", () => {
 
     expect(invokeCalls("read_wallpaper_base64")).toHaveLength(0);
     expect(invokeCalls("clear_managed_wallpaper")).toHaveLength(1);
-    expect(localStorage.getItem("monocode.wallpaperPath")).toBe("");
+    expect(localStorage.getItem("hari.wallpaperPath")).toBe("");
     expect(
       document.documentElement.style.getPropertyValue("--app-wallpaper-image"),
     ).toBe("");

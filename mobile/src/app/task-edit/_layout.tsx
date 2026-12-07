@@ -6,7 +6,7 @@ import { ModalSheet } from "@/ui/ModalSheet";
 import { useColors } from "@/ui/theme";
 
 // In Android's sheet the header starts at the sheet's top edge, under its
-// handle, as the Mono profile sheet's does.
+// handle, as the Sakha profile sheet's does.
 const SHEET_HEADER: NativeStackNavigationOptions =
   Platform.OS === "android"
     ? {
@@ -17,7 +17,7 @@ const SHEET_HEADER: NativeStackNavigationOptions =
     : {};
 
 // Fork (Hari, L-327): one task's full editor, in the sheet that slides up over
-// Tasks (ModalSheet, as the Mono profile opens).
+// Tasks (ModalSheet, as the Sakha profile opens).
 export default function TaskEditLayout() {
   const colors = useColors();
   const navigation = useNavigation();

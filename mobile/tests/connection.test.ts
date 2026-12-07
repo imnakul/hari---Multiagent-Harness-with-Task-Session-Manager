@@ -6,39 +6,39 @@ import {
 import { parseInvitation } from "@/features/connection/invitation";
 const catalog = {
   projects: [{ id: "a" }, { id: "b" }],
-  monos: [{ id: "m" }, { id: "n" }],
+  sakhas: [{ id: "m" }, { id: "n" }],
   sessions: [
     { id: "s1", projectId: "a" },
     { id: "s2", projectId: "b" },
-    { id: "s3", projectId: "b", monoId: "m" },
+    { id: "s3", projectId: "b", sakhaId: "m" },
   ],
 };
 describe("mobile workspace choices", () => {
-  it("shows the picked projects and monos, with their sessions", () => {
+  it("shows the picked projects and sakhas, with their sessions", () => {
     const selected = selectedWorkspace(catalog, {
       projectIds: ["a"],
-      monoIds: ["m"],
+      sakhaIds: ["m"],
     });
     expect(selected.projects).toEqual([{ id: "a" }]);
-    expect(selected.monos).toEqual([{ id: "m" }]);
-    // A mono's session counts even in a project left out.
+    expect(selected.sakhas).toEqual([{ id: "m" }]);
+    // A sakha's session counts even in a project left out.
     expect(selected.sessions.map((session) => session.id)).toEqual(["s1", "s3"]);
   });
   it("preserves an explicit empty choice on restore", () => {
     const restored = normalizeSelection(
-      JSON.parse(JSON.stringify({ projectIds: [], monoIds: [] })),
+      JSON.parse(JSON.stringify({ projectIds: [], sakhaIds: [] })),
     );
-    expect(restored).toEqual({ projectIds: [], monoIds: [] });
+    expect(restored).toEqual({ projectIds: [], sakhaIds: [] });
     expect(selectedWorkspace(catalog, restored).projects).toEqual([]);
-    expect(normalizeSelection({ projectIds: "all", monoIds: [] })).toBeNull();
+    expect(normalizeSelection({ projectIds: "all", sakhaIds: [] })).toBeNull();
   });
   it("retains unavailable choices so they can reappear when a desktop project returns", () => {
     const chosen = normalizeSelection({
       projectIds: ["a", "a", 5, "later"],
-      monoIds: ["m"],
+      sakhaIds: ["m"],
     });
     expect(chosen?.projectIds).toEqual(["a", "later"]);
-    expect(chosen?.monoIds).toEqual(["m"]);
+    expect(chosen?.sakhaIds).toEqual(["m"]);
     expect(
       selectedWorkspace(
         { ...catalog, projects: [...catalog.projects, { id: "later" }] },
@@ -57,7 +57,7 @@ const invitation = {
 };
 function link(value: unknown) {
   return (
-    "monocode://pair?i=" +
+    "hari://pair?i=" +
     Buffer.from(JSON.stringify(value)).toString("base64url")
   );
 }

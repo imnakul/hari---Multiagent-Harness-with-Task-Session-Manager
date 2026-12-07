@@ -86,7 +86,7 @@ export function DebugInspector({
     );
     const link = document.createElement("a");
     link.href = url;
-    link.download = "monocode-debug-inspector.json";
+    link.download = "hari-debug-inspector.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     setReportState("Sanitized report exported. Review before sharing.");

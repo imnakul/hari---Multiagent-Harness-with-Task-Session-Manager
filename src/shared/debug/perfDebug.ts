@@ -6,7 +6,7 @@
 
 import { isPerfRecording, recordHoverEvent } from "./perfRecorder";
 
-const ENABLED_KEY = "monocode.perfOverlay";
+const ENABLED_KEY = "hari.perfOverlay";
 
 /** How the shared hover highlight reached its latest state. */
 export type HoverDebugKind =

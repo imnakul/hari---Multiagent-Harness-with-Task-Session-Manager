@@ -1,8 +1,8 @@
-//! Fork (L-273): Settings → Storage. Lists the files MonoCode saved for chat
+//! Fork (L-273): Settings → Storage. Lists the files Hari saved for chat
 //! attachments and deletes the ones the user picks.
 //!
 //! Two folders hold them:
-//! - pasted files, `<temp>/monocode-attachments/<pid>-<nanos>-<name>`
+//! - pasted files, `<temp>/hari-attachments/<pid>-<nanos>-<name>`
 //!   (`fs::write_attachment`). Chats keep only these paths, so an old chat
 //!   shows its images from here; deleting one removes it from that chat.
 //! - Interactive Claude copies, `<app data>/interactive-attachments/<Claude
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 use tauri::{AppHandle, Manager};
 
-const PASTED_DIR: &str = "monocode-attachments";
+const PASTED_DIR: &str = "hari-attachments";
 const INTERACTIVE_DIR: &str = "interactive-attachments";
 const MAX_DELETE: usize = 20_000;
 
@@ -127,7 +127,7 @@ fn read_session_rows(conn: &rusqlite::Connection) -> Result<Vec<SessionRow>, Str
     let mut statement = conn
         .prepare(
             "SELECT id, title, cwd, harness, updated_at, archived, provider_session_id,
-                    CASE WHEN blocks_json LIKE '%monocode-attachments%' THEN blocks_json END
+                    CASE WHEN blocks_json LIKE '%hari-attachments%' THEN blocks_json END
              FROM sessions",
         )
         .map_err(|e| e.to_string())?;
@@ -191,7 +191,7 @@ fn uuid_dirs(root: &Path) -> Vec<(String, PathBuf)> {
 }
 
 /// Lower-cased names of the pasted files a transcript points at. Only `path`
-/// values whose folder is `monocode-attachments` count.
+/// values whose folder is `hari-attachments` count.
 fn pasted_names_in(blocks_json: &str) -> HashSet<String> {
     fn walk(value: &serde_json::Value, names: &mut HashSet<String>) {
         match value {
@@ -217,7 +217,7 @@ fn pasted_names_in(blocks_json: &str) -> HashSet<String> {
     names
 }
 
-/// The file name of a path inside a `monocode-attachments` folder, split by
+/// The file name of a path inside a `hari-attachments` folder, split by
 /// hand so a Windows path parses the same on any host.
 fn pasted_name(path: &str) -> Option<String> {
     let mut parts = path.rsplit(['/', '\\']).filter(|part| !part.is_empty());
@@ -385,7 +385,7 @@ mod tests {
     }
 
     fn fixture() -> Fixture {
-        let base = std::env::temp_dir().join(format!("monocode-storage-{}", uuid::Uuid::new_v4()));
+        let base = std::env::temp_dir().join(format!("hari-storage-{}", uuid::Uuid::new_v4()));
         let roots = Roots {
             pasted: base.join(PASTED_DIR),
             interactive: base.join("data").join(INTERACTIVE_DIR),
@@ -413,11 +413,11 @@ mod tests {
     #[test]
     fn pasted_name_reads_windows_and_unix_paths() {
         assert_eq!(
-            pasted_name(r"C:\Users\me\AppData\Local\Temp\monocode-attachments\1-2-Shot.png"),
+            pasted_name(r"C:\Users\me\AppData\Local\Temp\hari-attachments\1-2-Shot.png"),
             Some("1-2-shot.png".into())
         );
         assert_eq!(
-            pasted_name("/tmp/monocode-attachments/1-2-a.png"),
+            pasted_name("/tmp/hari-attachments/1-2-a.png"),
             Some("1-2-a.png".into())
         );
         assert_eq!(pasted_name("/repo/src/a.png"), None);

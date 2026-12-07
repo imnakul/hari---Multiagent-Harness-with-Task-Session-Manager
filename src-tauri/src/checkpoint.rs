@@ -1482,7 +1482,7 @@ mod tests {
                 .as_nanos();
             let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
             let dir = std::env::temp_dir().join(format!(
-                "monocode-checkpoint-{label}-{}-{stamp}-{seq}",
+                "hari-checkpoint-{label}-{}-{stamp}-{seq}",
                 std::process::id()
             ));
             match std::fs::create_dir(&dir) {
@@ -1498,10 +1498,10 @@ mod tests {
             .args(["-c", "core.autocrlf=false"])
             .args(args)
             .current_dir(dir)
-            .env("GIT_AUTHOR_NAME", "monocode")
-            .env("GIT_AUTHOR_EMAIL", "monocode@test")
-            .env("GIT_COMMITTER_NAME", "monocode")
-            .env("GIT_COMMITTER_EMAIL", "monocode@test")
+            .env("GIT_AUTHOR_NAME", "hari")
+            .env("GIT_AUTHOR_EMAIL", "hari@test")
+            .env("GIT_COMMITTER_NAME", "hari")
+            .env("GIT_COMMITTER_EMAIL", "hari@test")
             .status()
             .map(|status| status.success())
             .unwrap_or(false)
@@ -1511,8 +1511,8 @@ mod tests {
         if !git(dir, &["init", "-b", "main"]) && !git(dir, &["init"]) {
             return false;
         }
-        let _ = git(dir, &["config", "user.email", "monocode@test"]);
-        let _ = git(dir, &["config", "user.name", "monocode"]);
+        let _ = git(dir, &["config", "user.email", "hari@test"]);
+        let _ = git(dir, &["config", "user.name", "hari"]);
         let _ = git(dir, &["config", "core.autocrlf", "false"]);
         for (name, contents) in files {
             let path = dir.join(name);
@@ -1919,8 +1919,8 @@ mod tests {
     }
 
     #[test]
-    fn mono_changes_in_two_repositories_can_be_kept_independently() {
-        let home = tmp("mono-multiple-repos");
+    fn sakha_changes_in_two_repositories_can_be_kept_independently() {
+        let home = tmp("sakha-multiple-repos");
         for name in ["a", "b"] {
             let repo = home.0.join(name);
             std::fs::create_dir(&repo).unwrap();
@@ -1932,23 +1932,26 @@ mod tests {
             .map(|path| home.0.join(path).to_string_lossy().into_owned())
             .collect();
         let (_root, store) = store();
-        store.begin_turn("mono", &cwd, "turn").unwrap();
-        store.prepare("mono", &cwd, &paths).unwrap();
+        store.begin_turn("sakha", &cwd, "turn").unwrap();
+        store.prepare("sakha", &cwd, &paths).unwrap();
         for path in &paths {
-            std::fs::write(path, "mono change\n").unwrap();
+            std::fs::write(path, "sakha change\n").unwrap();
         }
-        store.capture("mono", &cwd, &paths).unwrap();
-        store.finish_turn("mono", &cwd, "turn").unwrap();
+        store.capture("sakha", &cwd, &paths).unwrap();
+        store.finish_turn("sakha", &cwd, "turn").unwrap();
         assert_eq!(
-            relatives(&store.status("mono", &cwd).unwrap()),
+            relatives(&store.status("sakha", &cwd).unwrap()),
             vec!["a/file.txt", "b/file.txt"]
         );
-        store.keep("mono", &cwd, Some("a/file.txt")).unwrap();
+        store.keep("sakha", &cwd, Some("a/file.txt")).unwrap();
         assert_eq!(
-            relatives(&store.status("mono", &cwd).unwrap()),
+            relatives(&store.status("sakha", &cwd).unwrap()),
             vec!["b/file.txt"]
         );
-        assert_eq!(std::fs::read_to_string(&paths[1]).unwrap(), "mono change\n");
+        assert_eq!(
+            std::fs::read_to_string(&paths[1]).unwrap(),
+            "sakha change\n"
+        );
     }
 
     #[test]

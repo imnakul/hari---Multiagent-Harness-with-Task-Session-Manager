@@ -9,7 +9,7 @@
 
 1. Session-scoped approval choices (both): Codex wire supports acceptForSession, but the mapper only returns one-shot accept; Claude approval response similarly has no session-rule update flow.
 2. Claude model/permission changes without process restart: settingsKeyFor includes model/effort/runtime mode; no live setters are used. Official Anthropic SDK documents live setters, and its Python transport sends set_model/set_permission_mode control requests. Verify supported versions and response correlation before adopting the raw controls. Effort and other flag settings need separate compatibility checks.
-3. Conversation branching (both): no native fork calls in these providers. Codex thread/fork and Claude --fork-session are documented; adopting either requires correct MonoCode session identity and transcript handling.
+3. Conversation branching (both): no native fork calls in these providers. Codex thread/fork and Claude --fork-session are documented; adopting either requires correct Hari session identity and transcript handling.
 4. Visible provider warnings and quota changes: Codex push quota/reroute events and Claude auth/rate-limit/fallback/tool summary messages are not mapped. Existing quota polling and text/thinking/task streaming already work at source level.
 5. Structured title/commit/PR helpers (both): current helper outputs use free-text parsing; native schema output could remove that fragile contract. Claude --json-schema is print-mode only, so the existing persistent helper cannot simply gain the flag.
 6. Rich MCP forms (Codex): elicitation support is limited to empty/single boolean forms. Add validated text/choice/multiple-field forms and readable fallback.
@@ -17,10 +17,10 @@
 8. Custom models and startup options (both): explicit launch arguments/custom model configuration are missing. Named accounts and isolated homes already exist.
 9. Native code review (Codex): review/start is not called. Existing second-opinion review is a separate feature.
 10. Live MCP connection status/reload: inherited MCP configuration already works; provider-native introspection/reconnect is the gap.
-11. Claude live context breakdown: get_context_usage is present in the official Python SDK transport, but MonoCode does not call it. MonoCode already has context and processed-usage meters.
+11. Claude live context breakdown: get_context_usage is present in the official Python SDK transport, but Hari does not call it. Hari already has context and processed-usage meters.
 12. Explicit extra directory/tool/prompt configuration (Claude): missing app-level launch overrides; inherited CLI configuration still applies.
-13. Optional Claude fallback and run caps: native options exist; --max-turns is only present in MonoCode's builder/test, with no production caller. Dollar budgets are not subscription quota guarantees. Validate raw streaming support before exposing limits.
-14. Native Claude subagent control and transcript/file rewind: useful later, but separate from the parked MonoCode orchestration quartet. File rewind requires checkpointing.
+13. Optional Claude fallback and run caps: native options exist; --max-turns is only present in Hari's builder/test, with no production caller. Dollar budgets are not subscription quota guarantees. Validate raw streaming support before exposing limits.
+14. Native Claude subagent control and transcript/file rewind: useful later, but separate from the parked Hari orchestration quartet. File rewind requires checkpointing.
 
 ## Corrections to supplied comparison
 

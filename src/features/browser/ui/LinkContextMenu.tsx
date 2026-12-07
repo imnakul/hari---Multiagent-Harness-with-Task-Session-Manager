@@ -6,7 +6,7 @@ import { sendTextToShare } from "../../mobile/model/sendToShare";
 import { ShareSentToast } from "../../mobile/ui/ShareSentToast";
 import { ExplorerMenu, type ExplorerMenuItem } from "../../files/ui/ExplorerMenu";
 import { openInBackgroundTab } from "../model/backgroundTabs";
-import { openInMonoBrowser } from "../model/browserRequest";
+import { openInSakhaBrowser } from "../model/browserRequest";
 import {
   LINK_MENU_ITEMS,
   webLinkAt,
@@ -16,7 +16,7 @@ import {
 import { BackgroundTabToast } from "./BackgroundTabToast";
 
 const ICONS: Record<LinkMenuAction, typeof Globe> = {
-  "open-mono": Globe,
+  "open-sakha": Globe,
   "open-background": AppWindow,
   "open-default": ExternalLink,
   "copy-link": Copy,
@@ -36,7 +36,7 @@ const MENU_ITEMS: ExplorerMenuItem[] = LINK_MENU_ITEMS.flatMap((item, index) => 
 });
 
 /**
- * Fork (L-202): MonoCode's own menu on right-clicked web links anywhere in
+ * Fork (L-202): Hari's own menu on right-clicked web links anywhere in
  * the main window. Listens on the window in the bubble phase, after React's
  * handlers, so a file link's menu (which prevents the default) wins.
  * Ctrl+click and middle-click open a web link in a background tab (L-224).
@@ -93,8 +93,8 @@ export function LinkContextMenu() {
     const { href, text } = menu;
     setMenu(null);
     switch (id as LinkMenuAction) {
-      case "open-mono":
-        openInMonoBrowser(href);
+      case "open-sakha":
+        openInSakhaBrowser(href);
         break;
       case "open-background":
         openInBackgroundTab(href);

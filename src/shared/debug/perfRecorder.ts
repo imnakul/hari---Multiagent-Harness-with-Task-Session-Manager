@@ -177,7 +177,7 @@ export async function stopPerfRecording(): Promise<string | null> {
   recording = null;
   setState({ status: "saving" });
   const report = buildPerfReport(current, new Date(), backend);
-  const name = `monocode-perf-${fileStamp(current.startedAt)}.md`;
+  const name = `hari-perf-${fileStamp(current.startedAt)}.md`;
   try {
     const home = (await homeDir()).replace(/[\\/]+$/, "");
     const separator = home.includes("\\") ? "\\" : "/";
@@ -256,7 +256,7 @@ export function buildPerfReport(
     (stoppedAt.getTime() - data.startedAt.getTime()) / 1000,
   );
   const lines: string[] = [
-    "# MonoCode performance log",
+    "# Hari performance log",
     "",
     `- Recorded: ${data.startedAt.toISOString()} → ${stoppedAt.toISOString()} (${seconds}s)`,
     `- Window: ${window.innerWidth}×${window.innerHeight} @ ${window.devicePixelRatio}x`,

@@ -2,7 +2,7 @@ name: Claude Interactive Windows
 
 on:
   push:
-    branches: [nakul/windows-support-upstream-0.10.0, nakul/windows-support-upstream-0.14.0]
+    branches: [main, feature-development-local16]
     paths:
       - .github/workflows/claude-interactive-windows.yml
       - scripts/interactive-pty-host/**
@@ -41,23 +41,23 @@ jobs:
       - name: Install isolated native CLI and select test plumbing
         shell: pwsh
         run: |
-          $cliRoot = Join-Path $env:RUNNER_TEMP 'monocode-cli'
+          $cliRoot = Join-Path $env:RUNNER_TEMP 'hari-cli'
           npm install --prefix $cliRoot '@anthropic-ai/claude-code@2.1.302'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $cli = Join-Path $cliRoot 'node_modules\@anthropic-ai\claude-code\bin\claude.exe'
           if (-not (Test-Path $cli)) { throw 'Native Claude executable was not installed' }
           & $cli --version
-          "MONOCODE_INTERACTIVE_TEST_CLI=$cli" >> $env:GITHUB_ENV
-          "MONOCODE_INTERACTIVE_TEST_PTY_HOST=$env:GITHUB_WORKSPACE\scripts\interactive-pty-host\target\debug\interactive-pty-host.exe" >> $env:GITHUB_ENV
-          "MONOCODE_INTERACTIVE_TEST_CAPTURE_DIR=$env:RUNNER_TEMP\interactive-capture" >> $env:GITHUB_ENV
+          "HARI_INTERACTIVE_TEST_CLI=$cli" >> $env:GITHUB_ENV
+          "HARI_INTERACTIVE_TEST_PTY_HOST=$env:GITHUB_WORKSPACE\scripts\interactive-pty-host\target\debug\interactive-pty-host.exe" >> $env:GITHUB_ENV
+          "HARI_INTERACTIVE_TEST_CAPTURE_DIR=$env:RUNNER_TEMP\interactive-capture" >> $env:GITHUB_ENV
       - name: Native long-paste acceptance and single GUI turn regression
         shell: pwsh
         run: |
           $env:TEMP = Join-Path $env:RUNNER_TEMP 'interactive-accounts'
           New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
           $env:TMP = $env:TEMP
-          $env:MONOCODE_INTERACTIVE_TEST_MESSAGES_ONLY = '1'
-          $env:MONOCODE_INTERACTIVE_TEST_CAPTURE_DIR = Join-Path $env:RUNNER_TEMP 'interactive-capture/messages-only'
+          $env:HARI_INTERACTIVE_TEST_MESSAGES_ONLY = '1'
+          $env:HARI_INTERACTIVE_TEST_CAPTURE_DIR = Join-Path $env:RUNNER_TEMP 'interactive-capture/messages-only'
           npx vitest run src/integrations/harness/providers/claude/claudeInteractiveCli.test.ts
           exit $LASTEXITCODE
       - name: Native messages, resume, compact, fork, attachments and background continuation
@@ -73,11 +73,11 @@ jobs:
         if: failure()
         shell: pwsh
         run: |
-          $env:MONOCODE_CONPTY_PROBE_FLAGS = '0'
+          $env:HARI_CONPTY_PROBE_FLAGS = '0'
           $env:TEMP = Join-Path $env:RUNNER_TEMP 'interactive-accounts'
           New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
           $env:TMP = $env:TEMP
-          $env:MONOCODE_INTERACTIVE_TEST_CAPTURE_DIR = Join-Path $env:RUNNER_TEMP 'interactive-capture/flags-0'
+          $env:HARI_INTERACTIVE_TEST_CAPTURE_DIR = Join-Path $env:RUNNER_TEMP 'interactive-capture/flags-0'
           npx vitest run src/integrations/harness/providers/claude/claudeInteractiveCli.test.ts
           exit $LASTEXITCODE
       - name: Diagnostic comparison with Orca bundled node-pty
@@ -85,14 +85,14 @@ jobs:
         timeout-minutes: 6
         shell: pwsh
         run: |
-          $referenceRoot = Join-Path $env:RUNNER_TEMP 'monocode-node-pty-reference'
+          $referenceRoot = Join-Path $env:RUNNER_TEMP 'hari-node-pty-reference'
           npm install --prefix $referenceRoot --ignore-scripts 'node-pty@1.1.0'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $env:MONOCODE_INTERACTIVE_TEST_NODE_PTY_ROOT = $referenceRoot
+          $env:HARI_INTERACTIVE_TEST_NODE_PTY_ROOT = $referenceRoot
           $env:TEMP = Join-Path $env:RUNNER_TEMP 'interactive-accounts'
           New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
           $env:TMP = $env:TEMP
-          $env:MONOCODE_INTERACTIVE_TEST_CAPTURE_DIR = Join-Path $env:RUNNER_TEMP 'interactive-capture/node-pty-bundled'
+          $env:HARI_INTERACTIVE_TEST_CAPTURE_DIR = Join-Path $env:RUNNER_TEMP 'interactive-capture/node-pty-bundled'
           npx vitest run src/integrations/harness/providers/claude/claudeInteractiveCli.test.ts
           exit $LASTEXITCODE
       - run: cargo check --locked --manifest-path src-tauri/Cargo.toml

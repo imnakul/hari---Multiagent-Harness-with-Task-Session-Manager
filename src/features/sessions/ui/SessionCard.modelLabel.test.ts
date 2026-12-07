@@ -55,17 +55,17 @@ function cardElement(compact: boolean) {
 describe("session card model labels", () => {
   beforeEach(() => vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true));
   afterEach(() => {
-    localStorage.removeItem("monocode.compactModelLabels");
+    localStorage.removeItem("hari.compactModelLabels");
     vi.unstubAllGlobals();
   });
 
   it("keeps the experimental compact label hidden by default", () => {
-    localStorage.removeItem("monocode.compactModelLabels");
+    localStorage.removeItem("hari.compactModelLabels");
     expect(renderCard(true)).not.toContain("Model: GPT-5.1 custom alias");
   });
 
   it("shows the active turn's saved model name on compact cards when enabled", () => {
-    localStorage.setItem("monocode.compactModelLabels", "1");
+    localStorage.setItem("hari.compactModelLabels", "1");
     const container = document.createElement("div");
     document.body.append(container);
     const root = createRoot(container);
@@ -82,7 +82,7 @@ describe("session card model labels", () => {
   });
 
   it("updates an already mounted compact card when the setting changes", () => {
-    localStorage.removeItem("monocode.compactModelLabels");
+    localStorage.removeItem("hari.compactModelLabels");
     const container = document.createElement("div");
     document.body.append(container);
     const root = createRoot(container);

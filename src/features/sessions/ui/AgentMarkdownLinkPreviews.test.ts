@@ -70,7 +70,7 @@ describe("AgentMarkdown link previews", () => {
     saveLinkPreviewMode("always");
     expect(chipUrls(render({ streaming: true }))).toEqual([]);
     expect(chipUrls(render({ localMedia: false }))).toEqual([]);
-    // Text between steps and Mono reports opt in without local media.
+    // Text between steps and Sakha reports opt in without local media.
     expect(chipUrls(render({ localMedia: false, linkPreviews: true }))).toHaveLength(4);
     expect(chipUrls(render({ linkPreviews: false }))).toEqual([]);
   });

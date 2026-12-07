@@ -294,7 +294,7 @@ export function ContextMeter({
               harness
                 ? s.source === harness ||
                   s.source === "agents" ||
-                  s.source === "monocode"
+                  s.source === "hari"
                 : true,
             )
             .map((s) => ({
@@ -546,7 +546,7 @@ export function ContextMeter({
                   <div
                     key={seg.id}
                     className="flex items-center justify-between text-content/70"
-                    title={seg.id === "unclassified" ? "Tokens the provider counted that MonoCode can't attribute, usually older tool output and replies." : undefined}
+                    title={seg.id === "unclassified" ? "Tokens the provider counted that Hari can't attribute, usually older tool output and replies." : undefined}
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span

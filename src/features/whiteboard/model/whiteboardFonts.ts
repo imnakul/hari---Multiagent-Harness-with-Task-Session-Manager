@@ -9,7 +9,7 @@ export type WhiteboardFont = {
   /** CSS family name, also the key in Excalidraw's map. */
   family: string;
   label: string;
-  /** Added by MonoCode rather than shipped with Excalidraw. */
+  /** Added by Hari rather than shipped with Excalidraw. */
   extra: boolean;
 };
 

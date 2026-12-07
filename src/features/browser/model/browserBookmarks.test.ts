@@ -31,8 +31,8 @@ describe("Browser bookmarks (L-226)", () => {
     (await fresh()).toggleBookmark("https://a.example.com/", "A");
     expect((await fresh()).toggleBookmark("file:///C:/x.txt", "x")).toBe(false);
     storage.set(
-      "monocode.browser.bookmarks",
-      JSON.stringify([...JSON.parse(storage.get("monocode.browser.bookmarks")!), { url: "javascript:alert(1)" }]),
+      "hari.browser.bookmarks",
+      JSON.stringify([...JSON.parse(storage.get("hari.browser.bookmarks")!), { url: "javascript:alert(1)" }]),
     );
     expect((await fresh()).loadBookmarks()).toEqual([{ url: "https://a.example.com/", title: "A" }]);
   });

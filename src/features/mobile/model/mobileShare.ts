@@ -33,9 +33,9 @@ export type ShareList = { items: ShareEntry[]; phones: number; limit: number };
 /** Fork (L-356): the history limits Settings offers. */
 export const SHARE_LIMITS = [100, 250, 500, 1000] as const;
 
-export const SHARE_CHANGE_EVENT = "monocode-share-changed";
+export const SHARE_CHANGE_EVENT = "hari-share-changed";
 /** Sent when an arrival toast is clicked: Share opens. */
-export const SHARE_OPEN_EVENT = "monocode-share-open";
+export const SHARE_OPEN_EVENT = "hari-share-open";
 
 /**
  * Fork (L-384): the payload of a clicked phone-notification banner,

@@ -306,15 +306,15 @@ export class ProviderConversationStore {
     });
   }
 
-  /** Mark a row as backed by a MonoCode chat (after open) without a refetch. */
+  /** Mark a row as backed by a Hari chat (after open) without a refetch. */
   linkSession(key: string, sessionId: string): void {
     for (const provider of PROVIDERS) {
       const state = this.snapshot[provider];
       if (!state.rows.some((row) => row.key === key)) continue;
-      this.loadedRows[provider] = this.loadedRows[provider].map((row) => row.key === key ? { ...row, monocodeSessionId: sessionId } : row);
+      this.loadedRows[provider] = this.loadedRows[provider].map((row) => row.key === key ? { ...row, hariSessionId: sessionId } : row);
       this.patch(provider, {
         rows: state.rows.map((row) =>
-          row.key === key ? { ...row, monocodeSessionId: sessionId } : row,
+          row.key === key ? { ...row, hariSessionId: sessionId } : row,
         ),
       });
     }

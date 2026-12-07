@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { recentRows } from "@/features/tabs/runningRows";
-import type { Mono, Project, SessionSummary } from "@/features/workspace/types";
+import type { Sakha, Project, SessionSummary } from "@/features/workspace/types";
 
 // Hoisted above the imports by Vitest.
 vi.mock("expo-constants", () => ({ default: { expoConfig: null } }));
 
 const session = (id: string, extra: Partial<SessionSummary>): SessionSummary =>
   ({ id, projectId: "p1", title: id, updatedAt: 0, ...extra }) as SessionSummary;
-const mono = (id: string, extra: Partial<Mono>): Mono =>
-  ({ id, name: id, status: "idle", lastActiveAt: 0, ...extra }) as Mono;
+const sakha = (id: string, extra: Partial<Sakha>): Sakha =>
+  ({ id, name: id, status: "idle", lastActiveAt: 0, ...extra }) as Sakha;
 const projects = new Map<string, Project>([["p1", { id: "p1", name: "Alpha" } as Project]]);
 
 describe("recentRows (L-427)", () => {
@@ -20,11 +20,11 @@ describe("recentRows (L-427)", () => {
         session("S2", { waiting: "approval", updatedAt: 9 }),
         session("S3", { updatedAt: 11 }),
       ],
-      [mono("M1", { status: "working", lastActiveAt: 9.5 })],
+      [sakha("M1", { status: "working", lastActiveAt: 9.5 })],
       projects,
       5,
     );
-    expect(rows.map((row) => row.key)).toEqual(["session:S2", "session:S3", "session:S1", "mono:M1"]);
+    expect(rows.map((row) => row.key)).toEqual(["session:S2", "session:S3", "session:S1", "sakha:M1"]);
     expect(rows[0]).toMatchObject({ name: "Alpha", needsYou: true, live: true });
     expect(rows[1]).toMatchObject({ live: false, needsYou: false });
   });
@@ -42,17 +42,17 @@ describe("recentRows (L-427)", () => {
     );
     expect(rows.map((row) => row.key)).toEqual(["session:a", "session:b", "session:old-busy"]);
   });
-  it("puts a Mono that needs you with the waiting sessions", () => {
+  it("puts a Sakha that needs you with the waiting sessions", () => {
     const rows = recentRows(
       [session("S1", { busy: true, updatedAt: 10 })],
-      [mono("M1", { status: "needs-you", lastActiveAt: 1 })],
+      [sakha("M1", { status: "needs-you", lastActiveAt: 1 })],
       projects,
       5,
     );
-    expect(rows.map((row) => row.key)).toEqual(["mono:M1", "session:S1"]);
+    expect(rows.map((row) => row.key)).toEqual(["sakha:M1", "session:S1"]);
   });
-  it("leaves Mono sessions to the Mono row, and never-active Monos out", () => {
-    expect(recentRows([session("S4", { busy: true, monoId: "M1" })], [mono("M1", {})], projects, 5)).toEqual([]);
+  it("leaves Sakha sessions to the Sakha row, and never-active Sakhas out", () => {
+    expect(recentRows([session("S4", { busy: true, sakhaId: "M1" })], [sakha("M1", {})], projects, 5)).toEqual([]);
   });
   it("leaves hidden projects out before counting, unless one needs you (L-479)", () => {
     const rows = recentRows(

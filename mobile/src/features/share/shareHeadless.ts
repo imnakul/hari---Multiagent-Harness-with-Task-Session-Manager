@@ -16,8 +16,8 @@ import { sendPendingShares, shareTransfersIdle } from "./shareTransfers";
 export const SHARE_TASK = "HariShareSend";
 
 // As ConnectionProvider keeps them.
-const PAIRING = "monocode.mobile.pairing";
-const IDENTITY = "monocode.mobile.identity";
+const PAIRING = "hari.mobile.pairing";
+const IDENTITY = "hari.mobile.identity";
 
 let running: Promise<void> | null = null;
 

@@ -58,8 +58,8 @@ features without losing any local feature in `docs/LOCAL-FEATURES.md`.
   commit after every gate in Stage 3 passes, message
   `merge(upstream): take upstream main 43aac9d (v0.1.56–v0.6.0 and nine later commits)`. Never push.
 - **Docs.** `docs/` and `.agents/` are git-ignored and stay that way. Never `git add -f` them.
-- **Leave alone:** the three stashes, the folders `mono-clone-hari`, `mono-clone-remote` and
-  `mono-clone-scratch`, and the remote `origin` (upstream; never push there).
+- **Leave alone:** the three stashes, the folders `hari-hari`, `hari-remote` and
+  `hari-scratch`, and the remote `origin` (upstream; never push there).
 
 ## Evidence to read (do not redo the research)
 
@@ -112,7 +112,7 @@ They help to find a spot; the real merge may differ by a few lines. Source line 
 
 ### 1.1 Start checks
 
-Run in PowerShell from `E:\Developing\OpenSource\mono-clone`. Stop if any line does not match.
+Run in PowerShell from `E:\Developing\OpenSource\hari`. Stop if any line does not match.
 
 ```powershell
 git rev-parse --abbrev-ref HEAD      # nakul/windows-support
@@ -221,10 +221,10 @@ that the declarations survived.
 ### Part A — One CLI path store (D-04, R-04)
 
 Facts. Ours: `src/integrations/harness/core/customBinary.ts` stores one key per provider,
-`monocode.customBinary.<id>`, read by `child.ts:287–296`, `SettingsView.tsx:377, 3141–3144, 3599–3636` and
+`hari.customBinary.<id>`, read by `child.ts:287–296`, `SettingsView.tsx:377, 3141–3144, 3599–3636` and
 `MigrationView.tsx:306`; the path is passed as `overridePath` on each call and applies at once. Upstream:
 `src/features/providers/model/providerBinaryPaths.ts` stores one JSON object under
-`monocode.providerBinaryPaths.v1`; `src/main.tsx:20, 37, 92` calls `initializeProviderBinaryPaths()` at
+`hari.providerBinaryPaths.v1`; `src/main.tsx:20, 37, 92` calls `initializeProviderBinaryPaths()` at
 start, which hands the paths to Rust (`harness_runtime_binary_paths`); Rust keeps the first set for the
 life of the process (`runtime_binary_paths`), so a changed path applies after restart
 (`providerBinaryPathChangePending`). Upstream's Rust resolver (`resolve_harness_binary_override`,
@@ -234,7 +234,7 @@ upstream's own Antigravity.
 Decision. Upstream's store and upstream's `ProviderBinaryControl` are the only ones.
 
 1. New function `migrateLegacyCustomBinaries(): void` in `providerBinaryPaths.ts`. For each `HarnessId`:
-   read `monocode.customBinary.<id>`; if it is a non-empty string and the v1 store has no entry for that
+   read `hari.customBinary.<id>`; if it is a non-empty string and the v1 store has no entry for that
    provider, set it. Write the v1 store once. Remove the legacy keys only when the write succeeded. Any
    storage error leaves both stores as they were. Running it again is a no-op.
 2. `src/main.tsx`: call `migrateLegacyCustomBinaries()` before `initializeProviderBinaryPaths()`.
@@ -354,8 +354,8 @@ Upstream's `host/` imports upstream's Antigravity provider, which C-23 keeps del
 ### Part E — Remote setup downloads upstream's host release
 
 `bootstrap_script_from_template` (`src-tauri/src/remote_ssh.rs:399–413` at `43aac9d`) builds the download
-address `https://github.com/hardbeat920/monocode/releases/download/v{version}` from
-`env!("CARGO_PKG_VERSION")`, and the bootstrap scripts check that `monocode-host --version` prints the
+address `https://github.com/imnakul/hari/releases/download/v{version}` from
+`env!("CARGO_PKG_VERSION")`, and the bootstrap scripts check that `hari-host --version` prints the
 same value. With our label the release does not exist.
 
 1. Add `fn host_release_version(package_version: &str) -> &str` in `remote_ssh.rs`: return the text before
@@ -368,8 +368,8 @@ same value. With our label the release does not exist.
    `unix_bootstrap_accepts_windows_checkout_line_endings` and
    `bootstrap_is_versioned_and_only_explicit_upgrade_restarts_the_host` keep passing; if they compare
    against `CARGO_PKG_VERSION`, compare against the helper's result instead.
-4. Checked on 2026-10-01: upstream release `v0.6.0` has `monocode-host-{darwin,linux}-{arm64,x64}.tar.gz`
-   and `monocode-host-win32-{arm64,x64}.zip` with `.sha256` files, and `git diff v0.6.0 43aac9d` is empty
+4. Checked on 2026-10-01: upstream release `v0.6.0` has `hari-host-{darwin,linux}-{arm64,x64}.tar.gz`
+   and `hari-host-win32-{arm64,x64}.zip` with `.sha256` files, and `git diff v0.6.0 43aac9d` is empty
    for `host/`, `src/features/connections`, `remote.rs`, `remote_ssh.rs` and the bootstrap scripts.
 5. Do not change the download host, the HTTPS-only rule or the SHA-256 check.
 
@@ -403,7 +403,7 @@ Label: `0.6.0-local1-upstream`.
    and the macOS `tauri` feature `macos-private-api` are present beside upstream's new crates.
 3. `Cargo.lock`: upstream's side (`git checkout --theirs Cargo.lock`), then let `cargo check` add our
    entries. Do not edit it by hand. Afterwards `git diff 43aac9d -- Cargo.lock` should show only the
-   `monocode` package version and `winreg` with its dependencies; report anything else.
+   `hari` package version and `winreg` with its dependencies; report anything else.
 4. `src-tauri/tauri.conf.json`: `"version": "0.6.0-local1-upstream"`, with the union from C-01.
 5. `npm install` once after the lock is settled (storage check first). `git diff 43aac9d --
    package-lock.json` should show only the two version lines; report anything else.
@@ -464,8 +464,8 @@ CLI path:
 - AC-2. Given the merged tree, when `HARNESSES` is read, then it has eleven ids including `antigravity` and
   `cline`, no file exists under `src/integrations/harness/providers/antigravity/`, and
   `git grep -n "antigravity_args\|AntigravityBinary" -- src src-tauri host` prints nothing.
-- AC-3. Given `localStorage` has `monocode.customBinary.codex = "C:\\tools\\codex.cmd"` and no v1 store,
-  when `migrateLegacyCustomBinaries()` runs, then `monocode.providerBinaryPaths.v1` is
+- AC-3. Given `localStorage` has `hari.customBinary.codex = "C:\\tools\\codex.cmd"` and no v1 store,
+  when `migrateLegacyCustomBinaries()` runs, then `hari.providerBinaryPaths.v1` is
   `{"codex":"C:\\tools\\codex.cmd"}` and the legacy key is gone. Given the v1 store already has a codex
   path, then it is unchanged and the legacy key is gone. Given `setItem` throws, then both stores are
   unchanged. A second run changes nothing.
@@ -629,7 +629,7 @@ Do not stop for: conflicts the table covers, expected compile errors between gro
 ## Manual checks — separate follow-up, not for the worker
 
 Nakul, or a separate session with desktop access, after the gates pass and an installer is built on
-Nakul's word. The worker inside MonoCode does not drive the desktop app.
+Nakul's word. The worker inside Hari does not drive the desktop app.
 
 1. Start: no console windows flash; the menu bar is visible; old chats, queues, tabs and terminals are
    back; saved custom CLI paths show in each provider's control.

@@ -4,7 +4,7 @@ Created: 2026-10-18 UTC. Tier: Large (upstream merge).
 Branch: `nakul/windows-support-upstream-0.14.0`.
 Base: latest fetched `origin/nakul/windows-support-upstream-0.10.0`,
 `b344c56b2e355cd2e3fa55f41b537701cb029533`.
-Pinned incoming main: `hardbeat920/monocode` at
+Pinned incoming main: `imnakul/hari` at
 `a90c558d7b1c7955a641a970c1ce10f5ba7df828` (package version 0.14.0,
 including unreleased changes after the tag).
 Common ancestor: `7d099eb8e1d3a544a9221cda66de251f25e6c4a0`.
@@ -19,8 +19,8 @@ agreement additionally requires a file-by-file conflict handoff before resolutio
 
 ## Research
 
-- Origin is the user's fork (`imnakul/monocode-clone`, redirected on GitHub to
-  `imnakul/hari---Multiagent-Harness-with-Task-Session-Manager`), not upstream.
+- Origin is the user's fork (`imnakul/hari`, redirected on GitHub to
+  `imnakul/hari`), not upstream.
   Fetch upstream by URL; never push there.
 - Latest fork base is 16 commits beyond the initial checkout `123e8adf` and
   includes L-93–L-104, including cross-account continuation and its rebind fix.
@@ -82,7 +82,7 @@ without duplicate buttons, competing owners or changed Interactive idle rules.
 
 - The merge reported 54 conflicted files / 178 hunks. Per-file proposals are
   recorded in the intake report; the user approved the preservation policy,
-  monitoring opt-in, exact-history account continuation, idle exemptions, Mono
+  monitoring opt-in, exact-history account continuation, idle exemptions, Sakha
   overview and version/dependency plan before resolution. The preview
   merge was aborted before approval. After approval the merge was restarted;
   all conflicts are resolved and the complete automated integration bar passes. This branch starts
@@ -130,10 +130,10 @@ because Cargo is available in the native validation container):
 - `node --test scripts/release-channel.test.cjs`: **8 passed**.
 - Staged and working-tree `git diff --check`: pass; no unmerged index entries.
 
-Logs: `/tmp/monocode-014-final-web-gate.log`, `monocode-014-final-tsc.log`,
-`monocode-014-final-rust-static.log`, `monocode-014-native-init-tests.log`,
-`monocode-014-production-build-final.log`, `monocode-014-host-build-2.log`,
-`monocode-014-host-tests-2.log`, `monocode-014-final-release-tests.log` (all under `/tmp/`).
+Logs: `/tmp/hari-014-final-web-gate.log`, `hari-014-final-tsc.log`,
+`hari-014-final-rust-static.log`, `hari-014-native-init-tests.log`,
+`hari-014-production-build-final.log`, `hari-014-host-build-2.log`,
+`hari-014-host-tests-2.log`, `hari-014-final-release-tests.log` (all under `/tmp/`).
 
 Status is **Review** for the separate human Windows/provider checklist in the
 [intake record](../notes/archive/upstream-merge-2026-10-18-014.md#human-windowsprovider-checks-separate-from-automated-gates).

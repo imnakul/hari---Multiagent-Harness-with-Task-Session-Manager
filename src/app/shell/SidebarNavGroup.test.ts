@@ -138,10 +138,10 @@ it("keeps the Chats switch and folded sections", () => {
 
 it("ignores unknown or broken folded-section data", () => {
   localStorage.setItem(
-    "monocode.sidebarSections.folded.v1",
+    "hari.sidebarSections.folded.v1",
     '["groups","nope",3]',
   );
   expect([...loadSidebarNavLayout().folded]).toEqual(["groups"]);
-  localStorage.setItem("monocode.sidebarSections.folded.v1", "{oops");
+  localStorage.setItem("hari.sidebarSections.folded.v1", "{oops");
   expect(loadSidebarNavLayout().folded.size).toBe(0);
 });

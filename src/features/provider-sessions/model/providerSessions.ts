@@ -24,7 +24,7 @@ export type ProviderConversation = {
   cwd: string;
   updatedAt: number;
   archived: boolean;
-  monocodeSessionId: string | null;
+  hariSessionId: string | null;
 };
 export type ProviderConversationPage = {
   conversations: ProviderConversation[];
@@ -73,7 +73,7 @@ export function setProviderConversationArchived(
   return invoke("provider_sessions_set_archived", { key, archived });
 }
 
-/** Call when deleting a MonoCode chat; native provider files stay untouched. */
+/** Call when deleting a Hari chat; native provider files stay untouched. */
 export function detachProviderConversation(sessionId: string): Promise<void> {
   return invoke("provider_sessions_unbind", { sessionId });
 }
@@ -92,7 +92,7 @@ const nativeStore: NativeOpenDependencies = {
   saveSession: async (session) => {
     if (!(await upsertNativeResumeSession(session)))
       throw new Error(
-        "The MonoCode conversation was removed before it could be saved.",
+        "The Hari conversation was removed before it could be saved.",
       );
   },
 };
@@ -137,7 +137,7 @@ export function openProviderConversation(
         (liveMatch.providerAccountId ?? "default") !== row.providerAccountId)
     )
       throw new Error(
-        "The live MonoCode chat does not match this native conversation.",
+        "The live Hari chat does not match this native conversation.",
       );
     const id = await invoke<string>("provider_sessions_bind", {
       key: row.key,
@@ -156,7 +156,7 @@ export function openProviderConversation(
         (existing.providerAccountId ?? "default") !== row.providerAccountId
       ) {
         throw new Error(
-          "The saved MonoCode chat no longer matches this native conversation.",
+          "The saved Hari chat no longer matches this native conversation.",
         );
       }
       const missingNativeId = !existing.providerSessionId;

@@ -1,8 +1,10 @@
-# Upstream intake runbook — Main → `nakul/windows-support`
+# Upstream intake runbook — upstream → `feature-development-local16`
 
-This is the exact process used to take new releases from the MonoCode main repo
-(`hardbeat920/monocode`, remote `origin`) into our fork line (`nakul/windows-support`,
-push target `personal` = `imnakul/monocode-clone`) without losing our local features.
+This is the exact process used to take new releases from the upstream app (git
+remote `upstream`; its URL is recorded in `monocode2harimigration.md` §1) into our
+development line (`feature-development-local16` on `origin` = `imnakul/hari`) without
+losing our local features. Every upstream merge also re-runs the rename tool
+(`monocode2harimigration.md` §7) so the incoming code takes Hari's names.
 Hand this file to any agent together with `docs/WORKING-AGREEMENT.md` and it can run
 the whole flow autonomously — except the decision points listed under **When to STOP
 and ask**, which are always human calls.
@@ -67,10 +69,11 @@ platform-gated, regression-free on all targets, independently testable, document
 ## 1. Phase 0 — Intake inventory (read-only)
 
 ```powershell
-git fetch origin --tags --dry-run          # see what exists first
-git ls-remote --tags https://github.com/hardbeat920/monocode.git   # list tags
-gh api repos/hardbeat920/monocode/compare/v<CURRENT>...v<NEXT>     # commits + files
-gh api repos/hardbeat920/monocode/contents/CHANGELOG.md?ref=v<NEXT> # user-facing notes
+git fetch upstream --tags --dry-run        # see what exists first
+git ls-remote --tags upstream              # list tags
+gh api repos/<UPSTREAM>/compare/v<CURRENT>...v<NEXT>     # commits + files
+gh api repos/<UPSTREAM>/contents/CHANGELOG.md?ref=v<NEXT> # user-facing notes
+# <UPSTREAM> = owner/name from `monocode2harimigration.md` §1
 ```
 
 - `v<CURRENT>` = the tag last merged into our line (check `docs/upstream-merge-*.md`).
@@ -97,8 +100,9 @@ gh api repos/hardbeat920/monocode/contents/CHANGELOG.md?ref=v<NEXT> # user-facin
 ## 3. Phase 2 — Merge mechanics
 
 ```powershell
-git fetch origin --tags
+git fetch upstream --tags
 git merge v<NEXT>            # conflicts expected; do NOT commit yet
+node scripts/rebrand.mjs --apply   # Hari names on the incoming code (migration doc §7)
 git status --porcelain       # buckets: UU=content, AU/UA=one-sided, RM/MM/AM=renames+edits
 ```
 
@@ -214,14 +218,14 @@ PowerShell `Replace()` is literal — normalize `` `r`n `` → `` `n `` first.
 ## 8. Phase 7 — Land it
 
 - Commit message convention: `merge(upstream): sync main through <ver> (round N)`.
-  Commit only when told (or per profile auto-commit), push only to `personal` and
-  only when told. Never touch `origin` (hardbeat920) — fork only.
+  Commit only when told (or per profile auto-commit), push only to `origin`
+  (`imnakul/hari`) and only when told. Never push to `upstream`.
 - Update the three records in the same pass: `docs/changelog/LOCAL-CHANGELOG.md` (per-build entry
   with What/Why, divergences, implementation highlights, verification numbers,
   caveats, tradeoffs, learnings), `docs/WINDOWS-CHANGES.md` (dated log + known issues),
   `upstream-merge-<date>.md` (conflict decisions + deferred items).
 - Close out per WORKING-AGREEMENT: after the installed build is confirmed, push the
-  feature branch to `personal`, then reclaim disk (`git worktree remove`, `cargo clean`
+  feature branch to `origin`, then reclaim disk (`git worktree remove`, `cargo clean`
   only if desperate).
 
 ## 9. Feature work alongside merges (two tracks at once)
@@ -242,4 +246,4 @@ after, don't mix conflict resolution with new code in one commit.
 | Stage repairs, then re-run gates | Report green while intended fixes sit unstaged |
 | One regression test per merge-touched feature | Weaken/delete a test to pass |
 | Ask for the manual test list before push | Open the GUI/Playwright yourself |
-| Keep `origin` read-only | Push to upstream, or mix two features in one commit |
+| Keep `upstream` read-only | Push to upstream, or mix two features in one commit |

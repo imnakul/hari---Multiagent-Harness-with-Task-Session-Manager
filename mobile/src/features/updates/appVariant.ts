@@ -1,7 +1,7 @@
 // Fork (Hari, L-413): tells Hari from Hari Dev, the debug build that installs beside it.
 import Constants from "expo-constants";
 
-const RELEASE_SCHEME = "monocode";
+const RELEASE_SCHEME = "hari";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -14,7 +14,7 @@ export function isDevVariant(): boolean {
   return isRecord(hari) && hari.variant === "dev";
 }
 
-/** The link scheme this build answers to: `hari-dev` in Hari Dev, else `monocode`. */
+/** The link scheme this build answers to: `hari-dev` in Hari Dev, else `hari`. */
 export function appScheme(): string {
   const scheme: unknown = Constants.expoConfig?.scheme;
   if (typeof scheme === "string" && scheme.length > 0) return scheme;

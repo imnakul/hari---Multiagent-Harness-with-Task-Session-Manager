@@ -10,8 +10,8 @@
 
 ## Installer
 
-Archive: `E:\Developing\Installable versions\MonoCode_0.7.0-local2-upstream-sync_x64-setup.exe`.
-Source: `target/release/bundle/nsis/MonoCode_0.7.0-local2-upstream-sync_x64-setup.exe`.
+Archive: `E:\Developing\Installable versions\Hari_0.7.0-local2-upstream-sync_x64-setup.exe`.
+Source: `target/release/bundle/nsis/Hari_0.7.0-local2-upstream-sync_x64-setup.exe`.
 Size: 11,650,418 bytes. FileVersion and ProductVersion both report
 `0.7.0-local2-upstream-sync`. Authenticode: NotSigned.
 SHA-256: `6A2F2FB153E5A316D62A583E2AC0475E33E25D1B1870CBD60C12C2605711FB6D`.

@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[4]
 OUT=Path(__file__).resolve().parents[1]
-SCRATCH=Path(r'E:\Developing\OpenSource\mono-clone-scratch\intake-trial-20261001-1849')
+SCRATCH=Path(r'E:\Developing\OpenSource\hari-scratch\intake-trial-20261001-1849')
 BASE='3344bea70341d8ea4d6dea414aa15c13683372e9'
 LOCAL='c2c8bf6c2127521b55f3a16e4a1ae58e25014eb6'
 UP='43aac9d216c323a7e04c9037eb0b251dd840cc7a'

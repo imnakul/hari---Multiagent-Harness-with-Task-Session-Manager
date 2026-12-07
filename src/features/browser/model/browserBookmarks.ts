@@ -8,7 +8,7 @@ import { isWebUrl } from "./browserRequest";
 
 export type Bookmark = { url: string; title: string };
 
-const BOOKMARKS_KEY = "monocode.browser.bookmarks";
+const BOOKMARKS_KEY = "hari.browser.bookmarks";
 const MAX_BOOKMARKS = 500;
 
 function read(): Bookmark[] {

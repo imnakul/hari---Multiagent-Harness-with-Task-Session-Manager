@@ -2,7 +2,7 @@ import { modelsFor } from "../../../../features/sessions/model/models";
 import {
   killChild,
   resolveCodexBinary,
-  restoreMonoCodexAgentState,
+  restoreSakhaCodexAgentState,
   spawnChild,
   unwatchChild,
   watchChild,
@@ -18,13 +18,13 @@ import {
 import type { HarnessEvent } from "../../core/types";
 import { HelperToolAttemptError } from "../../core/helperIsolation";
 import { JsonRpcClient, type JsonRpcId } from "../../core/jsonRpc";
-import { prepareCodexMonoContext } from "./codexStore";
+import { prepareCodexSakhaContext } from "./codexStore";
 import type { TextPromptInput } from "../../core/registry";
 import type { Attachment } from "../../../../features/sessions/model/session";
 
 import { mergeStream, streamTextDelta } from "../../core/streamText";
 
-const TEXT_CHILD_ID = "monocode-codex-text";
+const TEXT_CHILD_ID = "hari-codex-text";
 const INIT_TIMEOUT_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 45_000;
 const TEXT_RUNTIME_MODE = "supervised" as const;
@@ -39,7 +39,7 @@ type LiveText = {
   providerAccountId?: string;
   threadId: string;
   ephemeral: boolean;
-  codexStore?: "mono";
+  codexStore?: "sakha";
   storeConfig?: Record<string, unknown>;
   model: string;
   effort: string;
@@ -218,7 +218,7 @@ async function ensureLive(input: CodexTextSessionInput): Promise<LiveText> {
   const effort = pickTextEffort(model, input.modelSettings);
   const serviceTier = pickTextServiceTier(input.modelSettings);
   const helperOnly = input.helperOnly === true;
-  // Helper prompts are isolated one-off work. They cannot inherit a Mono's
+  // Helper prompts are isolated one-off work. They cannot inherit a Sakha's
   // persistent Codex store, even if a caller accidentally supplies that flag.
   const codexStore = helperOnly ? undefined : input.codexStore;
   // Titles, commit messages, branch names, and PR content must never become
@@ -299,13 +299,13 @@ async function startLive(
   requestedThreadId?: string,
   helperOnly = false,
   ephemeral = true,
-  codexStore?: "mono",
+  codexStore?: "sakha",
 ): Promise<LiveText> {
   await dropLive();
   const { path } = await resolveCodexBinary();
   const store =
-    !helperOnly && codexStore === "mono"
-      ? await prepareCodexMonoContext({
+    !helperOnly && codexStore === "sakha"
+      ? await prepareCodexSakhaContext({
           sessionId: TEXT_CHILD_ID,
           path,
           cwd,
@@ -378,8 +378,8 @@ async function startLive(
       "initialize",
       {
         clientInfo: {
-          name: "monocode-text",
-          title: "MonoCode",
+          name: "hari-text",
+          title: "Hari",
           version: "0.1.0",
         },
         capabilities: { experimentalApi: true },
@@ -404,15 +404,15 @@ async function openThread(
   cwd: string,
   requestedThreadId: string | undefined,
   ephemeral: boolean,
-  preparedStore?: Awaited<ReturnType<typeof prepareCodexMonoContext>>,
+  preparedStore?: Awaited<ReturnType<typeof prepareCodexSakhaContext>>,
 ): Promise<void> {
   let opened: { thread?: { id?: string } } | undefined;
   let hasSavedContext = false;
-  if (session.codexStore === "mono") {
+  if (session.codexStore === "sakha") {
     const { path } = await resolveCodexBinary();
     const store =
       preparedStore ??
-      (await prepareCodexMonoContext({
+      (await prepareCodexSakhaContext({
         sessionId: TEXT_CHILD_ID,
         path,
         cwd,
@@ -422,7 +422,7 @@ async function openThread(
     session.storeConfig = store.config;
     hasSavedContext = store.hasThread;
     if (requestedThreadId && hasSavedContext)
-      await restoreMonoCodexAgentState(
+      await restoreSakhaCodexAgentState(
         session.providerAccountId,
         requestedThreadId,
       );

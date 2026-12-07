@@ -11,7 +11,7 @@ const MAX_REDIRECTS: usize = 5;
 const MAX_PAGE_BYTES: usize = 512 * 1024;
 const MAX_ICON_BYTES: usize = 256 * 1024;
 const MAX_IMAGE_BYTES: usize = 1024 * 1024;
-const USER_AGENT: &str = "Mozilla/5.0 (compatible; MonoCode-LinkPreview/1.0)";
+const USER_AGENT: &str = "Mozilla/5.0 (compatible; Hari-LinkPreview/1.0)";
 
 #[derive(Serialize, Default)]
 #[serde(rename_all = "camelCase")]

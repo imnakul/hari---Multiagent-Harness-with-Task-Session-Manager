@@ -20,7 +20,7 @@ looks, including a ring that shows the chat's state.
 
 ## Plan and files
 
-- `settings.ts`: `storedChoice` helper; `monocode.activePaneStyle`, `monocode.inactivePaneDim`
+- `settings.ts`: `storedChoice` helper; `hari.activePaneStyle`, `hari.inactivePaneDim`
   (+ search entries, tests).
 - `sessions/model/paneStatus.ts` (+ test): attention (permission/question) > working >
   error (last turn ended on an error notice) > idle. `sessionNeedsInput` takes only the

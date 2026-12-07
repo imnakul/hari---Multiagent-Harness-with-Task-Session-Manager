@@ -31,14 +31,14 @@ import { Fragment, useRef, useState } from "react";
 
 import { useColors, withAlpha } from "@/ui/theme";
 
-/** Reactions offered on a Mono's message, two rows of six as Messages lays
+/** Reactions offered on a Sakha's message, two rows of six as Messages lays
  *  them out. They stay on this phone, on the message's bubble. */
 const REACTIONS = [
   ["👍", "👎", "❤️", "😂", "🎉", "😮"],
   ["🔥", "👀", "🙏", "😢", "💯", "🤔"],
 ];
 
-/** A long-pressed message in a Mono's chat, and whose it is. */
+/** A long-pressed message in a Sakha's chat, and whose it is. */
 export type HeldMessage = { text: string; role: "user" | "agent"; id: string };
 
 type Symbol = "arrowshape.turn.up.left" | "message.badge" | "doc.on.doc" | "character.cursor.ibeam";
@@ -61,11 +61,11 @@ export function MessageActionsSheet({
   message: HeldMessage | null;
   onDismiss: () => void;
   onReply: (message: HeldMessage) => void;
-  /** Only for the Mono's own messages. */
+  /** Only for the Sakha's own messages. */
   onMarkUnread?: () => void;
   onCopy: (message: HeldMessage) => void;
   onSelect: (message: HeldMessage) => void;
-  /** A reaction picked for a Mono's message. */
+  /** A reaction picked for a Sakha's message. */
   onReact: (message: HeldMessage, emoji: string) => void;
 }) {
   const after = useRef<(() => void) | null>(null);

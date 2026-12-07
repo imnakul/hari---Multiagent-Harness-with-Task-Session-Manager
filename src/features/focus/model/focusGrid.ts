@@ -22,7 +22,7 @@ export const FOCUS_GRID_MAX_COLUMNS = 6;
 /** Narrowest column a drag may make room for beyond the first 4. */
 const FOCUS_GRID_MIN_COLUMN_WIDTH = 300;
 export const FOCUS_GRID_MAX_ROWS = 2;
-const STORAGE_KEY = "monocode.focusGrid.v1";
+const STORAGE_KEY = "hari.focusGrid.v1";
 
 export const EMPTY_FOCUS_GRID: FocusGrid = { columns: [], overflow: [] };
 

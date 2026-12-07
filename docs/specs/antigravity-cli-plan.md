@@ -7,7 +7,7 @@ Tier: Large (separate harness/provider integration)
 
 ## Idea
 Keep the existing Antigravity ACP runtime intact. Add a separately selectable
-Antigravity CLI backed by Google's official `agy` executable. Reuse MonoCode's
+Antigravity CLI backed by Google's official `agy` executable. Reuse Hari's
 provider settings, model picker, streaming transcript, usage and session lifecycle.
 
 ## Research
@@ -58,7 +58,7 @@ provider settings, model picker, streaming transcript, usage and session lifecyc
 - Cold startup waits for a valid native `init` identity before writing a prompt;
   changed IDs fail closed and Stop cancels pending startup. Process instance IDs
   isolate tool events and old child output; parallel tools can finish out of order.
-- Rebinding a warmed-up/restored MonoCode chat to another CLI UUID is rejected
+- Rebinding a warmed-up/restored Hari chat to another CLI UUID is rejected
   before writing or changing the existing native context.
 - Cumulative usage after native resume cannot be treated as new-turn usage.
   New per-step counters are used where emitted, otherwise omit the first turn's
@@ -114,9 +114,9 @@ not been rebuilt for this implementation. No installer or Antigravity daemon was
 - CLI source: `d26c9a2c779bbc0d3c6fd1006d44fe15ba934081`.
 - Final pre-commit full check: 5,625 web tests / 518 files, TypeScript, Rust
   formatting/Clippy and 615 Rust tests / 2 ignored — passed. This includes the
-  final native rebind guard. Log: `/tmp/monocode-publication-20261006-check.log`.
+  final native rebind guard. Log: `/tmp/hari-publication-20261006-check.log`.
 - Reviewed/built code contents preserved exactly in the two feature commits.
-- Pushed to `imnakul/monocode-clone`, branch
+- Pushed to `imnakul/hari`, branch
   `nakul/windows-support-upstream-0.7.0`; remote-verified at `d26c9a2`.
   This documentation record follows that verified source checkpoint.
 - Both pre-existing untracked upstream-sync specs are unchanged and excluded.

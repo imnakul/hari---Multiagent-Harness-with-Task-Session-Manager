@@ -10,19 +10,19 @@
 - Position in the batch: sixth of six (umbrella slice 6). Order: slice 1 approvals → slice 2 Claude live controls → slice 4 context → slice 3 native branch → slice 5 AI helpers → slice 6 forms. Implement and integrate one slice at a time: each slice is merged into `nakul/windows-support` and verified before the next worktree is cut.
 - Prerequisite baseline: the `nakul/windows-support` commit that contains the umbrella baseline checkpoint and slices 1, 2, 4, 3 and 5 integrated and verified. Nakul gives its SHA in the handoff prompt as `<BASELINE_SHA>`, and the checkpoint SHA recorded in the umbrella plan as `a65bd4e4b0c2742cd0fc54a4087358471efc3888`.
 - Dependencies: Hard dependency on slice 1: the confirmation path, `mcpToolGrant`, the `sessionScope` hint and its fail-closed one-time approval must run first and stay unchanged (AC-15).
-- Verify before starting: `git -C E:\Developing\OpenSource\mono-clone cat-file -e <BASELINE_SHA>^{commit}` succeeds; `git -C E:\Developing\OpenSource\mono-clone merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 <BASELINE_SHA>` succeeds; `git -C E:\Developing\OpenSource\mono-clone merge-base --is-ancestor <BASELINE_SHA> nakul/windows-support` succeeds; the SPECS.md rows for slices 1 to 5 read Done; `mcpToolGrant` appears in `src/integrations/harness/providers/codex/codexElicitation.ts` at `<BASELINE_SHA>` (`git -C E:\Developing\OpenSource\mono-clone grep -n "mcpToolGrant" <BASELINE_SHA> -- src/integrations/harness/providers/codex/codexElicitation.ts`). If it is missing, stop and report Blocked.. If any check fails, or either SHA is missing from the handoff, stop and report Blocked. Don't pick a baseline yourself.
-- Worktree: once this spec is Todo, you are authorized to create this slice's worktree yourself, from the verified baseline only: `git -C E:\Developing\OpenSource\mono-clone worktree add E:\Developing\OpenSource\mono-clone-codex-mcp-forms -b feature/codex-mcp-forms <BASELINE_SHA>`. Run the storage check first; the worktree needs its own `npm install` (about 400 MB). Don't create any other branch or worktree. If the path or branch already exists, stop and ask.
-- Local docs and profile: `docs/` is ignored by the committed `.gitignore`, and `.agents/` by `.git/info/exclude`, which every worktree shares. The new worktree therefore has neither. Read them by absolute path from the main checkout: `E:\Developing\OpenSource\mono-clone\docs\...` and `E:\Developing\OpenSource\mono-clone\.agents\PROFILE.local.md`. Write status, retro and changelog updates to those main-checkout files only. Don't copy them into the worktree; never `git add -f` them.
-- Shared resources: don't edit source, run installs or write build output (`node_modules`, `dist`, Cargo `target`) in the main checkout or any other worktree. Leave `mono-clone-hari`, `mono-clone-remote` and the stashes untouched.
+- Verify before starting: `git -C E:\Developing\OpenSource\hari cat-file -e <BASELINE_SHA>^{commit}` succeeds; `git -C E:\Developing\OpenSource\hari merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 <BASELINE_SHA>` succeeds; `git -C E:\Developing\OpenSource\hari merge-base --is-ancestor <BASELINE_SHA> nakul/windows-support` succeeds; the SPECS.md rows for slices 1 to 5 read Done; `mcpToolGrant` appears in `src/integrations/harness/providers/codex/codexElicitation.ts` at `<BASELINE_SHA>` (`git -C E:\Developing\OpenSource\hari grep -n "mcpToolGrant" <BASELINE_SHA> -- src/integrations/harness/providers/codex/codexElicitation.ts`). If it is missing, stop and report Blocked.. If any check fails, or either SHA is missing from the handoff, stop and report Blocked. Don't pick a baseline yourself.
+- Worktree: once this spec is Todo, you are authorized to create this slice's worktree yourself, from the verified baseline only: `git -C E:\Developing\OpenSource\hari worktree add E:\Developing\OpenSource\hari-codex-mcp-forms -b feature/codex-mcp-forms <BASELINE_SHA>`. Run the storage check first; the worktree needs its own `npm install` (about 400 MB). Don't create any other branch or worktree. If the path or branch already exists, stop and ask.
+- Local docs and profile: `docs/` is ignored by the committed `.gitignore`, and `.agents/` by `.git/info/exclude`, which every worktree shares. The new worktree therefore has neither. Read them by absolute path from the main checkout: `E:\Developing\OpenSource\hari\docs\...` and `E:\Developing\OpenSource\hari\.agents\PROFILE.local.md`. Write status, retro and changelog updates to those main-checkout files only. Don't copy them into the worktree; never `git add -f` them.
+- Shared resources: don't edit source, run installs or write build output (`node_modules`, `dist`, Cargo `target`) in the main checkout or any other worktree. Leave `hari-hari`, `hari-remote` and the stashes untouched.
 
 ## In plain words
-Today, when an MCP server in a Codex chat asks you to fill in a form, such as a name, a choice from a list, or a few settings, MonoCode cancels it and shows a one-line note. Only simple yes/no confirmations work. After this change, MonoCode shows the form above the composer, with text boxes, number boxes, checkboxes, single choices and multi-choices. It checks your input before sending it (required fields, email and URL formats, number ranges, how many items to pick). You can **Submit** or **Decline**. What you type is sent to the server but never saved in the chat history; the transcript only notes that a form was submitted. Forms MonoCode still can't show, such as browser sign-ins, password requests or unusual field types, get a clear explanation of why they were cancelled.
+Today, when an MCP server in a Codex chat asks you to fill in a form, such as a name, a choice from a list, or a few settings, Hari cancels it and shows a one-line note. Only simple yes/no confirmations work. After this change, Hari shows the form above the composer, with text boxes, number boxes, checkboxes, single choices and multi-choices. It checks your input before sending it (required fields, email and URL formats, number ranges, how many items to pick). You can **Submit** or **Decline**. What you type is sent to the server but never saved in the chat history; the transcript only notes that a form was submitted. Forms Hari still can't show, such as browser sign-ins, password requests or unusual field types, get a clear explanation of why they were cancelled.
 
 ## Storage-full hard blocker (mandatory)
 Before installs, builds or large test runs, check free space on every required drive, including TEMP/TMP, caches and Cargo/build outputs. If storage is full, a write fails with ENOSPC, disk-full or insufficient space, or the verified space cannot support the operation, stop task work immediately. Do not retry, keep editing, relocate temp/cache/output directories or delete anything automatically. Safely cancel task-owned operations and preserve existing work. Report the affected drive/path, the measured space or error, the last completed step and the remaining work. Mark this spec and its index row Blocked only if that is safe to write; otherwise report Blocked without further writes. Resume only after space is restored and rechecked and partial outputs are assessed. Any cleanup needs Nakul's explicit authorization.
 
 ## Goal and user story
-As a MonoCode user running Codex with MCP servers, when a server asks me for structured input, I want to fill in the form inside MonoCode with immediate validation, so that the tool call can continue without leaving the app. When MonoCode can't show a form, I want to know why.
+As a Hari user running Codex with MCP servers, when a server asks me for structured input, I want to fill in the form inside Hari with immediate validation, so that the tool call can continue without leaving the app. When Hari can't show a form, I want to know why.
 
 ## Scope
 1. A pure parser that turns a Codex MCP form elicitation into a typed field list, or into an "unsupported" reason.
@@ -44,7 +44,7 @@ As a MonoCode user running Codex with MCP servers, when a server asks me for str
 ## Current behavior (confirmed in source)
 - `codex.ts:1039-1084` handles `mcpServer/elicitation/request` in three steps:
   1. It calls `codexMcpConfirmation(params)` (`codexElicitation.ts:15-81`). That accepts only `mode` in `form | openai/form | openaiForm`, a top-level schema with keys limited to `type, properties, required, title, description, $schema, additionalProperties`, and at most one property, which must be a boolean with keys limited to `type, title, description, default`.
-  2. If the result is null, or the live session is cancelled or muted, it cancels. If the session is not cancelled or muted, it also emits the status "This MCP server requested a form or browser sign-in that MonoCode does not support yet. Complete it in the server's own interface." Then it responds `{action:"cancel", content:null, _meta:null}`.
+  2. If the result is null, or the live session is cancelled or muted, it cancels. If the session is not cancelled or muted, it also emits the status "This MCP server requested a form or browser sign-in that Hari does not support yet. Complete it in the server's own interface." Then it responds `{action:"cancel", content:null, _meta:null}`.
   3. Otherwise it goes through the approval UI. In full access it auto-accepts only the computer-use app access confirmation (`isCodexComputerUseAccessConfirmation`).
 - Codex 0.159.0 elicitation schema (generated `McpServerElicitationRequestParams.json`):
   - Common params: `serverName`, `threadId`, `turnId?` and `_meta?`.
@@ -211,7 +211,7 @@ Checks are applied per field, in field order. The error for a field is the first
 - `showNextForm` mirrors `showNextQuestion` with `live.visibleFormId`. It has no auto-resolve timer.
 - `clearServerRequests` resolves every form as `"cancelled"`, clears the map and resets `visibleFormId`.
 - `serverRequest/resolved` cancels the matching form.
-- `respondCodexForm(sessionId, requestId, reply)` resolves the pending entry. It ignores an unknown id, and it ignores a submit whose `content` fails `validateMcpForm` against the stored fields. This is defense in depth: it logs `console.debug("[monocode] codex form rejected invalid reply", {requestId})` with no values and leaves the form pending.
+- `respondCodexForm(sessionId, requestId, reply)` resolves the pending entry. It ignores an unknown id, and it ignores a submit whose `content` fails `validateMcpForm` against the stored fields. This is defense in depth: it logs `console.debug("[hari] codex form rejected invalid reply", {requestId})` with no values and leaves the form pending.
 
 ### Invariants
 - Form values are never written to a block, a status event, `console.*`, localStorage or the session store. Only the field count appears.
@@ -284,7 +284,7 @@ Checks are applied per field, in field order. The error for a field is the first
   - Given a visible form, when `serverRequest/resolved` arrives for its rpc id, or the turn is stopped (`clearServerRequests`), then `form.resolved` is emitted with `cancelled`, no rpc response is sent for that id, and no status line appears.
   - A later `respondCodexForm` for that `uiId` is a no-op.
 - **AC-8 (queue).** Given two supported forms 91 and 92, then only 91's `form.requested` is emitted. After 91 resolves, 92's `form.requested` is emitted.
-- **AC-9 (unsupported copy).** Given a URL-mode elicitation from "github", then the response is `cancel`, and exactly one status is emitted: "github asked for a browser sign-in. MonoCode can't show that here, so the request was cancelled. Complete it in the server's own interface." The other reasons use the UI details table.
+- **AC-9 (unsupported copy).** Given a URL-mode elicitation from "github", then the response is `cancel`, and exactly one status is emitted: "github asked for a browser sign-in. Hari can't show that here, so the request was cancelled. Complete it in the server's own interface." The other reasons use the UI details table.
 - **AC-10 (confirmation unchanged).** The existing `codexElicitation.test.ts` cases pass unchanged. A zero-field form and a single-boolean form still produce `approval.requested`, not `form.requested`.
 - **AC-11 (invalid reply guard).** Given a visible form with a required `name`, when `respondCodexForm` receives `{kind:"submit", content:{}}`, then no rpc response is sent, the form stays pending, and one `console.debug` is logged with only `requestId`.
 - **AC-12 (state).**
@@ -382,11 +382,11 @@ Unsupported status copy, where `<server>` is the `serverName`:
 
 | Reason | Copy |
 |---|---|
-| url | "<server> asked for a browser sign-in. MonoCode can't show that here, so the request was cancelled. Complete it in the server's own interface." |
-| secret | "<server> asked for a password or secret. MonoCode doesn't collect secrets in forms, so the request was cancelled. Enter it in the server's own interface." |
-| field-type | "<server> sent a form with a field type MonoCode can't show yet, so the request was cancelled. Complete it in the server's own interface." |
+| url | "<server> asked for a browser sign-in. Hari can't show that here, so the request was cancelled. Complete it in the server's own interface." |
+| secret | "<server> asked for a password or secret. Hari doesn't collect secrets in forms, so the request was cancelled. Enter it in the server's own interface." |
+| field-type | "<server> sent a form with a field type Hari can't show yet, so the request was cancelled. Complete it in the server's own interface." |
 | too-many | "<server> sent a form with more than 20 fields, so the request was cancelled. Complete it in the server's own interface." |
-| shape | "<server> sent a form MonoCode couldn't read, so the request was cancelled. Complete it in the server's own interface." |
+| shape | "<server> sent a form Hari couldn't read, so the request was cancelled. Complete it in the server's own interface." |
 
 ## Skills to load
 frontend-ui, testing.
@@ -419,10 +419,10 @@ frontend-ui, testing.
 2. Submit with a missing required field: the error shows and focus moves to it. Fix it and submit: the tool call continues, and the transcript shows only "form submitted (N fields)".
 3. Decline: the server receives a decline, and the transcript shows "form declined".
 4. Stop the turn while the form is open: the card disappears, with no stray status line.
-4a. With a form open, wait a few seconds, then quit MonoCode and reopen it: the chat shows no form and no typed values, and nothing about the form was saved.
+4a. With a form open, wait a few seconds, then quit Hari and reopen it: the chat shows no form and no typed values, and nothing about the form was saved.
 5. A URL-mode sign-in request shows the browser sign-in explanation.
 6. Light and dark themes, a narrow window (320 px wide pane), and keyboard-only use.
-7. Reload MonoCode: no form or form values reappear.
+7. Reload Hari: no form or form values reappear.
 
 ## Facts, decisions, assumptions
 **Facts (verified this session)**
@@ -436,7 +436,7 @@ frontend-ui, testing.
 - A new event pair and a new `pendingForm` instead of mapping onto `UserQuestion`. The question model can't express required and optional fields, number ranges, formats or booleans, and it records answers in the transcript.
 - Values are never stored. The transcript shows only a field count.
 - Secret-looking fields cancel the whole form, which matches `codexQuestions`' refusal of `isSecret` questions. Detection uses strong phrases anywhere and weak words (`token`, `pin`, `code`) only as a whole key or title, so harmless fields such as "token budget" or "pin this item" still work.
-- Unknown field keywords, such as `pattern`, make the form unsupported rather than silently skipping a constraint MonoCode can't enforce.
+- Unknown field keywords, such as `pattern`, make the form unsupported rather than silently skipping a constraint Hari can't enforce.
 - A cap of 20 fields keeps the card usable. Reversible.
 - No response is sent on `cancelled`, which mirrors the question handler.
 
@@ -456,18 +456,18 @@ Use only after Nakul approves this contract, moves it to Todo and fills in `<BAS
 ```text
 Implement umbrella slice 6 of the provider batch: Codex MCP forms.
 
-Spec: E:\Developing\OpenSource\mono-clone\docs\specs\codex-mcp-forms.md
+Spec: E:\Developing\OpenSource\hari\docs\specs\codex-mcp-forms.md
 
 1. Read, by absolute path from the main checkout (they are git-ignored, so the new worktree won't have them; don't copy them and never git add -f them):
-   E:\Developing\OpenSource\mono-clone\.agents\PROFILE.local.md, E:\Developing\OpenSource\mono-clone\AGENTS.md, E:\Developing\OpenSource\mono-clone\docs\WORKING-AGREEMENT.md,
-   E:\Developing\OpenSource\mono-clone\docs\changelog\CHANGELOG.md (then its Current numbered file), E:\Developing\OpenSource\mono-clone\docs\specs\SPECS.md,
-   E:\Developing\OpenSource\mono-clone\docs\WINDOWS-CHANGES.md, then the spec above.
+   E:\Developing\OpenSource\hari\.agents\PROFILE.local.md, E:\Developing\OpenSource\hari\AGENTS.md, E:\Developing\OpenSource\hari\docs\WORKING-AGREEMENT.md,
+   E:\Developing\OpenSource\hari\docs\changelog\CHANGELOG.md (then its Current numbered file), E:\Developing\OpenSource\hari\docs\specs\SPECS.md,
+   E:\Developing\OpenSource\hari\docs\WINDOWS-CHANGES.md, then the spec above.
 2. Baseline: <BASELINE_SHA> on nakul/windows-support, containing the umbrella baseline checkpoint and slices 1, 2, 4, 3 and 5 integrated and verified.
    Checkpoint: a65bd4e4b0c2742cd0fc54a4087358471efc3888. Dependencies: see "Baseline, dependencies and worktree" in the spec.
    Run every check in that section. If one fails, stop and report Blocked.
 3. Storage-full hard blocker (mandatory): Before installs, builds or large test runs, check free space on every required drive, including TEMP/TMP, caches and Cargo/build outputs. If storage is full, a write fails with ENOSPC, disk-full or insufficient space, or the verified space cannot support the operation, stop task work immediately. Do not retry, keep editing, relocate temp/cache/output directories or delete anything automatically. Safely cancel task-owned operations and preserve existing work. Report the affected drive/path, the measured space or error, the last completed step and the remaining work. Mark this spec and its index row Blocked only if that is safe to write; otherwise report Blocked without further writes. Resume only after space is restored and rechecked and partial outputs are assessed. Any cleanup needs Nakul's explicit authorization.
 4. After the storage check, you are authorized to create exactly one worktree from the verified baseline:
-   git -C E:\Developing\OpenSource\mono-clone worktree add E:\Developing\OpenSource\mono-clone-codex-mcp-forms -b feature/codex-mcp-forms <BASELINE_SHA>
+   git -C E:\Developing\OpenSource\hari worktree add E:\Developing\OpenSource\hari-codex-mcp-forms -b feature/codex-mcp-forms <BASELINE_SHA>
    If the path or branch already exists, stop and ask. Run npm install inside that worktree only. Work only there.
 5. Load the skills listed in the spec and the spec-implement skill.
 6. Set this spec's status to Progress (its heading and its row in the main-checkout SPECS.md) when you start, Review when you finish,
@@ -475,7 +475,7 @@ Spec: E:\Developing\OpenSource\mono-clone\docs\specs\codex-mcp-forms.md
 7. Implement the spec exactly. Run its Verification commands in the worktree.
 8. Add the changelog entry to the Current numbered changelog file in the main checkout (Commit: uncommitted).
 9. Don't commit, push, merge, build a package, run native desktop or smoke tests, or drive the Tauri window.
-   Don't touch the main checkout's source, mono-clone-hari, mono-clone-remote or the stashes.
+   Don't touch the main checkout's source, hari-hari, hari-remote or the stashes.
 10. Report in the spec's Implementer report format. Copy the spec's Manual checks unchanged as a separate follow-up for Nakul;
     they are not your task.
 ```

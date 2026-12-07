@@ -5,7 +5,7 @@ export type LinkStatus = {
   listening: boolean;
   /** Why the server is not listening, when it failed to start. */
   status: string;
-  /** Whether a MonoCode window is answering requests. */
+  /** Whether a Hari window is answering requests. */
   attached: boolean;
   projectPath: string;
 };

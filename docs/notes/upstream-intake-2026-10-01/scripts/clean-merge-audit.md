@@ -101,10 +101,10 @@ Local structural added lines present: 1/1; absent/reworded: 0.
 Present: if (!available && hasProbedHarnessAvailability()) return;
 ## src/features/settings/model/appearance.test.ts (L-09)
 Local structural added lines present: 14/14; absent/reworded: 0.
-Present: const WALLPAPER_PATH_KEY = "monocode.wallpaperPath";
-Present: const WALLPAPER_OPACITY_KEY = "monocode.wallpaperOpacity";
-Present: const WALLPAPER_HALFTONE_KEY = "monocode.wallpaperHalftone";
-Present: const WALLPAPER_EFFECT_KEY = "monocode.wallpaperEffect";
+Present: const WALLPAPER_PATH_KEY = "hari.wallpaperPath";
+Present: const WALLPAPER_OPACITY_KEY = "hari.wallpaperOpacity";
+Present: const WALLPAPER_HALFTONE_KEY = "hari.wallpaperHalftone";
+Present: const WALLPAPER_EFFECT_KEY = "hari.wallpaperEffect";
 Present: localStorage.setItem(UI_FONT_KEY, "comic-sans");
 ## src/features/settings/model/newThreadBackgroundEffects.test.ts (L-09)
 Local structural added lines present: 1/1; absent/reworded: 0.

@@ -43,7 +43,7 @@ function render(
 ): string {
   vi.stubGlobal("localStorage", {
     getItem: (key: string) =>
-      key === "monocode.focusPickerShowModel.v1" && showModel ? "1" : null,
+      key === "hari.focusPickerShowModel.v1" && showModel ? "1" : null,
     setItem: () => {},
   });
   return renderToStaticMarkup(

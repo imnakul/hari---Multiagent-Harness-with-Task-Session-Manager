@@ -1,14 +1,14 @@
 // Fork (Hari, L-412): how the phone is laid out. One stored value of three,
-// so "Tabs and Monos only" can't both be on.
+// so "Tabs and Sakhas only" can't both be on.
 import Storage from "expo-sqlite/kv-store";
 import { useSyncExternalStore } from "react";
 
-export type AppLayout = "classic" | "tabs" | "monos";
+export type AppLayout = "classic" | "tabs" | "sakhas";
 export type TabBarStyle = "floating" | "fixed";
 
 const LAYOUT_KEY = "layout.app";
-/** Before the three-way choice, "Monos only" was a switch under this key. */
-const LEGACY_MONO_ONLY_KEY = "layout.monoOnly";
+/** Before the three-way choice, "Sakhas only" was a switch under this key. */
+const LEGACY_SAKHA_ONLY_KEY = "layout.sakhaOnly";
 const TAB_BAR_KEY = "layout.tabBar";
 const RECENT_COUNT_KEY = "layout.recentCount";
 
@@ -25,11 +25,11 @@ export function resolveRecentCount(stored: string | null): RecentCount {
 /**
  * What the stored values mean. `layout.app` wins when it is there (a value
  * that isn't one of the three reads as classic); without it, the old
- * "Monos only" switch carries over; with neither, classic.
+ * "Sakhas only" switch carries over; with neither, classic.
  */
-export function resolveLayout(app: string | null, legacyMonoOnly: string | null): AppLayout {
-  if (app !== null) return app === "tabs" || app === "monos" ? app : "classic";
-  return legacyMonoOnly === "true" ? "monos" : "classic";
+export function resolveLayout(app: string | null, legacySakhaOnly: string | null): AppLayout {
+  if (app !== null) return app === "tabs" || app === "sakhas" ? app : "classic";
+  return legacySakhaOnly === "true" ? "sakhas" : "classic";
 }
 
 export function resolveTabBarStyle(stored: string | null): TabBarStyle {
@@ -72,7 +72,7 @@ function createStore<T>(read: () => T, write: (next: T) => void) {
 }
 
 const layoutStore = createStore<AppLayout>(
-  () => resolveLayout(readStored(LAYOUT_KEY), readStored(LEGACY_MONO_ONLY_KEY)),
+  () => resolveLayout(readStored(LAYOUT_KEY), readStored(LEGACY_SAKHA_ONLY_KEY)),
   (next) => void Storage.setItem(LAYOUT_KEY, next),
 );
 

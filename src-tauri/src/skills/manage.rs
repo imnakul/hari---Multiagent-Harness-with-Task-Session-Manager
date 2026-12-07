@@ -1,11 +1,11 @@
 //! Fork (L-474): real on/off for skills, one home folder, sync and duplicates.
 //!
-//! - Off moves the skill folder to `~/.monocode/disabled-skills/<source>/<scope>/<name>/`
+//! - Off moves the skill folder to `~/.hari/disabled-skills/<source>/<scope>/<name>/`
 //!   (T1) and records where it came from in `index.json`. On moves it back.
 //! - `~/.agents/skills` is the home. `skills_sync` copies home skills to the
 //!   folders of providers that do not read it (T2: folder copies with a hash
 //!   manifest, never symlinks). It never overwrites a file edited elsewhere (I2).
-//! - Keep one: the losing folder moves to `~/.monocode/skill-backups/<date>/` (I1).
+//! - Keep one: the losing folder moves to `~/.hari/skill-backups/<date>/` (I1).
 //! - Plugin skills and `~/.claude/skills/synced/**` are never moved, synced,
 //!   merged or edited (I6): the path guard only accepts `<root>/<name>/SKILL.md`
 //!   under the known skill roots.
@@ -46,7 +46,7 @@ const USER_ONLY_ROOTS: &[(&str, &str)] = &[
     (".config/devin/skills", "devin"),
 ];
 
-/// Provider folders MonoCode copies home skills into (7.1). Claude reads only
+/// Provider folders Hari copies home skills into (7.1). Claude reads only
 /// `~/.claude/skills`. Codex's binary reads `~/.agents/skills`, so it is not a
 /// target. Grok could not be verified, so it is not enabled either.
 const SYNC_TARGETS: &[&str] = &[".claude/skills"];
@@ -67,12 +67,12 @@ fn home_dir() -> Result<PathBuf, String> {
         .ok_or_else(|| "Home directory not found".to_owned())
 }
 
-fn monocode_dir(home: &Path) -> PathBuf {
-    home.join(".monocode")
+fn hari_dir(home: &Path) -> PathBuf {
+    home.join(".hari")
 }
 
 fn disabled_root(home: &Path) -> PathBuf {
-    monocode_dir(home).join("disabled-skills")
+    hari_dir(home).join("disabled-skills")
 }
 
 fn index_file(home: &Path) -> PathBuf {
@@ -80,15 +80,15 @@ fn index_file(home: &Path) -> PathBuf {
 }
 
 fn backups_root(home: &Path) -> PathBuf {
-    monocode_dir(home).join("skill-backups")
+    hari_dir(home).join("skill-backups")
 }
 
 fn manifest_file(home: &Path) -> PathBuf {
-    monocode_dir(home).join("skills-sync.json")
+    hari_dir(home).join("skills-sync.json")
 }
 
 fn steps_file(home: &Path) -> PathBuf {
-    monocode_dir(home).join("skill-steps.json")
+    hari_dir(home).join("skill-steps.json")
 }
 
 /// Forward slashes and, on Windows, lower case: one spelling per folder.
@@ -247,7 +247,7 @@ fn move_dir(from: &Path, to: &Path) -> Result<(), String> {
 fn copy_dir_replacing(from: &Path, to: &Path) -> Result<(), String> {
     let parent = to.parent().ok_or_else(|| "No parent folder".to_owned())?;
     std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-    let staging = parent.join(format!(".monocode-sync-{}", uuid::Uuid::new_v4()));
+    let staging = parent.join(format!(".hari-sync-{}", uuid::Uuid::new_v4()));
     if let Err(error) = copy_dir(from, &staging) {
         let _ = std::fs::remove_dir_all(&staging);
         return Err(error);
@@ -431,7 +431,7 @@ pub(crate) fn set_enabled_everywhere_in(
         .map(|copy| copy.path)
         .collect();
     if copies.is_empty() {
-        return Err(format!("{name} has no copy MonoCode can turn off"));
+        return Err(format!("{name} has no copy Hari can turn off"));
     }
     let mut moved = Vec::new();
     for path in copies {
@@ -485,13 +485,13 @@ fn enable(home: &Path, path: &str) -> Result<String, String> {
     let root = disabled_root(home);
     let inside = norm(&dir).starts_with(&format!("{}/", norm(&root)));
     if !is_skill_file(&file) || !inside || norm(&dir) == norm(&root) {
-        return Err("That skill is not one MonoCode turned off".to_owned());
+        return Err("That skill is not one Hari turned off".to_owned());
     }
     let mut entries = read_index(home);
     let position = entries
         .iter()
         .position(|entry| norm(&expand_home(entry_str(entry, "path"))) == norm(&file))
-        .ok_or_else(|| "That skill is not one MonoCode turned off".to_owned())?;
+        .ok_or_else(|| "That skill is not one Hari turned off".to_owned())?;
     let original_file = expand_home(entry_str(&entries[position], "originalPath"));
     let original_dir = original_file
         .parent()
@@ -630,7 +630,7 @@ pub struct SyncReport {
     pub adopted: Vec<String>,
     /// Skills copied or refreshed in a provider folder.
     pub copied: Vec<String>,
-    /// Targets left alone because they were edited outside MonoCode.
+    /// Targets left alone because they were edited outside Hari.
     pub edited_outside: Vec<String>,
     /// Names with differing copies that adopt could not choose between.
     pub conflicts: Vec<String>,
@@ -727,7 +727,7 @@ fn sync_to_targets(home: &Path, report: &mut SyncReport) -> Result<(), String> {
             if current == home_hash {
                 manifest.insert(key, home_hash.clone());
             } else if manifest.get(&key) == Some(&current) {
-                // Still what MonoCode wrote last time: the home copy changed.
+                // Still what Hari wrote last time: the home copy changed.
                 copy_dir_replacing(&dir, &target)?;
                 manifest.insert(key, home_hash.clone());
                 report.copied.push(folder.clone());
@@ -862,7 +862,7 @@ pub struct DuplicateReport {
     pub different: Vec<DuplicateGroup>,
     /// Same name, same text. Informational.
     pub identical: Vec<DuplicateGroup>,
-    /// Target copies that differ from home and were not written by MonoCode.
+    /// Target copies that differ from home and were not written by Hari.
     pub edited_outside: Vec<DuplicateGroup>,
 }
 
@@ -881,7 +881,7 @@ pub(crate) fn duplicates_in(project: &Path, home: &Path) -> DuplicateReport {
     let manifest = read_manifest(home);
     let mut report = DuplicateReport::default();
 
-    // Target copies that differ from the home copy and are not MonoCode's own write.
+    // Target copies that differ from the home copy and are not Hari's own write.
     let mut edited_paths: HashSet<String> = HashSet::new();
     let mut edited: BTreeMap<String, Vec<&SkillCopy>> = BTreeMap::new();
     for copy in &copies {

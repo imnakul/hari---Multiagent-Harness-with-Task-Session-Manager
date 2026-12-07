@@ -105,7 +105,7 @@ export function helperFailureMessage(
       case "unavailable":
         return "Couldn't write a commit message: the chosen AI helper isn't available. Check Settings → Chat → AI helper.";
       case "tool-attempt":
-        return `Couldn't write a commit message: ${failureProvider(result)} tried to use a tool, so MonoCode stopped it. Nothing was changed. Try again or write one yourself.`;
+        return `Couldn't write a commit message: ${failureProvider(result)} tried to use a tool, so Hari stopped it. Nothing was changed. Try again or write one yourself.`;
       case "failed":
         return `Couldn't write a commit message with ${failureProvider(result)}. Write one yourself or try again.`;
     }
@@ -120,7 +120,7 @@ export function helperFailureMessage(
     case "unavailable":
       return "Couldn't write the pull request description: the chosen AI helper isn't available. Edit the draft below, or check Settings → Chat → AI helper.";
     case "tool-attempt":
-      return `Couldn't write the pull request description: ${failureProvider(result)} tried to use a tool, so MonoCode stopped it. Nothing was changed. Edit the draft below or try again.`;
+      return `Couldn't write the pull request description: ${failureProvider(result)} tried to use a tool, so Hari stopped it. Nothing was changed. Edit the draft below or try again.`;
     case "failed":
       return `Couldn't write the pull request description with ${failureProvider(result)}. Edit the draft below or try again.`;
   }
@@ -187,7 +187,7 @@ export async function generateHelperTitle(
     signal: input.signal,
   });
   if (result.ok) return result.value;
-  console.debug("[monocode] helper title", {
+  console.debug("[hari] helper title", {
     kind: result.kind,
     provider: result.target?.provider,
     calls: result.calls,
@@ -262,7 +262,7 @@ export async function generateHelperPrContent(
   }
   if (result.kind === "cancelled") return { status: "cancelled" };
 
-  console.debug("[monocode] helper pr", {
+  console.debug("[hari] helper pr", {
     kind: result.kind,
     provider: result.target?.provider,
     calls: result.calls,

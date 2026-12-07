@@ -290,7 +290,7 @@ export async function readTask(command: Command, id: string): Promise<TaskDetail
     if (!linkStreamLive())
       throw new Error("Editing a task needs your computer. Open it when your computer is connected.");
     if (/unknown|unsupported|not allowed/i.test(message))
-      throw new Error("Update MonoCode on your computer to edit tasks from the phone.");
+      throw new Error("Update Hari on your computer to edit tasks from the phone.");
     throw new Error(message);
   }
 }

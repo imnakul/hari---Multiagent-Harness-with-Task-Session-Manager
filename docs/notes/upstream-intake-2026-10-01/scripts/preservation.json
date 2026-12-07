@@ -264,7 +264,7 @@
     "behaviour": "Skills settings can choose discovered skills without a command runner",
     "owners": [
       "Cargo.lock",
-      "public/monocode.png",
+      "public/hari.png",
       "src-tauri/capabilities/default.json",
       "src-tauri/icons/icon.ico",
       "src-tauri/src/harness.rs",
@@ -272,7 +272,7 @@
       "src/features/skills/model/skills.ts"
     ],
     "proof": "src/features/skills/model/skills.ts:26",
-    "excerpt": "export const SKILLS_CHANGE_EVENT = \"monocode:skills-change\";",
+    "excerpt": "export const SKILLS_CHANGE_EVENT = \"hari:skills-change\";",
     "test": "src-tauri/src/skills.rs:646",
     "test_excerpt": "let skills = list_skills_from(&project.0, Some(&home.0), None);",
     "standing": "Not decided against new upstream; 7af1091",

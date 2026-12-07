@@ -36,7 +36,7 @@ import { discoverClineModels } from "./clineCatalog";
 it("discovers through the guarded Windows Cline runtime and cleans up the probe", async () => {
   const models = await discoverClineModels();
   expect(boundary.spawn).toHaveBeenCalledWith(
-    "monocode-cline-probe",
+    "hari-cline-probe",
     "C:/ACP/cline.exe",
     ["--acp"],
     "C:/Users/test",
@@ -46,5 +46,5 @@ it("discovers through the guarded Windows Cline runtime and cleans up the probe"
   expect(models).toEqual([
     expect.objectContaining({ id: "cline:model", name: "Model" }),
   ]);
-  expect(boundary.kill).toHaveBeenCalledWith("monocode-cline-probe");
+  expect(boundary.kill).toHaveBeenCalledWith("hari-cline-probe");
 });

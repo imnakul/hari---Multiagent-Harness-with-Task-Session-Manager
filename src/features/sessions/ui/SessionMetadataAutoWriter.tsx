@@ -5,7 +5,7 @@ import {
   writeSessionPoints,
   tidySessionNotes,
 } from "../../../integrations/harness/core/sessionMetadataHelper";
-import { isMonoSession } from "../../monos/model/mono";
+import { isSakhaSession } from "../../sakhas/model/sakha";
 import type { Session } from "../model/session";
 import {
   getSessionMetadata,
@@ -33,7 +33,7 @@ export const AUTO_NOTES_QUIET_MS = 60_000;
 
 type WatchDeps = {
   quietMs?: number;
-  /** Auto notes applies to this chat (its switch is on and it is not a Mono). */
+  /** Auto notes applies to this chat (its switch is on and it is not a Sakha). */
   isOn: (sessionId: string) => boolean;
   /** Try again later, e.g. while the chat's Summary is being edited. */
   waitFor: (sessionId: string) => boolean;
@@ -350,7 +350,7 @@ export function SessionMetadataAutoWriter(): null {
   useEffect(() => {
     if (!store) return;
     return watchAutoNotes(store, {
-      isOn: (id) => autoNotesOn(id) && !isMonoSession(id),
+      isOn: (id) => autoNotesOn(id) && !isSakhaSession(id),
       waitFor: summaryEditorOpen,
       update: async (session) => {
         await updateSessionSummary(session);

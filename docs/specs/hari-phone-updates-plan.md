@@ -1,7 +1,7 @@
 # Progress — Hari phone app: auto-updates, icon, header blur, Interactive switch (L-235)
 
 - Tier: Large · Branch: `nakul/windows-support-upstream-0.16.0` · Base: `d5f1e4ae` · Created 2026-11-07
-- Repo: `imnakul/hari---Multiagent-Harness-with-Task-Session-Manager` (public; `nakul-fork` remote)
+- Repo: `imnakul/hari` (public; `nakul-fork` remote)
 - Replaces, for now, the parts of [hari-release-pipeline-plan.md](hari-release-pipeline-plan.md) about CI and auto-update. That draft's desktop rebrand to Hari and the private build repo stay out of scope.
 
 ## Idea
@@ -10,7 +10,7 @@ Nakul paired the phone app (L-234) and found four things:
 
 1. Claude's Interactive (terminal) mode can't be picked on the phone.
 2. On Android the chat's top bar is see-through but not blurred, so the title is unreadable over the messages.
-3. The phone app should be called **Hari** and use the peacock-feather icon (`public/monocode.png`) everywhere.
+3. The phone app should be called **Hari** and use the peacock-feather icon (`public/hari.png`) everywhere.
 4. Installing every new build by hand is slow. He wants updates to arrive by themselves, for both the phone and the desktop.
 
 Tasks, Notes and Automations on the phone are a separate discussion later.
@@ -32,7 +32,7 @@ Tasks, Notes and Automations on the phone are a separate discussion later.
   - Upstream fills both in at CI time (`release.yml` windows job, `scripts/release-channel.cjs`).
   - `RELEASES_URL` points at upstream's repo.
 - **Phone versioning:**
-  - `mobile/app.json` has name "MonoCode", version `1.0.0`, `runtimeVersion` fingerprint, `updates.url` (upstream's EAS project) and package `com.hardbeat920.monocodemobile`.
+  - `mobile/app.json` has name "Hari", version `1.0.0`, `runtimeVersion` fingerprint, `updates.url` (upstream's EAS project) and package `com.imnakul.hari`.
   - It has no `versionCode`, so every build is 1 and Android can't tell builds apart.
 - **Phone install:**
   - `expo-file-system` (`File.downloadFileAsync`, `File.contentUri`), `expo-constants` and `expo-application` are installed.
@@ -53,7 +53,7 @@ Tasks, Notes and Automations on the phone are a separate discussion later.
 
 ### Phone: name, icon, splash
 
-- Generate the frosted-glass icon set from `public/monocode.png` with `jimp-compact` (already in `mobile/node_modules`). The script is `mobile/scripts/hari-icons.mjs`, so it can be rerun.
+- Generate the frosted-glass icon set from `public/hari.png` with `jimp-compact` (already in `mobile/node_modules`). The script is `mobile/scripts/hari-icons.mjs`, so it can be rerun.
   - Background: an enlarged, blurred copy of the icon (its own colours as a soft glow), a translucent white pane, a light top edge and fine grain.
   - Outputs: `hari-icon.png` (1024, full), `hari-android-foreground.png` (icon in the 66% safe zone, transparent), `hari-android-background.png` (glass only), `hari-android-monochrome.png` (silhouette), `hari-splash.png` (icon only, transparent).
 - New `mobile/app.config.js` (fork-only, so upstream's `app.json` merges stay clean). It takes `app.json`'s config and overrides:
@@ -90,7 +90,7 @@ In `mobileModels`, Claude models (local projects only) get a setting `claudeExec
 
 - `tauri.conf.json`:
   - `plugins.updater.pubkey` = the new Hari public key.
-  - `endpoints` = `https://github.com/imnakul/hari---Multiagent-Harness-with-Task-Session-Manager/releases/latest/download/latest.json`.
+  - `endpoints` = `https://github.com/imnakul/hari/releases/latest/download/latest.json`.
 - The pubkey and endpoint live in `src-tauri/tauri.hari.conf.json` (`createUpdaterArtifacts:false`), which local `npm run build:windows` passes with `--config`; CI turns updater files on. It still builds without the private key; only CI makes signed update files.
 - `RELEASES_URL` points at the Hari repo.
 

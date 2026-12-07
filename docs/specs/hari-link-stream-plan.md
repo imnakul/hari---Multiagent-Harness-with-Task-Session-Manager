@@ -159,7 +159,7 @@ tests) is written before each phase starts.
 - Phone: `runLinkStream` holds one watch per paired computer, reopens on in-view/background change, retries 1 s → 30 s, and asks an older computer again every 5 minutes. While live, the Android watcher ticks every 120 s when no session card is shown, and the notifications poll drops to once a minute.
 - Notifications: the computer sends the bell's list as the `notifications` signal whenever it changes, so the phone's panel updates within about a second.
 
-Manual check (phone + computer; not for an agent inside MonoCode):
+Manual check (phone + computer; not for an agent inside Hari):
 1. Hari in view, paired: let a chat finish on the computer. Hari's panel notification appears within about 2 s.
 2. Hari in the background with "Keep watching in the background" on: the same, within about 2 s.
 3. Swipe a notification away on the phone → it leaves the computer's bell; clear the bell on the computer → it leaves the phone.
@@ -174,7 +174,7 @@ Manual check (phone + computer; not for an agent inside MonoCode):
 - Typed answers (computer): one-question prompts only. Text naming a choice (any case) picks it; otherwise it is the typed answer where the question allows one, or fills its "Other" choice; a question with several parts says "Open the chat to answer these questions", one with only fixed choices says to open the chat.
 - Changed from the plan: a sent action removes the notification instead of showing "Sent", the usual Android pattern; a failure stays.
 
-Manual check (phone + computer; not for an agent inside MonoCode):
+Manual check (phone + computer; not for an agent inside Hari):
 1. Let a chat ask for approval on the computer. The phone's notification shows Approve and Deny; Approve → the computer goes on, the notification leaves, the bell entry is read.
 2. Same with Deny → the computer shows the denial.
 3. A one-question prompt with choices: Answer with a choice's name (e.g. "blue") → that choice is picked. Answer with other text → the typed answer (or "Other").
@@ -216,7 +216,7 @@ Manual check (phone + computer; not for an agent inside MonoCode):
 - Android (`HariShare.kt`): "Hari: send to computer" in the share sheet (any text or files, up to 20 and 100 MB each, copied into Hari's cache), the "Send clipboard" Quick Settings tile, saving into `Download/Hari` through MediaStore (Android 10 and later), opening a saved file.
 - Changed from the plan: no separate Photos button (the file picker shows photos too) and no "share again"; a failed row is tapped to try again. A file restarts from the beginning when tried again.
 
-Manual check (phone + computer; not for an agent inside MonoCode):
+Manual check (phone + computer; not for an agent inside Hari):
 1. Computer: click the phone icon beside the bell, type text, Send → the phone shows a "Text from your computer" notification; Hari → Share lists it; tap it → copied.
 2. Computer: copy something, "Send clipboard" → it is on the phone's clipboard with a "Copied from your computer" notification.
 3. Computer: Files… → pick a PDF and a photo → both arrive in the phone's `Download/Hari` with a notification; tapping the row opens the file.
@@ -269,7 +269,7 @@ Manual check (phone + computer; not for an agent inside MonoCode):
 - Android (`HariPc.kt`): phone stats, the magic packet, the alarm ring with a Stop notification (also on tap or swipe; volume restored after).
 - Changed from the plan: running apps refresh every 9 s (with the chosen apps), stats every 3 s; a running chosen app gets Show as well; the Screenshot result links to Share.
 
-Manual check (phone + computer; not for an agent inside MonoCode):
+Manual check (phone + computer; not for an agent inside Hari):
 1. Phone: Home footer → Computer → CPU, GPU, memory, drives, network and uptime show and change every few seconds.
 2. Monitor off → the screens go dark; Lock → Windows locks; Hibernate → confirm → the computer hibernates.
 3. With the computer hibernated, open Computer → "isn't reachable" → Wake computer (same Wi-Fi; Wake-on-LAN on in BIOS and the network card) → it starts.
@@ -284,11 +284,11 @@ Manual check (phone + computer; not for an agent inside MonoCode):
 - Phone: `toolsCache.ts` keeps the lists and the 50 notes read last per paired computer; `toolsOverlay.ts` lays waiting edits over them; `tools.ts` falls back to the copy and queues writes when the stream is down; `ToolsSync.tsx` refreshes on each signal and whenever the stream comes up (fetching the 20 newest notes and any saved note that changed).
 - Changed from the plan: no separate delete from the phone (the phone has no delete for tasks or notes yet); task edits offline need the task in the phone's copy.
 
-Manual check (phone + computer; not for an agent inside MonoCode):
+Manual check (phone + computer; not for an agent inside Hari):
 1. With the computer on, open Tasks and Notes on the phone, open a couple of notes.
-2. Quit MonoCode (or turn off the PC's network) → Tasks and Notes still open with "Computer not connected"; the opened notes and the newest ones open in full; an unread older note says it isn't saved on this phone yet.
+2. Quit Hari (or turn off the PC's network) → Tasks and Notes still open with "Computer not connected"; the opened notes and the newest ones open in full; an unread older note says it isn't saved on this phone yet.
 3. Offline: add a task, tick one done, edit a note → they show at once and the line counts the waiting changes.
-4. Start MonoCode → within a few seconds the changes appear on the computer, and the phone line goes away.
+4. Start Hari → within a few seconds the changes appear on the computer, and the phone line goes away.
 5. Offline, edit note A on the phone; then edit note A on the computer; reconnect → the phone's note editor shows the conflict; Reload shows the computer's text, Keep mine saves the phone's.
 6. Offline, edit a task on the phone; delete it on the computer; reconnect → it stays deleted.
 7. Change a task or note on the computer while the phone's list is open → the list updates by itself.

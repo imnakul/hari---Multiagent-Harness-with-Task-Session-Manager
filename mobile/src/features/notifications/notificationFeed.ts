@@ -42,7 +42,7 @@ export type FeedState =
   | { phase: "loading"; error: string | null }
   /** The desktop app is older than L-275. */
   | { phase: "unsupported" }
-  /** MonoCode is running, but no window has sent the list yet. */
+  /** Hari is running, but no window has sent the list yet. */
   | { phase: "waiting" }
   /** `error` is a later refresh that failed; the items are the last ones. */
   | { phase: "ready"; items: FeedItem[]; error: string | null };
@@ -158,7 +158,7 @@ const ACTION: Record<FeedKind, string> = {
  * "Action · Model" and the start of the reply.
  */
 export function panelText(item: FeedItem): { title: string; body: string } {
-  const title = [item.projectName, item.title].filter(Boolean).join(" · ") || "MonoCode";
+  const title = [item.projectName, item.title].filter(Boolean).join(" · ") || "Hari";
   const action = [ACTION[item.kind], item.modelName].filter(Boolean).join(" · ");
   return { title, body: item.body ? `${action}\n${item.body}` : action };
 }

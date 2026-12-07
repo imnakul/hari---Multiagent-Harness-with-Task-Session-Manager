@@ -25,7 +25,7 @@ function processRunning(pid: number): boolean {
 }
 
 it("resolves every provider and runs only allowed provider commands", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "monocode-catalog-test-"));
+  const directory = mkdtempSync(join(tmpdir(), "hari-catalog-test-"));
   const file = join(directory, "provider.cjs");
   writeFileSync(file, "console.log(JSON.stringify(process.argv.slice(2)))");
   const backend = new HostChildBackend(
@@ -186,7 +186,7 @@ it("runs the resolved Claude version fallback in headless mode", async () => {
 it.each([false, true])(
   "stops a provider tree (ignores SIGTERM: %s)",
   async (stubborn) => {
-    const directory = mkdtempSync(join(tmpdir(), "monocode-provider-tree-"));
+    const directory = mkdtempSync(join(tmpdir(), "hari-provider-tree-"));
     const file = join(directory, "provider.cjs");
     writeFileSync(
       file,
@@ -233,7 +233,7 @@ setInterval(() => {}, 1000);
 );
 
 it("stops a provider tree when its host pipe closes unexpectedly", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "monocode-provider-crash-"));
+  const directory = mkdtempSync(join(tmpdir(), "hari-provider-crash-"));
   const treeFile = join(directory, "tree.json");
   const providerFile = join(directory, "provider.cjs");
   writeFileSync(

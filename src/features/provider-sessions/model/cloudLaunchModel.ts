@@ -22,7 +22,7 @@ export type CloudLaunchRequest = {
 
 export type CloudLaunchResult =
   | { status: "launched"; record: CloudSession }
-  /** The task exists at the provider but MonoCode could not save its record. */
+  /** The task exists at the provider but Hari could not save its record. */
   | { status: "unsaved"; record: CloudSession; message: string }
   | { status: "rejected"; message: string }
   | { status: "failed"; message: string };

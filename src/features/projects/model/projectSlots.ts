@@ -1,7 +1,7 @@
 import { sameProjectPath } from "./recents";
 
 /** Project slots in the inset sidebar's top row (L-132). */
-const STORAGE_KEY = "monocode.insetProjectSlots.v1";
+const STORAGE_KEY = "hari.insetProjectSlots.v1";
 
 /** One row of slots: the current one shows its name, the rest their icon. */
 export const MAX_PROJECT_SLOTS = 4;

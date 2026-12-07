@@ -20,7 +20,7 @@ const ROW_INSET = 8;
 
 /**
  * Fork (Hari, L-427): the Recent tab, which took the Running tab's place. The
- * most recently active sessions and Monos (as many as Settings → Recent tab
+ * most recently active sessions and Sakhas (as many as Settings → Recent tab
  * shows), with any at work or waiting kept even past that, in one glass card.
  * A row's dot says it is working or needs the user; a stopped one has none.
  * Long-press a session to hide its project from here (L-479); Settings lists
@@ -31,7 +31,7 @@ export default function RecentTab(): ReactElement {
   const styles = useStyles();
   const fingerprint = useConnection().pairing?.desktop.fingerprint ?? "";
   const icons = usePlaceIcons(fingerprint);
-  const { sessions, monos, projects } = useWorkspace();
+  const { sessions, sakhas, projects } = useWorkspace();
   const [count] = useRecentCount();
   const [hidden, setHidden] = useRecentHidden();
   // The session row whose project the hide sheet is about.
@@ -40,11 +40,11 @@ export default function RecentTab(): ReactElement {
   useScrollToTop(listRef);
   const rows = useMemo(() => {
     const byId = new Map(projects.map((project) => [project.id, project]));
-    return recentRows(sessions, monos, byId, count, new Set(hidden));
-  }, [sessions, monos, projects, count, hidden]);
+    return recentRows(sessions, sakhas, byId, count, new Set(hidden));
+  }, [sessions, sakhas, projects, count, hidden]);
 
   const open = (row: RunningRow) => {
-    if (row.kind === "mono") router.push({ pathname: "/mono/[monoId]", params: { monoId: row.mono.id } });
+    if (row.kind === "sakha") router.push({ pathname: "/sakha/[sakhaId]", params: { sakhaId: row.sakha.id } });
     else
       router.push({
         pathname: "/project/[projectId]/session/[sessionId]",
@@ -72,7 +72,7 @@ export default function RecentTab(): ReactElement {
                     row.kind === "session" && row.project ? (
                       <ProjectFace project={row.project} icon={icons[row.project.id]} size={22} />
                     ) : (
-                      <AllFace icon={row.kind === "mono" ? "sparkle" : "folder"} />
+                      <AllFace icon={row.kind === "sakha" ? "sparkle" : "folder"} />
                     )
                   }
                   onPress={() => open(row)}
@@ -132,7 +132,7 @@ function RecentRow({
   const colors = useColors();
   const labelled = row.kind === "session" && !!row.session.label;
   const title =
-    row.kind === "mono" ? row.mono.name : row.session.label || row.session.title || "New session";
+    row.kind === "sakha" ? row.sakha.name : row.session.label || row.session.title || "New session";
   const state = row.needsYou ? "needs you" : row.live ? "working" : "stopped";
   return (
     <View>
@@ -165,9 +165,9 @@ function RecentRow({
 
 /** What a row says under its title: its project, then what it waits on or how it runs. */
 function rowDetail(row: RunningRow): string {
-  if (row.kind === "mono") {
-    if (row.needsYou) return "Mono · Needs you";
-    return ["Mono", row.live ? "Working" : row.mono.lastMessage].filter(Boolean).join(" · ");
+  if (row.kind === "sakha") {
+    if (row.needsYou) return "Sakha · Needs you";
+    return ["Sakha", row.live ? "Working" : row.sakha.lastMessage].filter(Boolean).join(" · ");
   }
   const { session } = row;
   if (row.needsYou) {

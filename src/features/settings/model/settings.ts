@@ -18,7 +18,7 @@ import { readFlag, writeFlag } from "./storageFlags";
 import type { HarnessId } from "../../sessions/model/session";
 import { DEFAULT_PROVIDER_ACCOUNT_ID } from "../../providers/model/providerAccounts";
 
-const SECTION_KEY = "monocode.settingsSection";
+const SECTION_KEY = "hari.settingsSection";
 
 export type SettingsSectionId =
   | "general"
@@ -31,7 +31,7 @@ export type SettingsSectionId =
   | "mcp"
   | "skills"
   | "prompts"
-  | "monos"
+  | "sakhas"
   | "inbox"
   | "worktrees"
   | "archive"
@@ -63,7 +63,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     group: "app",
     label: "General",
     description:
-      "The build you are running, how MonoCode reaches you, and the panels it shows.",
+      "The build you are running, how Hari reaches you, and the panels it shows.",
     keywords: "version update sounds notifications notes rail",
   },
   {
@@ -106,7 +106,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     group: "agents",
     label: "Providers",
     description:
-      "Provider accounts, agent CLIs MonoCode can drive, and the model new sessions start with.",
+      "Provider accounts, agent CLIs Hari can drive, and the model new sessions start with.",
     keywords:
       "account sign in login model harness claude codex gemini cli default hooks",
   },
@@ -143,12 +143,12 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     keywords: "saved prompt snippet template phrase keyword reuse insert",
   },
   {
-    id: "monos",
+    id: "sakhas",
     group: "agents",
-    label: "Monos",
+    label: "Sakhas",
     description:
       "The resident agent beside your tabs, and which projects have one.",
-    keywords: "mono resident agent mascot claim project title bar",
+    keywords: "sakha resident agent mascot claim project title bar",
   },
   {
     id: "inbox",
@@ -167,7 +167,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     keywords: "archived restore delete hidden",
   },
   {
-    // Fork (L-273): the files MonoCode saved for chat attachments.
+    // Fork (L-273): the files Hari saved for chat attachments.
     id: "storage",
     group: "workspace",
     label: "Storage",
@@ -253,23 +253,23 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
       "pasted images screenshots files disk space delete clean up gallery claude copies",
   },
   {
-    id: "monos-enabled",
-    section: "monos",
-    label: "Show monos",
-    keywords: "mono agent rail hide",
+    id: "sakhas-enabled",
+    section: "sakhas",
+    label: "Show sakhas",
+    keywords: "sakha agent rail hide",
   },
   {
-    id: "rail-monos-pinned",
-    section: "monos",
-    label: "Pin monos to the icon rail",
-    keywords: "mono rail compact collapsed icons top divider project picker",
+    id: "rail-sakhas-pinned",
+    section: "sakhas",
+    label: "Pin sakhas to the icon rail",
+    keywords: "sakha rail compact collapsed icons top divider project picker",
   },
   {
-    id: "mono-list",
-    section: "monos",
-    label: "Your monos",
+    id: "sakha-list",
+    section: "sakhas",
+    label: "Your sakhas",
     keywords:
-      "mono reset soul name projects sessions sidebar visibility hidden show",
+      "sakha reset soul name projects sessions sidebar visibility hidden show",
   },
   {
     id: "project-worktrees",
@@ -380,7 +380,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   {
     id: "check-providers-on-startup",
     section: "general",
-    label: "Check providers when MonoCode opens",
+    label: "Check providers when Hari opens",
     keywords: "startup launch background provider models ready check refresh",
   },
   ...(IS_WIN
@@ -627,7 +627,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     id: "terminal-links",
     section: "chat",
     label: "Web links",
-    keywords: "web links terminal chat notes url localhost open browser default monocode click",
+    keywords: "web links terminal chat notes url localhost open browser default hari click",
   },
   {
     id: "follow-up",
@@ -1030,19 +1030,19 @@ export function saveSettingsSection(id: SettingsSectionId) {
   }
 }
 
-const COMPOSER_RUNNER_KEY = "monocode.composerRunner";
+const COMPOSER_RUNNER_KEY = "hari.composerRunner";
 
-const FOLLOW_UP_BEHAVIOR_KEY = "monocode.followUpBehavior";
+const FOLLOW_UP_BEHAVIOR_KEY = "hari.followUpBehavior";
 
-const COMPOSER_EFFORT_VISIBLE_KEY = "monocode.composerEffortVisible";
+const COMPOSER_EFFORT_VISIBLE_KEY = "hari.composerEffortVisible";
 
-const MODEL_CONTROLS_KEY = "monocode.modelControls";
+const MODEL_CONTROLS_KEY = "hari.modelControls";
 
-const FILE_TAB_MODE_KEY = "monocode.fileTabMode";
+const FILE_TAB_MODE_KEY = "hari.fileTabMode";
 
-const TAB_ANIMATIONS_ENABLED_KEY = "monocode.tabAnimationsEnabled";
+const TAB_ANIMATIONS_ENABLED_KEY = "hari.tabAnimationsEnabled";
 
-const COLLAPSED_PROJECT_RAIL_MODE_KEY = "monocode.collapsedProjectRailMode";
+const COLLAPSED_PROJECT_RAIL_MODE_KEY = "hari.collapsedProjectRailMode";
 
 export type FollowUpBehavior = "steer" | "queue";
 
@@ -1050,7 +1050,7 @@ export const FOLLOW_UP_BEHAVIOR_DEFAULT: FollowUpBehavior = "steer";
 
 /** Fired on `window` when the follow-up behavior setting flips. */
 export const FOLLOW_UP_BEHAVIOR_CHANGE_EVENT =
-  "monocode:follow-up-behavior-change";
+  "hari:follow-up-behavior-change";
 
 export function loadFollowUpBehavior(): FollowUpBehavior {
   try {
@@ -1124,7 +1124,7 @@ export const COLLAPSED_PROJECT_RAIL_MODE_DEFAULT: CollapsedProjectRailMode =
   "compact";
 
 export const COLLAPSED_PROJECT_RAIL_MODE_CHANGE_EVENT =
-  "monocode:collapsed-project-rail-mode-change";
+  "hari:collapsed-project-rail-mode-change";
 
 export function loadCollapsedProjectRailMode(): CollapsedProjectRailMode {
   try {
@@ -1170,7 +1170,7 @@ export type ModelControls = "menu" | "beside";
 export const MODEL_CONTROLS_DEFAULT: ModelControls = "menu";
 
 /** Fired on `window` when the composer model controls setting flips. */
-export const MODEL_CONTROLS_CHANGE_EVENT = "monocode:model-controls-change";
+export const MODEL_CONTROLS_CHANGE_EVENT = "hari:model-controls-change";
 
 export function loadModelControls(): ModelControls {
   try {
@@ -1232,9 +1232,9 @@ export type AiHelperSettings =
       fallback: AiHelperTarget | null;
     };
 
-const AI_HELPER_KEY = "monocode.aiHelper";
+const AI_HELPER_KEY = "hari.aiHelper";
 
-export const AI_HELPER_CHANGE_EVENT = "monocode:ai-helper-change";
+export const AI_HELPER_CHANGE_EVENT = "hari:ai-helper-change";
 
 const AUTOMATIC_AI_HELPER: AiHelperSettings = { mode: "automatic" };
 
@@ -1344,7 +1344,7 @@ export function subscribeAiHelperSettings(
 export const COMPOSER_RUNNER_DEFAULT = true;
 
 /** Fired on `window` when the composer mascot setting flips. */
-export const COMPOSER_RUNNER_CHANGE_EVENT = "monocode:composer-runner-change";
+export const COMPOSER_RUNNER_CHANGE_EVENT = "hari:composer-runner-change";
 
 export function loadComposerRunner(): boolean {
   return readFlag(COMPOSER_RUNNER_KEY) ?? COMPOSER_RUNNER_DEFAULT;
@@ -1358,12 +1358,12 @@ export function saveComposerRunner(value: boolean) {
   );
 }
 
-const NOTES_ENABLED_KEY = "monocode.notesEnabled";
+const NOTES_ENABLED_KEY = "hari.notesEnabled";
 
 export const NOTES_ENABLED_DEFAULT = true;
 
 /** Fired on `window` when the Notes UI setting flips. */
-export const NOTES_ENABLED_CHANGE_EVENT = "monocode:notes-enabled-change";
+export const NOTES_ENABLED_CHANGE_EVENT = "hari:notes-enabled-change";
 
 export function loadNotesEnabled(): boolean {
   return readFlag(NOTES_ENABLED_KEY) ?? NOTES_ENABLED_DEFAULT;
@@ -1384,57 +1384,57 @@ export function subscribeNotesEnabled(onStoreChange: () => void) {
     window.removeEventListener(NOTES_ENABLED_CHANGE_EVENT, onStoreChange);
 }
 
-const MONOS_ENABLED_KEY = "monocode.monosEnabled";
+const SAKHAS_ENABLED_KEY = "hari.sakhasEnabled";
 
-export const MONOS_ENABLED_DEFAULT = true;
+export const SAKHAS_ENABLED_DEFAULT = true;
 
-/** Fired on `window` when monos are shown or hidden. */
-export const MONOS_ENABLED_CHANGE_EVENT = "monocode:monos-enabled-change";
+/** Fired on `window` when sakhas are shown or hidden. */
+export const SAKHAS_ENABLED_CHANGE_EVENT = "hari:sakhas-enabled-change";
 
-/** Whether monos show in the title bar at all, across every project. */
-export function loadMonosEnabled(): boolean {
-  return readFlag(MONOS_ENABLED_KEY) ?? MONOS_ENABLED_DEFAULT;
+/** Whether sakhas show in the title bar at all, across every project. */
+export function loadSakhasEnabled(): boolean {
+  return readFlag(SAKHAS_ENABLED_KEY) ?? SAKHAS_ENABLED_DEFAULT;
 }
 
-export function saveMonosEnabled(value: boolean) {
-  writeFlag(MONOS_ENABLED_KEY, value);
+export function saveSakhasEnabled(value: boolean) {
+  writeFlag(SAKHAS_ENABLED_KEY, value);
   if (typeof window === "undefined") return;
   window.dispatchEvent(
-    new CustomEvent<boolean>(MONOS_ENABLED_CHANGE_EVENT, { detail: value }),
+    new CustomEvent<boolean>(SAKHAS_ENABLED_CHANGE_EVENT, { detail: value }),
   );
 }
 
-export function subscribeMonosEnabled(onStoreChange: () => void) {
+export function subscribeSakhasEnabled(onStoreChange: () => void) {
   if (typeof window === "undefined") return () => {};
-  window.addEventListener(MONOS_ENABLED_CHANGE_EVENT, onStoreChange);
+  window.addEventListener(SAKHAS_ENABLED_CHANGE_EVENT, onStoreChange);
   return () =>
-    window.removeEventListener(MONOS_ENABLED_CHANGE_EVENT, onStoreChange);
+    window.removeEventListener(SAKHAS_ENABLED_CHANGE_EVENT, onStoreChange);
 }
 
-const MONO_MENU_BAR_KEY = "monocode.monoMenuBarIcon";
+const SAKHA_MENU_BAR_KEY = "hari.sakhaMenuBarIcon";
 
 /** Fired on `window` when the menu bar icon is shown or hidden. */
-export const MONO_MENU_BAR_CHANGE_EVENT = "monocode:mono-menu-bar-change";
+export const SAKHA_MENU_BAR_CHANGE_EVENT = "hari:sakha-menu-bar-change";
 
-export function loadMonoMenuBarIcon(): boolean {
-  return readFlag(MONO_MENU_BAR_KEY) ?? true;
+export function loadSakhaMenuBarIcon(): boolean {
+  return readFlag(SAKHA_MENU_BAR_KEY) ?? true;
 }
 
-export function saveMonoMenuBarIcon(value: boolean) {
-  writeFlag(MONO_MENU_BAR_KEY, value);
+export function saveSakhaMenuBarIcon(value: boolean) {
+  writeFlag(SAKHA_MENU_BAR_KEY, value);
   if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(MONO_MENU_BAR_CHANGE_EVENT));
+  window.dispatchEvent(new CustomEvent(SAKHA_MENU_BAR_CHANGE_EVENT));
 }
 
-export function subscribeMonoMenuBarIcon(onStoreChange: () => void) {
+export function subscribeSakhaMenuBarIcon(onStoreChange: () => void) {
   if (typeof window === "undefined") return () => {};
-  window.addEventListener(MONO_MENU_BAR_CHANGE_EVENT, onStoreChange);
+  window.addEventListener(SAKHA_MENU_BAR_CHANGE_EVENT, onStoreChange);
   return () =>
-    window.removeEventListener(MONO_MENU_BAR_CHANGE_EVENT, onStoreChange);
+    window.removeEventListener(SAKHA_MENU_BAR_CHANGE_EVENT, onStoreChange);
 }
 
-const QUICK_COMPOSER_ENABLED_KEY = "monocode.quickComposerEnabled";
-const QUICK_COMPOSER_SHORTCUT_KEY = "monocode.quickComposerShortcut";
+const QUICK_COMPOSER_ENABLED_KEY = "hari.quickComposerEnabled";
+const QUICK_COMPOSER_SHORTCUT_KEY = "hari.quickComposerShortcut";
 
 export const QUICK_COMPOSER_ENABLED_DEFAULT = true;
 
@@ -1469,8 +1469,8 @@ export function saveQuickComposerShortcut(value: string) {
   }
 }
 
-const SHARE_BAR_ENABLED_KEY = "monocode.shareBarEnabled";
-const SHARE_BAR_SHORTCUT_KEY = "monocode.shareBarShortcut";
+const SHARE_BAR_ENABLED_KEY = "hari.shareBarEnabled";
+const SHARE_BAR_SHORTCUT_KEY = "hari.shareBarShortcut";
 /** Fork (L-320): the Share bar's row in Shortcuts. */
 export const SHARE_BAR_COMMAND = "App: Share Bar";
 /** Ctrl+Alt+H, in the spelling tauri-plugin-global-shortcut accepts. */
@@ -1504,13 +1504,13 @@ export function saveShareBarShortcut(value: string): void {
   }
 }
 
-const LIVE_AGENTS_ENABLED_KEY = "monocode.liveAgentsEnabled";
+const LIVE_AGENTS_ENABLED_KEY = "hari.liveAgentsEnabled";
 
 export const LIVE_AGENTS_ENABLED_DEFAULT = true;
 
 /** Fired on `window` when the working-agents rail card setting flips. */
 export const LIVE_AGENTS_ENABLED_CHANGE_EVENT =
-  "monocode:live-agents-enabled-change";
+  "hari:live-agents-enabled-change";
 
 export function loadLiveAgentsEnabled(): boolean {
   return readFlag(LIVE_AGENTS_ENABLED_KEY) ?? LIVE_AGENTS_ENABLED_DEFAULT;
@@ -1535,12 +1535,12 @@ export function subscribeLiveAgentsEnabled(onStoreChange: () => void) {
 
 // Session Manager is off the sidebar by default; the View menu keeps it
 // (fork, L-193).
-const SESSION_MANAGER_SIDEBAR_KEY = "monocode.sessionManagerInSidebar";
+const SESSION_MANAGER_SIDEBAR_KEY = "hari.sessionManagerInSidebar";
 
 export const SESSION_MANAGER_SIDEBAR_DEFAULT = false;
 
 const SESSION_MANAGER_SIDEBAR_CHANGE_EVENT =
-  "monocode:session-manager-sidebar-change";
+  "hari:session-manager-sidebar-change";
 
 export function loadSessionManagerInSidebar(): boolean {
   return readFlag(SESSION_MANAGER_SIDEBAR_KEY) ?? SESSION_MANAGER_SIDEBAR_DEFAULT;
@@ -1559,7 +1559,7 @@ export function subscribeSessionManagerInSidebar(onStoreChange: () => void) {
     window.removeEventListener(SESSION_MANAGER_SIDEBAR_CHANGE_EVENT, onStoreChange);
 }
 
-const CLOSE_TO_TRAY_KEY = "monocode.closeToTray";
+const CLOSE_TO_TRAY_KEY = "hari.closeToTray";
 
 export const CLOSE_TO_TRAY_DEFAULT = true;
 
@@ -1573,7 +1573,7 @@ export function saveCloseToTray(value: boolean) {
   writeFlag(CLOSE_TO_TRAY_KEY, value);
 }
 
-const CHECK_PROVIDERS_ON_STARTUP_KEY = "monocode.checkProvidersOnStartup";
+const CHECK_PROVIDERS_ON_STARTUP_KEY = "hari.checkProvidersOnStartup";
 
 export const CHECK_PROVIDERS_ON_STARTUP_DEFAULT = true;
 
@@ -1585,13 +1585,13 @@ export function saveCheckProvidersOnStartup(value: boolean) {
   writeFlag(CHECK_PROVIDERS_ON_STARTUP_KEY, value);
 }
 
-const GRID_ARCADE_ENABLED_KEY = "monocode.gridArcadeEnabled";
+const GRID_ARCADE_ENABLED_KEY = "hari.gridArcadeEnabled";
 
 export const GRID_ARCADE_ENABLED_DEFAULT = true;
 
 /** Fired on `window` when the empty-session games setting flips. */
 export const GRID_ARCADE_ENABLED_CHANGE_EVENT =
-  "monocode:grid-arcade-enabled-change";
+  "hari:grid-arcade-enabled-change";
 
 export function loadGridArcadeEnabled(): boolean {
   return readFlag(GRID_ARCADE_ENABLED_KEY) ?? GRID_ARCADE_ENABLED_DEFAULT;
@@ -1614,14 +1614,14 @@ export function subscribeGridArcadeEnabled(onStoreChange: () => void) {
     window.removeEventListener(GRID_ARCADE_ENABLED_CHANGE_EVENT, onStoreChange);
 }
 
-const DIFF_VIEWER_KEY = "monocode.diffViewer";
+const DIFF_VIEWER_KEY = "hari.diffViewer";
 
 export type DiffViewer = "editor" | "unified";
 
 export const DIFF_VIEWER_DEFAULT: DiffViewer = "editor";
 
 /** Fired on `window` when the working-tree diff layout flips. */
-export const DIFF_VIEWER_CHANGE_EVENT = "monocode:diff-viewer-change";
+export const DIFF_VIEWER_CHANGE_EVENT = "hari:diff-viewer-change";
 
 function isDiffViewer(value: unknown): value is DiffViewer {
   return value === "editor" || value === "unified";
@@ -1656,7 +1656,7 @@ export function subscribeDiffViewer(onStoreChange: () => void) {
     window.removeEventListener(DIFF_VIEWER_CHANGE_EVENT, onStoreChange);
 }
 
-const FORMAT_ON_SAVE_KEY = "monocode.formatOnSave";
+const FORMAT_ON_SAVE_KEY = "hari.formatOnSave";
 
 export const FORMAT_ON_SAVE_DEFAULT = true;
 
@@ -1668,8 +1668,8 @@ export function saveFormatOnSave(value: boolean) {
   writeFlag(FORMAT_ON_SAVE_KEY, value);
 }
 
-const AUTOSAVE_KEY = "monocode.autosave";
-const AUTOSAVE_CHANGE_EVENT = "monocode:autosave-change";
+const AUTOSAVE_KEY = "hari.autosave";
+const AUTOSAVE_CHANGE_EVENT = "hari:autosave-change";
 
 export const AUTOSAVE_DEFAULT = false;
 
@@ -1699,7 +1699,7 @@ export function subscribeAutosave(onStoreChange: () => void) {
   };
 }
 
-const CLAUDE_HOOKS_KEY = "monocode.claudeHooks";
+const CLAUDE_HOOKS_KEY = "hari.claudeHooks";
 
 export const CLAUDE_HOOKS_DEFAULT = true;
 
@@ -1712,12 +1712,12 @@ export function saveClaudeHooks(value: boolean) {
 }
 
 const CLAUDE_REMOTE_CONTROL_DEFAULT_KEY =
-  "monocode.claudeRemoteControlDefault";
+  "hari.claudeRemoteControlDefault";
 const CLAUDE_REMOTE_CONTROL_SESSIONS_KEY =
-  "monocode.claudeRemoteControlSessions";
+  "hari.claudeRemoteControlSessions";
 
 export type NewChatExecution = "local" | "remote" | "cloud";
-const NEW_CHAT_EXECUTION_KEY = "monocode.newChatExecution";
+const NEW_CHAT_EXECUTION_KEY = "hari.newChatExecution";
 
 export function loadNewChatExecution(): NewChatExecution {
   try {
@@ -1754,7 +1754,7 @@ export function saveClaudeRemoteControlDefault(value: boolean): void {
   saveNewChatExecution(value ? "remote" : "local");
 }
 
-const REMOTE_CONTROL_CHOICES_KEY = "monocode.claudeRemoteControlChoices";
+const REMOTE_CONTROL_CHOICES_KEY = "hari.claudeRemoteControlChoices";
 
 export function loadRemoteControlChoices(): Set<string> {
   return new Set([...loadRemoteControlIds(REMOTE_CONTROL_CHOICES_KEY), ...loadRemoteControlSessions()]);
@@ -1803,13 +1803,13 @@ function saveRemoteControlIds(ids: Iterable<string>, key: string): void {
   }
 }
 
-const DETAILED_CONTEXT_KEY = "monocode.detailedContext";
+const DETAILED_CONTEXT_KEY = "hari.detailedContext";
 
 export const DETAILED_CONTEXT_DEFAULT = false;
 
 /** Fired on `window` when the detailed-context setting flips. */
 export const DETAILED_CONTEXT_CHANGE_EVENT =
-  "monocode:detailed-context-change";
+  "hari:detailed-context-change";
 
 export function loadDetailedContext(): boolean {
   try {
@@ -1842,13 +1842,13 @@ export function subscribeDetailedContext(
     window.removeEventListener(DETAILED_CONTEXT_CHANGE_EVENT, onStoreChange);
 }
 
-const REMAINING_QUOTA_KEY = "monocode.remainingQuota";
+const REMAINING_QUOTA_KEY = "hari.remainingQuota";
 
 export const REMAINING_QUOTA_DEFAULT = false;
 
 /** Fired on `window` when the remaining-quota presentation setting flips. */
 export const REMAINING_QUOTA_CHANGE_EVENT =
-  "monocode:remaining-quota-change";
+  "hari:remaining-quota-change";
 
 export function loadRemainingQuota(): boolean {
   try {
@@ -1879,13 +1879,13 @@ export function subscribeRemainingQuota(onStoreChange: () => void): () => void {
     window.removeEventListener(REMAINING_QUOTA_CHANGE_EVENT, onStoreChange);
 }
 
-const ALL_ACCOUNTS_USAGE_KEY = "monocode.allAccountsUsage";
+const ALL_ACCOUNTS_USAGE_KEY = "hari.allAccountsUsage";
 
 export const ALL_ACCOUNTS_USAGE_DEFAULT = false;
 
 /** Fired on `window` when the all-accounts usage footer setting flips. */
 export const ALL_ACCOUNTS_USAGE_CHANGE_EVENT =
-  "monocode:all-accounts-usage-change";
+  "hari:all-accounts-usage-change";
 
 export function loadAllAccountsUsage(): boolean {
   try {
@@ -1920,12 +1920,12 @@ export function subscribeAllAccountsUsage(
     window.removeEventListener(ALL_ACCOUNTS_USAGE_CHANGE_EVENT, onStoreChange);
 }
 
-const COMPACT_MODEL_LABELS_KEY = "monocode.compactModelLabels";
+const COMPACT_MODEL_LABELS_KEY = "hari.compactModelLabels";
 
 export const COMPACT_MODEL_LABELS_DEFAULT = false;
 
 export const COMPACT_MODEL_LABELS_CHANGE_EVENT =
-  "monocode:compact-model-labels-change";
+  "hari:compact-model-labels-change";
 
 export function loadCompactModelLabels(): boolean {
   try {
@@ -2073,10 +2073,10 @@ export const ACTIVE_PANE_STYLES = ["static", "status"] as const;
 export type ActivePaneStyle = (typeof ACTIVE_PANE_STYLES)[number];
 
 const activePaneStyleSetting = storedChoice<ActivePaneStyle>(
-  "monocode.activePaneStyle",
+  "hari.activePaneStyle",
   ACTIVE_PANE_STYLES,
   "static",
-  "monocode:active-pane-style-change",
+  "hari:active-pane-style-change",
 );
 export const loadActivePaneStyle = activePaneStyleSetting.load;
 export const saveActivePaneStyle = activePaneStyleSetting.save;
@@ -2090,10 +2090,10 @@ export const INACTIVE_PANE_DIMS = ["off", "subtle", "strong"] as const;
 export type InactivePaneDim = (typeof INACTIVE_PANE_DIMS)[number];
 
 const inactivePaneDimSetting = storedChoice<InactivePaneDim>(
-  "monocode.inactivePaneDim",
+  "hari.inactivePaneDim",
   INACTIVE_PANE_DIMS,
   "off",
-  "monocode:inactive-pane-dim-change",
+  "hari:inactive-pane-dim-change",
 );
 export const loadInactivePaneDim = inactivePaneDimSetting.load;
 export const saveInactivePaneDim = inactivePaneDimSetting.save;
@@ -2104,9 +2104,9 @@ export const subscribeInactivePaneDim = inactivePaneDimSetting.subscribe;
  * title on cards and tabs. On by default; chats without a label are unchanged.
  */
 const sessionLabelsSetting = storedToggle(
-  "monocode.sessionLabels",
+  "hari.sessionLabels",
   true,
-  "monocode:session-labels-change",
+  "hari:session-labels-change",
 );
 export const loadSessionLabels = sessionLabelsSetting.load;
 export const saveSessionLabels = sessionLabelsSetting.save;
@@ -2118,9 +2118,9 @@ export const subscribeSessionLabels = sessionLabelsSetting.subscribe;
  * keep the usual hover.
  */
 const sessionMetadataHoverSetting = storedToggle(
-  "monocode.sessionMetadataHover",
+  "hari.sessionMetadataHover",
   true,
-  "monocode:session-metadata-hover-change",
+  "hari:session-metadata-hover-change",
 );
 export const loadSessionMetadataHover = sessionMetadataHoverSetting.load;
 export const saveSessionMetadataHover = sessionMetadataHoverSetting.save;
@@ -2135,11 +2135,11 @@ export const SESSION_OVERVIEW_RETURN_CHOICES = ["off", "2", "5", "10", "15", "30
 export type SessionOverviewReturnChoice = (typeof SESSION_OVERVIEW_RETURN_CHOICES)[number];
 
 const sessionOverviewReturnSetting = storedChoice<SessionOverviewReturnChoice>(
-  "monocode.sessionOverviewReturn",
+  "hari.sessionOverviewReturn",
   SESSION_OVERVIEW_RETURN_CHOICES,
   // Off by default (fork, L-232): the overview opens only when you open it.
   "off",
-  "monocode:session-overview-return-change",
+  "hari:session-overview-return-change",
 );
 export const loadSessionOverviewReturn = sessionOverviewReturnSetting.load;
 export const saveSessionOverviewReturn = sessionOverviewReturnSetting.save;
@@ -2150,8 +2150,8 @@ export function sessionOverviewReturnMs(choice: SessionOverviewReturnChoice): nu
   return choice === "off" ? null : Number(choice) * 60_000;
 }
 
-const GPU_TERMINAL_RENDERING_KEY = "monocode.gpuTerminalRendering";
-const GPU_TERMINAL_RENDERING_EVENT = "monocode:gpu-terminal-rendering-change";
+const GPU_TERMINAL_RENDERING_KEY = "hari.gpuTerminalRendering";
+const GPU_TERMINAL_RENDERING_EVENT = "hari:gpu-terminal-rendering-change";
 
 /** Off by default: WebGL terminals are experimental (fork, L-99). */
 export function loadGpuTerminalRendering(): boolean {
@@ -2187,7 +2187,7 @@ export function subscribeGpuTerminalRendering(
   };
 }
 
-const IDLE_AGENT_LIMIT_KEY = "monocode.idleAgentLimit";
+const IDLE_AGENT_LIMIT_KEY = "hari.idleAgentLimit";
 
 /** How many finished conversations keep their agent CLI warm. */
 export const IDLE_AGENT_LIMITS = [0, 1, 2, 3, 5] as const;
@@ -2216,8 +2216,8 @@ export function saveIdleAgentLimit(value: IdleAgentLimit) {
 
 const CTRL = IS_MAC ? "⌃" : "Ctrl+";
 
-const PROCESS_MONITOR_KEY = "monocode.processMonitor";
-const PROCESS_MONITOR_EVENT = "monocode:process-monitor-change";
+const PROCESS_MONITOR_KEY = "hari.processMonitor";
+const PROCESS_MONITOR_EVENT = "hari:process-monitor-change";
 export function loadProcessMonitor(): boolean {
   try {
     return localStorage.getItem(PROCESS_MONITOR_KEY) === "1";
@@ -2311,7 +2311,7 @@ export const KEYBINDINGS: KeybindingRow[] = [
     keys: `${MOD}${SHIFT}U`,
     when: "Chat open",
   },
-  { command: "App: Toggle Mono", keys: `${MOD}I`, when: "Project with a mono" },
+  { command: "App: Toggle Sakha", keys: `${MOD}I`, when: "Project with a sakha" },
   {
     command: "Composer: Toggle Workspace",
     keys: `${MOD}${SHIFT}G`,
@@ -2409,8 +2409,8 @@ export const KEYBINDINGS: KeybindingRow[] = [
   { command: "Editor: Replace", keys: `${MOD}${ALT}F`, when: "editorFocus" },
 ];
 
-const KEYBINDING_OVERRIDES_KEY = "monocode.keybindingOverrides";
-const KEYBINDINGS_CHANGE_EVENT = "monocode:keybindings-change";
+const KEYBINDING_OVERRIDES_KEY = "hari.keybindingOverrides";
+const KEYBINDINGS_CHANGE_EVENT = "hari:keybindings-change";
 
 export type KeybindingOverride = {
   disabled?: boolean;

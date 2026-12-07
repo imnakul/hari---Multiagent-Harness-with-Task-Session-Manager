@@ -1,6 +1,6 @@
 /**
  * Fork (L-273): grouping and labels for Settings → Storage, the gallery of
- * files MonoCode saved for chat attachments. The scan comes from the
+ * files Hari saved for chat attachments. The scan comes from the
  * `attachment_storage_scan` command; this module stays pure for tests.
  */
 import { pathKey, projectName, prettyCwd } from "../../../shared/lib/paths";

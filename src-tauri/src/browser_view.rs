@@ -1,12 +1,12 @@
 //! The Browser (L-203, L-207): web pages drawn inside the main window as child
 //! webviews, one per Browser tab. The frontend owns the toolbar and tells this
 //! module where the page area sits (physical pixels) and when to show or hide
-//! it, since a native view always paints above MonoCode's own menus and dialogs.
+//! it, since a native view always paints above Hari's own menus and dialogs.
 //!
 //! Pages are remote origins, so the app's capabilities (local origin only)
 //! give them no IPC access. They run in their own WebView2 profile
 //! (`browser-profile`), so saved passwords and cookies never mix with
-//! MonoCode's own webview. On Windows the Chrome DevTools Protocol supplies
+//! Hari's own webview. On Windows the Chrome DevTools Protocol supplies
 //! screenshots, console and network rows, and the pick tool's bridge.
 
 use std::collections::HashMap;
@@ -20,7 +20,7 @@ use tauri::{
     Webview, WebviewBuilder, WebviewUrl,
 };
 
-const LABEL_PREFIX: &str = "monocode-browser-";
+const LABEL_PREFIX: &str = "hari-browser-";
 const HOST_WINDOW: &str = "main";
 const STATE_EVENT: &str = "browser://state";
 const PICK_EVENT: &str = "browser://pick";
@@ -28,11 +28,11 @@ const DEVTOOLS_EVENT: &str = "browser://devtools";
 const DOWNLOAD_EVENT: &str = "browser://download";
 const NEW_TAB_EVENT: &str = "browser://new-tab";
 const CONTEXT_MENU_EVENT: &str = "browser://context-menu";
-const BRIDGE: &str = "__monocodeBridge";
+const BRIDGE: &str = "__hariBridge";
 const PICKER_JS: &str = include_str!("browser_picker.js");
 /// Remembers what was right-clicked, so the menu's element items (L-215)
 /// can describe it afterwards.
-const CONTEXT_TARGET_JS: &str = "addEventListener('contextmenu',function(e){window.__monocodeContextTarget=(e.composedPath&&e.composedPath()[0])||e.target},true);";
+const CONTEXT_TARGET_JS: &str = "addEventListener('contextmenu',function(e){window.__hariContextTarget=(e.composedPath&&e.composedPath()[0])||e.target},true);";
 /// A page can call the bridge too; anything bigger than real picks is dropped.
 const MAX_BRIDGE_BYTES: usize = 128 * 1024;
 
@@ -48,7 +48,7 @@ struct TabsState {
     visible: bool,
     picking: HashMap<u32, String>,
     browser_pid: Option<u32>,
-    /// Fork (L-222): the zoom MonoCode set per tab, and whether a page is
+    /// Fork (L-222): the zoom Hari set per tab, and whether a page is
     /// loading. The page engine puts back a zoom it remembers for a site
     /// while a page loads; that is undone so the tab keeps its own zoom.
     zoom: HashMap<u32, TabZoom>,
@@ -155,7 +155,7 @@ fn tab_view<R: Runtime>(app: &AppHandle<R>, tab: u32) -> Result<Webview<R>, Stri
 
 fn picker_script(mode: &str) -> String {
     format!(
-        "{PICKER_JS}\n;window.__monocodePicker && window.__monocodePicker.start({});",
+        "{PICKER_JS}\n;window.__hariPicker && window.__hariPicker.start({});",
         json!(mode)
     )
 }
@@ -527,9 +527,8 @@ pub async fn browser_context_element(app: AppHandle, tab: u32) -> Result<Value, 
     let webview = tab_view(&app, tab)?;
     #[cfg(windows)]
     {
-        let expression = format!(
-            "{PICKER_JS};window.__monocodePicker && window.__monocodePicker.describeContext()"
-        );
+        let expression =
+            format!("{PICKER_JS};window.__hariPicker && window.__hariPicker.describeContext()");
         let result = native::cdp(
             &webview,
             "Runtime.evaluate",
@@ -596,7 +595,7 @@ pub async fn browser_pick(
         "off" => {
             tabs.lock().picking.remove(&tab);
             webview
-                .eval("window.__monocodePicker && window.__monocodePicker.stop()")
+                .eval("window.__hariPicker && window.__hariPicker.stop()")
                 .map_err(|e| e.to_string())
         }
         other => Err(format!("Unknown pick mode: {other}")),
@@ -895,7 +894,7 @@ mod native {
         read(&mut value).is_ok() && value.as_bool()
     }
 
-    /// Replaces Edge's right-click menu with MonoCode's (L-215), except in text
+    /// Replaces Edge's right-click menu with Hari's (L-215), except in text
     /// boxes, where Edge's menu keeps spelling and paste.
     unsafe fn hook_context_menu<R: Runtime>(
         core: &ICoreWebView2,
@@ -1194,13 +1193,13 @@ mod tests {
         assert!(parse_web_url("about:blank").is_ok());
         assert!(parse_web_url("file:///C:/Windows/win.ini").is_err());
         assert!(parse_web_url("javascript:alert(1)").is_err());
-        assert!(parse_web_url("monocode://settings").is_err());
+        assert!(parse_web_url("hari://settings").is_err());
         assert!(parse_web_url("example.com").is_err());
     }
 
     #[test]
     fn tab_labels_round_trip() {
-        assert_eq!(tab_of("monocode-browser-7"), Some(7));
+        assert_eq!(tab_of("hari-browser-7"), Some(7));
         assert_eq!(tab_of("main"), None);
     }
 

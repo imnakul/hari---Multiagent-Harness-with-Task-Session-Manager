@@ -101,14 +101,14 @@ import { useNativeHistory } from "../../provider-sessions/ui/useNativeHistory";
 import { isHistoryBlock } from "../../provider-sessions/model/history";
 import { canHarnessRemoteControl } from "../../../integrations/harness/core/registry";
 import {
-  monoForSession,
-  monoLook,
-  monosSnapshot,
-  subscribeMonos,
-} from "../../monos/model/mono";
-import { MonoHeader } from "../../monos/ui/MonoHeader";
-import { MonoComposer } from "../../monos/ui/MonoComposer";
-import type { LaunchedSessionView } from "../../monos/model/monoSpawnedSessions";
+  sakhaForSession,
+  sakhaLook,
+  sakhasSnapshot,
+  subscribeSakhas,
+} from "../../sakhas/model/sakha";
+import { SakhaHeader } from "../../sakhas/ui/SakhaHeader";
+import { SakhaComposer } from "../../sakhas/ui/SakhaComposer";
+import type { LaunchedSessionView } from "../../sakhas/model/sakhaSpawnedSessions";
 import {
   ModelControlPills,
   ModelPicker,
@@ -117,16 +117,16 @@ import {
 import { ContextMeter } from "./ContextMeter";
 import { UsageChips } from "../../../app/shell/UsageFooter";
 import type { RateLimitProvider } from "../../providers/model/rateLimits";
-import { MonoUsageLimitNotice } from "../../monos/ui/MonoUsageLimitNotice";
+import { SakhaUsageLimitNotice } from "../../sakhas/ui/SakhaUsageLimitNotice";
 import { QuestionForm } from "./QuestionForm";
 import {
-  monoMessageDeliveries,
-  monoPendingTranscriptBlocks,
-  visibleMonoCompletionMessages,
-} from "../../monos/model/monoMessaging";
+  sakhaMessageDeliveries,
+  sakhaPendingTranscriptBlocks,
+  visibleSakhaCompletionMessages,
+} from "../../sakhas/model/sakhaMessaging";
 import { MessageQueue } from "./MessageQueue";
-import { useMonoTranscript } from "../../monos/hooks/useMonoTranscript";
-import { MONO_PAGE_TURNS } from "../data/sessionStore";
+import { useSakhaTranscript } from "../../sakhas/hooks/useSakhaTranscript";
+import { SAKHA_PAGE_TURNS } from "../data/sessionStore";
 import { useComposerDockMotion } from "./useComposerDockMotion";
 import { MOD, SHIFT } from "../../../platform/tauri/platform";
 import {
@@ -167,7 +167,7 @@ import {
   subscribeProjectChatBackground,
 } from "../../projects/model/projectChatBackground";
 import { useProjectBackgroundEffect } from "../../projects/ui/useProjectBackgroundEffect";
-import { monoChatBackground } from "../../monos/model/monoBackground";
+import { sakhaChatBackground } from "../../sakhas/model/sakhaBackground";
 import { GradientBlurBackground } from "../../settings/ui/GradientBlurBackground";
 import {
   loadChatBackgroundPath,
@@ -217,27 +217,27 @@ export type SessionPaneProps = {
   inSplit: boolean;
   composerFocused: boolean;
   composerFocusToken?: number;
-  onShowMonoActivity?: (
+  onShowSakhaActivity?: (
     sessionId: string,
     turnId: string,
     blocks: Block[],
   ) => void;
-  monoActivityTurnId?: string;
-  onShowMonoSessions?: (sessionId: string, turnId: string, blocks: Block[]) => void;
-  monoSessionsTurnId?: string;
-  /** Open a session a Mono's turn launched, in the Mono's sidebar. */
-  onOpenMonoSession?: (
+  sakhaActivityTurnId?: string;
+  onShowSakhaSessions?: (sessionId: string, turnId: string, blocks: Block[]) => void;
+  sakhaSessionsTurnId?: string;
+  /** Open a session a Sakha's turn launched, in the Sakha's sidebar. */
+  onOpenSakhaSession?: (
     sessionId: string,
     turnId: string,
     blocks: Block[],
     launchedId: string,
   ) => void;
-  /** Live status of the sessions this Mono launched, by id. */
-  monoLaunchedSessions?: ReadonlyMap<string, LaunchedSessionView>;
-  /** The launched session open in the Mono's sidebar. */
-  openMonoSessionId?: string;
-  /** Shows plan usage by a Mono's composer; off where a footer shows it. */
-  monoComposerUsage?: boolean;
+  /** Live status of the sessions this Sakha launched, by id. */
+  sakhaLaunchedSessions?: ReadonlyMap<string, LaunchedSessionView>;
+  /** The launched session open in the Sakha's sidebar. */
+  openSakhaSessionId?: string;
+  /** Shows plan usage by a Sakha's composer; off where a footer shows it. */
+  sakhaComposerUsage?: boolean;
   /**
    * Fork (L-233): the composer's Terminal button shows or hides the project
    * terminal of this chat's project.
@@ -500,14 +500,14 @@ const LocalSessionPane = memo(function LocalSessionPane({
   onOpenFile,
   onOpenDiff,
   onCommitChanges,
-  onShowMonoActivity,
-  onShowMonoSessions,
-  monoSessionsTurnId,
-  monoActivityTurnId,
-  onOpenMonoSession,
-  monoLaunchedSessions,
-  openMonoSessionId,
-  monoComposerUsage = true,
+  onShowSakhaActivity,
+  onShowSakhaSessions,
+  sakhaSessionsTurnId,
+  sakhaActivityTurnId,
+  onOpenSakhaSession,
+  sakhaLaunchedSessions,
+  openSakhaSessionId,
+  sakhaComposerUsage = true,
   onToggleChatTerminal,
   terminalOpenProject,
   onOpenPlan,
@@ -569,7 +569,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
       visible &&
       !remoteSession &&
       !session.inboxAsk &&
-      !monoForSession(session.id),
+      !sakhaForSession(session.id),
     representedNativeIds,
     localBlocks: session.blocks,
     cutoffMs: session.blocks.find(
@@ -622,13 +622,13 @@ const LocalSessionPane = memo(function LocalSessionPane({
       ? history.state
       : undefined;
   const editLastTurnSupported =
-    !remote && !monoForSession(session.id) && canEditLastTurn(session);
+    !remote && !sakhaForSession(session.id) && canEditLastTurn(session);
   const editedPaths = useMemo(
     () => (session.busy ? undefined : sessionEditPaths(session.blocks)),
     [session.blocks, session.busy],
   );
   const messageDeliveries = useMemo(
-    () => monoMessageDeliveries(session),
+    () => sakhaMessageDeliveries(session),
     [session.queuedMessages, session.queueStatus],
   );
 
@@ -650,11 +650,11 @@ const LocalSessionPane = memo(function LocalSessionPane({
     loadNewThreadBackgroundEffect,
   );
   // Renames, instructions and mascot picks re-render the agent's look.
-  useSyncExternalStore(subscribeMonos, monosSnapshot);
-  const mono = monoForSession(session.id);
-  const agent = mono ? monoLook(mono) : undefined;
+  useSyncExternalStore(subscribeSakhas, sakhasSnapshot);
+  const sakha = sakhaForSession(session.id);
+  const agent = sakha ? sakhaLook(sakha) : undefined;
   const paneRow = useRef<HTMLDivElement>(null);
-  // Session overview (L-191, L-192): docked right; not for Monos, inbox asks or remote chats.
+  // Session overview (L-191, L-192): docked right; not for Sakhas, inbox asks or remote chats.
   const panelEnabled = !agent && !session.inboxAsk && !remote;
   const panelView = useSessionPanelView();
   // Coming back to a chat after the chosen wait opens the overview on its
@@ -753,9 +753,9 @@ const LocalSessionPane = memo(function LocalSessionPane({
     },
     [session.id],
   );
-  // A Mono shows only its own background, never the project's or the app's.
-  const projectBackground = mono
-    ? monoChatBackground(mono.id)
+  // A Sakha shows only its own background, never the project's or the app's.
+  const projectBackground = sakha
+    ? sakhaChatBackground(sakha.id)
     : loadProjectChatBackgroundSettings(projectKey(session.cwd));
   const projectBackgroundUrl = useProjectBackgroundEffect(
     projectBackground?.path ?? null,
@@ -902,9 +902,9 @@ const LocalSessionPane = memo(function LocalSessionPane({
   const onJumpToBottomReady = useCallback((jump: () => void) => {
     jumpToBottomRef.current = jump;
   }, []);
-  const monoTranscript = useMonoTranscript(
+  const sakhaTranscript = useSakhaTranscript(
     session,
-    !!monoForSession(session.id),
+    !!sakhaForSession(session.id),
   );
   const revealBlockRef = useRef<((blockId: string) => boolean) | null>(null);
   const onRevealReady = useCallback((reveal: (blockId: string) => boolean) => {
@@ -931,13 +931,13 @@ const LocalSessionPane = memo(function LocalSessionPane({
     async (blockId: string | null, query?: string, quote?: string) => {
       if (navigateBlockRef.current?.(blockId, query, quote)) return true;
       if (!blockId) return false;
-      if (!(await monoTranscript.reveal(blockId))) return false;
+      if (!(await sakhaTranscript.reveal(blockId))) return false;
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => resolve()),
       );
       return navigateBlockRef.current?.(blockId, query, quote) ?? false;
     },
-    [monoTranscript.reveal],
+    [sakhaTranscript.reveal],
   );
   const jumpRequest = useSyncExternalStore(
     subscribeTranscriptJump,
@@ -1030,7 +1030,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
     remote ||
     !!session.inboxAsk ||
     !!session.worktreeRemoved ||
-    monoTranscript.viewingOlderPage ||
+    sakhaTranscript.viewingOlderPage ||
     !!draftBlock;
   const showDeckProjectPicker = isEmpty && !looksLikeProject(session.cwd);
   // The agent's input always sits at the bottom, like a chat.
@@ -1448,7 +1448,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
             {remoteSessionLoading ? null : isEmpty ? (
               agent ? (
                 <div className="scrollbar-none h-full min-h-0 overflow-y-auto">
-                  <MonoHeader agent={agent} greeting />
+                  <SakhaHeader agent={agent} greeting />
                 </div>
               ) : session.inboxAsk ? (
                 <div className="scrollbar-none h-full min-h-0 overflow-y-auto">
@@ -1481,30 +1481,30 @@ const LocalSessionPane = memo(function LocalSessionPane({
                 >
                   <AgentTranscript
                     blocks={
-                      agent && !monoTranscript.viewingOlderPage
-                        ? monoPendingTranscriptBlocks(
+                      agent && !sakhaTranscript.viewingOlderPage
+                        ? sakhaPendingTranscriptBlocks(
                             session,
-                            monoTranscript.blocks,
+                            sakhaTranscript.blocks,
                           )
                         : agent
-                          ? monoTranscript.blocks
+                          ? sakhaTranscript.blocks
                           : history.transcriptBlocks
                     }
                     sessionId={remoteSession ? undefined : session.id}
-                    historicalBlockIds={monoTranscript.historicalBlockIds}
-                    initialTurns={agent ? MONO_PAGE_TURNS : undefined}
-                    pageSize={agent ? MONO_PAGE_TURNS : undefined}
-                    hasEarlier={monoTranscript.hasEarlier}
+                    historicalBlockIds={sakhaTranscript.historicalBlockIds}
+                    initialTurns={agent ? SAKHA_PAGE_TURNS : undefined}
+                    pageSize={agent ? SAKHA_PAGE_TURNS : undefined}
+                    hasEarlier={sakhaTranscript.hasEarlier}
                     loadEarlierOnScroll={!!agent}
                     onLoadEarlier={
-                      agent ? monoTranscript.loadEarlier : undefined
+                      agent ? sakhaTranscript.loadEarlier : undefined
                     }
                     onReturnToLatest={
-                      monoTranscript.viewingOlderPage
-                        ? monoTranscript.latest
+                      sakhaTranscript.viewingOlderPage
+                        ? sakhaTranscript.latest
                         : undefined
                     }
-                    busy={!!session.busy && !monoTranscript.viewingOlderPage}
+                    busy={!!session.busy && !sakhaTranscript.viewingOlderPage}
                     externalTurnId={session.externalTurnId}
                     visible={visible}
                     cwd={workCwd}
@@ -1528,18 +1528,18 @@ const LocalSessionPane = memo(function LocalSessionPane({
                         : undefined
                     }
                     onShowWork={
-                      agent && onShowMonoActivity
+                      agent && onShowSakhaActivity
                         ? (turnId, blocks) =>
-                            onShowMonoActivity(session.id, turnId, blocks)
+                            onShowSakhaActivity(session.id, turnId, blocks)
                         : undefined
                     }
-                    activeWorkTurnId={monoActivityTurnId}
-                    onShowSessions={agent && onShowMonoSessions ? (turnId, blocks) => onShowMonoSessions(session.id, turnId, blocks) : undefined}
-                    activeSessionsTurnId={monoSessionsTurnId}
+                    activeWorkTurnId={sakhaActivityTurnId}
+                    onShowSessions={agent && onShowSakhaSessions ? (turnId, blocks) => onShowSakhaSessions(session.id, turnId, blocks) : undefined}
+                    activeSessionsTurnId={sakhaSessionsTurnId}
                     onOpenSession={
-                      agent && onOpenMonoSession
+                      agent && onOpenSakhaSession
                         ? (turnId, blocks, launchedId) =>
-                            onOpenMonoSession(
+                            onOpenSakhaSession(
                               session.id,
                               turnId,
                               blocks,
@@ -1547,9 +1547,9 @@ const LocalSessionPane = memo(function LocalSessionPane({
                             )
                         : undefined
                     }
-                    launchedSessions={monoLaunchedSessions}
-                    openSessionId={openMonoSessionId}
-                    // A Mono's turn keeps copy, save as note and the time.
+                    launchedSessions={sakhaLaunchedSessions}
+                    openSessionId={openSakhaSessionId}
+                    // A Sakha's turn keeps copy, save as note and the time.
                     daySeparators={!!agent}
                     hideTurnMetrics={!!agent}
                     harness={session.harness}
@@ -1680,7 +1680,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
                     onScrollerChange={setTranscriptScroller}
                     editingLastTurn={editingLastTurn}
                     onEditLastTurn={
-                      editLastTurnSupported && !monoTranscript.viewingOlderPage
+                      editLastTurnSupported && !sakhaTranscript.viewingOlderPage
                         ? () => {
                             onFocus(session.id);
                             recallLastTurnRef.current?.();
@@ -1723,7 +1723,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
                     visible={visible}
                     focused={focused}
                     onNavigate={navigateBlock}
-                    onSearch={monoTranscript.search}
+                    onSearch={sakhaTranscript.search}
                     side={
                       session.linkedWorkItemUpdateCard &&
                       session.linkedWorkItemUpdateCard.status !== "loading"
@@ -1732,7 +1732,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
                     }
                   />
                 ) : null}
-                {/* One mark per message would crowd a Mono's endless chat. */}
+                {/* One mark per message would crowd a Sakha's endless chat. */}
                 {agent ? null : (
                   <PromptOutline
                     blocks={session.blocks}
@@ -1745,8 +1745,8 @@ const LocalSessionPane = memo(function LocalSessionPane({
                 <TranscriptJumpToBottom
                   visibility={jumpVisibility}
                   onJump={() => {
-                    if (monoTranscript.viewingOlderPage) {
-                      monoTranscript.latest();
+                    if (sakhaTranscript.viewingOlderPage) {
+                      sakhaTranscript.latest();
                       requestAnimationFrame(() => jumpToBottomRef.current?.());
                     } else jumpToBottomRef.current?.();
                   }}
@@ -1764,7 +1764,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
               {agent ? (
                 <>
                   <MessageQueue
-                    messages={visibleMonoCompletionMessages(session)}
+                    messages={visibleSakhaCompletionMessages(session)}
                     status={session.queueStatus}
                     sendingId={session.sendingQueuedMessageId}
                     onDelete={(messageId) =>
@@ -1783,7 +1783,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
                     />
                   ) : null}
                   {session.usageLimit ? (
-                    <MonoUsageLimitNotice
+                    <SakhaUsageLimitNotice
                       session={session}
                       onModelChange={(harness, model) =>
                         onModelChange(session.id, harness, model)
@@ -1800,7 +1800,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
                       }
                     />
                   ) : null}
-                  <MonoComposer
+                  <SakhaComposer
                     key={session.id}
                     sessionId={session.id}
                     name={agent.name}
@@ -1823,14 +1823,14 @@ const LocalSessionPane = memo(function LocalSessionPane({
                       session.busy ? () => onStop(session.id) : undefined
                     }
                     // The plan's usage, as the session footer shows it,
-                    // which a Mono in full view covers. Its account moves
+                    // which a Sakha in full view covers. Its account moves
                     // with the usage-limit notice, not here. A narrow chat
                     // drops it first, then shows the model controls as icons.
                     tools={
-                      monoComposerUsage ? (
+                      sakhaComposerUsage ? (
                         <div className="flex shrink-0 items-center gap-0.5 text-[11px] text-content/55 @max-md:hidden">
                           <UsageChips
-                            providers={monoUsageProviders(session.harness)}
+                            providers={sakhaUsageProviders(session.harness)}
                             session={{
                               id: session.id,
                               harness: session.harness,
@@ -1873,7 +1873,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
                             onModelSettingsChange(session.id, settings)
                           }
                         />
-                        {/* A Mono is one long conversation; this is how full
+                        {/* A Sakha is one long conversation; this is how full
                             its current thread is. It rotates threads itself,
                             so there is nothing to compact here. */}
                         <div className="grid size-6.5 place-items-center rounded-md transition-colors hover:bg-content/8">
@@ -1924,8 +1924,8 @@ const LocalSessionPane = memo(function LocalSessionPane({
   );
 });
 
-/** The providers whose plan usage a Mono on `harness` shows by its composer. */
-function monoUsageProviders(harness: HarnessId): RateLimitProvider[] {
+/** The providers whose plan usage a Sakha on `harness` shows by its composer. */
+function sakhaUsageProviders(harness: HarnessId): RateLimitProvider[] {
   return harness === "claude" ||
     harness === "codex" ||
     harness === "opencode" ||

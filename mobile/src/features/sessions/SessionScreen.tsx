@@ -60,11 +60,11 @@ import {
 import { GlassBlurTarget, GlassPresence, LiquidView } from "@/ui/LiquidView";
 import { DitherLoading } from "@/ui/DitherLoading";
 import { useDrawerActions, useHasDrawer, useSceneSwapping, useSceneSwitching } from "@/ui/ScenePager";
-import { UnreadDot, useAnyUnreadMono } from "@/features/workspace/UnreadDot";
+import { UnreadDot, useAnyUnreadSakha } from "@/features/workspace/UnreadDot";
 import { themedStyles, useColors } from "@/ui/theme";
 
 export const HEADER_HEIGHT = 44;
-/** The frame's own header (a mono's) below the status bar: flush with it, so
+/** The frame's own header (a sakha's) below the status bar: flush with it, so
  *  its buttons sit level with the native header's on a project. The drawer's
  *  header sits there too. */
 export const HEADER_GAP = 0;
@@ -223,7 +223,7 @@ export type Chrome = {
   /** Plain header title; omit for a bare header. */
   title?: string;
   subtitle?: string;
-  /** Glass pill in the header, e.g. a mono's mascot and name, or a session's
+  /** Glass pill in the header, e.g. a sakha's mascot and name, or a session's
    * title over its project and branch. Wins over `title`. */
   pill?: { icon?: ReactNode; label: string; subtitle?: string; onPress?: () => void };
   /** Any element for the header's centre, e.g. a view switch. Wins over `pill` and `title`. */
@@ -257,7 +257,7 @@ const ChromeContext = createContext<(path: string, chrome: Chrome) => void>(
 /**
  * A main-pane screen. Hands its header text and composer to the persistent
  * SessionFrame and renders only its content, so moving between screens (say a
- * mono and a project) swaps the content without rebuilding the header, composer
+ * sakha and a project) swaps the content without rebuilding the header, composer
  * and blur around it. Set in a layout effect, so the frame updates before paint.
  */
 export function SessionScreen({
@@ -333,7 +333,7 @@ export function SessionFrame({
    *  It takes the place of this frame's own. */
   nativeHeaderHeight?: number;
   /** Draws no header or composer of its own, as for a native header, for
-   *  screens that bring their own frame or none (the Monos-only layout). */
+   *  screens that bring their own frame or none (the Sakhas-only layout). */
   standAside?: boolean;
 }) {
   const colors = useColors();
@@ -453,7 +453,7 @@ export function SessionFrame({
         key: centerKey(layer),
         still: false,
       }));
-  // The right of the header only rolls when it changes, say from a mono's
+  // The right of the header only rolls when it changes, say from a sakha's
   // button to a project's. Between screens sharing the centre it swaps in
   // place, as from a session's new-session button to the empty session's
   // background one, and moving between sessions keeps the one button.
@@ -468,11 +468,11 @@ export function SessionFrame({
           key: sharedTrailingKey(layer.path, layer.chrome),
           still: false,
         }));
-  // The menu button opens the drawer of projects and monos.
+  // The menu button opens the drawer of projects and sakhas.
   const drawer = useDrawerActions();
   const hasDrawer = useHasDrawer();
-  // Dotted while a mono has a reply the user hasn't seen.
-  const unread = useAnyUnreadMono();
+  // Dotted while a sakha has a reply the user hasn't seen.
+  const unread = useAnyUnreadSakha();
   const insets = useSafeAreaInsets();
   const extraContentPadding = useSharedValue(0);
   const restingHeight = useRef<number | null>(null);
@@ -601,7 +601,7 @@ export function SessionFrame({
         <JumpToEndContext value={jump}>
           <SessionLayoutContext value={layout}>
             {/* No textInputNativeID: with it, iOS gives the focused composer an
-                invisible accessory view and defers its blur a frame. A Mono's
+                invisible accessory view and defers its blur a frame. A Sakha's
                 chat popped mid-edit then keeps the keyboard over the list, and
                 the next chat's field can't take focus. It only carries an
                 offset, which nothing here sets. */}
@@ -709,7 +709,7 @@ export function SessionFrame({
                     <View>
                       <CircleButton
                         icon="sidebar"
-                        label={unread ? "Projects and monos, new replies" : "Projects and monos"}
+                        label={unread ? "Projects and sakhas, new replies" : "Projects and sakhas"}
                         onPress={drawer.open}
                       />
                       {unread ? <UnreadDot /> : null}
@@ -801,7 +801,7 @@ const RESUME_SETTLE_MS = 400;
 export function useKeyboardLift(offset: number, owner?: RefObject<TextInput | null>) {
   const height = useSharedValue(0);
   const progress = useSharedValue(0);
-  // With an owner, only the keyboard raised for it. A Mono's chat popped
+  // With an owner, only the keyboard raised for it. A Sakha's chat popped
   // mid-edit takes its keyboard out sideways with it, so the keyboard's
   // height holds until the pop ends; the list's search would wait over it,
   // then drop.

@@ -6,7 +6,7 @@ import { readTabsMemory, tabRoute } from "@/features/tabs/tabsMemory";
 
 /**
  * Fork (Hari, L-412): the Tabs layout's five tabs, Sessions in the middle
- * (L-422: Share, Computer, Sessions, Recent (route `running`, L-427), More; Monos opens from More);
+ * (L-422: Share, Computer, Sessions, Recent (route `running`, L-427), More; Sakhas opens from More);
  * each loads on first visit and freezes when left. The scenes are clear, so
  * the wallpaper the root stack draws behind them shows through. The
  * navigator's own animation stays off, or no tab ever freezes: TabScreen
@@ -32,7 +32,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="running" />
       <Tabs.Screen name="more" />
       {/* Fork (Hari, L-422): off the bar, opened from More. */}
-      <Tabs.Screen name="monos" options={{ href: null }} />
+      <Tabs.Screen name="sakhas" options={{ href: null }} />
     </Tabs>
   );
 }

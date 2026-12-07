@@ -1,15 +1,18 @@
 This repository is indexed with SocratiCode. Follow the global SocratiCode
 usage rules.
 
-This is a fork of MonoCode with Windows support and local features. Before any change,
+This is Hari (`imnakul/hari`): an all-in-one agent workspace built on an upstream open-source
+app, with Windows support, a phone app and many local features. How it was renamed from the
+upstream app, and how to keep taking upstream changes, is in `monocode2harimigration.md`.
+Before any change,
 read `docs/WORKING-AGREEMENT.md` (short: rules, task tiers, tests, records). Then open only
 the docs the task needs, using the map below. Do not read whole large files; search them by
 keyword (`grep -n`) and open the matching section.
 
-Commands: run `just` at the repo root to list every command (desktop, Hari, Metro, phone
-over adb, checks, release). Recipes run in Windows PowerShell.
+Commands: run `just` at the repo root to list every command (desktop, phone app, Metro,
+phone over adb, checks, release). Recipes run in Windows PowerShell.
 
-Every feature or fix that exists only in this fork (not in upstream MonoCode) gets a row in
+Every feature or fix that exists only in this fork (not in upstream) gets a row in
 `docs/LOCAL-FEATURES.md` in the same task, plus its one-line Index entry. Every change gets a
 short entry in the Current changelog file.
 
@@ -23,6 +26,7 @@ short entry in the Current changelog file.
 | `docs/specs/SPECS.md` | Medium or Large tasks, or when resuming planned work | Index with status; open the one spec you need. Done specs are in `docs/specs/archive/`: open only when a task needs that history |
 | `docs/WINDOWS-CHANGES.md` | Windows-specific work, builds, installers, CRLF/console/PTY issues | Read the index table at the top, then jump to one section |
 | `docs/NOTES.md` | Taking upstream changes in (intake runbook); product calls (§0) are decided and not reopened | |
+| `monocode2harimigration.md` | Upstream merges (re-run `node scripts/rebrand.mjs --apply`), data import, names, release setup | Every rename and why; the files allowed to keep the former names |
 | `docs/notes/archive/upstream-merge-*.md` | During an upstream merge, for past conflict decisions | |
 | `docs/PLANNED.md` | Roadmap or "what next" questions | |
 | `docs/FEATURES.md` | Comparing with the T3 reference app | |
@@ -60,11 +64,11 @@ When building any screen, panel, menu or control, on desktop or in Hari:
 - Animate with transform and opacity, not width, height or position, and load heavy content
   after an opening animation ends.
 
-## Desktop UI verification from MonoCode
+## Desktop UI verification from Hari
 
 Do not assign native desktop UI inspection or smoke tests to an agent running
-inside MonoCode. This includes trying to drive the Tauri window with
-computer-use tools. The MonoCode agent should complete source review,
+inside Hari. This includes trying to drive the Tauri window with
+computer-use tools. The Hari agent should complete source review,
 automated tests, and builds, then report the desktop behaviors still to check
 as a short manual checklist. We run those checks ourselves or in a separate
 Codex session with desktop access. Specs and handoff prompts must keep that

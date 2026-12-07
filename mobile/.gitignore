@@ -39,5 +39,5 @@ yarn-error.*
 # generated native folders
 /ios
 /android
-modules/monocode-link/ios/*.xcframework/
-modules/monocode-link/android/src/main/jniLibs/
+modules/hari-link/ios/*.xcframework/
+modules/hari-link/android/src/main/jniLibs/

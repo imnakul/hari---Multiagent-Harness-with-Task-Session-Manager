@@ -1,5 +1,5 @@
 /**
- * Fork (L-273): Settings → Storage. A gallery of the files MonoCode saved for
+ * Fork (L-273): Settings → Storage. A gallery of the files Hari saved for
  * chat attachments (pasted files and the copies Interactive Claude read),
  * grouped by chat or project, with open, copy, show in folder and delete.
  */
@@ -347,7 +347,7 @@ export function StorageSettings({
             onClick={() =>
               void deleteFiles(
                 shown.files,
-                filtered ? filterScope : "saved by MonoCode (all of them)",
+                filtered ? filterScope : "saved by Hari (all of them)",
               )
             }
           >
@@ -436,7 +436,7 @@ function deleteScope(group: StorageGroup, scope: string): string {
     case "unlinked":
       return `not linked to a chat${dates}`;
     case "all":
-      return scope || "saved by MonoCode (all of them)";
+      return scope || "saved by Hari (all of them)";
   }
 }
 

@@ -40,7 +40,7 @@ export type LinkStreamState =
   | { phase: "connecting" }
   | { phase: "live" }
   | { phase: "retrying"; error: string }
-  /** The computer runs a MonoCode from before the stream. */
+  /** The computer runs a Hari from before the stream. */
   | { phase: "unsupported" };
 
 type Command = <T>(method: string, params?: object, id?: string) => Promise<T>;
@@ -173,7 +173,7 @@ export function linkComputer(): string | null {
 
 /**
  * Fork (Hari, L-281): whether a write can wait in the outbox for the computer:
- * paired, and the computer isn't a MonoCode from before the stream.
+ * paired, and the computer isn't a Hari from before the stream.
  */
 export function linkCanQueue(): boolean {
   return current !== null && state.phase !== "unsupported";

@@ -13,11 +13,11 @@ const row: ProviderConversation = {
   cwd: "/repo",
   updatedAt: 1,
   archived: false,
-  monocodeSessionId: null,
+  hariSessionId: null,
 };
 
 describe("provider conversation RC status", () => {
-  it("uses live confirmation for a regular MonoCode chat sharing the native ID", () => {
+  it("uses live confirmation for a regular Hari chat sharing the native ID", () => {
     const session = {
       ...newSession("claude", "/repo"),
       providerSessionId: "native",
@@ -31,7 +31,7 @@ describe("provider conversation RC status", () => {
   it("shows Paused for a saved choice when its mapped chat has no live process", () => {
     expect(
       conversationRemoteControl(
-        { ...row, monocodeSessionId: "saved" },
+        { ...row, hariSessionId: "saved" },
         [],
         new Set(["saved"]),
       )?.label,

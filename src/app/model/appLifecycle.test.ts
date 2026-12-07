@@ -429,9 +429,9 @@ describe("confirming reload", () => {
   it("allows reload after unsaved changes are confirmed", async () => {
     await expect(confirmReload(true)).resolves.toBe(true);
     expect(ask).toHaveBeenCalledWith(
-      "Reload MonoCode and discard unsaved changes?",
+      "Reload Hari and discard unsaved changes?",
       {
-        title: "MonoCode",
+        title: "Hari",
         kind: "warning",
         okLabel: "Reload",
       },

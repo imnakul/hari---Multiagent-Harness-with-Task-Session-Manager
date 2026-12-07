@@ -4,7 +4,7 @@
  * turns can only use `activity.*` app actions.
  */
 
-export const ACTIVITY_ASK_KEY = "monocode.activityAsk.v1";
+export const ACTIVITY_ASK_KEY = "hari.activityAsk.v1";
 
 export type AskRegistry = { ids: string[]; lastOpenId: string | null };
 

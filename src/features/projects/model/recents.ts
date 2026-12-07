@@ -1,12 +1,12 @@
 import { pathKey, prettyCwd, slash } from "../../../shared/lib/paths";
 import { REMOTE_PATH_PREFIX } from "../../../shared/lib/remotePaths";
 
-const KEY = "monocode.recentProjects";
-const RAIL_ORDER_KEY = "monocode.projectRailOrder";
-const RAIL_PINNED_KEY = "monocode.projectRailPinned";
-const ARCHIVED_KEY = "monocode.archivedProjects";
-const ARCHIVED_CHANGED = "monocode:archived-projects-changed";
-const PROJECT_PATHS_CHANGED = "monocode:project-paths-changed";
+const KEY = "hari.recentProjects";
+const RAIL_ORDER_KEY = "hari.projectRailOrder";
+const RAIL_PINNED_KEY = "hari.projectRailPinned";
+const ARCHIVED_KEY = "hari.archivedProjects";
+const ARCHIVED_CHANGED = "hari:archived-projects-changed";
+const PROJECT_PATHS_CHANGED = "hari:project-paths-changed";
 const MAX = 20;
 
 export type RecentProject = {
@@ -56,13 +56,13 @@ export function loadRecents(): RecentProject[] {
 }
 
 /**
- * Fork (L-472): a chat with no project runs in `~/.monocode/scratch/<id>`,
+ * Fork (L-472): a chat with no project runs in `~/.hari/scratch/<id>`,
  * which is not a project. Mirrors `isScratchCwd` in
  * `sessions/model/session.ts`; inlined because that module's imports lead
  * back here.
  */
 function isScratchChatFolder(path: string): boolean {
-  return path.replace(/\\/g, "/").includes("/.monocode/scratch/");
+  return path.replace(/\\/g, "/").includes("/.hari/scratch/");
 }
 
 function save(next: RecentProject[]) {

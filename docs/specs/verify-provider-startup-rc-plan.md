@@ -17,7 +17,7 @@
 
 ## Out of scope
 
-- **Codex Remote Control.** Codex's `codex remote-control` works at the host level: it pairs the whole machine's Codex app-server daemon with the ChatGPT mobile app. It is not a per-chat switch, and the CLI-only phone flow is not documented as ready ([openai/codex discussion #21935](https://github.com/openai/codex/discussions/21935)). MonoCode runs Codex chats in its own app-server process, so a paired phone would not see them. Supporting it would mean moving Codex chats onto the shared daemon and granting the phone whole-machine access, which needs its own research spec. Codex chats therefore keep showing only "This computer" (and "Cloud" where available).
+- **Codex Remote Control.** Codex's `codex remote-control` works at the host level: it pairs the whole machine's Codex app-server daemon with the ChatGPT mobile app. It is not a per-chat switch, and the CLI-only phone flow is not documented as ready ([openai/codex discussion #21935](https://github.com/openai/codex/discussions/21935)). Hari runs Codex chats in its own app-server process, so a paired phone would not see them. Supporting it would mean moving Codex chats onto the shared daemon and granting the phone whole-machine access, which needs its own research spec. Codex chats therefore keep showing only "This computer" (and "Cloud" where available).
 - Remote Control for remote-host sessions (unchanged).
 - Session Manager's "Review" label (`src/features/session-board/sessionBoard.ts:108`) and the linked-work-item "Review" (`src/features/inbox/ui/LinkedWorkItemUpdateNotice.tsx:43`). Both mean pull-request review, which is a different thing.
 - Re-adding any work to cold start beyond what section 2 allows. See the 15 Sept lazy-startup policy in `docs/WINDOWS-CHANGES.md:299-330`.
@@ -44,7 +44,7 @@
   - then `runUpdateCheck()`.
 - The header `action` (`:4258-4280`) shows `TerminalSpinner` "Checking providers…", "Provider checks failed. Use Recheck to retry.", or a screen-reader-only "Provider checks complete."
 - Rows receive `initialLoading` (`:4350`) and own a per-row Recheck (`handleRecheck`, `:4818-4830`). Antigravity rechecks through `recheckAntigravityCatalog()`.
-- App opens a settings section via `openSettings(section)` (`App.tsx:12631`). Other code uses window events, for example `monocode:open-mcp-settings` (`App.tsx:12675-12680`, dispatched from `Composer.tsx:2022`).
+- App opens a settings section via `openSettings(section)` (`App.tsx:12631`). Other code uses window events, for example `hari:open-mcp-settings` (`App.tsx:12675-12680`, dispatched from `Composer.tsx:2022`).
 
 **4. Remote Control in "Work in"**
 - `src/features/sessions/ui/SessionPane.tsx:461-478` builds `remoteControlControls` for local Claude chats (`showRemoteControl`) and passes them to `WorkInPicker` (`:930-938`).
@@ -112,9 +112,9 @@ useEffect(() => {
 ```
 
 **Setting:**
-- In `src/features/settings/model/` (next to similar boolean settings), add `loadCheckProvidersOnStartup` / `saveCheckProvidersOnStartup`, key `monocode.checkProvidersOnStartup`, default `true`.
+- In `src/features/settings/model/` (next to similar boolean settings), add `loadCheckProvidersOnStartup` / `saveCheckProvidersOnStartup`, key `hari.checkProvidersOnStartup`, default `true`.
 - In `GeneralPage` (`SettingsView.tsx:958`), add a `Row` with a `Toggle`:
-  - label `Check providers when MonoCode opens`;
+  - label `Check providers when Hari opens`;
   - description `Runs a quick background check a moment after launch, so models are ready when you start.`;
   - place it in the group nearest app startup or behaviour, following that page's existing row pattern.
 
@@ -122,10 +122,10 @@ useEffect(() => {
 - New `src/features/providers/ui/ProviderCheckIndicator.tsx`. It reads the store with `useSyncExternalStore`.
 - **`checking`:** `TerminalSpinner` (`text-accent`, as in `TitleBar.tsx:281`) plus the text `Checking providers…`, `text-[11px] text-content/55`, `role="status"`, `aria-live="polite"`.
 - **`ready`** (only right after a run completes): a `Check` icon plus `Providers ready` for 2000 ms, then fade out (`transition-opacity duration-300`) and render nothing. Use a local timer keyed on `completedAt`; `motion-reduce` hides it without fading.
-- **`error`:** a `button` with a 6px `bg-amber-400` dot, `title`/`aria-label` `Some providers could not be checked. Open Providers settings`. Click dispatches `new Event("monocode:open-provider-settings")`. It stays until the next successful run.
+- **`error`:** a `button` with a 6px `bg-amber-400` dot, `title`/`aria-label` `Some providers could not be checked. Open Providers settings`. Click dispatches `new Event("hari:open-provider-settings")`. It stays until the next successful run.
 - **`idle`:** nothing.
 - **In `TitleBar.tsx`:** render `<ProviderCheckIndicator />` when not `embedded`, as the first child inside the trailing area (`:916-…`), wrapped in `flex items-center px-2`. It must render even when `trailingControls` would otherwise be null, so on macOS with no actions it still shows. Adjust the `trailingControls` condition so the wrapper renders when the indicator has something to show (expose `providerCheckVisible(snapshot)` from the module for this).
-- **In `App.tsx`:** listen for `monocode:open-provider-settings` and call `openSettings("providers")`, mirroring `:12675-12680`.
+- **In `App.tsx`:** listen for `hari:open-provider-settings` and call `openSettings("providers")`, mirroring `:12675-12680`.
 
 ### 3. Providers page uses the shared check, plus Refresh all
 
@@ -203,7 +203,7 @@ useEffect(() => {
 | AC-1 | unit | `src/features/tasks/tasks.test.ts` | `TASK_STATUS_LABELS.review === "Verify"`; existing label assertions updated |
 | AC-2/3 | unit | `src/features/providers/model/providerCheck.test.ts` (new) | Mock availability/registry: excludes antigravity and hidden ids; non-force skips live catalogs; an in-flight run is shared; a force during a run waits and then runs again; failed ids lead to `error`; phases in order |
 | AC-2 | feature | an App startup test, or a small hook test if App is too heavy (extract the effect into `useStartupProviderCheck`) | Fake timers: nothing at 1999 ms, one call at 2000 ms; setting off means no call |
-| AC-4 | component | `src/features/providers/ui/ProviderCheckIndicator.test.ts` (new) | checking text; ready text disappears after 2000 ms (fake timers); the error dot dispatches `monocode:open-provider-settings` |
+| AC-4 | component | `src/features/providers/ui/ProviderCheckIndicator.test.ts` (new) | checking text; ready text disappears after 2000 ms (fake timers); the error dot dispatches `hari:open-provider-settings` |
 | AC-5 | feature | the existing ProvidersPage tests (`grep -rln "Checking providers" src --include=*.test.ts`) | Completed store means no probe on mount; idle store means a probe; Refresh all calls force + Antigravity and is disabled while checking |
 | AC-6 | component | `src/features/provider-sessions/ui/WorkInPicker.test.ts` (exists) | started + local + remote → button "This computer" with a "Turn on Remote Control" menu item that calls `onChange(true)`; started + desired → "Remote" with Turn off; started without remote → null |
 

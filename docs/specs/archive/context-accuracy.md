@@ -10,13 +10,13 @@
 - Position in the batch: third of six (umbrella slice 4). Order: slice 1 approvals → slice 2 Claude live controls → slice 4 context → slice 3 native branch → slice 5 AI helpers → slice 6 forms. Implement and integrate one slice at a time: each slice is merged into `nakul/windows-support` and verified before the next worktree is cut.
 - Prerequisite baseline: the `nakul/windows-support` commit that contains the umbrella baseline checkpoint and slices 1 and 2 integrated and verified. Nakul gives its SHA in the handoff prompt as `<BASELINE_SHA>`, and the checkpoint SHA recorded in the umbrella plan as `a65bd4e4b0c2742cd0fc54a4087358471efc3888`.
 - Dependencies: Hard dependency on slice 2's reviewed control transport. Use only `requestClaudeControl`, `ClaudeControlError` and `Live.generation` from `claude.ts`. Don't add, copy or wrap a second `sendControl` or `pendingControls`.
-- Verify before starting: `git -C E:\Developing\OpenSource\mono-clone cat-file -e <BASELINE_SHA>^{commit}` succeeds; `git -C E:\Developing\OpenSource\mono-clone merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 <BASELINE_SHA>` succeeds; `git -C E:\Developing\OpenSource\mono-clone merge-base --is-ancestor <BASELINE_SHA> nakul/windows-support` succeeds; the SPECS.md rows for slices 1 and 2 read Done; `requestClaudeControl`, `ClaudeControlError` and `generation` appear in `src/integrations/harness/providers/claude/claude.ts` at `<BASELINE_SHA>` (`git -C E:\Developing\OpenSource\mono-clone grep -n "requestClaudeControl\|ClaudeControlError\|generation" <BASELINE_SHA> -- src/integrations/harness/providers/claude/claude.ts`). If they are missing, stop and report Blocked. Don't implement the transport here.. If any check fails, or either SHA is missing from the handoff, stop and report Blocked. Don't pick a baseline yourself.
-- Worktree: once this spec is Todo, you are authorized to create this slice's worktree yourself, from the verified baseline only: `git -C E:\Developing\OpenSource\mono-clone worktree add E:\Developing\OpenSource\mono-clone-context-accuracy -b feature/context-accuracy <BASELINE_SHA>`. Run the storage check first; the worktree needs its own `npm install` (about 400 MB). Don't create any other branch or worktree. If the path or branch already exists, stop and ask.
-- Local docs and profile: `docs/` is ignored by the committed `.gitignore`, and `.agents/` by `.git/info/exclude`, which every worktree shares. The new worktree therefore has neither. Read them by absolute path from the main checkout: `E:\Developing\OpenSource\mono-clone\docs\...` and `E:\Developing\OpenSource\mono-clone\.agents\PROFILE.local.md`. Write status, retro and changelog updates to those main-checkout files only. Don't copy them into the worktree; never `git add -f` them.
-- Shared resources: don't edit source, run installs or write build output (`node_modules`, `dist`, Cargo `target`) in the main checkout or any other worktree. Leave `mono-clone-hari`, `mono-clone-remote` and the stashes untouched.
+- Verify before starting: `git -C E:\Developing\OpenSource\hari cat-file -e <BASELINE_SHA>^{commit}` succeeds; `git -C E:\Developing\OpenSource\hari merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 <BASELINE_SHA>` succeeds; `git -C E:\Developing\OpenSource\hari merge-base --is-ancestor <BASELINE_SHA> nakul/windows-support` succeeds; the SPECS.md rows for slices 1 and 2 read Done; `requestClaudeControl`, `ClaudeControlError` and `generation` appear in `src/integrations/harness/providers/claude/claude.ts` at `<BASELINE_SHA>` (`git -C E:\Developing\OpenSource\hari grep -n "requestClaudeControl\|ClaudeControlError\|generation" <BASELINE_SHA> -- src/integrations/harness/providers/claude/claude.ts`). If they are missing, stop and report Blocked. Don't implement the transport here.. If any check fails, or either SHA is missing from the handoff, stop and report Blocked. Don't pick a baseline yourself.
+- Worktree: once this spec is Todo, you are authorized to create this slice's worktree yourself, from the verified baseline only: `git -C E:\Developing\OpenSource\hari worktree add E:\Developing\OpenSource\hari-context-accuracy -b feature/context-accuracy <BASELINE_SHA>`. Run the storage check first; the worktree needs its own `npm install` (about 400 MB). Don't create any other branch or worktree. If the path or branch already exists, stop and ask.
+- Local docs and profile: `docs/` is ignored by the committed `.gitignore`, and `.agents/` by `.git/info/exclude`, which every worktree shares. The new worktree therefore has neither. Read them by absolute path from the main checkout: `E:\Developing\OpenSource\hari\docs\...` and `E:\Developing\OpenSource\hari\.agents\PROFILE.local.md`. Write status, retro and changelog updates to those main-checkout files only. Don't copy them into the worktree; never `git add -f` them.
+- Shared resources: don't edit source, run installs or write build output (`node_modules`, `dist`, Cargo `target`) in the main checkout or any other worktree. Leave `hari-hari`, `hari-remote` and the stashes untouched.
 
 ## In plain words
-The context popover next to the message box shows how full the model's memory is and what fills it. Today the total is real, but the breakdown is partly guessed. Anything MonoCode can't explain, such as old tool output, gets counted as "System & tools" and spread across your MCP servers, so SocratiCode or other servers can look huge when they aren't. After this change:
+The context popover next to the message box shows how full the model's memory is and what fills it. Today the total is real, but the breakdown is partly guessed. Anything Hari can't explain, such as old tool output, gets counted as "System & tools" and spread across your MCP servers, so SocratiCode or other servers can look huge when they aren't. After this change:
 - For a Claude chat with a running Claude process, the popover asks Claude for its own breakdown and labels it "Reported by Claude Code". Some of Claude's categories are Claude's own estimates, so the popover never calls them exact.
 - Otherwise, the guessed parts are labeled "Estimated", and the unexplained remainder shows as "Unclassified history" instead of being blamed on tools.
 - The popover also says when a reading is out of date or missing.
@@ -25,7 +25,7 @@ The context popover next to the message box shows how full the model's memory is
 Before installs, builds or large test runs, check free space on every required drive, including TEMP/TMP, caches and Cargo/build outputs. If storage is full, a write fails with ENOSPC, disk-full or insufficient space, or the verified space cannot support the operation, stop task work immediately. Do not retry, keep editing, relocate temp/cache/output directories or delete anything automatically. Safely cancel task-owned operations and preserve existing work. Report the affected drive/path, the measured space or error, the last completed step and the remaining work. Mark this spec and its index row Blocked only if that is safe to write; otherwise report Blocked without further writes. Resume only after space is restored and rechecked and partial outputs are assessed. Any cleanup needs Nakul's explicit authorization.
 
 ## Goal and user story
-As a MonoCode user, I want the context popover to show where my context actually goes, and how sure it is, so I can decide when to compact or branch without chasing phantom MCP costs.
+As a Hari user, I want the context popover to show where my context actually goes, and how sure it is, so I can decide when to compact or branch without chasing phantom MCP costs.
 
 ## Scope
 1. Claude: a native breakdown via the `get_context_usage` control request (`detail: "summary"`) when the popover opens and an idle live process exists.
@@ -59,7 +59,7 @@ As a MonoCode user, I want the context popover to show where my context actually
 - `ContextUsage` (`contextUsage.ts`) is `{used, window?}`. `mergeContextUsage` (`contextUsage.ts:64-71`) keeps the level. Only `contextUsed` and `contextWindow` are persisted (`sessionStore.ts:143-146`, restored by `contextFromRecord` at `sessionStore.ts:900-915`).
 - Compaction:
   - Claude sets `live.compactionConfirmed = true` (`claude.ts:623`) and emits no context event of its own.
-  - Codex 0.159.0 sends `thread/compacted` (`ContextCompactedNotification`) and a `contextCompaction` thread item. MonoCode's Codex adapter does not handle the notification.
+  - Codex 0.159.0 sends `thread/compacted` (`ContextCompactedNotification`) and a `contextCompaction` thread item. Hari's Codex adapter does not handle the notification.
 - Claude 2.1.283 `get_context_usage` (embedded schema):
   - Request: `{subtype: "get_context_usage", detail?: "summary" | "full"}`. The summary mode answers from the last response's usage plus local estimates, without token-count API calls.
   - Response:
@@ -218,7 +218,7 @@ When a native breakdown is present for the current session and was fetched after
   - `Out of date — updates after the next reply`
 - Checking copy: `Checking with Claude Code…`. Fallback note: `Claude Code's breakdown wasn't available.`
 - Unknown copy: `No context reading yet. It appears after the first reply.`
-- Unclassified history row tooltip (`title`): `Tokens the provider counted that MonoCode can't attribute, usually older tool output and replies.`
+- Unclassified history row tooltip (`title`): `Tokens the provider counted that Hari can't attribute, usually older tool output and replies.`
 - MCP rows on the estimated path: `<name> · size not reported`.
 - Estimated segment values are prefixed with `~` (for example `~12K`).
 - Reduced motion: no new animation.
@@ -247,7 +247,7 @@ When a native breakdown is present for the current session and was fetched after
 1. Claude chat with SocratiCode enabled, after a few tool-heavy turns: open the popover. It shows "Reported by Claude Code" with the estimates note, MCP servers with the sizes Claude Code reports, and a message breakdown. Compare with `/context` in a terminal Claude session on the same project; the totals should be close.
 2. The same chat after 5+ idle minutes (process parked): the popover shows "Estimated" with Unclassified history, and MCP servers read "size not reported".
 3. Codex chat: "Estimated" badge; after `/compact`, "Out of date" until the next reply.
-4. Restart MonoCode and open a chat: "Out of date".
+4. Restart Hari and open a chat: "Out of date".
 5. New chat before the first reply: the Unknown copy.
 6. Check that the popover fits and scrolls at the narrowest window width.
 
@@ -276,18 +276,18 @@ Use only after Nakul approves this contract, moves it to Todo and fills in `<BAS
 ```text
 Implement umbrella slice 4 of the provider batch: Accurate context breakdown for Claude and Codex.
 
-Spec: E:\Developing\OpenSource\mono-clone\docs\specs\context-accuracy.md
+Spec: E:\Developing\OpenSource\hari\docs\specs\context-accuracy.md
 
 1. Read, by absolute path from the main checkout (they are git-ignored, so the new worktree won't have them; don't copy them and never git add -f them):
-   E:\Developing\OpenSource\mono-clone\.agents\PROFILE.local.md, E:\Developing\OpenSource\mono-clone\AGENTS.md, E:\Developing\OpenSource\mono-clone\docs\WORKING-AGREEMENT.md,
-   E:\Developing\OpenSource\mono-clone\docs\changelog\CHANGELOG.md (then its Current numbered file), E:\Developing\OpenSource\mono-clone\docs\specs\SPECS.md,
-   E:\Developing\OpenSource\mono-clone\docs\WINDOWS-CHANGES.md, then the spec above.
+   E:\Developing\OpenSource\hari\.agents\PROFILE.local.md, E:\Developing\OpenSource\hari\AGENTS.md, E:\Developing\OpenSource\hari\docs\WORKING-AGREEMENT.md,
+   E:\Developing\OpenSource\hari\docs\changelog\CHANGELOG.md (then its Current numbered file), E:\Developing\OpenSource\hari\docs\specs\SPECS.md,
+   E:\Developing\OpenSource\hari\docs\WINDOWS-CHANGES.md, then the spec above.
 2. Baseline: <BASELINE_SHA> on nakul/windows-support, containing the umbrella baseline checkpoint and slices 1 and 2 integrated and verified.
    Checkpoint: a65bd4e4b0c2742cd0fc54a4087358471efc3888. Dependencies: see "Baseline, dependencies and worktree" in the spec.
    Run every check in that section. If one fails, stop and report Blocked.
 3. Storage-full hard blocker (mandatory): Before installs, builds or large test runs, check free space on every required drive, including TEMP/TMP, caches and Cargo/build outputs. If storage is full, a write fails with ENOSPC, disk-full or insufficient space, or the verified space cannot support the operation, stop task work immediately. Do not retry, keep editing, relocate temp/cache/output directories or delete anything automatically. Safely cancel task-owned operations and preserve existing work. Report the affected drive/path, the measured space or error, the last completed step and the remaining work. Mark this spec and its index row Blocked only if that is safe to write; otherwise report Blocked without further writes. Resume only after space is restored and rechecked and partial outputs are assessed. Any cleanup needs Nakul's explicit authorization.
 4. After the storage check, you are authorized to create exactly one worktree from the verified baseline:
-   git -C E:\Developing\OpenSource\mono-clone worktree add E:\Developing\OpenSource\mono-clone-context-accuracy -b feature/context-accuracy <BASELINE_SHA>
+   git -C E:\Developing\OpenSource\hari worktree add E:\Developing\OpenSource\hari-context-accuracy -b feature/context-accuracy <BASELINE_SHA>
    If the path or branch already exists, stop and ask. Run npm install inside that worktree only. Work only there.
 5. Load the skills listed in the spec and the spec-implement skill.
 6. Set this spec's status to Progress (its heading and its row in the main-checkout SPECS.md) when you start, Review when you finish,
@@ -295,7 +295,7 @@ Spec: E:\Developing\OpenSource\mono-clone\docs\specs\context-accuracy.md
 7. Implement the spec exactly. Run its Verification commands in the worktree.
 8. Add the changelog entry to the Current numbered changelog file in the main checkout (Commit: uncommitted).
 9. Don't commit, push, merge, build a package, run native desktop or smoke tests, or drive the Tauri window.
-   Don't touch the main checkout's source, mono-clone-hari, mono-clone-remote or the stashes.
+   Don't touch the main checkout's source, hari-hari, hari-remote or the stashes.
 10. Report in the spec's Implementer report format. Copy the spec's Manual checks unchanged as a separate follow-up for Nakul;
     they are not your task.
 ```

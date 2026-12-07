@@ -75,7 +75,7 @@ vi.mock("@/features/connection/ConnectionProvider", () => ({
   }),
 }));
 vi.mock("@/features/settings/notifications", () => ({
-  NOTIFICATION_CATEGORIES: [{ id: "agentFinished" }, { id: "monoMessages" }],
+  NOTIFICATION_CATEGORIES: [{ id: "agentFinished" }, { id: "sakhaMessages" }],
   useNotificationPreferences: () => ({ enabled: () => state.enabled }),
 }));
 
@@ -189,7 +189,7 @@ it("registers its push token and turned-off categories with a desktop that pushe
   expect(state.pushToken).toHaveBeenCalledWith({ projectId: "project-id" });
   expect(state.command).toHaveBeenCalledWith("device.push", {
     token: "ExponentPushToken[phone]",
-    disabled: ["agentFinished", "monoMessages"],
+    disabled: ["agentFinished", "sakhaMessages"],
   });
 });
 

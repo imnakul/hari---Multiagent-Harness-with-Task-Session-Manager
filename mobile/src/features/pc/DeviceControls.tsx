@@ -181,7 +181,7 @@ export function DeviceControls({
           <View style={styles.spacer} />
           <View style={styles.spacer} />
         </TileRow>
-        <Text style={styles.note}>Update MonoCode on your computer for sound, media, camera, Bluetooth and dimming.</Text>
+        <Text style={styles.note}>Update Hari on your computer for sound, media, camera, Bluetooth and dimming.</Text>
       </View>
     );
 
@@ -310,7 +310,7 @@ export function DeviceControls({
           <TileSlider
             icon="sun"
             label="Brightness"
-            hint="Dims the computer's screens beyond the monitor's own brightness, until MonoCode quits"
+            hint="Dims the computer's screens beyond the monitor's own brightness, until Hari quits"
             value={dim === undefined ? null : 100 - dim}
             min={DIMMEST}
             max={100}

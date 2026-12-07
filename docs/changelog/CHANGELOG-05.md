@@ -1,4 +1,4 @@
-# Changelog 05 — MonoCode Windows fork
+# Changelog 05 — Hari Windows fork
 
 ## 2026-12-01 09:40 IST — Antigravity CLI runs on agy acp (L-431)
 - Type: feature
@@ -20,16 +20,16 @@
 
 ## 2026-11-30 19:06 IST — Backup commands: just backup-db and backup-config (L-429)
 - Type: chore
-- What: `just backup-db <folder>` saves a safe copy of MonoCode's databases (chats, tasks, notes, activity) into a dated subfolder and keeps the newest 7; the folder can also come from `MONOCODE_BACKUP_DIR`. `just backup-config` saves MonoCode settings, skills, memory, session backups, Monos and images to the private config-backups repo with chezmoi and pushes it. Sign-in files and databases are never pushed.
-- Why: user asked to back up MonoCode config and backups to config-backups, and for a local copy script for the database.
+- What: `just backup-db <folder>` saves a safe copy of Hari's databases (chats, tasks, notes, activity) into a dated subfolder and keeps the newest 7; the folder can also come from `HARI_BACKUP_DIR`. `just backup-config` saves Hari settings, skills, memory, session backups, Sakhas and images to the private config-backups repo with chezmoi and pushes it. Sign-in files and databases are never pushed.
+- Why: user asked to back up Hari config and backups to config-backups, and for a local copy script for the database.
 - Files: [justfile](../../justfile) (Backups group)
 - Commit: c7bb5b90
-- Verified: backup-db copied 218 MB + 5 MB while MonoCode ran ✅; a missing folder gives a clear error ✅; backup-config ran (nothing new to push) ✅
+- Verified: backup-db copied 218 MB + 5 MB while Hari ran ✅; a missing folder gives a clear error ✅; backup-config ran (nothing new to push) ✅
 
 ## 2026-11-30 09:09 IST — One command list for the repo: justfile (L-429)
 - Type: chore
 - What: A `justfile` at the repo root gathers every day-to-day command: run and build the desktop app, checks and tests (desktop, Rust, Hari), Metro for Hari Dev, building Hari Dev, phone commands over adb (pair, connect, forward Metro, open or fix a blank Hari Dev, logs, screenshots, versions), version bump and release. Run `just` to list them. Recipes run in Windows PowerShell; the phone, PC address and Metro port can be changed with `PHONE`, `PC_IP` and `METRO_PORT`.
-- Why: user asked for all mono-clone commands, including phone and Metro ones, in one just file.
+- Why: user asked for all hari commands, including phone and Metro ones, in one just file.
 - Files: [justfile](../../justfile), [README.md](../../mobile/README.md) (Hari Dev section), [AGENTS.md](../../AGENTS.md)
 - Commit: c7bb5b90
 - Verified: `just --list` ✅; ran version, metro-status, port, m-typecheck, window-args ✅; bump rejects a bad version ✅; phone recipes dry-run only (no phone connected)
@@ -61,7 +61,7 @@
 
 ## 2026-11-28 14:21 IST — Hari Tabs: Recent tab replaces Running (L-427)
 - Type: feature
-- What: The Running tab is now Recent. It lists your most recently active sessions and Monos (3, 5, 7 or 10, chosen in Settings under Layout), and anything still working or waiting is always included. A session that stops stays on the list while it is still among the most recent. A dot shows which are working or need you.
+- What: The Running tab is now Recent. It lists your most recently active sessions and Sakhas (3, 5, 7 or 10, chosen in Settings under Layout), and anything still working or waiting is always included. A session that stops stays on the list while it is still among the most recent. A dot shows which are working or need you.
 - Why: user asked for Recent instead of Running, with the count as a setting.
 - Files: [running.tsx](../../mobile/src/app/(tabs)/running.tsx), [runningRows.ts](../../mobile/src/features/tabs/runningRows.ts), [appLayout.ts](../../mobile/src/features/settings/appLayout.ts), [settings/index.tsx](../../mobile/src/app/settings/index.tsx), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx), [Icon.tsx](../../mobile/src/ui/Icon.tsx), [(tabs)/_layout.tsx](../../mobile/src/app/(tabs)/_layout.tsx), tests (runningRows, appLayout)
 - Commit: uncommitted
@@ -77,9 +77,9 @@
 
 ## 2026-11-28 14:07 IST — Hari Tabs: More tab, swipe between tabs, grouped projects, icon colours and every Hugeicon, Hue rainbow (L-421 to L-425)
 - Type: feature
-- What: In the Tabs layout, a Mono's header no longer runs off the top of the screen. The bottom bar is now Share, Computer, Sessions, Running and More; More lists Monos, Tasks, Notes, Notifications and Settings, and the side menu is gone. Swiping sideways on a tab moves to the next or previous tab; in a session or Mono, a swipe right goes back. The Sessions tab's projects sit in one grouped list instead of separate cards. The arc's icon picker can colour icons and offers every free Hugeicon with search. The custom colour's Hue slider shows the whole rainbow.
+- What: In the Tabs layout, a Sakha's header no longer runs off the top of the screen. The bottom bar is now Share, Computer, Sessions, Running and More; More lists Sakhas, Tasks, Notes, Notifications and Settings, and the side menu is gone. Swiping sideways on a tab moves to the next or previous tab; in a session or Sakha, a swipe right goes back. The Sessions tab's projects sit in one grouped list instead of separate cards. The arc's icon picker can colour icons and offers every free Hugeicon with search. The custom colour's Hue slider shows the whole rainbow.
 - Why: user asked for these six changes after testing local78.
-- Files: [more.tsx](../../mobile/src/app/(tabs)/more.tsx) (new), [hugeCatalog.ts](../../mobile/src/features/tabs/hugeCatalog.ts) (new), [ProjectRow.tsx](../../mobile/src/features/tabs/ProjectRow.tsx) (was ProjectCard), [IconPickerSheet.tsx](../../mobile/src/features/tabs/IconPickerSheet.tsx), [placeIcons.ts](../../mobile/src/features/tabs/placeIcons.ts), [ArcFaces.tsx](../../mobile/src/features/tabs/ArcFaces.tsx), [TabScreen.tsx](../../mobile/src/features/tabs/TabScreen.tsx), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx), [tabTransition.ts](../../mobile/src/features/tabs/tabTransition.ts), [tabsMemory.ts](../../mobile/src/features/tabs/tabsMemory.ts), [(tabs)/_layout.tsx](../../mobile/src/app/(tabs)/_layout.tsx), [sessions.tsx](../../mobile/src/app/(tabs)/sessions.tsx), [_layout.tsx](../../mobile/src/app/_layout.tsx), [ScenePager.tsx](../../mobile/src/ui/ScenePager.tsx), [[monoId].tsx](../../mobile/src/app/mono/[monoId].tsx), [SessionScreen.tsx](../../mobile/src/features/sessions/SessionScreen.tsx), [ProjectScreen.tsx](../../mobile/src/features/workspace/ProjectScreen.tsx), [appearance.tsx](../../mobile/src/app/settings/appearance.tsx), TabsSideMenu.tsx (removed), tests (tabGestures, placeIcons, SessionScreen/ProjectScreen mocks)
+- Files: [more.tsx](../../mobile/src/app/(tabs)/more.tsx) (new), [hugeCatalog.ts](../../mobile/src/features/tabs/hugeCatalog.ts) (new), [ProjectRow.tsx](../../mobile/src/features/tabs/ProjectRow.tsx) (was ProjectCard), [IconPickerSheet.tsx](../../mobile/src/features/tabs/IconPickerSheet.tsx), [placeIcons.ts](../../mobile/src/features/tabs/placeIcons.ts), [ArcFaces.tsx](../../mobile/src/features/tabs/ArcFaces.tsx), [TabScreen.tsx](../../mobile/src/features/tabs/TabScreen.tsx), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx), [tabTransition.ts](../../mobile/src/features/tabs/tabTransition.ts), [tabsMemory.ts](../../mobile/src/features/tabs/tabsMemory.ts), [(tabs)/_layout.tsx](../../mobile/src/app/(tabs)/_layout.tsx), [sessions.tsx](../../mobile/src/app/(tabs)/sessions.tsx), [_layout.tsx](../../mobile/src/app/_layout.tsx), [ScenePager.tsx](../../mobile/src/ui/ScenePager.tsx), [[sakhaId].tsx](../../mobile/src/app/sakha/[sakhaId].tsx), [SessionScreen.tsx](../../mobile/src/features/sessions/SessionScreen.tsx), [ProjectScreen.tsx](../../mobile/src/features/workspace/ProjectScreen.tsx), [appearance.tsx](../../mobile/src/app/settings/appearance.tsx), TabsSideMenu.tsx (removed), tests (tabGestures, placeIcons, SessionScreen/ProjectScreen mocks)
 - Commit: uncommitted
 - Verified: typecheck ✅ lint ✅ (changed files; pre-existing display-name/import-order findings in tests untouched) tests ✅ (449; watchFrames load failure pre-existing) build —
 
@@ -102,7 +102,7 @@
 
 ## 2026-11-28 12:42 IST — Hari: switching layouts no longer crashes or goes blank (L-419)
 - Type: fix
-- What: Choosing another layout in Settings (Classic, Tabs or Monos only) now opens it cleanly. Before, Hari Dev showed a red "There was a problem loading the project" error, and the release could show a blank screen over a working app.
+- What: Choosing another layout in Settings (Classic, Tabs or Sakhas only) now opens it cleanly. Before, Hari Dev showed a red "There was a problem loading the project" error, and the release could show a blank screen over a working app.
 - Why: Reported on 0.16.0-local77 with screenshots. Logcat on the dev build: Android's renderer failed with "addViewAt: cannot insert view into parent: View already has a parent … View: SvgView" ("The specified child already has a parent"). The mount-state dump put it in Settings, in the Layout switch. On Android each segment's icon sits in a wrapper at opacity 1 when selected and 0.5 when not; at opacity 1 React Native flattens the wrapper away and hangs the icon on the button itself, and at 0.5 brings it back and moves the icon in, and that move failed. Picking a layout flips the selection, so every switch hit it; in release React Native swallows the error and leaves the screen half-built (the blank). The wrapper is now never flattened (`collapsable={false}`). Two earlier guesses (the loading cover never leaving; rebuilding the whole layout per switch) were wrong and were undone.
 - Files: [SegmentedSwitch.android.tsx](../../mobile/src/ui/SegmentedSwitch.android.tsx:58)
 - Commit: uncommitted
@@ -207,17 +207,17 @@
 
 ## 2026-11-28 07:50 IST — Hari Tabs: Sessions in the middle, arc on a hold-and-slide, wallpaper shows (L-412)
 - Type: feature
-- What: The bottom tabs now run Share, Computer, Sessions, Monos, Running. Holding the Sessions tab raises the arc of places over the bar; sliding the same finger left or right moves through All and the recent projects (with a tick for each), and letting go opens the one in the middle. Dragging down off the bar first leaves things as they were. Tapping Sessions while a project shows goes back to All. Monos no longer has an arc, and the tab titles are plain again. On All, only a project with sessions at work has the arrow, and it folds out just those (waiting ones first); a long press on a project opens Change icon / Remove from arc. The tab pages no longer paint black over the wallpaper.
+- What: The bottom tabs now run Share, Computer, Sessions, Sakhas, Running. Holding the Sessions tab raises the arc of places over the bar; sliding the same finger left or right moves through All and the recent projects (with a tick for each), and letting go opens the one in the middle. Dragging down off the bar first leaves things as they were. Tapping Sessions while a project shows goes back to All. Sakhas no longer has an arc, and the tab titles are plain again. On All, only a project with sessions at work has the arrow, and it folds out just those (waiting ones first); a long press on a project opens Change icon / Remove from arc. The tab pages no longer paint black over the wallpaper.
 - Why: The user asked for running-only fold-outs, the new tab order, an arc that is part of the Sessions hold rather than a separate panel, and for the wallpaper to show on the new tabs.
-- Files: [_layout.tsx](../../mobile/src/app/(tabs)/_layout.tsx:22), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx:1), [sessionsArc.tsx](../../mobile/src/features/tabs/sessionsArc.tsx:1), [PlaceArc.tsx](../../mobile/src/features/tabs/PlaceArc.tsx:1), [tabMath.ts](../../mobile/src/features/tabs/tabMath.ts:1), [ProjectCard.tsx](../../mobile/src/features/tabs/ProjectCard.tsx:1), [TabScreen.tsx](../../mobile/src/features/tabs/TabScreen.tsx:1), [sessions.tsx](../../mobile/src/app/(tabs)/sessions.tsx:1), [monos.tsx](../../mobile/src/app/(tabs)/monos.tsx:1), [tabGestures.test.ts](../../mobile/tests/tabGestures.test.ts:32), [watchRule.test.ts](../../mobile/tests/watchRule.test.ts:5); removed ArcOverlay.tsx, arcReveal.ts and its test
+- Files: [_layout.tsx](../../mobile/src/app/(tabs)/_layout.tsx:22), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx:1), [sessionsArc.tsx](../../mobile/src/features/tabs/sessionsArc.tsx:1), [PlaceArc.tsx](../../mobile/src/features/tabs/PlaceArc.tsx:1), [tabMath.ts](../../mobile/src/features/tabs/tabMath.ts:1), [ProjectCard.tsx](../../mobile/src/features/tabs/ProjectCard.tsx:1), [TabScreen.tsx](../../mobile/src/features/tabs/TabScreen.tsx:1), [sessions.tsx](../../mobile/src/app/(tabs)/sessions.tsx:1), [sakhas.tsx](../../mobile/src/app/(tabs)/sakhas.tsx:1), [tabGestures.test.ts](../../mobile/tests/tabGestures.test.ts:32), [watchRule.test.ts](../../mobile/tests/watchRule.test.ts:5); removed ArcOverlay.tsx, arcReveal.ts and its test
 - Commit: 7943089b (in 0.16.0-local77)
 - Verified: typecheck ✅ lint ✅ tests ✅ (431; tests/mobile/watchFrames.test.ts fails to load on Windows, upstream file, unchanged) build —
 
 ## 2026-11-28 07:42 IST — Hari Tabs: arc on a lift, search at the top, smaller + (L-412)
 - Type: feature
-- What: The bottom tabs now run Sessions, Monos, Share, Computer, Running. The place arc is hidden until you hold the Sessions or Monos tab and lift your finger up, or tap the tab's title (it has a small arrow). It rises over the bottom of the tab; a tap on a place picks it and puts the arc away, and a tap outside or Back closes it. A project's search and filter now sit at the top of its list, not above the arc. The + is smaller (48 pt) and sits at the bottom right.
+- What: The bottom tabs now run Sessions, Sakhas, Share, Computer, Running. The place arc is hidden until you hold the Sessions or Sakhas tab and lift your finger up, or tap the tab's title (it has a small arrow). It rises over the bottom of the tab; a tap on a place picks it and puts the arc away, and a tap outside or Back closes it. A project's search and filter now sit at the top of its list, not above the arc. The + is smaller (48 pt) and sits at the bottom right.
 - Why: The user asked for the tab order change, for the search to move from above the arc, for a smaller +, and for the arc to show only on a hold-and-lift gesture.
-- Files: [_layout.tsx](../../mobile/src/app/(tabs)/_layout.tsx:1), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx:1), [arcReveal.ts](../../mobile/src/features/tabs/arcReveal.ts:1), [ArcOverlay.tsx](../../mobile/src/features/tabs/ArcOverlay.tsx:1), [TabScreen.tsx](../../mobile/src/features/tabs/TabScreen.tsx:1), [PlusButton.tsx](../../mobile/src/features/tabs/PlusButton.tsx:5), [sessions.tsx](../../mobile/src/app/(tabs)/sessions.tsx:1), [monos.tsx](../../mobile/src/app/(tabs)/monos.tsx:1), [SessionsPage.tsx](../../mobile/src/features/sessions/SessionsPage.tsx:1), [FileSearchBar.tsx](../../mobile/src/features/files/FileSearchBar.tsx:1), [arcReveal.test.ts](../../mobile/tests/arcReveal.test.ts:1)
+- Files: [_layout.tsx](../../mobile/src/app/(tabs)/_layout.tsx:1), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx:1), [arcReveal.ts](../../mobile/src/features/tabs/arcReveal.ts:1), [ArcOverlay.tsx](../../mobile/src/features/tabs/ArcOverlay.tsx:1), [TabScreen.tsx](../../mobile/src/features/tabs/TabScreen.tsx:1), [PlusButton.tsx](../../mobile/src/features/tabs/PlusButton.tsx:5), [sessions.tsx](../../mobile/src/app/(tabs)/sessions.tsx:1), [sakhas.tsx](../../mobile/src/app/(tabs)/sakhas.tsx:1), [SessionsPage.tsx](../../mobile/src/features/sessions/SessionsPage.tsx:1), [FileSearchBar.tsx](../../mobile/src/features/files/FileSearchBar.tsx:1), [arcReveal.test.ts](../../mobile/tests/arcReveal.test.ts:1)
 - Commit: 7943089b (in 0.16.0-local77)
 - Verified: typecheck ✅ lint ✅ tests ✅ (430) build —
 
@@ -241,7 +241,7 @@
 ## 2026-11-28 07:35 IST — Hari Running tab shows sessions as a tree (L-412)
 
 - Type: feature
-- What: The Running tab lists each running or waiting session by its own title, under its project's name and mascot, joined by a tree line. Monos at work sit under a Monos heading. Every group starts open, so all sessions show at once; tap a heading to fold or unfold it. Each session shows Working with its model and branch, or what it waits on (Approve: …, Has a question), and how long ago it last moved.
+- What: The Running tab lists each running or waiting session by its own title, under its project's name and mascot, joined by a tree line. Sakhas at work sit under a Sakhas heading. Every group starts open, so all sessions show at once; tap a heading to fold or unfold it. Each session shows Working with its model and branch, or what it waits on (Approve: …, Has a question), and how long ago it last moved.
 - Why: the tab showed one card per session with only the project's name, so you couldn't tell sessions apart.
 - Files: [running.tsx](../../mobile/src/app/(tabs)/running.tsx:1), [runningRows.ts](../../mobile/src/features/tabs/runningRows.ts:46), [runningRows.test.ts](../../mobile/tests/runningRows.test.ts:1)
 - Commit: 7943089b (in 0.16.0-local77)
@@ -250,9 +250,9 @@
 ## 2026-11-28 07:31 IST — Hari Tabs layout: place arc, + button, bar and Share fixes (L-412)
 
 - Type: feature
-- What: Sessions and Monos now have an arc of circles at the bottom: All first, then the five projects or Monos opened last. Drag it sideways or tap a circle; long-press for Change icon (an app icon or emoji, kept on this phone) or Remove from arc. Sessions shows every project under All and a project's sessions when one is picked; each project's list stays loaded after its first visit. The + opens a New session picker (search, picked project first) or New Mono. The tab bar no longer collapses to a thin strip, and its highlight glides without overshooting. On the Share tab the composer sits just above the bar, and the chat has more side padding.
+- What: Sessions and Sakhas now have an arc of circles at the bottom: All first, then the five projects or Sakhas opened last. Drag it sideways or tap a circle; long-press for Change icon (an app icon or emoji, kept on this phone) or Remove from arc. Sessions shows every project under All and a project's sessions when one is picked; each project's list stays loaded after its first visit. The + opens a New session picker (search, picked project first) or New Sakha. The tab bar no longer collapses to a thin strip, and its highlight glides without overshooting. On the Share tab the composer sits just above the bar, and the chat has more side padding.
 - Why: Phases 2 and 3 of the spec were not built; the bar was unusable and bounced; Share had a gap under the composer.
-- Files: [PlaceArc.tsx](../../mobile/src/features/tabs/PlaceArc.tsx:1), [ArcFaces.tsx](../../mobile/src/features/tabs/ArcFaces.tsx:1), [ArcMenu.tsx](../../mobile/src/features/tabs/ArcMenu.tsx:1), [TabSheet.tsx](../../mobile/src/features/tabs/TabSheet.tsx:1), [IconPickerSheet.tsx](../../mobile/src/features/tabs/IconPickerSheet.tsx:1), [NewSessionSheet.tsx](../../mobile/src/features/tabs/NewSessionSheet.tsx:1), [PlusButton.tsx](../../mobile/src/features/tabs/PlusButton.tsx:1), [sessions.tsx](../../mobile/src/app/(tabs)/sessions.tsx:1), [monos.tsx](../../mobile/src/app/(tabs)/monos.tsx:1), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx:1), [tabMath.ts](../../mobile/src/features/tabs/tabMath.ts:1), [tabsMemory.ts](../../mobile/src/features/tabs/tabsMemory.ts:1), [SharePanel.tsx](../../mobile/src/features/share/SharePanel.tsx:1), [share-tab.tsx](../../mobile/src/app/(tabs)/share-tab.tsx:1), [SessionScreen.tsx (SheetLayout)](../../mobile/src/features/sessions/SessionScreen.tsx:171)
+- Files: [PlaceArc.tsx](../../mobile/src/features/tabs/PlaceArc.tsx:1), [ArcFaces.tsx](../../mobile/src/features/tabs/ArcFaces.tsx:1), [ArcMenu.tsx](../../mobile/src/features/tabs/ArcMenu.tsx:1), [TabSheet.tsx](../../mobile/src/features/tabs/TabSheet.tsx:1), [IconPickerSheet.tsx](../../mobile/src/features/tabs/IconPickerSheet.tsx:1), [NewSessionSheet.tsx](../../mobile/src/features/tabs/NewSessionSheet.tsx:1), [PlusButton.tsx](../../mobile/src/features/tabs/PlusButton.tsx:1), [sessions.tsx](../../mobile/src/app/(tabs)/sessions.tsx:1), [sakhas.tsx](../../mobile/src/app/(tabs)/sakhas.tsx:1), [HariTabBar.tsx](../../mobile/src/features/tabs/HariTabBar.tsx:1), [tabMath.ts](../../mobile/src/features/tabs/tabMath.ts:1), [tabsMemory.ts](../../mobile/src/features/tabs/tabsMemory.ts:1), [SharePanel.tsx](../../mobile/src/features/share/SharePanel.tsx:1), [share-tab.tsx](../../mobile/src/app/(tabs)/share-tab.tsx:1), [SessionScreen.tsx (SheetLayout)](../../mobile/src/features/sessions/SessionScreen.tsx:171)
 - Commit: 7943089b (in 0.16.0-local77)
 - Verified: typecheck ✅ lint (changed files) ✅ tests (6 files, 48) ✅ | phone screenshots: bar, Sessions All list + arc + +, Share spacing ✅ | taps on the phone not tested (adb input blocked)
 
@@ -263,12 +263,12 @@
 - Why: install failed with INSTALL_FAILED_VERSION_DOWNGRADE (160073 < 160076).
 - Files: [android-dev.mjs](../../mobile/scripts/android-dev.mjs:1)
 - Commit: 7943089b (in 0.16.0-local77)
-- Verified: dev prebuild gives package com.hardbeat920.monocodemobile.dev, name Hari Dev, scheme hari-dev ✅ | manual: install on phone pending
+- Verified: dev prebuild gives package com.imnakul.hari.dev, name Hari Dev, scheme hari-dev ✅ | manual: install on phone pending
 
 ## 2026-11-27 19:33 IST — Hari Dev build (L-413) and Tabs layout, phases 1 and 4 (L-412)
 
 - Type: feature
-- What: Hari Dev installs beside Hari. Settings has a Layout choice (Classic, Tabs, Monos only). Tabs shows Sessions, Share, Monos, Computer and Running on a glass bar you can slide a finger along, with a side menu for Notes, Tasks, Notifications and Settings. Running lists working and waiting sessions and Monos. The place arc, icon picker and + button are not built yet.
+- What: Hari Dev installs beside Hari. Settings has a Layout choice (Classic, Tabs, Sakhas only). Tabs shows Sessions, Share, Sakhas, Computer and Running on a glass bar you can slide a finger along, with a side menu for Notes, Tasks, Notifications and Settings. Running lists working and waiting sessions and Sakhas. The place arc, icon picker and + button are not built yet.
 - Why: spec docs/specs/hari-tabs-layout-plan.md.
 - Files: `mobile/src/features/tabs/`, `mobile/src/app/(tabs)/`, `mobile/src/features/settings/appLayout.ts`, `mobile/src/app/_layout.tsx`, `mobile/src/app/settings/index.tsx`, `mobile/app.config.js`
 - Commit: 7943089b (in 0.16.0-local77)
@@ -430,7 +430,7 @@
 ## 2026-11-26 07:17 IST — Activity Ask, hourly notes, phone screen time, fixed layout; ClickUp attachments (L-395 to L-399)
 
 - Type: feature
-- What: ClickUp New task takes files (paperclip, paste, drop) and uploads them after Create, with a retry for failed ones; its dropdowns and dates are glass. Activity gets an Ask tab (chat that reads your activity), hourly AI notes for hours with computer use but no prompts, phone screen time from Hari (Android usage access) with MonoCode / Browser / Other apps / Phone chips, and a layout with a fixed top, two independently scrolling columns and foldable sections.
+- What: ClickUp New task takes files (paperclip, paste, drop) and uploads them after Create, with a retry for failed ones; its dropdowns and dates are glass. Activity gets an Ask tab (chat that reads your activity), hourly AI notes for hours with computer use but no prompts, phone screen time from Hari (Android usage access) with Hari / Browser / Other apps / Phone chips, and a layout with a fixed top, two independently scrolling columns and foldable sections.
 - Why: spec activity-ask-phone-layout-clickup-attachments-plan.md.
 - Files: see the L-395 to L-399 rows in docs/LOCAL-FEATURES.md.
 - Spec: [activity-ask-phone-layout-clickup-attachments-plan.md](../specs/activity-ask-phone-layout-clickup-attachments-plan.md)
@@ -449,9 +449,9 @@
 ## 2026-11-24 10:53 IST — Draw on the Whiteboard from any chat (L-394)
 
 - Type: feature
-- What: the composer's + menu has Whiteboard (also `/whiteboard`). With it on, the agent draws its answer on a new Whiteboard sheet: the Whiteboard opens on that sheet and the drawing appears. The agent can come back to the same sheet to change it. It works with every harness, because it is a MonoCode app CLI action (`whiteboard.draw`) like Notes or Tasks.
+- What: the composer's + menu has Whiteboard (also `/whiteboard`). With it on, the agent draws its answer on a new Whiteboard sheet: the Whiteboard opens on that sheet and the drawing appears. The agent can come back to the same sheet to change it. It works with every harness, because it is a Hari app CLI action (`whiteboard.draw`) like Notes or Tasks.
 - Why: user asked to choose Whiteboard in the chat composer and get visuals drawn on a new sheet.
-- Files: [whiteboardTool.ts](src/features/whiteboard/model/whiteboardTool.ts), [agentApp.ts](src/features/agent-app/model/agentApp.ts), [operatorCommand.ts](src/features/sessions/model/operatorCommand.ts), [Composer.tsx](src/features/sessions/ui/Composer.tsx), [modeCommands.tsx](src/features/sessions/ui/modeCommands.tsx), [monocodeToolCall.ts](src/features/sessions/model/monocodeToolCall.ts), [App.tsx](src/app/App.tsx), [WhiteboardView.tsx](src/features/whiteboard/ui/WhiteboardView.tsx), [control_cli.rs](src-tauri/src/control_cli.rs), tests
+- Files: [whiteboardTool.ts](src/features/whiteboard/model/whiteboardTool.ts), [agentApp.ts](src/features/agent-app/model/agentApp.ts), [operatorCommand.ts](src/features/sessions/model/operatorCommand.ts), [Composer.tsx](src/features/sessions/ui/Composer.tsx), [modeCommands.tsx](src/features/sessions/ui/modeCommands.tsx), [hariToolCall.ts](src/features/sessions/model/hariToolCall.ts), [App.tsx](src/app/App.tsx), [WhiteboardView.tsx](src/features/whiteboard/ui/WhiteboardView.tsx), [control_cli.rs](src-tauri/src/control_cli.rs), tests
 - Spec: [whiteboard-backgrounds-and-draw-tool-plan.md](../specs/whiteboard-backgrounds-and-draw-tool-plan.md)
 - Commit: c4b15652 (in 0.16.0-local70)
 - Verified: typecheck ✅ tests ✅ (whiteboard, sessions, agent-app: 214 files, 2277 tests) cargo ✅ (control_cli, 12) lint — (ESLint config broken) build — | manual: desktop checks pending
@@ -480,7 +480,7 @@
 
 - Type: chore
 - Why: user asked to push and release.
-- What: version 0.16.0-local69, carrying L-386 to L-391 (Mono Stop and Send now, ClickUp fixes, continue a task in a chat, useful-only copy, Whiteboard reply dot).
+- What: version 0.16.0-local69, carrying L-386 to L-391 (Sakha Stop and Send now, ClickUp fixes, continue a task in a chat, useful-only copy, Whiteboard reply dot).
 - Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`).
 - Commit: release commit after d501508d
 - Verified: tsc ✅, vitest full ✅ (790 files, 8377 tests) | cargo not run (no Rust changes) | manual: desktop checks pending
@@ -500,7 +500,7 @@
 - What:
   - The ClickUp task panel has a Copy button beside Close. It copies the task's name, description and files; pasting into a composer here attaches the files too.
   - Each subtask in the panel shows a Copy button on hover (or keyboard focus) that copies that subtask the same way.
-  - New session, Continue in a session and Give to a Mono now send only the name, description and files. The ClickUp link, status, priority, list, assignees, dates, tags and custom fields are left out. Files too big to attach are linked.
+  - New session, Continue in a session and Give to a Sakha now send only the name, description and files. The ClickUp link, status, priority, list, assignees, dates, tags and custom fields are left out. Files too big to attach are linked.
   - Task Manager's Copy is now just the title and description (no status, project, dates or tags).
 - Why: user asked that copies and sessions carry only the useful content of a task.
 - Files: [clickupTasks.ts](src/features/clickup/model/clickupTasks.ts), [clickupSessionContext.ts](src/features/clickup/model/clickupSessionContext.ts), [ClickupCopyButton.tsx](src/features/clickup/ui/ClickupCopyButton.tsx) (new), [ClickupTaskPanel.tsx](src/features/clickup/ui/ClickupTaskPanel.tsx), [ClickupTaskDetails.tsx](src/features/clickup/ui/ClickupTaskDetails.tsx), [ClickupView.tsx](src/features/clickup/ui/ClickupView.tsx), [tasks.ts](src/features/tasks/tasks.ts), [TaskEditor.tsx](src/features/tasks/ui/TaskEditor.tsx), [TasksView.tsx](src/features/tasks/ui/TasksView.tsx), tests
@@ -540,14 +540,14 @@
 - Commit: d501508d (in 0.16.0-local69)
 - Verified: typecheck ✅ tests ✅ (clickup + shared/ui, 86) lint — (ESLint config broken) build —
 
-## 2026-11-23 08:13 IST — Monos: Stop button, Send now on waiting messages, room between turns (L-386)
+## 2026-11-23 08:13 IST — Sakhas: Stop button, Send now on waiting messages, room between turns (L-386)
 
 - Type: fix
-- Why: user: a Mono chat had no Stop or Send now button, and the next message sat right on the previous reply's buttons.
-- What: while a Mono replies, its composer shows Stop in Send's place until you type (Send comes back and the message waits its turn). A message waiting for the reply shows "Waiting to send · Send now" under its bubble; Send now delivers it mid-reply, or stops the reply first when the Mono's provider can't take messages mid-turn. Cause of the cramped gap: L-379 made the reply buttons always visible but kept them in the old 24px slot, so nothing was left between them and the next message; the slot is now 36px with the buttons 12px above its bottom.
-- Files: `src/features/monos/ui/MonoComposer.tsx` (`onStop`), `src/features/sessions/ui/SessionPane.tsx`, `src/features/sessions/ui/AgentTranscript.tsx` (`onSendMessageNow`), `src/styles/index.css`; tests `MonoComposer.test.ts`, `AgentTranscript.inlineWork.test.ts`.
+- Why: user: a Sakha chat had no Stop or Send now button, and the next message sat right on the previous reply's buttons.
+- What: while a Sakha replies, its composer shows Stop in Send's place until you type (Send comes back and the message waits its turn). A message waiting for the reply shows "Waiting to send · Send now" under its bubble; Send now delivers it mid-reply, or stops the reply first when the Sakha's provider can't take messages mid-turn. Cause of the cramped gap: L-379 made the reply buttons always visible but kept them in the old 24px slot, so nothing was left between them and the next message; the slot is now 36px with the buttons 12px above its bottom.
+- Files: `src/features/sakhas/ui/SakhaComposer.tsx` (`onStop`), `src/features/sessions/ui/SessionPane.tsx`, `src/features/sessions/ui/AgentTranscript.tsx` (`onSendMessageNow`), `src/styles/index.css`; tests `SakhaComposer.test.ts`, `AgentTranscript.inlineWork.test.ts`.
 - Commit: d501508d (in 0.16.0-local69)
-- Verified: tsc ✅, vitest monos + sessions ✅ | manual: desktop check pending
+- Verified: tsc ✅, vitest sakhas + sessions ✅ | manual: desktop check pending
 
 ## 2026-11-22 15:57 IST — Release 0.16.0-local68; tests follow the repos chip and new banner layout
 
@@ -562,8 +562,8 @@
 
 - Type: feature
 - Why: user: attachments only opened ClickUp's web page; asked to open them on the desktop, copy the file in one click, save a copy, post comments as them, have Start session carry the task's details and attachments, and show New task in the side panel.
-- What: clicking an attachment downloads it once through the ClickUp connection (into the app cache) and opens it in the default app; Copy puts the file itself on the clipboard (now on Windows and Linux too, not only macOS); Save as writes a copy where you choose; Open in ClickUp is still there. A comment box under Comments posts as you (Ctrl+Enter; hidden on read-only lists). Start session (new session or a Mono) now sends status, priority, list, assignees, dates, tags and filled-in custom fields, and attaches up to 10 of the task's files (over 20 MB or failed ones are named instead); the button reads "Gathering files…" meanwhile. New task opens in the same resizable side panel instead of a dialog.
-- Files: `src-tauri/src/clickup.rs` (`clickup_post_comment`, `clickup_download_attachment`, `clickup_save_attachment`; token only sent to ClickUp hosts, redirects followed without it, 200 MB cap), `src-tauri/src/lib.rs`, `src-tauri/src/pasteboard.rs` (Windows/Linux file copy via arboard), `src/features/clickup/model/clickupApi.ts`, `clickupTasks.ts` (`sessionPromptForTask` extras), new `clickupSessionContext.ts`, `src/features/clickup/ui/ClickupTaskDetails.tsx`, `ClickupTaskPanel.tsx`, `ClickupView.tsx` (`CreateTaskPanel`), `src/app/App.tsx` (attachments into the composer / Mono draft); tests `ClickupView.test.ts`, `clickupTasks.test.ts`, cargo `clickup`.
+- What: clicking an attachment downloads it once through the ClickUp connection (into the app cache) and opens it in the default app; Copy puts the file itself on the clipboard (now on Windows and Linux too, not only macOS); Save as writes a copy where you choose; Open in ClickUp is still there. A comment box under Comments posts as you (Ctrl+Enter; hidden on read-only lists). Start session (new session or a Sakha) now sends status, priority, list, assignees, dates, tags and filled-in custom fields, and attaches up to 10 of the task's files (over 20 MB or failed ones are named instead); the button reads "Gathering files…" meanwhile. New task opens in the same resizable side panel instead of a dialog.
+- Files: `src-tauri/src/clickup.rs` (`clickup_post_comment`, `clickup_download_attachment`, `clickup_save_attachment`; token only sent to ClickUp hosts, redirects followed without it, 200 MB cap), `src-tauri/src/lib.rs`, `src-tauri/src/pasteboard.rs` (Windows/Linux file copy via arboard), `src/features/clickup/model/clickupApi.ts`, `clickupTasks.ts` (`sessionPromptForTask` extras), new `clickupSessionContext.ts`, `src/features/clickup/ui/ClickupTaskDetails.tsx`, `ClickupTaskPanel.tsx`, `ClickupView.tsx` (`CreateTaskPanel`), `src/app/App.tsx` (attachments into the composer / Sakha draft); tests `ClickupView.test.ts`, `clickupTasks.test.ts`, cargo `clickup`.
 - Commit: 3d75f39e (in 0.16.0-local68)
 - Verified: tsc ✅, vitest ✅ (clickup 43), cargo test clickup ✅ (12), clippy (no new warnings) | manual: desktop check pending; whether ClickUp accepts the API token for file downloads is unverified (falls back to a plain request)
 
@@ -696,20 +696,20 @@
 - Commit: 3d75f39e (in 0.16.0-local68)
 - Verified: typecheck ✅ lint — (no ESLint config) tests ✅ (InboxSidebarPane 8) build —
 
-## 2026-11-22 13:50 IST — Mono reply bar, Inbox tab, ClickUp page, Interactive Mono sessions, Hari banners (L-379 to L-384)
+## 2026-11-22 13:50 IST — Sakha reply bar, Inbox tab, ClickUp page, Interactive Sakha sessions, Hari banners (L-379 to L-384)
 
 - Type: feature
-- What: six parts of `docs/specs/mono-bar-inbox-clickup-interactive-plan.md`. A: the Mono reply bar stays visible (L-379). B: a GitHub Inbox tab in the project sidebar, switched on in Settings (L-380). C: a ClickUp page for the lists linked to a project, with the token in the OS keychain, task create/edit/done, start a session or give a task to a Mono, and four `clickup.*` agent actions (L-381). D: Claude sessions a Mono starts run Interactive and tell the Mono when done (L-382). E: Hari-Desktop banners show reply, project, model and account (L-383). F: phone notifications show as Hari-Phone banners (L-384).
+- What: six parts of `docs/specs/sakha-bar-inbox-clickup-interactive-plan.md`. A: the Sakha reply bar stays visible (L-379). B: a GitHub Inbox tab in the project sidebar, switched on in Settings (L-380). C: a ClickUp page for the lists linked to a project, with the token in the OS keychain, task create/edit/done, start a session or give a task to a Sakha, and four `clickup.*` agent actions (L-381). D: Claude sessions a Sakha starts run Interactive and tell the Sakha when done (L-382). E: Hari-Desktop banners show reply, project, model and account (L-383). F: phone notifications show as Hari-Phone banners (L-384).
 - Files: `src/features/clickup/`, `src-tauri/src/clickup.rs`, `src/features/inbox/ui/InboxSidebarPane.tsx`, `src/features/mobile/model/phoneBanners.ts`, `src/features/agent-app/model/agentApp.ts`, `src/app/App.tsx`, `src/app/shell/Sidebar.tsx`, `src/app/shell/TitleBar.tsx`, `src-tauri/src/{control_cli,notifications,mobile_phone_notifications,lib}.rs`, and the tests beside them.
 - Commit: 3d75f39e (in 0.16.0-local68)
 - Verified: typecheck ✅ lint — (no ESLint config in the repo) tests ✅ (352 files, 3838 tests; unhandled `transformCallback` errors from Tauri event listeners in settings tests; the same errors appear on `4382809e`, so they predate this work) cargo ✅ (clickup 7, control_cli 11, notifications 13, mobile_phone 7) build —. Desktop behaviour not checked: manual checklist in the report.
 
-## 2026-11-22 08:54 IST — Plan: Mono reply bar, Inbox tab, ClickUp panel, Monos starting Interactive Claude
+## 2026-11-22 08:54 IST — Plan: Sakha reply bar, Inbox tab, ClickUp panel, Sakhas starting Interactive Claude
 
 - Type: docs
 - Why: user asked to record the agreed next work before building any of it.
-- What: a full Complex spec (for a worker agent, with acceptance criteria, tests and manual checks) covering six parts: Mono reply bar, Inbox tab, ClickUp panel (answers recorded), Mono-started Claude sessions run Interactive (normal chats unchanged), Hari-Desktop banners with reply, project, model and account, and phone notifications as Hari-Phone desktop banners. It also records why the Mono reply bar never appears (the hover rule expects a direct child; upstream's later portal host wraps it).
-- Files: `docs/specs/mono-bar-inbox-clickup-interactive-plan.md`, `docs/specs/SPECS.md`.
+- What: a full Complex spec (for a worker agent, with acceptance criteria, tests and manual checks) covering six parts: Sakha reply bar, Inbox tab, ClickUp panel (answers recorded), Sakha-started Claude sessions run Interactive (normal chats unchanged), Hari-Desktop banners with reply, project, model and account, and phone notifications as Hari-Phone desktop banners. It also records why the Sakha reply bar never appears (the hover rule expects a direct child; upstream's later portal host wraps it).
+- Files: `docs/specs/sakha-bar-inbox-clickup-interactive-plan.md`, `docs/specs/SPECS.md`.
 - Commit: 3d75f39e (in 0.16.0-local68)
 - Verified: docs only
 
@@ -780,7 +780,7 @@
 ## 2026-11-20 14:08 IST — Share panel: open a link card in the default browser from anywhere on it (L-371)
 
 - Why: user report: right-clicking a link card in Share showed no "Open in default browser". The link items (L-355) only appeared when the click landed exactly on the link text; most of a card (picture, description) isn't that.
-- What: right-click anywhere on a link card now offers Open in default browser, Open in MonoCode browser and Copy link, using the card's link.
+- What: right-click anywhere on a link card now offers Open in default browser, Open in Hari browser and Copy link, using the card's link.
 - Files: `src/features/mobile/ui/ShareBubble.tsx` (`onContextMenu`).
 - Verified: tsc ✅, vitest ✅ (mobile feature 96) | manual: desktop check pending
 - Commit: 408015a6 (in 0.16.0-local66)
@@ -788,7 +788,7 @@
 ## 2026-11-20 13:20 IST — Files outside the project open; Changes works on folders holding several repos (L-369, L-370)
 
 - Why: user report. A chat in `Teacher` named `MANUAL_CHECKS.md`, which is in the parent `rigorup-active`; opening it failed ("cannot find the file") and Explorer/default app did nothing. And `rigorup-active` holds three repos but isn't one, so Changes always said "No uncommitted changes".
-- What (L-369): when a named file isn't in the chat's project, MonoCode looks in projects around it (ones containing it, closest first, then others in its sidebar group) and opens the match there. The chat's file menu (Explorer, default app, copy path) uses the same path.
+- What (L-369): when a named file isn't in the chat's project, Hari looks in projects around it (ones containing it, closest first, then others in its sidebar group) and opens the match there. The chat's file menu (Explorer, default app, copy path) uses the same path.
 - What (L-370): new desktop command lists repos one level inside a folder that isn't a repo. Changes and History show a repository switcher; diffs, "all changes" and commits open from the picked repo. The pick is remembered per folder. Explorer, search and file badges are unchanged. Remote projects and Hari are not covered.
 - Files: `relatedProjectRoots.ts` (new), `fileIndex.ts`, `AgentMarkdown.tsx`; `src-tauri/src/nested_repos.rs` (new), `lib.rs`, `platform/tauri/fs.ts`, `source-control/model/nestedRepos.ts` (new), `Sidebar.tsx`, `App.tsx`.
 - Verified: tsc ✅, vitest ✅ (full run 8250+; iconCatalog timed out under load, passes alone; switcher's store needed a server snapshot, fixed), windowArgs ✅, cargo clippy ✅ (new file), cargo fmt ✅ (new file), Rust tests ✅ (2) | manual: desktop checks pending
@@ -796,7 +796,7 @@
 
 ## 2026-11-20 11:22 IST — Hari: watching notification closes without the computer; session list shows the account (L-367, L-368)
 
-- Why: user request. The "Watching your computer" notification stayed on (and kept the phone checking) with MonoCode closed, though nothing could arrive; the phone's session list showed the model but not which account a chat runs on.
+- Why: user request. The "Watching your computer" notification stayed on (and kept the phone checking) with Hari closed, though nothing could arrive; the phone's session list showed the model but not which account a chat runs on.
 - What (L-367): background watching now runs only while the computer answers. After 2 minutes without an answer (the same wait as the session cards), the service and its notification stop. Android won't restart it from the background, so opening Hari with the computer reachable turns it back on. Settings' note says so.
 - Also (L-365): the idle "background tasks" line now sits right under the reply that started the work, not at the bottom of the chat (`AgentTranscript.tsx`).
 - What (L-368): the desktop sends `accountName` with each phone session (only when that provider has 2+ accounts, as on the desktop card); the phone shows "Opus 5.5 · Work". An older desktop sends none and the row looks as before.
@@ -821,7 +821,7 @@
 
 ## 2026-11-19 05:50 IST — Claude tools off until switched on per project; Hari shows Windows' own memory (L-362, L-363)
 
-- L-362: Claude Code's user-scope MCP servers no longer start in every new project. MonoCode keeps a per-project on list (`~/.monocode/mcp-on-demand.json`) and passes the rest as `deniedMcpServers`; a switch in an open chat restarts it on the same conversation (`--resume`) at the next message. Local configs set to match (backups beside each): Codex tabularis off, OpenCode and Antigravity aside off.
+- L-362: Claude Code's user-scope MCP servers no longer start in every new project. Hari keeps a per-project on list (`~/.hari/mcp-on-demand.json`) and passes the rest as `deniedMcpServers`; a switch in an open chat restarts it on the same conversation (`--resume`) at the next message. Local configs set to match (backups beside each): Codex tabularis off, OpenCode and Antigravity aside off.
 - L-363: `pc.stats` sends kernel paged/non-paged memory and the handle count; Hari's Stats shows them under Memory, amber over 4 GB.
 - Verified: desktop tsc ✅, vitest claude + MCP settings ✅ (370), cargo test mcp ✅ (40), mobile_pc ✅ (14); phone tsc ✅, vitest ✅ (365), lint: no new problems.
 - Commit: 769e81f5 (in 0.16.0-local62)
@@ -844,7 +844,7 @@
 
 ## 2026-11-19 00:42 IST — Hari: block actions, Select text and bookmarks; Command Code keeps working; Share link menu (L-351 to L-355)
 - Type: feature
-- What: On the phone, code blocks wrap (with a wrap button), and code, tables and quotes have Add task, Add to notes and Copy. Select text opens a whole reply to select across, with Hari's own bar (Copy, Bookmark, Add to notes, Add task). A bookmark button under each reply saves to the desktop's session Bookmarks. Command Code turns ask the model to keep working until the task is done. The desktop Share panel's link right-click opens in the default browser, MonoCode's browser, or copies the link.
+- What: On the phone, code blocks wrap (with a wrap button), and code, tables and quotes have Add task, Add to notes and Copy. Select text opens a whole reply to select across, with Hari's own bar (Copy, Bookmark, Add to notes, Add task). A bookmark button under each reply saves to the desktop's session Bookmarks. Command Code turns ask the model to keep working until the task is done. The desktop Share panel's link right-click opens in the default browser, Hari's browser, or copies the link.
 - Why: User report 2026-11-18 (two screenshots): code ran off the phone's screen, only one block could be selected at a time, no bookmarks or block actions on the phone, Command Code (Muse Ember) stopped after announcing each next step, and Share links had no "open in default browser".
 - Files: see L-351 to L-355 in [LOCAL-FEATURES.md](../LOCAL-FEATURES.md); spec [hari-chat-blocks-select-bookmarks-plan.md](../specs/hari-chat-blocks-select-bookmarks-plan.md)
 - Commit: 8ada324f (in 0.16.0-local61)
@@ -868,7 +868,7 @@
 
 ## 2026-11-18 09:59 IST — Hari: switches clear old session layers, side menu shuts on minimise, back goes up a folder (L-343, L-344, L-345)
 - Type: fix
-- What: Picking a project, session or Mono from the side menu, or a session from a notification, shows only that place; sessions open before no longer stay in front. The side menu shuts when Hari is minimised, so it can't stay stuck half open. In the computer's files, the phone's back goes up one folder.
+- What: Picking a project, session or Sakha from the side menu, or a session from a notification, shows only that place; sessions open before no longer stay in front. The side menu shuts when Hari is minimised, so it can't stay stuck half open. In the computer's files, the phone's back goes up one folder.
 - Why: User report 2026-11-18: switching projects kept showing the other project's session (two layers with three sessions); the menu stuck after minimising; back left the file browser.
 - Files: see L-343, L-344 and L-345 in [LOCAL-FEATURES.md](../LOCAL-FEATURES.md)
 - Commit: 8679c348 (released in 0.16.0-local60)
@@ -924,7 +924,7 @@
 
 ## 2026-11-17 15:25 IST — Interactive Claude: long messages stopped sending (L-329)
 - Type: fix
-- What: In Interactive CLI mode, every long message (and every message with an attachment) stopped with "Prompt delivery is unconfirmed: Claude's prompt never showed the message". Claude Code 2.1.326 now caps its input box and scrolls a tall draft inside it, and the top border reads "── ↑ 21 more ──" with the `❯` row hidden. MonoCode's draft reader needed that `❯` row under a plain border. It now also reads a scrolled box.
+- What: In Interactive CLI mode, every long message (and every message with an attachment) stopped with "Prompt delivery is unconfirmed: Claude's prompt never showed the message". Claude Code 2.1.326 now caps its input box and scrolls a tall draft inside it, and the top border reads "── ↑ 21 more ──" with the `❯` row hidden. Hari's draft reader needed that `❯` row under a plain border. It now also reads a scrolled box.
 - Why: User report 2026-11-17: no message could be sent in Interactive mode, in new or resumed chats.
 - Files: `src/integrations/harness/providers/claude/claudeInteractiveTerminal.ts`, `claudeInteractiveTerminal.test.ts`
 - Commit: afb017f0 (released in 0.16.0-local56)
@@ -1053,7 +1053,7 @@
 
 ## 2026-11-15 15:32 IST — Phone shares no longer freeze the computer; Share always in Hari's drawer (L-310, L-311)
 - Type: fix
-- What: L-310: the computer handled the phone's outbox while holding its phone-service lock, and a shared text or link then looked up the phone's name under that same lock, so the service waited on itself for good. The phone showed "Reconnecting to desktop" with the computer on, shares stayed in the outbox, and MonoCode's window froze (its status commands wait on that lock). The outbox now runs off the lock. Share history had no phone-to-computer text at all, so every such share since L-279 hit it. L-311: the drawer keeps Share once paired, with Wake computer added while offline; Back closes a picture opened from the chat box; Share's picture frame is thinner.
+- What: L-310: the computer handled the phone's outbox while holding its phone-service lock, and a shared text or link then looked up the phone's name under that same lock, so the service waited on itself for good. The phone showed "Reconnecting to desktop" with the computer on, shares stayed in the outbox, and Hari's window froze (its status commands wait on that lock). The outbox now runs off the lock. Share history had no phone-to-computer text at all, so every such share since L-279 hit it. L-311: the drawer keeps Share once paired, with Wake computer added while offline; Back closes a picture opened from the chat box; Share's picture frame is thinner.
 - Why: User report 2026-11-15 (a link shared from Brave, then the computer stuck).
 - Files: see L-310 and L-311 in [LOCAL-FEATURES.md](../LOCAL-FEATURES.md)
 - Commit: see the 0.16.0-local51 commit
@@ -1078,7 +1078,7 @@
 
 ## 2026-11-15 14:20 IST — Hari's Control tab as a control centre, swipe between Share and Control, extra screen dimming (L-307)
 - Type: feature
-- What: The phone's Control tab opens on its controls with no gap at the top. Square tiles like a phone's control centre: Monitor, Hibernate, Screenshot; Microphone, Sound, Camera; Bluetooth, Hibernate when idle, Files; a switch tile fills with the accent when on. Volume and a new Brightness are wide sliders you drag; the output device is a menu; what's playing is a full-width box with Previous, Play/Pause and Next. Stats, Running apps and Apps follow. A sideways swipe anywhere moves between Share and Control, the header switch following the finger (a drag on a slider stays the slider's). Brightness dims all the computer's screens below their own lowest setting, down to 20%: a see-through black layer over each monitor that clicks pass through, left out of screenshots and screen sharing, gone when MonoCode quits (Windows only).
+- What: The phone's Control tab opens on its controls with no gap at the top. Square tiles like a phone's control centre: Monitor, Hibernate, Screenshot; Microphone, Sound, Camera; Bluetooth, Hibernate when idle, Files; a switch tile fills with the accent when on. Volume and a new Brightness are wide sliders you drag; the output device is a menu; what's playing is a full-width box with Previous, Play/Pause and Next. Stats, Running apps and Apps follow. A sideways swipe anywhere moves between Share and Control, the header switch following the finger (a drag on a slider stays the slider's). Brightness dims all the computer's screens below their own lowest setting, down to 20%: a see-through black layer over each monitor that clicks pass through, left out of screenshots and screen sharing, gone when Hari quits (Windows only).
 - Why: User request 2026-11-15 (Suggest).
 - Files: see L-307 in [LOCAL-FEATURES.md](../LOCAL-FEATURES.md)
 - Commit: see the 0.16.0-local49 commit
@@ -1090,11 +1090,11 @@
 - Why: User report 2026-11-15 — L-302 hadn't delivered the glass look, theme colours, chat composer, smooth slide or gliding tabs, and Phone files' back and refresh did nothing.
 - Files: see L-306 in [LOCAL-FEATURES.md](../LOCAL-FEATURES.md)
 - Commit: see the 0.16.0-local49 commit
-- Verified: typecheck ✅ tests ✅ (desktop 8234; one test failed in the first full run and not in a second; MonoSidebar.test.ts logs an unhandled Tauri error, also without this change). Desktop checks manual.
+- Verified: typecheck ✅ tests ✅ (desktop 8234; one test failed in the first full run and not in a second; SakhaSidebar.test.ts logs an unhandled Tauri error, also without this change). Desktop checks manual.
 
 ## 2026-11-15 10:25 IST — Share in the background, glass Share panel, Claude's terminal and clearer notifications on the phone (L-299 to L-305)
 - Type: feature
-- What: Android's share sheet sends to the computer without bringing Hari up (a background task), and Windows Explorer gets "Share with Hari" (right-click → Show more options, and Send to), which sends files to the phone without showing MonoCode. The desktop Share panel is glass, uses the tab switcher, shows a light placeholder while it slides, draws messages like chat, slides Notes, Task, Pin and Save in on hover, and has a right-click menu with Remove. On the phone: messages in Share get Copy, Notes, Task, Pin and Save underneath (no swipe-to-delete); the unsent Share text survives restarts; the composer holds its own text so long prompts don't lag; + grows a small menu up out of the button; attachments in the composer open on tap; the loading cover is clear; "Claude is busy on your computer" shows Claude's terminal with Esc, Enter, Return to chat and Stop Claude; notifications read "Project · Chat" / "Finished · Opus 5.5" and a swipe marks them read on both sides. AGENTS.md gains the rule to reuse components and keep the glass look.
+- What: Android's share sheet sends to the computer without bringing Hari up (a background task), and Windows Explorer gets "Share with Hari" (right-click → Show more options, and Send to), which sends files to the phone without showing Hari. The desktop Share panel is glass, uses the tab switcher, shows a light placeholder while it slides, draws messages like chat, slides Notes, Task, Pin and Save in on hover, and has a right-click menu with Remove. On the phone: messages in Share get Copy, Notes, Task, Pin and Save underneath (no swipe-to-delete); the unsent Share text survives restarts; the composer holds its own text so long prompts don't lag; + grows a small menu up out of the button; attachments in the composer open on tap; the loading cover is clear; "Claude is busy on your computer" shows Claude's terminal with Esc, Enter, Return to chat and Stop Claude; notifications read "Project · Chat" / "Finished · Opus 5.5" and a swipe marks them read on both sides. AGENTS.md gains the rule to reuse components and keep the glass look.
 - Why: User reports and requests in three Discuss rounds, 2026-11-15 (spec [share-polish-background-send.md](../specs/archive/share-polish-background-send.md)).
 - Files: see L-299 to L-305 in [LOCAL-FEATURES.md](../LOCAL-FEATURES.md)
 - Commit: see the 0.16.0-local48 commit
@@ -1116,9 +1116,9 @@
   - **Hari Control (L-293 to L-295):** spinners beside app actions, Network on one line, Apps and Running apps fold, Lock removed; microphone, volume, sound output and now-playing controls; camera access switch; Bluetooth on/off with paired devices.
   - **Usage (L-296):** Command Code's 5-hour, weekly and monthly usage in the bottom bar; Hari → Settings → Usage for every provider and account.
   - **Files (L-297):** Hari browses the computer's drives and sends a file to Share; the computer's Share panel browses the phone's storage.
-  - **Fix:** the Mono panel header left room for 4 title-bar buttons, but there are 5 since the Share button (L-279), so it slid under them.
+  - **Fix:** the Sakha panel header left room for 4 title-bar buttons, but there are 5 since the Share button (L-279), so it slid under them.
 - Why: User requests 2026-11-14 (plan locked in the session: 1-A, no tray apps, 3-A, build all at once, hibernate on idle on the desktop too).
-- Files: [plan](../specs/share-chat-pc-control-plan.md); Rust [mobile_share.rs](../../src-tauri/src/mobile_share.rs), [mobile_pc.rs](../../src-tauri/src/mobile_pc.rs), [mobile_pc_extra.rs](../../src-tauri/src/mobile_pc_extra.rs), [command_code_usage.rs](../../src-tauri/src/command_code_usage.rs), [Cargo.toml](../../src-tauri/Cargo.toml); desktop [SharePanel.tsx](../../src/features/mobile/ui/SharePanel.tsx), [PhoneFilesView.tsx](../../src/features/mobile/ui/PhoneFilesView.tsx), [sendToShare.ts](../../src/features/mobile/model/sendToShare.ts), [IdleHibernate.tsx](../../src/app/shell/IdleHibernate.tsx), [UsageFooter.tsx](../../src/app/shell/UsageFooter.tsx), [MonoSidebar.tsx](../../src/features/monos/ui/MonoSidebar.tsx); phone [DeviceControls.tsx](../../mobile/src/features/pc/DeviceControls.tsx), [ComputerControl.tsx](../../mobile/src/features/pc/ComputerControl.tsx), [computer/files.tsx](../../mobile/src/app/computer/files.tsx), [settings/usage.tsx](../../mobile/src/app/settings/usage.tsx), [SharePanel.tsx](../../mobile/src/features/share/SharePanel.tsx), [HariFiles.kt](../../mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariFiles.kt)
+- Files: [plan](../specs/share-chat-pc-control-plan.md); Rust [mobile_share.rs](../../src-tauri/src/mobile_share.rs), [mobile_pc.rs](../../src-tauri/src/mobile_pc.rs), [mobile_pc_extra.rs](../../src-tauri/src/mobile_pc_extra.rs), [command_code_usage.rs](../../src-tauri/src/command_code_usage.rs), [Cargo.toml](../../src-tauri/Cargo.toml); desktop [SharePanel.tsx](../../src/features/mobile/ui/SharePanel.tsx), [PhoneFilesView.tsx](../../src/features/mobile/ui/PhoneFilesView.tsx), [sendToShare.ts](../../src/features/mobile/model/sendToShare.ts), [IdleHibernate.tsx](../../src/app/shell/IdleHibernate.tsx), [UsageFooter.tsx](../../src/app/shell/UsageFooter.tsx), [SakhaSidebar.tsx](../../src/features/sakhas/ui/SakhaSidebar.tsx); phone [DeviceControls.tsx](../../mobile/src/features/pc/DeviceControls.tsx), [ComputerControl.tsx](../../mobile/src/features/pc/ComputerControl.tsx), [computer/files.tsx](../../mobile/src/app/computer/files.tsx), [settings/usage.tsx](../../mobile/src/app/settings/usage.tsx), [SharePanel.tsx](../../mobile/src/features/share/SharePanel.tsx), [HariFiles.kt](../../mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariFiles.kt)
 - Commit: see the 0.16.0-local47 commit
 - Verified: typecheck ✅ (desktop, mobile) lint ✅ (mobile; 2 old warnings in `dictation.ts`) tests ✅ (desktop vitest 8235; phone 314; Rust lib 941, with 2 old failures in `fs.rs` that expect macOS paths such as `/opt/homebrew/bin` and fail on Windows) rustfmt ✅; desktop and phone checks manual (list in the plan's Done)
 
@@ -1132,9 +1132,9 @@
 
 ## 2026-11-14 22:36 IST — Hari: one Computer screen, Monitor on, Wake in the side menu, Haptics switch (L-288)
 - Type: feature + fix
-- What: Share and Computer are one screen with Share | Control tabs, switched by the same toggle as a project's New | Sessions. The side menu always shows Computer (and Wake computer when the phone can send it), not only in Monos-only mode; the Monos-only footer has one Computer button. Share reads like a chat (from the computer on the left, to it on the right, by day) and pictures show as thumbnails instead of file names. Control shows Monitor on while the monitor is off, and it works (the computer reports `monitorOff` and wakes the screen with a tiny mouse nudge). Settings → Feel → Haptics turns tap vibration off everywhere.
+- What: Share and Computer are one screen with Share | Control tabs, switched by the same toggle as a project's New | Sessions. The side menu always shows Computer (and Wake computer when the phone can send it), not only in Sakhas-only mode; the Sakhas-only footer has one Computer button. Share reads like a chat (from the computer on the left, to it on the right, by day) and pictures show as thumbnails instead of file names. Control shows Monitor on while the monitor is off, and it works (the computer reports `monitorOff` and wakes the screen with a tiny mouse nudge). Settings → Feel → Haptics turns tap vibration off everywhere.
 - Why: User requests in the session (Computer in the sidebar, reuse the switch, Monitor on, Wake in a proper place, haptics toggle, image thumbnails).
-- Files: [ComputerHub.tsx](../../mobile/src/features/pc/ComputerHub.tsx), [ComputerControl.tsx](../../mobile/src/features/pc/ComputerControl.tsx), [SharePanel.tsx](../../mobile/src/features/share/SharePanel.tsx), [shareModel.ts](../../mobile/src/features/share/shareModel.ts), [wake.ts](../../mobile/src/features/pc/wake.ts), [WorkspaceDrawer.tsx](../../mobile/src/features/workspace/WorkspaceDrawer.tsx), [MonoHome.tsx](../../mobile/src/features/workspace/MonoHome.tsx), [ui/haptics.ts](../../mobile/src/ui/haptics.ts), [settings/haptics.ts](../../mobile/src/features/settings/haptics.ts), [mobile_pc.rs](../../src-tauri/src/mobile_pc.rs); every phone file that vibrated now imports `@/ui/haptics`
+- Files: [ComputerHub.tsx](../../mobile/src/features/pc/ComputerHub.tsx), [ComputerControl.tsx](../../mobile/src/features/pc/ComputerControl.tsx), [SharePanel.tsx](../../mobile/src/features/share/SharePanel.tsx), [shareModel.ts](../../mobile/src/features/share/shareModel.ts), [wake.ts](../../mobile/src/features/pc/wake.ts), [WorkspaceDrawer.tsx](../../mobile/src/features/workspace/WorkspaceDrawer.tsx), [SakhaHome.tsx](../../mobile/src/features/workspace/SakhaHome.tsx), [ui/haptics.ts](../../mobile/src/ui/haptics.ts), [settings/haptics.ts](../../mobile/src/features/settings/haptics.ts), [mobile_pc.rs](../../src-tauri/src/mobile_pc.rs); every phone file that vibrated now imports `@/ui/haptics`
 - Commit: see the 0.16.0-local46 commit
 - Verified: typecheck ✅ (mobile, desktop) lint ✅ (mobile; 2 old warnings in `dictation.ts`) tests ✅ (phone 314; Rust mobile_pc 6) rustfmt ✅; phone + desktop checks manual. `tests/mobile/watchFrames.test.ts` in the phone run is an old entry for a file that no longer exists.
 
@@ -1171,8 +1171,8 @@
 - Verified: typecheck ✅ (mobile) lint ✅ tests ✅ (Transcript, Composer, ProjectScreen); feel on device is a manual check
 ## 2026-11-14 19:53 IST — Aside link: clear names, Claude accounts, no session floods (L-283)
 - Type: fix
-- What: Aside's model picker now shows `hari-claude-interactive`, `hari-command-code` and `hari-antigravity` instead of `monocode-…`. With more than one Claude account in MonoCode, each account is its own entry (`hari-claude-interactive-<account name>`) and its chats run on that account. "Add models to Aside" replaces the old `monocode-…` entries. When an agent in an Aside chat ran `aside exec` without `-m`, Aside sent that request back to Hari, which started another session each time (Command Code made several and then timed out after 30 minutes); such a request now gets a short answer telling the agent to use `repl` or `aside exec -m <Aside model>`, and the CLI project's guide says the same. Aside's background memory "dreaming" pass is answered locally instead of starting a session. Aside now sends its chat ID, which keeps two chats that start alike apart.
-- Why: User report: names showed `monocode`, no Interactive or account; a single Ask Aside chat with Command Code created many sessions and then stopped without doing the task.
+- What: Aside's model picker now shows `hari-claude-interactive`, `hari-command-code` and `hari-antigravity` instead of `hari-…`. With more than one Claude account in Hari, each account is its own entry (`hari-claude-interactive-<account name>`) and its chats run on that account. "Add models to Aside" replaces the old `hari-…` entries. When an agent in an Aside chat ran `aside exec` without `-m`, Aside sent that request back to Hari, which started another session each time (Command Code made several and then timed out after 30 minutes); such a request now gets a short answer telling the agent to use `repl` or `aside exec -m <Aside model>`, and the CLI project's guide says the same. Aside's background memory "dreaming" pass is answered locally instead of starting a session. Aside now sends its chat ID, which keeps two chats that start alike apart.
+- Why: User report: names showed `hari`, no Interactive or account; a single Ask Aside chat with Command Code created many sessions and then stopped without doing the task.
 - Files: [asideModels.ts](../../src/features/aside-link/model/asideModels.ts), [asideRequest.ts](../../src/features/aside-link/model/asideRequest.ts), [useAsideLink.ts](../../src/features/aside-link/hooks/useAsideLink.ts), [AsideLinkSettings.tsx](../../src/features/aside-link/ui/AsideLinkSettings.tsx), [App.tsx](../../src/app/App.tsx), [aside_link.rs](../../src-tauri/src/aside_link.rs), tests beside them
 - Commit: 01c4636e (in 0.16.0-local74)
 - Verified: typecheck ✅ (root) lint — (root has no ESLint config) tests ✅ (aside-link 26 incl. 5 new, Rust aside_link 9 incl. 2 new) rustfmt ✅; Aside and desktop checks manual
@@ -1189,7 +1189,7 @@
 - Type: feature
 - What: Hari has a Computer screen (Home footer). It shows the computer's CPU, GPU, memory, drives, network and uptime, refreshed every 3 seconds while open, and has Monitor off, Lock, Hibernate and Screenshot (the picture arrives in Share). The apps chosen on the computer (Settings → Phone: Hari, Claude, ChatGPT and Antigravity to start; any program can be added) can be opened, closed, minimized, maximized and restarted, and the running apps can be sorted and minimized, maximized, closed or ended. When the computer can't be reached, Wake computer turns it on over the home network. On the computer, the Share popover shows the phone's battery, temperature, storage and network, and Find my phone rings the phone loudly for up to 2 minutes.
 - Why: Phase 4 of the Hari link plan: do from Hari what the Telegram bot does every day (monitor off, hibernate, app control, wake).
-- Files: [mobile_pc.rs](../../src-tauri/src/mobile_pc.rs), [mobile_share.rs](../../src-tauri/src/mobile_share.rs), [mobile_access.rs](../../src-tauri/src/mobile_access.rs), [process_stop.rs](../../src-tauri/src/process_stop.rs), [lib.rs](../../src-tauri/src/lib.rs), [Cargo.toml](../../src-tauri/Cargo.toml), [mobilePc.ts](../../src/features/mobile/model/mobilePc.ts), [ShareButton.tsx](../../src/features/mobile/ui/ShareButton.tsx), [PhoneAppsSettings.tsx](../../src/features/mobile/ui/PhoneAppsSettings.tsx), [MobileSettings.tsx](../../src/features/mobile/ui/MobileSettings.tsx), [pcModel.ts](../../mobile/src/features/pc/pcModel.ts), [wakeStore.ts](../../mobile/src/features/pc/wakeStore.ts), [PcSync.tsx](../../mobile/src/features/pc/PcSync.tsx), [ComputerParts.tsx](../../mobile/src/features/pc/ComputerParts.tsx), [computer/index.tsx](../../mobile/src/app/computer/index.tsx), [_layout.tsx](../../mobile/src/app/_layout.tsx), [MonoHome.tsx](../../mobile/src/features/workspace/MonoHome.tsx), [nativeLive.ts](../../mobile/src/features/liveUpdates/nativeLive.ts), [HariPc.kt](../../mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariPc.kt), [HariLiveModule.kt](../../mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariLiveModule.kt), [AndroidManifest.xml](../../mobile/modules/hari-live/android/src/main/AndroidManifest.xml)
+- Files: [mobile_pc.rs](../../src-tauri/src/mobile_pc.rs), [mobile_share.rs](../../src-tauri/src/mobile_share.rs), [mobile_access.rs](../../src-tauri/src/mobile_access.rs), [process_stop.rs](../../src-tauri/src/process_stop.rs), [lib.rs](../../src-tauri/src/lib.rs), [Cargo.toml](../../src-tauri/Cargo.toml), [mobilePc.ts](../../src/features/mobile/model/mobilePc.ts), [ShareButton.tsx](../../src/features/mobile/ui/ShareButton.tsx), [PhoneAppsSettings.tsx](../../src/features/mobile/ui/PhoneAppsSettings.tsx), [MobileSettings.tsx](../../src/features/mobile/ui/MobileSettings.tsx), [pcModel.ts](../../mobile/src/features/pc/pcModel.ts), [wakeStore.ts](../../mobile/src/features/pc/wakeStore.ts), [PcSync.tsx](../../mobile/src/features/pc/PcSync.tsx), [ComputerParts.tsx](../../mobile/src/features/pc/ComputerParts.tsx), [computer/index.tsx](../../mobile/src/app/computer/index.tsx), [_layout.tsx](../../mobile/src/app/_layout.tsx), [SakhaHome.tsx](../../mobile/src/features/workspace/SakhaHome.tsx), [nativeLive.ts](../../mobile/src/features/liveUpdates/nativeLive.ts), [HariPc.kt](../../mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariPc.kt), [HariLiveModule.kt](../../mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariLiveModule.kt), [AndroidManifest.xml](../../mobile/modules/hari-live/android/src/main/AndroidManifest.xml)
 - Commit: 01c4636e (in 0.16.0-local74)
 - Verified: typecheck ✅ (root, mobile) lint ✅ (mobile changed files; root has no ESLint config) tests ✅ (desktop mobile 79 incl. 5 new + window args, src-tauri mobile_ 30, phone 293 incl. 11 new — `tests/mobile/watchFrames.test.ts` can't load from the phone config on Windows, as before) rustfmt ✅ Kotlin compile ✅; phone and desktop checks manual
 
@@ -1197,7 +1197,7 @@
 - Type: feature
 - What: Text, links, the clipboard and files now go both ways between the phone and the computer. On the computer, a phone icon beside the bell opens Share: type and send, send the clipboard, send files, and see the last 100 items. On the phone, Share sits in the Home footer, any app's share menu has "Hari: send to computer", and a Quick Settings tile sends the clipboard. A clipboard item lands on the other side's clipboard with a notification. Files go to DownloadsHari on the computer and Download/Hari on the phone (up to 100 MB each). Texts wait while the other side is off; a failed file can be tried again.
 - Why: Phase 3 of the Hari link plan: move things between the phone and the computer without other apps.
-- Files: [mobile_share.rs](../../src-tauri/src/mobile_share.rs), [mobile_events.rs](../../src-tauri/src/mobile_events.rs), [mobile_access.rs](../../src-tauri/src/mobile_access.rs), [notifications.rs](../../src-tauri/src/notifications.rs), [lib.rs](../../src-tauri/src/lib.rs), [mobileShare.ts](../../src/features/mobile/model/mobileShare.ts), [ShareButton.tsx](../../src/features/mobile/ui/ShareButton.tsx), [WindowControls.tsx](../../src/app/shell/WindowControls.tsx), [shareModel.ts](../../mobile/src/features/share/shareModel.ts), [shareStore.ts](../../mobile/src/features/share/shareStore.ts), [shareTransfers.ts](../../mobile/src/features/share/shareTransfers.ts), [ShareSync.tsx](../../mobile/src/features/share/ShareSync.tsx), [share/index.tsx](../../mobile/src/app/share/index.tsx), [MonoHome.tsx](../../mobile/src/features/workspace/MonoHome.tsx), [HariShare.kt](../../mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariShare.kt), [AndroidManifest.xml](../../mobile/modules/hari-live/android/src/main/AndroidManifest.xml)
+- Files: [mobile_share.rs](../../src-tauri/src/mobile_share.rs), [mobile_events.rs](../../src-tauri/src/mobile_events.rs), [mobile_access.rs](../../src-tauri/src/mobile_access.rs), [notifications.rs](../../src-tauri/src/notifications.rs), [lib.rs](../../src-tauri/src/lib.rs), [mobileShare.ts](../../src/features/mobile/model/mobileShare.ts), [ShareButton.tsx](../../src/features/mobile/ui/ShareButton.tsx), [WindowControls.tsx](../../src/app/shell/WindowControls.tsx), [shareModel.ts](../../mobile/src/features/share/shareModel.ts), [shareStore.ts](../../mobile/src/features/share/shareStore.ts), [shareTransfers.ts](../../mobile/src/features/share/shareTransfers.ts), [ShareSync.tsx](../../mobile/src/features/share/ShareSync.tsx), [share/index.tsx](../../mobile/src/app/share/index.tsx), [SakhaHome.tsx](../../mobile/src/features/workspace/SakhaHome.tsx), [HariShare.kt](../../mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariShare.kt), [AndroidManifest.xml](../../mobile/modules/hari-live/android/src/main/AndroidManifest.xml)
 - Commit: 01c4636e (in 0.16.0-local74)
 - Verified: typecheck ✅ (root, mobile) lint ✅ (mobile changed files; root has no ESLint config) tests ✅ (desktop share model 3 + window args, src-tauri mobile_ 24, phone 282 incl. 16 new — `tests/mobile/watchFrames.test.ts` can't load from the phone config on Windows, as before) rustfmt ✅ Kotlin compile ✅; phone and desktop checks manual
 
@@ -1228,7 +1228,7 @@
 
 ## 2026-11-14 15:04 IST — The Windows app installs as Hari (L-276)
 - Type: chore
-- What: The Windows release installer is now named Hari and adds "Hari" to the Start menu, Desktop and Installed apps. Updating from MonoCode installs Hari next to it (for example `E:InstalledHari`), keeps every setting, chat and account, and swaps MonoCode's shortcuts and Installed apps entry for Hari's. MonoCode's old folder is left on disk. Inside the app the name is still MonoCode.
+- What: The Windows release installer is now named Hari and adds "Hari" to the Start menu, Desktop and Installed apps. Updating from Hari installs Hari next to it (for example `E:InstalledHari`), keeps every setting, chat and account, and swaps Hari's shortcuts and Installed apps entry for Hari's. Hari's old folder is left on disk. Inside the app the name is still Hari.
 - Why: The user agreed to rename the desktop app to Hari, keeping the old install for now.
 - Files: [tauri.hari.conf.json](../../src-tauri/tauri.hari.conf.json), [hari-installer-hooks.nsh](../../src-tauri/windows/hari-installer-hooks.nsh)
 - Commit: 01c4636e (in 0.16.0-local74)
@@ -1262,15 +1262,15 @@
 ## 2026-11-14 10:59 IST — Settings → Storage: saved attachments (L-273)
 - Type: feature
 - What: A new Storage page in Settings shows every image and file you pasted into chats, plus the copies Interactive Claude read, with their total size. View them by chat, by project or all together, newest first, with the date and time on each. Click an image to see it full size; copy it, show it in its folder, open the chat it came from, or drag it onto a composer. Delete one file, everything in a chat or project, files no chat uses any more, or everything; each delete asks first and says the images will disappear from those chats.
-- Why: MonoCode keeps every pasted file forever (about 220 MB on this computer) with no way to see or clean them up.
+- Why: Hari keeps every pasted file forever (about 220 MB on this computer) with no way to see or clean them up.
 - Files: [attachment_storage.rs](../../src-tauri/src/attachment_storage.rs), [lib.rs](../../src-tauri/src/lib.rs), [attachmentStorage.ts](../../src/features/settings/model/attachmentStorage.ts), [StorageSettings.tsx](../../src/features/settings/ui/StorageSettings.tsx), [settings.ts](../../src/features/settings/model/settings.ts), [SettingsRail.tsx](../../src/app/shell/SettingsRail.tsx), [SettingsView.tsx](../../src/features/settings/ui/SettingsView.tsx), tests beside the model and in the Rust module
 - Commit: 01c4636e (in 0.16.0-local74)
 - Verified: typecheck ✅ cargo test ✅ (attachment_storage 3) cargo build ✅ tests ✅ (full suite after index fix; settings 515) lint — (no config) build —
 
 ## 2026-11-14 10:36 IST — MCP page shows each Claude account's servers (L-272)
 - Type: feature
-- What: Settings → MCP now lists the MCP servers saved in each Claude account MonoCode manages, beside the ones in your home Claude config. Each row shows which file it comes from. Turning a server on or off, or removing it, changes that account's own file.
-- Why: The page only read the home config, but Claude chats in MonoCode run on an account config, so servers added there (like the Aside computer-use server) didn't show and couldn't be switched off.
+- What: Settings → MCP now lists the MCP servers saved in each Claude account Hari manages, beside the ones in your home Claude config. Each row shows which file it comes from. Turning a server on or off, or removing it, changes that account's own file.
+- Why: The page only read the home config, but Claude chats in Hari run on an account config, so servers added there (like the Aside computer-use server) didn't show and couldn't be switched off.
 - Files: [mcp.rs](../../src-tauri/src/mcp.rs), [controls.rs](../../src-tauri/src/mcp/controls.rs), [controls/tests.rs](../../src-tauri/src/mcp/controls/tests.rs), [harness.rs](../../src-tauri/src/harness.rs), [McpSettings.tsx](../../src/features/settings/ui/McpSettings.tsx)
 - Commit: 01c4636e (in 0.16.0-local74)
 - Verified: typecheck ✅ cargo test ✅ (mcp 39) cargo build ✅ tests ✅ (settings 511) lint — (no config) build —
@@ -1285,7 +1285,7 @@
 
 ## 2026-11-14 10:03 IST — Interactive Claude takes PDFs (L-270)
 - Type: feature
-- What: You can now attach a PDF to an Interactive Claude chat. MonoCode saves it and Claude reads it with its own file tool. Word, Excel and other files Claude can't open still show an error.
+- What: You can now attach a PDF to an Interactive Claude chat. Hari saves it and Claude reads it with its own file tool. Word, Excel and other files Claude can't open still show an error.
 - Why: The user asked why PDFs were refused when Interactive only hands Claude a file path anyway. Claude Code's Read tool reads PDFs.
 - Files: [claude_interactive.rs](../../src-tauri/src/claude_interactive.rs)
 - Commit: 01c4636e (in 0.16.0-local74)
@@ -1326,15 +1326,15 @@
 ## 2026-11-14 09:13 IST — Interactive Claude shows auto-compaction and background tasks (L-265)
 - Type: fix
 - What: In Interactive Claude sessions, an automatic compaction now shows "Compacting context…" and then "Compacted context", so the chat no longer looks stuck. Background tasks Claude leaves running after a reply (Monitor, background commands) now show as "1 task running in background · <name>" under the chat until they finish or the session is stopped.
-- Why: The user saw Interactive Claude look frozen during auto-compaction and lose track of background tasks once a turn ended. Interactive received both hooks but showed nothing for them. A terminal window stealing focus while typing was traced to open Claude Code CLI issues, not MonoCode, so no change was made for it.
+- Why: The user saw Interactive Claude look frozen during auto-compaction and lose track of background tasks once a turn ended. Interactive received both hooks but showed nothing for them. A terminal window stealing focus while typing was traced to open Claude Code CLI issues, not Hari, so no change was made for it.
 - Files: [claudeInteractive.ts](../../src/integrations/harness/providers/claude/claudeInteractive.ts), [claudeInteractive.test.ts](../../src/integrations/harness/providers/claude/claudeInteractive.test.ts), [AgentTranscript.tsx](../../src/features/sessions/ui/AgentTranscript.tsx), [AgentTranscript.background.test.ts](../../src/features/sessions/ui/AgentTranscript.background.test.ts)
 - Commit: 01c4636e (in 0.16.0-local74)
 - Verified: typecheck ✅ lint — (no config) tests ✅ build —
 
-## 2026-11-14 06:17 IST — Aside's Ask Aside panel can use MonoCode's CLIs (L-274)
+## 2026-11-14 06:17 IST — Aside's Ask Aside panel can use Hari's CLIs (L-274)
 - Type: feature
-- What: MonoCode can now answer Aside's "Ask Aside" side panel. Turn it on in Settings → Connections → Aside browser and press "Add models to Aside"; Aside then lists "Hari · Claude", "Hari · Command Code" and "Hari · Antigravity" models. Each Aside chat runs here as a conversation in a pinned project named CLI, streams its reply (and tool steps as thinking) back to Aside, follows Aside's Reasoning setting, and stops when Aside stops. Aside's chat titles and memory requests are answered locally without running a model.
-- Why: The user wanted Ask Aside to use the Claude Code, Command Code and Antigravity subscriptions they already run in MonoCode instead of Aside's own providers, and to see those chats in MonoCode.
+- What: Hari can now answer Aside's "Ask Aside" side panel. Turn it on in Settings → Connections → Aside browser and press "Add models to Aside"; Aside then lists "Hari · Claude", "Hari · Command Code" and "Hari · Antigravity" models. Each Aside chat runs here as a conversation in a pinned project named CLI, streams its reply (and tool steps as thinking) back to Aside, follows Aside's Reasoning setting, and stops when Aside stops. Aside's chat titles and memory requests are answered locally without running a model.
+- Why: The user wanted Ask Aside to use the Claude Code, Command Code and Antigravity subscriptions they already run in Hari instead of Aside's own providers, and to see those chats in Hari.
 - Files: [aside_link.rs](../../src-tauri/src/aside_link.rs), [lib.rs](../../src-tauri/src/lib.rs), [aside-link](../../src/features/aside-link), [App.tsx](../../src/app/App.tsx), [SettingsView.tsx](../../src/features/settings/ui/SettingsView.tsx), [settings.ts](../../src/features/settings/model/settings.ts), [aside-link-plan.md](../specs/aside-link-plan.md)
 - Commit: 01c4636e (in 0.16.0-local74)
 - Verified: typecheck ✅ lint — (no config) tests ✅ (vitest 8173) cargo test aside_link ✅ (7) build —
@@ -1366,7 +1366,7 @@
 ## 2026-11-12 16:33 IST — Command Code headless with every model; Free and locked models; copy and drag of sent images (L-258 to L-261)
 - Type: feature
 - What: Command Code chats now run the CLI directly for each message and continue the same conversation, so the model picker lists every model the Go plan can use (Muse Ember included). Models from other plans show greyed with a lock and a reason ("Needs Pro plan", "Pay per use") and can't be picked; free models carry a Free pill. Access is Read only or Full access; Plan never edits. Copying a sent message now includes its images after a restart, and a sent image or file can be dragged onto any chat's composer to attach it again.
-- Why: The user is on Command Code's Go plan and wanted every usable model (the old ACP connection listed fewer), locked plan and pay-per-use models, Free badges, a fix for copying images after a restart, and dragging images inside MonoCode. Supervised approvals are not used, so print mode's lack of approval prompts is fine.
+- Why: The user is on Command Code's Go plan and wanted every usable model (the old ACP connection listed fewer), locked plan and pay-per-use models, Free badges, a fix for copying images after a restart, and dragging images inside Hari. Supervised approvals are not used, so print mode's lack of approval prompts is fine.
 - Files: [commandCode.ts](src/integrations/harness/providers/command-code/commandCode.ts), [commandCodeProtocol.ts](src/integrations/harness/providers/command-code/commandCodeProtocol.ts), [commandCodeCatalog.ts](src/integrations/harness/providers/command-code/commandCodeCatalog.ts), [command_code.rs](src-tauri/src/command_code.rs), [harness.rs](src-tauri/src/harness.rs), [lib.rs](src-tauri/src/lib.rs), [child-backend.ts](host/child-backend.ts), [child.ts](src/integrations/harness/core/child.ts), [models.ts](src/features/sessions/model/models.ts), [session.ts](src/features/sessions/model/session.ts), [ModelBadges.tsx](src/features/sessions/ui/ModelBadges.tsx), [ModelPicker.tsx](src/features/sessions/ui/ModelPicker.tsx), [QuickModelSelector.tsx](src/features/quick-composer/ui/QuickModelSelector.tsx), [clipboard.ts](src/platform/tauri/clipboard.ts), [usePathPointerDrag.ts](src/features/sessions/hooks/usePathPointerDrag.ts), [AttachmentChip.tsx](src/features/sessions/ui/AttachmentChip.tsx), [WhiteboardChat.tsx](src/features/whiteboard/ui/WhiteboardChat.tsx); tests `commandCodeProtocol.test.ts`, `commandCodeLive.test.ts`, `commandCodeCatalog.test.ts`, `clipboard.test.ts`; spec [command-code-plan.md](docs/specs/command-code-plan.md)
 - Commit: 01c4636e (in 0.16.0-local74)
 - Verified: typecheck ✅ tests ✅ (full suite 8143 passed; iconCatalog timed out under load, passes alone) cargo test (targeted) ✅ rustfmt ✅ lint — (no config); desktop check manual
@@ -1469,7 +1469,7 @@
 
 ## 2026-11-11 23:20 IST — Interactive Claude: skills Claude Code already has are no longer pasted in whole (L-251)
 - Type: fix
-- What: Using a `/skill` in an Interactive Claude chat pasted the skill's full text into the message each time. For skills Claude Code loads itself (`.claude/skills` and plugin skills), MonoCode now sends one line asking Claude to load the skill with its Skill tool, with the file path as a fallback. Other skills are still sent in full; Structured Claude is unchanged.
+- What: Using a `/skill` in an Interactive Claude chat pasted the skill's full text into the message each time. For skills Claude Code loads itself (`.claude/skills` and plugin skills), Hari now sends one line asking Claude to load the skill with its Skill tool, with the file path as a fallback. Other skills are still sent in full; Structured Claude is unchanged.
 - Why: Found during the prompting review (7 skill uses in two chats added about 123k characters and brought compaction sooner); the user asked to fix it.
 - Files: [skills.ts (SkillTurnOptions, applySkillsToTurn)](src/features/skills/model/skills.ts:440), [promptPreparation.ts](src/features/sessions/model/promptPreparation.ts:12), [App.tsx (3 send paths)](src/app/App.tsx:9617), [skillCatalog.test.ts](src/features/skills/model/skillCatalog.test.ts:557), [promptPreparation.test.ts](src/features/sessions/model/promptPreparation.test.ts:85)
 - Commit: 01c4636e (in 0.16.0-local74)
@@ -1477,8 +1477,8 @@
 
 ## 2026-11-11 23:13 IST — Interactive Claude: multi-line messages no longer fold into "[Pasted text]" (L-250)
 - Type: fix
-- What: In Interactive Claude, a message of 3+ lines turned into a "[Pasted text #1 +N lines]" pill, and Claude passed it to the model as quoted material the user "did not write", so the model could ignore instructions in it. MonoCode now pastes each message as several small pieces, which Claude inserts as plain typed text. Very long messages (about 240+ lines) still fold.
-- Why: Found during the prompting review; the user asked to fix it. Cause: Claude folds any single paste over 800 characters or 2 line breaks, and MonoCode sent everything after the first letter as one paste.
+- What: In Interactive Claude, a message of 3+ lines turned into a "[Pasted text #1 +N lines]" pill, and Claude passed it to the model as quoted material the user "did not write", so the model could ignore instructions in it. Hari now pastes each message as several small pieces, which Claude inserts as plain typed text. Very long messages (about 240+ lines) still fold.
+- Why: Found during the prompting review; the user asked to fix it. Cause: Claude folds any single paste over 800 characters or 2 line breaks, and Hari sent everything after the first letter as one paste.
 - Files: [interactive_delivery.rs (chunks, payload)](src-tauri/src/interactive_delivery.rs:22), [interactive-pty-host.py (chunks)](src/integrations/harness/providers/claude/fixtures/interactive-pty-host.py:51), [claudeInteractiveCli.test.ts (fold check)](src/integrations/harness/providers/claude/claudeInteractiveCli.test.ts:673)
 - Commit: 01c4636e (in 0.16.0-local74)
 - Verified: cargo test `interactive` ✅ 25/25 · vitest `providers/claude` ✅ 341 (2 skipped) · tsc ✅ · rustfmt ✅ · clippy on the changed file ✅ (7 old errors in harness.rs, claude_interactive.rs, mobile_router.rs) · real-CLI messages-only run ✅ both modes; the old payload fails the new fold check · the full real-CLI run fails at line 780 (background continuation) with the old code too · desktop check manual
@@ -1552,12 +1552,12 @@
 - What: Hari phone app, Settings → Appearance:
   - **Accent:** seven colours, any hue from a slider, or "Match wallpaper". Send and stop, dictation's done, Commit, checkboxes, switches and the Live Update card take it, with readable white or dark ink on top.
   - **Tint:** a switch and strength slider that wash backgrounds, cards and sheets in the accent's hue (the old themes did this at a fixed strength).
-  - **Wallpaper:** none, six built-in pictures (one follows the accent) or a photo, behind the side menu, project and Mono lists, chats, Tasks, Notes and Settings. Sliders for dim (light and dark apart), card opacity and softness. Chats dim it a little more so messages read well.
+  - **Wallpaper:** none, six built-in pictures (one follows the accent) or a photo, behind the side menu, project and Sakha lists, chats, Tasks, Notes and Settings. Sliders for dim (light and dark apart), card opacity and softness. Chats dim it a little more so messages read well.
   - **Empty-chat photo:** fills the whole screen as the photo itself; the dither is now an option (off by default).
   - Old theme choices carry over (for example Grove becomes the Jade accent with a light tint).
   - Version bumped to 0.16.0-local35 (desktop and phone) for the release.
 - Why: User report: the themes weren't visible anywhere, not even on the send button, and the per-chat photo was dithered and didn't fill the screen. User picked 1-A and skipped the spec.
-- Files: [theme.ts](mobile/src/ui/theme.ts), [wallpaper.ts](mobile/src/features/wallpaper/wallpaper.ts), [presets.ts](mobile/src/features/wallpaper/presets.ts), [Backdrop.tsx](mobile/src/features/wallpaper/Backdrop.tsx), [appearance.tsx](mobile/src/app/settings/appearance.tsx), [_layout.tsx](mobile/src/app/_layout.tsx), [ScenePager.tsx](mobile/src/ui/ScenePager.tsx), [codeScreen.tsx](mobile/src/features/files/codeScreen.tsx), [useEmptyBackground.ts](mobile/src/features/background/useEmptyBackground.ts), [EmptySession.tsx](mobile/src/features/sessions/EmptySession.tsx), [Composer.tsx](mobile/src/features/sessions/Composer.tsx), [DictationBar.tsx](mobile/src/features/sessions/DictationBar.tsx), [CommitSheet.tsx](mobile/src/features/changes/CommitSheet.tsx), [ChangesView.tsx](mobile/src/features/changes/ChangesView.tsx), [LiveUpdates.tsx](mobile/src/features/liveUpdates/LiveUpdates.tsx), [nativeLive.ts](mobile/src/features/liveUpdates/nativeLive.ts), [HariLive.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariLive.kt), drawer/sidebar/Mono home page colours, `expo-image` added; [look.test.ts](mobile/tests/look.test.ts), [WorkspaceLayout.test.tsx](mobile/tests/WorkspaceLayout.test.tsx) (mocks the backdrop); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, tauri.conf.json
+- Files: [theme.ts](mobile/src/ui/theme.ts), [wallpaper.ts](mobile/src/features/wallpaper/wallpaper.ts), [presets.ts](mobile/src/features/wallpaper/presets.ts), [Backdrop.tsx](mobile/src/features/wallpaper/Backdrop.tsx), [appearance.tsx](mobile/src/app/settings/appearance.tsx), [_layout.tsx](mobile/src/app/_layout.tsx), [ScenePager.tsx](mobile/src/ui/ScenePager.tsx), [codeScreen.tsx](mobile/src/features/files/codeScreen.tsx), [useEmptyBackground.ts](mobile/src/features/background/useEmptyBackground.ts), [EmptySession.tsx](mobile/src/features/sessions/EmptySession.tsx), [Composer.tsx](mobile/src/features/sessions/Composer.tsx), [DictationBar.tsx](mobile/src/features/sessions/DictationBar.tsx), [CommitSheet.tsx](mobile/src/features/changes/CommitSheet.tsx), [ChangesView.tsx](mobile/src/features/changes/ChangesView.tsx), [LiveUpdates.tsx](mobile/src/features/liveUpdates/LiveUpdates.tsx), [nativeLive.ts](mobile/src/features/liveUpdates/nativeLive.ts), [HariLive.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariLive.kt), drawer/sidebar/Sakha home page colours, `expo-image` added; [look.test.ts](mobile/tests/look.test.ts), [WorkspaceLayout.test.tsx](mobile/tests/WorkspaceLayout.test.tsx) (mocks the backdrop); version in package.json, package-lock.json, Cargo.toml, Cargo.lock, tauri.conf.json
 - Commit: 01c4636e (in 0.16.0-local74)
 - Note: the wallpaper is softened once by the image view (no live blur), so screens slide as cheaply as with a photo. Code, diffs and bottom sheets stay solid. No reduce-transparency fallback: React Native has no Android API for it.
 - Verified: mobile tsc ✅, expo lint ✅ (2 old warnings in dictation.ts), vitest ✅ 237/237 (`tests/mobile/watchFrames.test.ts` fails to load as before, unrelated); Kotlin built in CI; phone check manual
@@ -1585,13 +1585,13 @@
 - Why: User request: put a task in Focus from the phone, and the desktop's Carry over button.
 - Files: [mobile_tools.rs](src-tauri/src/mobile_tools.rs) (`tasks.update` takes `focusDate` + `today`, `focus_change`, new test), [tools.ts](mobile/src/features/tools/tools.ts) (`updateTask`, `carryOverTasks`), [tasks/index.tsx](mobile/src/app/tasks/index.tsx) (`focusTasks`, Focus chip, Carry over bar), [tools.test.ts](mobile/tests/tools.test.ts), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md), [spec](docs/specs/hari-sidebar-tasks-live-fixes-plan.md)
 - Commit: 01c4636e (in 0.16.0-local74)
-- Note: needs the desktop from this release; an older desktop leaves the task as it was and the phone asks to update MonoCode.
+- Note: needs the desktop from this release; an older desktop leaves the task as it was and the phone asks to update Hari.
 - Verified: cargo test mobile_tools ✅ (4/4); mobile tsc ✅, expo lint ✅, vitest tools ✅ (18/18; full run 230/230, `tests/mobile/watchFrames.test.ts` fails to load as before, unrelated); phone check manual
 
 ## 2026-11-11 01:16 IST — Interactive Claude forks show their replies again (L-242)
 - Type: fix
 - What: A chat forked in Interactive Claude (also when forked onto another Claude account) now shows Claude's replies and finishes its turn. Before, the chat stayed empty while the terminal had the full reply.
-- Why: User report. Claude 2.1.322 creates the forked conversation file about half a second after it reports the first prompt; MonoCode looked for the file only at that moment, never found it, and kept skipping the transcript for the whole chat.
+- Why: User report. Claude 2.1.322 creates the forked conversation file about half a second after it reports the first prompt; Hari looked for the file only at that moment, never found it, and kept skipping the transcript for the whole chat.
 - Files: [claude_interactive.rs](src-tauri/src/claude_interactive.rs) (`fork_since`, `handle_hook`, `claude_interactive_poll`, `fork_turn_offset`, new test), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
 - Commit: 01c4636e (in 0.16.0-local74)
 - Verified: cargo test claude_interactive ✅ (16/16, new regression test); rustfmt on changed hunks ✅; clippy: no new warnings; desktop check manual (fork a chat in Interactive, with and without moving it to another account)
@@ -1609,7 +1609,7 @@
 - What: Hari phone app:
   - The side menu shows running projects: the project name shimmers as on the desktop, and the number of running sessions sits at the right of the row. Tapping the number shows those sessions, and tapping a session opens it.
   - Tasks gains a Focus button for today's tasks, Group by Status (the default) or Project, and a project filter.
-  - The side menu, empty chat, connect screen and Mono home show the colour feather-and-flute logo.
+  - The side menu, empty chat, connect screen and Sakha home show the colour feather-and-flute logo.
   - Live Updates no longer crash the app. If a card can't be shown, Hari turns Live Updates off and says so. Leftover cards clear at launch and expire within 2 minutes after the app dies. The status-bar chip reads "Working" instead of the session title.
 - What (desktop Activity):
   - Sites now include the Aside browser.
@@ -1623,7 +1623,7 @@
     - `mobile/src/app/tasks/index.tsx`
     - `mobile/src/features/tools/tools.ts` (`inFocusOn`, `localDay`, `taskProjectKey`, `groupTasks(by)`)
     - `mobile/src/ui/brand.ts` (`HARI_LOGO`), `mobile/assets/images/hari-logo.png`
-    - `EmptySession.tsx`, `ConnectScreen.tsx`, `MonoHome.tsx`
+    - `EmptySession.tsx`, `ConnectScreen.tsx`, `SakhaHome.tsx`
     - Tests: `mobile/tests/{tools,liveCards}.test.ts`
   - Desktop:
     - `src-tauri/src/mobile_tools.rs` (task summary adds `createdAt`, `focusDate`, `focusDays`)

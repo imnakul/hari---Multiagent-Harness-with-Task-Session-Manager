@@ -127,7 +127,7 @@ import {
   useBoardCounts,
 } from "../../features/session-board/useBoardCounts";
 import { BoardCountPills } from "../../features/session-board/ui/BoardCountPills";
-import { MonoRailSection, type MonoRailProps } from "./MonoRailSection";
+import { SakhaRailSection, type SakhaRailProps } from "./SakhaRailSection";
 
 type Props = {
   visible?: boolean;
@@ -198,12 +198,12 @@ type Props = {
   onDismissUpdate?: () => void;
   mode?: AppMode;
   onModeChange?: (mode: AppMode) => void;
-  /** MonoCode-retained cloud providers shown below the projects. */
+  /** Hari-retained cloud providers shown below the projects. */
   providerEntries?: readonly ProviderRailEntry[];
   selectedProvider?: NativeProvider | null;
   onSelectProvider?: (provider: NativeProvider) => void;
-  /** The Monos section above the projects; absent while Monos are off. */
-  monos?: MonoRailProps;
+  /** The Sakhas section above the projects; absent while Sakhas are off. */
+  sakhas?: SakhaRailProps;
 };
 
 /** Projects / Chat lens switcher. Hari enables when its surface lands.
@@ -268,7 +268,7 @@ export function ProjectRail({
   providerEntries = [],
   selectedProvider = null,
   onSelectProvider,
-  monos,
+  sakhas,
 }: Props) {
   const groupsFolded = useSidebarNavLayout().folded.has("groups");
   const trafficLightsVisible = useTrafficLightsVisible();
@@ -452,7 +452,7 @@ export function ProjectRail({
     whiteboardActive ||
     shareActive ||
     browserActive ||
-    !!monos?.activeId;
+    !!sakhas?.activeId;
   const pinnedIds = sections.pinned.map((item) => item.path);
   const projectIds = groupedProjectSections.ungrouped.map((item) => item.path);
   const groupIds = groupedProjectSections.grouped.map(({ group }) => group.id);
@@ -601,7 +601,7 @@ export function ProjectRail({
             }}
             className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-none pb-2"
           >
-            {monos ? <MonoRailSection {...monos} /> : null}
+            {sakhas ? <SakhaRailSection {...sakhas} /> : null}
 
             {sections.pinned.length > 0 ? (
               <ProjectSection

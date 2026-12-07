@@ -63,7 +63,7 @@ pub struct ActivityLog {
     pub notes: Vec<ActivityNote>,
 }
 
-/// Open `activity.db` beside `monocode.db` and start the notes worker, which
+/// Open `activity.db` beside `hari.db` and start the notes worker, which
 /// stays idle until the frontend turns notes on. A database that cannot open
 /// does not stop Hari; activity commands then report why.
 pub fn init(app: &AppHandle) {

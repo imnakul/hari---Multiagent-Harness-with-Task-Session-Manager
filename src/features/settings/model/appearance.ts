@@ -21,58 +21,58 @@ import {
   prepareNewThreadBackgroundEffect,
 } from "./newThreadBackgroundEffects";
 
-const ACCENT_COLOR_KEY = "monocode.accentColor";
-const THEME_HUE_KEY = "monocode.themeHue";
-const THEME_SATURATION_KEY = "monocode.themeSaturation";
-const THEME_DARK_LIGHTNESS_KEY = "monocode.themeDarkLightness";
-const THEME_LIGHT_LIGHTNESS_KEY = "monocode.themeLightLightness";
-const OPACITY_KEY = "monocode.sidebarOpacity";
-const BLUR_KEY = "monocode.sidebarBlur";
-const PROJECT_RAIL_OPEN_KEY = "monocode.projectRailOpen";
-const APP_MODE_KEY = "monocode.appMode";
-const SESSION_SIDEBAR_OPEN_KEY = "monocode.sessionSidebarOpen";
-const RIGHT_PANEL_OPEN_KEY = "monocode.rightPanelOpen";
-const RIGHT_PANEL_TAB_KEY = "monocode.rightPanelTab";
-const RIGHT_PANEL_TAB_ORDER_KEY = "monocode.rightPanelTabOrder";
-const RIGHT_PANEL_WIDTH_KEY = "monocode.rightPanelWidth";
-const BODY_KEY = "monocode.bodyGlass";
-const INSET_LAYOUT_KEY = "monocode.insetLayout";
-const INSET_GLASS_KEY = "monocode.insetGlass";
-const SCHEME_KEY = "monocode.colorScheme";
-const WORKSPACE_THEME_KEY = "monocode.workspaceTheme";
-const SIDEBAR_TAB_ORDER_KEY = "monocode.sidebarTabOrder";
-const PROJECT_RAIL_WIDTH_KEY = "monocode.projectRailWidth";
-const TRANSCRIPT_LAYOUT_KEY = "monocode.transcriptLayout";
-const TRANSCRIPT_ANCHOR_KEY = "monocode.transcriptAnchor";
-const UI_FONT_KEY = "monocode.uiFont";
-const TERMINAL_FONT_KEY = "monocode.terminalFont";
-const UI_FONT_SIZE_KEY = "monocode.uiFontSize";
-const TERMINAL_FONT_SIZE_KEY = "monocode.terminalFontSize";
-const POPOVER_SURFACE_OPACITY_KEY = "monocode.popoverSurfaceOpacity";
-const POPOVER_BLUR_KEY = "monocode.popoverBlur";
-const POPOVER_HIGHLIGHT_KEY = "monocode.popoverHighlight";
-const WALLPAPER_PATH_KEY = "monocode.wallpaperPath";
-const WALLPAPER_OPACITY_KEY = "monocode.wallpaperOpacity";
-const WALLPAPER_EFFECT_KEY = "monocode.wallpaperEffect";
-const WALLPAPER_HALFTONE_KEY = "monocode.wallpaperHalftone";
-const WINDOW_GLASS_STRENGTH_KEY = "monocode.windowGlassStrength";
-const CHAT_BACKGROUND_PATH_KEY = "monocode.chatBackgroundPath";
-const CHAT_BACKGROUND_OPACITY_KEY = "monocode.chatBackgroundOpacity";
-const CHAT_BACKGROUND_EMPTY_OPACITY_KEY = "monocode.chatBackgroundEmptyOpacity";
+const ACCENT_COLOR_KEY = "hari.accentColor";
+const THEME_HUE_KEY = "hari.themeHue";
+const THEME_SATURATION_KEY = "hari.themeSaturation";
+const THEME_DARK_LIGHTNESS_KEY = "hari.themeDarkLightness";
+const THEME_LIGHT_LIGHTNESS_KEY = "hari.themeLightLightness";
+const OPACITY_KEY = "hari.sidebarOpacity";
+const BLUR_KEY = "hari.sidebarBlur";
+const PROJECT_RAIL_OPEN_KEY = "hari.projectRailOpen";
+const APP_MODE_KEY = "hari.appMode";
+const SESSION_SIDEBAR_OPEN_KEY = "hari.sessionSidebarOpen";
+const RIGHT_PANEL_OPEN_KEY = "hari.rightPanelOpen";
+const RIGHT_PANEL_TAB_KEY = "hari.rightPanelTab";
+const RIGHT_PANEL_TAB_ORDER_KEY = "hari.rightPanelTabOrder";
+const RIGHT_PANEL_WIDTH_KEY = "hari.rightPanelWidth";
+const BODY_KEY = "hari.bodyGlass";
+const INSET_LAYOUT_KEY = "hari.insetLayout";
+const INSET_GLASS_KEY = "hari.insetGlass";
+const SCHEME_KEY = "hari.colorScheme";
+const WORKSPACE_THEME_KEY = "hari.workspaceTheme";
+const SIDEBAR_TAB_ORDER_KEY = "hari.sidebarTabOrder";
+const PROJECT_RAIL_WIDTH_KEY = "hari.projectRailWidth";
+const TRANSCRIPT_LAYOUT_KEY = "hari.transcriptLayout";
+const TRANSCRIPT_ANCHOR_KEY = "hari.transcriptAnchor";
+const UI_FONT_KEY = "hari.uiFont";
+const TERMINAL_FONT_KEY = "hari.terminalFont";
+const UI_FONT_SIZE_KEY = "hari.uiFontSize";
+const TERMINAL_FONT_SIZE_KEY = "hari.terminalFontSize";
+const POPOVER_SURFACE_OPACITY_KEY = "hari.popoverSurfaceOpacity";
+const POPOVER_BLUR_KEY = "hari.popoverBlur";
+const POPOVER_HIGHLIGHT_KEY = "hari.popoverHighlight";
+const WALLPAPER_PATH_KEY = "hari.wallpaperPath";
+const WALLPAPER_OPACITY_KEY = "hari.wallpaperOpacity";
+const WALLPAPER_EFFECT_KEY = "hari.wallpaperEffect";
+const WALLPAPER_HALFTONE_KEY = "hari.wallpaperHalftone";
+const WINDOW_GLASS_STRENGTH_KEY = "hari.windowGlassStrength";
+const CHAT_BACKGROUND_PATH_KEY = "hari.chatBackgroundPath";
+const CHAT_BACKGROUND_OPACITY_KEY = "hari.chatBackgroundOpacity";
+const CHAT_BACKGROUND_EMPTY_OPACITY_KEY = "hari.chatBackgroundEmptyOpacity";
 const CHAT_BACKGROUND_SESSION_OPACITY_KEY =
-  "monocode.chatBackgroundSessionOpacity";
-const CHAT_BACKGROUND_SCOPE_KEY = "monocode.chatBackgroundScope";
-const NEW_THREAD_BACKGROUND_EFFECT_KEY = "monocode.newThreadBackgroundEffect";
-const CHANGES_VIEW_KEY = "monocode.changesView";
-const DIFF_PALETTE_KEY = "monocode.diffPalette";
-const SHOW_EXCLUDED_FILES_KEY = "monocode.showExcludedFiles";
+  "hari.chatBackgroundSessionOpacity";
+const CHAT_BACKGROUND_SCOPE_KEY = "hari.chatBackgroundScope";
+const NEW_THREAD_BACKGROUND_EFFECT_KEY = "hari.newThreadBackgroundEffect";
+const CHANGES_VIEW_KEY = "hari.changesView";
+const DIFF_PALETTE_KEY = "hari.diffPalette";
+const SHOW_EXCLUDED_FILES_KEY = "hari.showExcludedFiles";
 let chatBackgroundRevision = Date.now();
 let nativeGlassReady = false;
 let glassFadeTimer: number | undefined;
 let glassSyncGeneration = 0;
 
 export const CHAT_BACKGROUND_PATH_CHANGE_EVENT =
-  "monocode:chat-background-path-change";
+  "hari:chat-background-path-change";
 
 export type ColorScheme = "dark" | "light";
 export type ThemePreference = ColorScheme | "system";
@@ -213,7 +213,7 @@ export const THEME_PREFERENCE_DEFAULT: ThemePreference = "dark";
 export const ACCENT_COLOR_DEFAULT = null;
 
 /** Fired on `window` whenever the color scheme flips (detail: ColorScheme). */
-export const SCHEME_CHANGE_EVENT = "monocode:schemechange";
+export const SCHEME_CHANGE_EVENT = "hari:schemechange";
 
 export const TRANSCRIPT_LAYOUT_DEFAULT: TranscriptLayout = "chat";
 
@@ -224,16 +224,16 @@ export const DIFF_PALETTE_DEFAULT: DiffPalette = "default";
 export const TRANSCRIPT_ANCHOR_DEFAULT = true;
 
 /** Fired on `window` whenever prompt-to-top anchoring flips (detail: boolean). */
-export const TRANSCRIPT_ANCHOR_CHANGE_EVENT = "monocode:transcriptanchorchange";
+export const TRANSCRIPT_ANCHOR_CHANGE_EVENT = "hari:transcriptanchorchange";
 
 /** Fired on `window` whenever the transcript layout flips (detail: TranscriptLayout). */
-export const TRANSCRIPT_LAYOUT_CHANGE_EVENT = "monocode:transcriptlayoutchange";
+export const TRANSCRIPT_LAYOUT_CHANGE_EVENT = "hari:transcriptlayoutchange";
 
 export const SHOW_EXCLUDED_FILES_DEFAULT = false;
 
 /** Fired on `window` whenever the explorer excluded-files setting flips (detail: boolean). */
 export const SHOW_EXCLUDED_FILES_CHANGE_EVENT =
-  "monocode:showexcludedfileschange";
+  "hari:showexcludedfileschange";
 
 export type SidebarTabId = "files" | "sessions" | "changes" | "inbox";
 
@@ -282,7 +282,7 @@ export const INSET_LAYOUT_DEFAULT = false;
 export const INSET_GLASS_DEFAULT = true;
 
 /** Fired on `window` when the inset layout setting flips. */
-export const INSET_LAYOUT_CHANGE_EVENT = "monocode:inset-layout-change";
+export const INSET_LAYOUT_CHANGE_EVENT = "hari:inset-layout-change";
 
 /** The inset layout's fixed glass: the 80% tint over the blur and the blur
  * radius its macOS window sets. The shell grey comes from the
@@ -524,7 +524,7 @@ export function applyThemeTint(hue: number, saturation: number) {
   return { hue: nextHue, saturation: nextSaturation };
 }
 
-export const TYPOGRAPHY_CHANGE_EVENT = "monocode:typographychange";
+export const TYPOGRAPHY_CHANGE_EVENT = "hari:typographychange";
 
 function notifyTypographyChange() {
   if (typeof window === "undefined") return;
@@ -1233,7 +1233,7 @@ export async function applyManagedWallpaperChoice(
       try {
         await retainManagedWallpaper(loadWallpaperPath() || null);
       } catch (error) {
-        console.debug("[monocode] wallpaper cleanup", error);
+        console.debug("[hari] wallpaper cleanup", error);
       }
     }
   }

@@ -259,7 +259,7 @@ function EnabledProcessMonitor({
         aria-expanded={open}
         aria-label="Process monitor"
         className={`shrink-0 rounded px-1.5 py-0.5 hover:bg-content/10 ${pressure.active ? "text-amber-500" : "text-content/65"}`}
-        title={`MonoCode and the chats and terminals it started; CPU and GPU as a share of machine capacity${
+        title={`Hari and the chats and terminals it started; CPU and GPU as a share of machine capacity${
           totals?.partial
             ? ". Some processes could not be read, so totals count only the readable ones"
             : ""
@@ -282,7 +282,7 @@ function EnabledProcessMonitor({
         >
           <div className="max-h-96 overflow-y-auto p-3 text-xs">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <strong>MonoCode processes</strong>
+              <strong>Hari processes</strong>
               <button
                 type="button"
                 disabled={!rows?.some(safe) || stopping.size > 0}
@@ -323,12 +323,12 @@ function EnabledProcessMonitor({
               <div className="mb-3">
                 <div className="flex items-center gap-2 py-2">
                   <DisclosureButton
-                    label="MonoCode app"
+                    label="Hari app"
                     expanded={expanded.has(`app:${app.pid}`)}
                     onToggle={() => toggle(`app:${app.pid}`)}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate">MonoCode app</div>
+                    <div className="truncate">Hari app</div>
                     <div className="text-content/50">
                       App and web view, Whiteboard included · {app.processes} process
                       {app.processes === 1 ? "" : "es"}
@@ -347,7 +347,7 @@ function EnabledProcessMonitor({
                 </div>
                 {expanded.has(`app:${app.pid}`) ? (
                   <ProcessList
-                    label="MonoCode app"
+                    label="Hari app"
                     items={app.children}
                     appPid={app.pid}
                   />
@@ -531,7 +531,7 @@ function EnabledProcessMonitor({
               Includes child processes. CPU is measured across all logical
               processors. GPU is the busiest graphics engine, as in Task
               Manager; terminals draw in the web view, so their GPU work shows
-              on the MonoCode app row. Idle time is since process activity;
+              on the Hari app row. Idle time is since process activity;
               bulk stop also checks chat state.
             </p>
           </div>

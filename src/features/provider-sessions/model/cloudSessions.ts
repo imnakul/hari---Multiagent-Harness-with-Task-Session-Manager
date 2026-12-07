@@ -359,7 +359,7 @@ export class CloudRetentionError extends Error {
     cause: unknown,
   ) {
     super(
-      `Cloud session ${session.id} started, but MonoCode could not save it: ${String(cause)}`,
+      `Cloud session ${session.id} started, but Hari could not save it: ${String(cause)}`,
     );
     this.name = "CloudRetentionError";
   }

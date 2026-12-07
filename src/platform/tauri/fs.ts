@@ -177,7 +177,7 @@ export type DiscoveredSkill = {
     | "hermes"
     | "antigravity"
     | "devin"
-    | "monocode";
+    | "hari";
 };
 
 export function listSkills(
@@ -482,7 +482,7 @@ export function isCheckoutBlockedByChanges(message: string): boolean {
   );
 }
 
-const GIT_CHANGED = "monocode-git-changed";
+const GIT_CHANGED = "hari-git-changed";
 
 /** Tell git UIs (diff pane, branch picker) to reload after a local git mutation. */
 export function notifyGitChanged({ invalidatePending = true } = {}) {

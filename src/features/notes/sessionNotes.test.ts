@@ -18,15 +18,15 @@ function note(id: string, extra: Partial<Note> = {}): Note {
 
 describe("sessionNoteGroups", () => {
   const notes = [
-    note("n1", { sourceSessionId: "chat", sourceCwd: "C:/Work/Mono" }),
-    note("n2", { sourceSessionId: "other", sourceCwd: "c:\\work\\mono" }),
-    note("n3", { sourceSessionId: "chat", sourceCwd: "C:/Work/Mono" }),
+    note("n1", { sourceSessionId: "chat", sourceCwd: "C:/Work/Sakha" }),
+    note("n2", { sourceSessionId: "other", sourceCwd: "c:\\work\\sakha" }),
+    note("n3", { sourceSessionId: "chat", sourceCwd: "C:/Work/Sakha" }),
     note("n4", { sourceCwd: "C:/Elsewhere" }),
     note("n5", {}),
   ];
 
   it("splits this chat from the project's other notes, newest first", () => {
-    const groups = sessionNoteGroups(notes, "chat", "C:/Work/Mono");
+    const groups = sessionNoteGroups(notes, "chat", "C:/Work/Sakha");
     expect(groups.thisChat.map((row) => row.id)).toEqual(["n3", "n1"]);
     expect(groups.project.map((row) => row.id)).toEqual(["n2"]);
   });

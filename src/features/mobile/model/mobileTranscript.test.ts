@@ -80,14 +80,14 @@ describe("mobile transcript", () => {
     expect(turn.footer).toBeUndefined();
   });
 
-  it("signs a Mono's turn, hides its work and stamps the day", () => {
+  it("signs a Sakha's turn, hides its work and stamps the day", () => {
     const [turn] = mobileTranscript(
       session([
         prompt("u", "Check the build"),
         tool("t", "Read src/app.ts"),
         reply("a", "All green."),
       ]),
-      { busy: false, mono: { name: "Pip" } },
+      { busy: false, sakha: { name: "Pip" } },
     );
     expect(turn.stampAt).toBe(at);
     expect(turn.items.map((item) => item.type)).toEqual([
@@ -98,10 +98,10 @@ describe("mobile transcript", () => {
     expect(turn.items[1]).toMatchObject({ label: "Pip", entries: [] });
   });
 
-  it("pins a Mono's reaction to the message it answers", () => {
+  it("pins a Sakha's reaction to the message it answers", () => {
     const [turn] = mobileTranscript(
       session([prompt("u", "thanks!"), reply("a", "<reaction>👍</reaction>")]),
-      { busy: false, mono: { name: "Pip" } },
+      { busy: false, sakha: { name: "Pip" } },
     );
     expect(turn.items).toEqual([
       expect.objectContaining({ type: "user", reaction: "👍" }),
@@ -109,7 +109,7 @@ describe("mobile transcript", () => {
     expect(turn.footer).toBeUndefined();
   });
 
-  it("puts a session the Mono started on a card after the reply that follows it", () => {
+  it("puts a session the Sakha started on a card after the reply that follows it", () => {
     const launch = {
       sessionId: "app-1",
       cwd: "/repo",
@@ -119,13 +119,13 @@ describe("mobile transcript", () => {
     };
     const [turn] = mobileTranscript(
       session([
-        prompt("u", "Fix the build", { monoSpawnedSessions: [launch] }),
+        prompt("u", "Fix the build", { sakhaSpawnedSessions: [launch] }),
         reply("a", "Started a session on it."),
         reply("b", "It's done."),
       ]),
       {
         busy: false,
-        mono: { name: "Pip" },
+        sakha: { name: "Pip" },
         launch: (entry) => ({
           id: entry.sessionId,
           projectId: "repo",

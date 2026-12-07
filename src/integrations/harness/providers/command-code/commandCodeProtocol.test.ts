@@ -158,7 +158,7 @@ describe("parseCommandCodeLine", () => {
 });
 
 describe("tools", () => {
-  it("maps tool names to MonoCode kinds and titles", () => {
+  it("maps tool names to Hari kinds and titles", () => {
     expect(commandCodeToolKind("read_file")).toBe("read");
     expect(commandCodeToolKind("edit_file")).toBe("edit");
     expect(commandCodeToolKind("powershell")).toBe("execute");

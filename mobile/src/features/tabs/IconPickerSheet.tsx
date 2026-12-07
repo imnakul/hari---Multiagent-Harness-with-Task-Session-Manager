@@ -45,7 +45,7 @@ export function IconPickerSheet({
   onClose,
 }: {
   open: boolean;
-  /** The project or Mono, for the title. */
+  /** The project or Sakha, for the title. */
   name: string;
   current: PlaceIcon | undefined;
   /** Undefined clears the icon. */

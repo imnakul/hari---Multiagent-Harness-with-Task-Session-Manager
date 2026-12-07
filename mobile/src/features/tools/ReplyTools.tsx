@@ -40,7 +40,7 @@ const Tools = createContext<ReplyTools | null>(null);
 
 /**
  * Fork (Hari, L-354): bookmarks in the desktop's session Bookmarks list. Only
- * in a desktop chat whose desktop answers them; not in Mono chats.
+ * in a desktop chat whose desktop answers them; not in Sakha chats.
  */
 type Bookmarks = {
   /** Replies (by their first block's id) bookmarked whole. */

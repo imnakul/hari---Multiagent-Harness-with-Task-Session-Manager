@@ -3,7 +3,7 @@ import csv,json,re,subprocess
 from collections import Counter
 from pathlib import Path
 OUT=Path(__file__).resolve().parents[1];ROOT=Path(__file__).resolve().parents[4]
-SCRATCH=Path(r'E:\Developing\OpenSource\mono-clone-scratch\intake-trial-20261001-1849')
+SCRATCH=Path(r'E:\Developing\OpenSource\hari-scratch\intake-trial-20261001-1849')
 LOCAL='c2c8bf6c2127521b55f3a16e4a1ae58e25014eb6';UP='43aac9d216c323a7e04c9037eb0b251dd840cc7a';BASE='3344bea70341d8ea4d6dea414aa15c13683372e9'
 def git(*args,repo=ROOT):return subprocess.check_output(['git','-C',str(repo),*args],text=True,encoding='utf-8').strip()
 def redact(s):return re.sub(r'[^\s\"\'<>]+@[^\s\"\'<>]+\.[^\s\"\'<>]+','[redacted identity]',s)
@@ -96,7 +96,7 @@ highchecks={
 'R-01':[(UP,H+'core/availabilityState.ts',['Record<HarnessId','antigravity: false']), (LOCAL,'src/features/sessions/model/session.ts',['cline'])],
 'R-02':[(UP,'host/providers.ts',['providers/antigravity/','antigravity.sendAntigravityTurn'])],
 'R-03':[(fresh_tree,'src/features/files/editor/editorDoc.ts',['import','LineEnding'])],
-'R-04':[(LOCAL,custom,['monocode.customBinary']), (UP,binary,['monocode.providerBinaryPaths.v1'])],
+'R-04':[(LOCAL,custom,['hari.customBinary']), (UP,binary,['hari.providerBinaryPaths.v1'])],
 'R-05':[(LOCAL,H+'providers/codex/codex.ts',['isCodexComputerUseAccessConfirmation']), (UP,H+'providers/codex/codexElicitation.ts',['codexMcpConfirmation'])],
 'R-06':[(UP,'src/features/providers/ui/HarnessUpdateNotice.tsx',['probeHarnessAvailability'])],
 'R-08':[(UP,'src/features/connections/model/protocol.ts',['REMOTE_PROVIDERS']), (UP,'host/providers.ts',['approve'])],
@@ -130,7 +130,7 @@ branch=git('branch','--show-current');branches=git('for-each-ref','--format=%(re
 stashes=git('stash','list','--format=%gd').splitlines()
 worktree=[Path(x.split(' ',1)[1]).name for x in git('worktree','list','--porcelain').splitlines() if x.startswith('worktree ')]
 expectedbranches=['codex/antigravity-acp','feat/windows-token-usage-and-context','feature/antigravity-acp','feature/cline-provider','feature/compact-rail-hover','feature/hari-orchestrator','feature/mcp-hub','feature/queue-durability-local5','feature/remote-chat','feature/scheduled-tasks','feature/session-migration','feature/tasks-foundation','feature/wallpaper-halftone','fix/titles-and-token-usage','main','nakul/windows-support','temp-backup-context']
-assert branch=='nakul/windows-support' and branches==expectedbranches and stashes==['stash@{0}','stash@{1}','stash@{2}'] and worktree==['mono-clone','mono-clone-hari','mono-clone-remote']
+assert branch=='nakul/windows-support' and branches==expectedbranches and stashes==['stash@{0}','stash@{1}','stash@{2}'] and worktree==['hari','hari-hari','hari-remote']
 remote_sha=git('ls-remote','origin','refs/heads/main').split()[0]
 scratch_bytes=sum(x.stat().st_size for x in SCRATCH.rglob('*') if x.is_file())
 assert not git('status','--porcelain')

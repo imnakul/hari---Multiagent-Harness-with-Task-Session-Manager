@@ -113,7 +113,7 @@ export function DictationBar({ onClose }: { onClose: (words: string | null) => v
         stage.current = "done";
         Alert.alert(
           "Microphone access",
-          "Monocode needs the microphone to take dictation.",
+          "Hari needs the microphone to take dictation.",
           permission.canAskAgain
             ? [{ text: "OK" }]
             : [
@@ -236,7 +236,7 @@ export function DictationBar({ onClose }: { onClose: (words: string | null) => v
         onPress={() => void finish()}
         style={({ pressed }) => [
           styles.done,
-          // Fork (Hari, L-245): in the accent, a Mono chat's own included.
+          // Fork (Hari, L-245): in the accent, a Sakha chat's own included.
           { backgroundColor: colors.accent },
           phase !== "recording" && styles.doneWaiting,
           pressed && styles.pressed,

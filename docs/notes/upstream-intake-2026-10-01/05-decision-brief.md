@@ -66,7 +66,7 @@ Conflict cost is **Verified**: count of final-target X paths touched by the feat
 | U-023 — Persistent remote sessions and workspaces over SSH | take in a later round | Dedicated remote support/protocol review; D-03/D-05 | 29 |
 | U-024 — Help menu opens website, repository and issue links | take in a later round | Part of release scope D-13; preserve linked L behavior | 0 |
 | U-025 — Cancel generated Git commit messages | take in a later round | Preserve selected tool-free helper; D-07 | 8 |
-| U-026 — Copy MonoCode or provider session ID | take in a later round | Part of release scope D-13; preserve linked L behavior | 1 |
+| U-026 — Copy Hari or provider session ID | take in a later round | Part of release scope D-13; preserve linked L behavior | 1 |
 | U-027 — Provider usage shows remaining percentage by default | needs decision | Default and old setting policy; D-06 | 1 |
 | U-028 — Editor Autosave after one idle second, off by default | take in a later round | Part of release scope D-13; preserve linked L behavior | 5 |
 | U-029 — In-app CLI updates with installed-version verification | take but keep hidden or off | Defer executable updates pending safety and one notice flow; D-02/D-05 | 5 |

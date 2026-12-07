@@ -15,7 +15,7 @@ import {
 
 const input: ImprovePromptInput = {
   draft: "fix the sidebar spacing like last time",
-  project: "mono-clone",
+  project: "hari",
   turns: "",
   instructions: "",
   profile: "",
@@ -133,7 +133,7 @@ describe("buildImprovePrompt", () => {
     const prompt = buildImprovePrompt(input);
     expect(prompt).toContain(DEFAULT_IMPROVE_INSTRUCTIONS);
     expect(prompt).toContain("Do not use any tools.");
-    expect(prompt).toContain("Project: mono-clone");
+    expect(prompt).toContain("Project: hari");
     expect(prompt).toContain("<turns>\n(new chat)\n</turns>");
     expect(prompt).toContain(
       "<draft>\nfix the sidebar spacing like last time\n</draft>",

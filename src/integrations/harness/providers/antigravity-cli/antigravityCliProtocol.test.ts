@@ -48,7 +48,7 @@ describe("agy acp protocol (L-431)", () => {
     }
   });
 
-  it("maps every MonoCode mode to an agy mode; Plan wins", () => {
+  it("maps every Hari mode to an agy mode; Plan wins", () => {
     expect(acpModeId("supervised")).toBe("default");
     expect(acpModeId("auto-accept-edits")).toBe("accept-edits");
     expect(acpModeId("auto")).toBe("auto");

@@ -198,11 +198,11 @@ mod platform {
                     .and_then(|core| core.add_ProcessFailed(&handler, &mut token))
             };
             if let Err(error) = registered {
-                eprintln!("monocode: webview crash recovery not installed: {error}");
+                eprintln!("hari: webview crash recovery not installed: {error}");
             }
         });
         if let Err(error) = result {
-            eprintln!("monocode: webview crash recovery not installed: {error}");
+            eprintln!("hari: webview crash recovery not installed: {error}");
         }
     }
 
@@ -248,7 +248,7 @@ mod platform {
             Response::LogOnly => "logged only",
         };
         let line = format!("window {label}: {}; {action}", kind.label());
-        eprintln!("monocode: webview crash: {line}");
+        eprintln!("hari: webview crash: {line}");
         append_log(app, &line);
     }
 
@@ -285,7 +285,7 @@ mod platform {
                 }
                 Err(error) => format!("window {label}: rebuild failed: {error}"),
             };
-            eprintln!("monocode: webview crash: {line}");
+            eprintln!("hari: webview crash: {line}");
             append_log(&app, &line);
         });
         true

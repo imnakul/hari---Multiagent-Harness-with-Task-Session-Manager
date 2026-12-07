@@ -9,7 +9,7 @@ const catalog = {
     { id: CHATS_PROJECT_ID, name: "Chats", chats: true },
     { id: "a", name: "A" },
   ],
-  monos: [],
+  sakhas: [],
   sessions: [
     { id: "1", projectId: "a" },
     { id: "2", projectId: CHATS_PROJECT_ID },
@@ -23,7 +23,7 @@ it("always shows Chats first, even with nothing picked (L-469)", () => {
   ).toEqual([CHATS_PROJECT_ID]);
   const picked = selectedWorkspace(catalog, {
     projectIds: ["a", CHATS_PROJECT_ID],
-    monoIds: [],
+    sakhaIds: [],
   });
   expect(picked.projects.map((project) => project.id)).toEqual([
     CHATS_PROJECT_ID,

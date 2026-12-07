@@ -1,7 +1,7 @@
 import { pathKey } from "../../../shared/lib/paths";
 import { loadSidebarTabOrder, type SidebarTabId } from "./appearance";
 
-const KEY = "monocode.projectSidebarTabs.v1";
+const KEY = "hari.projectSidebarTabs.v1";
 
 type ProjectSidebarTab = SidebarTabId;
 type StoredTabs = Record<string, ProjectSidebarTab>;

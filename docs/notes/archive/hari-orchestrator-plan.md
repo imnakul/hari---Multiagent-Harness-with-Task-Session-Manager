@@ -1,6 +1,6 @@
 # Hari current orchestration integration — active plan
 
-The authoritative scope is `docs/specs/hari-current-orchestration-integration.md` on `nakul/windows-support`. This current integration reuses MonoCode's existing sessions and orchestration runner. It supersedes the older Hive, scheduler, worktree automation, and replacement-engine proposal below; that material is retained only as historical exploration.
+The authoritative scope is `docs/specs/hari-current-orchestration-integration.md` on `nakul/windows-support`. This current integration reuses Hari's existing sessions and orchestration runner. It supersedes the older Hive, scheduler, worktree automation, and replacement-engine proposal below; that material is retained only as historical exploration.
 
 ## Goal
 
@@ -27,7 +27,7 @@ No schema or Tauri command changes, new dependencies, old Hive engine, run sched
 ## Historical exploration below — not an implementation plan for the current spec
 # Hari orchestrator — single-agent manager over worker threads
 
-- Worktree: `E:\Developing\OpenSource\mono-clone-hari`
+- Worktree: `E:\Developing\OpenSource\hari-hari`
 - Branch: `feature/hari-orchestrator`
 - Base commit: `7095e9f` (nakul/windows-support, chore(release): bump version to 0.1.44-local7-upstream-sync)
 
@@ -47,7 +47,7 @@ User request for this build: "we just talk, with single Agent, and it does every
 we ask for, deciding everything automatically". Combine Orca (Runs/Tasks/Dispatches,
 worker contract, worktree lifecycle, supervised loop, automations) with Munder-Difflin
 (GOD agent, hive files, FIPA-lite messages, markdown memory, autonomy leash), adapted
-to MonoCode's structured harness channels (never PTY scraping) and SQLite-first persistence.
+to Hari's structured harness channels (never PTY scraping) and SQLite-first persistence.
 
 ## Research
 
@@ -55,7 +55,7 @@ to MonoCode's structured harness channels (never PTY scraping) and SQLite-first 
   `docs/PLANNED.md` (ladder #9 Hari; queue/steer durability local5 done = supervision prerequisite).
 - `docs/specs/archive/hari-mode-plan.md`: phase-0 board not in tree (`AppMode` still `projects|chat`,
   Hari disabled in `ProjectRail.tsx:146,166,180,185`). Revival, not migration.
-- MonoCode primitives (reuse): `src/lib/session.ts:247-310` Session shape,
+- Hari primitives (reuse): `src/lib/session.ts:247-310` Session shape,
   `sessionStore.ts` + `session_store.rs` SQLite, `messageQueue.ts` queue/steer + 15s grace,
   `fork.ts:48,80` branch/bundle caps, `handoff.ts`/`handoffTurn.ts`, `harness/registry.ts:126-139`
   send/steer/cancel + 5-min idle-park, `App.tsx:4007,4606,4709,4783,4880,4909,5132`,
@@ -114,7 +114,7 @@ to MonoCode's structured harness channels (never PTY scraping) and SQLite-first 
 
 ### Step 4 — Hive mirror + memory
 
-12. `src/lib/hari/hive.ts`: path-builders + Tauri invoke wrapper + test (`~/.monocode/hari/<runId>/`).
+12. `src/lib/hari/hive.ts`: path-builders + Tauri invoke wrapper + test (`~/.hari/hari/<runId>/`).
 13. `src-tauri/src/hari.rs`: `hari_write` (temp+rename, single-committer), `hari_read`,
     `hari_append_log`, `hari_move_outbox_to_inbox`; register in `lib.rs`; `#[cfg(windows)]`
     hide console; argv arrays only; home via `USERPROFILE`; unit tests.
@@ -145,7 +145,7 @@ to MonoCode's structured harness channels (never PTY scraping) and SQLite-first 
 
 ## Todos
 
-- [x] Step 0: plan doc + worktree `mono-clone-hari` + branch `feature/hari-orchestrator` + `npm install`
+- [x] Step 0: plan doc + worktree `hari-hari` + branch `feature/hari-orchestrator` + `npm install`
 - [x] Step 1: types + planner/router/supervisor + link + tests (41 → 64 hari tests by end)
 - [x] Step 2: session linkage (`Session.hari`) + SQLite migration **15** (`hari_json`; plan said 13, tree already at 14) + tests
 - [x] Step 3: orchestrator tick engine (`tickRun` pure + effects) + godPrompt briefings + tests (App wiring deferred to Step 6)
@@ -165,7 +165,7 @@ to MonoCode's structured harness channels (never PTY scraping) and SQLite-first 
 - Schedule trigger core (`schedule.ts`) is pure + tested; the in-app scheduler that spawns threads is a follow-up (needs a schedule-creation UI that does not exist yet). Spend-cap part of the breaker is likewise follow-up (needs `tokenAccounting` wiring).
 - Tick observations are supervision passes (sessions-driven, 800 ms debounce), not raw harness events — three identical passes constrain, five failures in 10 min stop.
 
-## Verification (worktree `mono-clone-hari`, branch `feature/hari-orchestrator`)
+## Verification (worktree `hari-hari`, branch `feature/hari-orchestrator`)
 
 - `npx tsc --noEmit`: clean.
 - `npx vitest run`: 212 files / 2340 tests green (64 in `src/lib/hari/`).

@@ -64,8 +64,8 @@ Narrow source assertions below prove declarations/call sites; failure timing/typ
 - Verified R-02: `host/providers.ts @ 43aac9d`; `antigravity.sendAntigravityTurn` at 143: `send: antigravity.sendAntigravityTurn,`.
 - Verified R-03: `src/features/files/editor/editorDoc.ts @ be7d599`; `import` at 1: `import { diff } from "@codemirror/merge";`; 2: `import type { Annotation, ChangeSpec, Text } from "@codemirror/state";`; 3: `import { EditorView } from "@codemirror/view";`.
 - Verified R-03: `src/features/files/editor/editorDoc.ts @ be7d599`; `LineEnding` at 5: `decodeLineEndings,`; 6: `encodeLineEndings,`; 7: `type LineEnding,`.
-- Verified R-04: `src/integrations/harness/core/customBinary.ts @ c2c8bf6`; `monocode.customBinary` at 3: `const CUSTOM_BINARY_KEY_PREFIX = "monocode.customBinary.";`.
-- Verified R-04: `src/features/providers/model/providerBinaryPaths.ts @ 43aac9d`; `monocode.providerBinaryPaths.v1` at 6: `const STORAGE_KEY = "monocode.providerBinaryPaths.v1";`.
+- Verified R-04: `src/integrations/harness/core/customBinary.ts @ c2c8bf6`; `hari.customBinary` at 3: `const CUSTOM_BINARY_KEY_PREFIX = "hari.customBinary.";`.
+- Verified R-04: `src/features/providers/model/providerBinaryPaths.ts @ 43aac9d`; `hari.providerBinaryPaths.v1` at 6: `const STORAGE_KEY = "hari.providerBinaryPaths.v1";`.
 - Verified R-05: `src/integrations/harness/providers/codex/codex.ts @ c2c8bf6`; `isCodexComputerUseAccessConfirmation` at 48: `isCodexComputerUseAccessConfirmation,`; 1166: `isCodexComputerUseAccessConfirmation(params)`.
 - Verified R-05: `src/integrations/harness/providers/codex/codexElicitation.ts @ 43aac9d`; `codexMcpConfirmation` at 4: `export function codexMcpConfirmation(params: unknown): {`.
 - Verified R-06: `src/features/providers/ui/HarnessUpdateNotice.tsx @ 43aac9d`; `probeHarnessAvailability` at 6: `probeHarnessAvailability,`; 49: `await probeHarnessAvailability();`.
@@ -92,7 +92,7 @@ Narrow source assertions below prove declarations/call sites; failure timing/typ
 ## Main state and scratch
 
 Verified HEAD/cache unchanged; clean porcelain; branch,17 branch names,3 stash names and3 worktree names equal stage0. Remote main now `1e97594ddf6f40aa24671f7fa09f2048deb1d5eb`; moved, analysis remains pinned; new uncached source Not checked.
-Scratch `E:\Developing\OpenSource\mono-clone-scratch\intake-trial-20261001-1849`; logical file-byte sum 65877470 bytes (not allocated disk size); retained.
+Scratch `E:\Developing\OpenSource\hari-scratch\intake-trial-20261001-1849`; logical file-byte sum 65877470 bytes (not allocated disk size); retained.
 
 ## Supplemental direct-source confirmation
 

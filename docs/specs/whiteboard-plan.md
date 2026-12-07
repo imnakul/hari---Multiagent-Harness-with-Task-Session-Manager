@@ -10,7 +10,7 @@ agents, and they can draw".
   a title-bar tab in the inset layout. It sits on the same background as a chat (wallpaper, blur, glass).
 - **Sheets:** a sheet menu in the top bar lists saved sheets, makes a new one, opens, deletes (moves to
   `.trash`) and shows the folder. The sheet name in the top bar is renamed in place (click, type, Enter).
-  Sheets save to `~/.monocode/whiteboards/<id>.excalidraw` by themselves a moment after each change.
+  Sheets save to `~/.hari/whiteboards/<id>.excalidraw` by themselves a moment after each change.
 - **Top bar instead of a context menu:** font picker (Excalifont, Virgil, Nunito, Comic Shanns, Helvetica,
   Cascadia, plus Kalam, Shantell Sans, Caveat, Geist, Geist Mono), hand / select tools, lock (view only),
   grid, snapping, zoom out / level / in / fit, select all, icon library, export (PNG, SVG, `.excalidraw`),
@@ -31,7 +31,7 @@ agents, and they can draw".
   embed these five; PNG does.
 - Drawing path: the AI helper pipeline (`runHarnessHelperPrompt`, no tools), not Operator. Reason
   (*My take*): every helper provider can answer text, it needs no app connection or project, and a reply
-  format is easy to test. `monocode app whiteboard` via Operator is a later option.
+  format is easy to test. `hari app whiteboard` via Operator is a later option.
 - New Rust commands: `ensure_whiteboard_dir`, `write_base64_file` (PNG export to a picked path).
 - Code: `src/features/whiteboard/` (model: sheets, fonts, agent prompt/parse, scene ops; ui: view, top
   bar, radial menu, chat, icon picker), `src/integrations/harness/core/whiteboardHelper.ts`, App wiring

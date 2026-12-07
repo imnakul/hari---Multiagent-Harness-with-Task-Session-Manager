@@ -26,12 +26,12 @@ bundle provider/model options; low reasoning and priority processing are
 different controls. Faster/priority processing still depends on the backend,
 model and account, including any authentication plugin's option forwarding.
 
-MonoCode already discovers OpenCode variant names and sends the chosen name
+Hari already discovers OpenCode variant names and sends the chosen name
 in its native `prompt_async` / message API request. Its existing effort picker
 shows those variants. A configured `fast` variant advertised by OpenCode can
 therefore be selected here; its name alone does not prove priority processing.
 OpenCode's catalog integration does not currently publish a separate `fast`
-or `serviceTier` setting for MonoCode's dedicated Speed pill. No OpenCode code
+or `serviceTier` setting for Hari's dedicated Speed pill. No OpenCode code
 or user's provider configuration was changed for this research.
 
 Source evidence: `opencodeCatalog.ts` (`openCodeModelSettings`),

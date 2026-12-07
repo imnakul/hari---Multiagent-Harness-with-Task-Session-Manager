@@ -136,14 +136,14 @@ export default function NotificationsScreen() {
       ) : null}
       {feed.phase === "unsupported" ? (
         <Notice
-          title="Update MonoCode on your computer"
+          title="Update Hari on your computer"
           text="This version can’t send its notifications to Hari yet."
         />
       ) : null}
       {feed.phase === "waiting" ? (
         <Notice
-          title="Waiting for MonoCode"
-          text="Open a MonoCode window on your computer, and its notifications show here."
+          title="Waiting for Hari"
+          text="Open a Hari window on your computer, and its notifications show here."
         />
       ) : null}
       {feed.phase === "ready" && !items.length ? (
@@ -228,7 +228,7 @@ function NotificationRow({
         </View>
         <View style={styles.rowText}>
           <Text style={[styles.title, item.read && styles.titleRead]} numberOfLines={1}>
-            {item.title || "MonoCode"}
+            {item.title || "Hari"}
           </Text>
           {item.body ? (
             <Text style={styles.body} numberOfLines={2}>

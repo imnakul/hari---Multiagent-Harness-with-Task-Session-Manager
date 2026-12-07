@@ -2,12 +2,12 @@
 
 Created: 2026-10-18 13:53 IST · Tier: Medium · Claude only (Codex deliberately left out)
 
-- Goal: when one Claude account hits its usage limit (or for any reason), carry on the same MonoCode chat on another Claude account without losing context.
-- User story: As a MonoCode user with two Claude accounts, I want to switch an ongoing chat to my other account and keep the full conversation, so a usage limit does not force a fresh chat or a lossy summary.
+- Goal: when one Claude account hits its usage limit (or for any reason), carry on the same Hari chat on another Claude account without losing context.
+- User story: As a Hari user with two Claude accounts, I want to switch an ongoing chat to my other account and keep the full conversation, so a usage limit does not force a fresh chat or a lossy summary.
 
 ## Background
 
-- Claude Code keeps each chat in its config folder: `<config>/projects/<cwd-slug>/<sessionId>.jsonl`, plus a same-named folder next to it (sub-agent and tool-output files). The default account uses `~/.claude`; added accounts use `AppData/Roaming/com.monocode.desktop/provider-accounts/claude/<accountId>/` (`provider_account_path`, `provider_sessions::root_for`).
+- Claude Code keeps each chat in its config folder: `<config>/projects/<cwd-slug>/<sessionId>.jsonl`, plus a same-named folder next to it (sub-agent and tool-output files). The default account uses `~/.claude`; added accounts use `AppData/Roaming/com.imnakul.hari.desktop/provider-accounts/claude/<accountId>/` (`provider_account_path`, `provider_sessions::root_for`).
 - `claude --resume <id>` with `CLAUDE_CONFIG_DIR` pointing at a folder looks for the chat in that folder only. Copying the files to the other account's folder lets that account resume the identical chat: 100% of what the CLI had.
 - Today (L-96, `onProviderAccountChange` in `App.tsx`) picking another account on a chat with history opens a new, empty chat.
 
@@ -27,8 +27,8 @@ Created: 2026-10-18 13:53 IST · Tier: Medium · Claude only (Codex deliberately
 - Refuse while the chat is busy (a turn or background task running) or while its Interactive process is live; ask the user to stop or wait.
 - Copy only; never delete or edit the source files. The original stays resumable on the old account.
 - If the target already has a file with that session ID: when it is byte-identical, reuse it; otherwise stop with an error, never overwrite (that would be a chat that already diverged there).
-- Only copy within MonoCode-known Claude roots (default root + `provider-accounts/claude/*`); validate the session ID (UUID) and that the source path is inside the source root's `projects/`.
-- Not offered for remote sessions, Monos, or non-Claude providers.
+- Only copy within Hari-known Claude roots (default root + `provider-accounts/claude/*`); validate the session ID (UUID) and that the source path is inside the source root's `projects/`.
+- Not offered for remote sessions, Sakhas, or non-Claude providers.
 - Rewind checkpoints (`file-history/<id>`) are not copied: rewinding to a turn before the switch is not supported on the new account (state this in the confirm's details, not the main text).
 
 ## Implementation sketch
@@ -57,7 +57,7 @@ Confirm open, copying (spinner, controls disabled), done (system line), refused 
 ## Out of scope
 
 - Codex and other providers; cross-provider full transfer (handoff recap stays as is).
-- Moving (deleting the source), rewind history, remote hosts, Monos.
+- Moving (deleting the source), rewind history, remote hosts, Sakhas.
 - Automatic switching on usage limit without a click.
 
 ## Open questions

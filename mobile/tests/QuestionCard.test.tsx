@@ -80,8 +80,8 @@ vi.mock("@/features/workspace/WorkspaceProvider", async (importOriginal) => {
 vi.mock("@/features/connection/ConnectionProvider", () => ({
   useConnection: () => ({
     pairing: workspace.pairing,
-    catalog: { projects: [], monos: [], sessions: [] },
-    selection: { projectIds: [], monoIds: [] },
+    catalog: { projects: [], sakhas: [], sessions: [] },
+    selection: { projectIds: [], sakhaIds: [] },
     command: workspace.command,
     refresh: async () => {},
   }),

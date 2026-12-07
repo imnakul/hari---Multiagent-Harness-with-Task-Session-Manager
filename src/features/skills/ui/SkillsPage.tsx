@@ -435,7 +435,7 @@ export function SkillsPage({
           ) : null}
           {entry.hidden ? (
             <span className="shrink-0 rounded-full bg-content/10 px-1.5 py-0.5 text-[10px] text-content/60">
-              Hidden in MonoCode
+              Hidden in Hari
             </span>
           ) : null}
           <button
@@ -635,7 +635,7 @@ export function SkillsPage({
                 className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-content/10 bg-content/[0.03] px-3 py-2 text-[12px] text-content/70"
               >
                 <span className="min-w-0 flex-1">
-                  Keep one copy of your skills in ~/.agents/skills and MonoCode
+                  Keep one copy of your skills in ~/.agents/skills and Hari
                   copies them to each provider.
                 </span>
                 <button
@@ -749,12 +749,12 @@ export function SkillsPage({
             ) : null}
 
             {syncReport && syncReport.editedOutside.length > 0 ? (
-              <section aria-label="Edited outside MonoCode" className="mt-5 space-y-1">
+              <section aria-label="Edited outside Hari" className="mt-5 space-y-1">
                 <h3 className="text-[12px] font-semibold text-content/70">
-                  Edited outside MonoCode
+                  Edited outside Hari
                 </h3>
                 <p className="text-[12px] text-content/50">
-                  MonoCode did not overwrite these copies:{" "}
+                  Hari did not overwrite these copies:{" "}
                   {syncReport.editedOutside.join(", ")}.
                 </p>
               </section>

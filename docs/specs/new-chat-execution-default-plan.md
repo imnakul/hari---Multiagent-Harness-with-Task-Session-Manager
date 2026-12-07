@@ -41,8 +41,8 @@ Check overrides, provider changes, worktrees, Codex environment input, native re
 and actual Claude RC/Cloud launch. Native UI checks remain with the user.
 
 ## CLI findings
-MonoCode already has `monocode app` (models, sessions list/read/send/start and
-Session Manager actions) and `monocode control` (orchestrator workers, approvals,
+Hari already has `hari app` (models, sessions list/read/send/start and
+Session Manager actions) and `hari control` (orchestrator workers, approvals,
 questions, Stop/cancel and wait). `src-tauri/src/control_cli.rs` documents them.
 The client accepts only loopback endpoints, using per-agent environment credentials;
 `control.rs` gates app actions to active Operator turns and routes requests to the
@@ -84,4 +84,4 @@ and remote-verified at `d26c9a2`. Final pre-commit `npm run check` passed:
 tests / 2 ignored. Code contents match the reviewed and previously built
 implementation; publication records are documentation only.
 No installer or native desktop/provider/phone verification was added.
-Log: `/tmp/monocode-publication-20261006-check.log`.
+Log: `/tmp/hari-publication-20261006-check.log`.

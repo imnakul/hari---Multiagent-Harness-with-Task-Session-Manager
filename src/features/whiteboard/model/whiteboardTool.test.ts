@@ -43,7 +43,7 @@ describe("whiteboard.draw input (L-394)", () => {
   });
 
   it("tells the agent the command to run", () => {
-    expect(whiteboardToolContext("mono app")).toContain("`mono app whiteboard.draw`");
+    expect(whiteboardToolContext("sakha app")).toContain("`sakha app whiteboard.draw`");
   });
 });
 
@@ -118,9 +118,9 @@ describe("whiteboard.read and sheet chats (L-403)", () => {
   });
 
   it("tells a sheet's chat its sheet and both commands", () => {
-    const text = whiteboardSheetChatContext("mono app", "s_9");
+    const text = whiteboardSheetChatContext("sakha app", "s_9");
     expect(text).toContain('sheetId "s_9"');
-    expect(text).toContain("`mono app whiteboard.read`");
-    expect(text).toContain("`mono app whiteboard.draw`");
+    expect(text).toContain("`sakha app whiteboard.read`");
+    expect(text).toContain("`sakha app whiteboard.draw`");
   });
 });

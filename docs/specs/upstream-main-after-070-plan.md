@@ -2,7 +2,7 @@
 
 Created: 2026-10-03 (IST). Large task: upstream intake.
 Branch: `nakul/windows-support-upstream-0.7.0-latest-2026-10-03`
-Worktree: `/workspace/monocode-windows-upstream-0.7.0-latest`
+Worktree: `/workspace/hari-windows-upstream-0.7.0-latest`
 Base branch: `origin/nakul/windows-support-upstream-0.7.0`
 Base commit: `670568689a027c26cefeb2cc1e4b40389339593c`
 Previously included upstream: `6bd432cada0f492f076cc93f7ccb3027f4ff7102`
@@ -11,7 +11,7 @@ Source merge: `1f399abecb6fc6529b0a39532ddd0322785c0c92`
 Follow-up base: `97143c157dee74dd6d112c5c48407364a86dc705`
 Incoming local branch: `9effbed3c2fc2e5945d98bb33dce0655e0bfcc3c`
 Combined source merge: `68c1edb8b657c9d8a1194b82c90dc8bdeaf048a8`
-Push target: `origin` = `https://github.com/imnakul/monocode-clone.git` only.
+Push target: `origin` = `https://github.com/imnakul/hari.git` only.
 
 ## Idea
 
@@ -136,8 +136,8 @@ Validation: `npm run check` passed in this new worktree: 5,286 web tests in
 483 files, TypeScript clean, fmt/Clippy clean, 596 Rust tests passed / 2
 ignored. Production build passed (43.47s) with the existing CSS optimizer
 and chunk-size warnings. Diff/unresolved-file checks are clean. Logs:
-`/workspace/monocode-validation/upstream-after-070-check.log` and
-`/workspace/monocode-validation/upstream-after-070-build.log`.
+`/workspace/hari-validation/upstream-after-070-check.log` and
+`/workspace/hari-validation/upstream-after-070-build.log`.
 
 Concurrent fork update discovered during preservation review: the original
 base remote advanced from `6705686` to
@@ -168,7 +168,7 @@ Combined validation completed 2026-10-04 (IST): full `npm run check` passed
 599 Rust passed / 2 ignored). `cargo check --locked` and production build
 (35.98s) pass. Source matches the tested staged content; diff and unresolved
 checks are clean. Existing CSS optimizer/chunk-size warnings remain. Logs:
-`/workspace/monocode-validation/upstream-after-070-local-check.log`,
+`/workspace/hari-validation/upstream-after-070-local-check.log`,
 `upstream-after-070-local-build.log`, `upstream-after-070-local-targeted.log`,
 and `upstream-after-070-local-cargo-check.log` in the same validation folder.
 

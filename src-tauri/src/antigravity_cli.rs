@@ -44,11 +44,7 @@ fn discover_agents(home: &Path, project: &Path) -> Result<Vec<CliAgent>, String>
         let entries = match std::fs::read_dir(&directory) {
             Ok(entries) => entries,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(error) => {
-                return Err(format!(
-                    "Cannot read Antigravity {scope} agents: {error}"
-                ))
-            }
+            Err(error) => return Err(format!("Cannot read Antigravity {scope} agents: {error}")),
         };
         for entry in entries {
             let entry = entry.map_err(|error| error.to_string())?;
@@ -60,9 +56,7 @@ fn discover_agents(home: &Path, project: &Path) -> Result<Vec<CliAgent>, String>
             let file = match std::fs::File::open(path) {
                 Ok(file) => file,
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                Err(error) => {
-                    return Err(format!("Cannot read Antigravity agent {id}: {error}"))
-                }
+                Err(error) => return Err(format!("Cannot read Antigravity agent {id}: {error}")),
             };
             // The documented identifier is the directory name. Check the required
             // frontmatter name agrees so a malformed definition cannot select another agent.
@@ -105,7 +99,7 @@ fn discover_agents(home: &Path, project: &Path) -> Result<Vec<CliAgent>, String>
 }
 
 /// Fork (L-244, moved from the removed ACP module): an empty working folder in
-/// MonoCode's app data where AI helpers run `agy`, so a helper turn never sees
+/// Hari's app data where AI helpers run `agy`, so a helper turn never sees
 /// a project's files or agent instructions.
 #[tauri::command]
 pub(crate) fn antigravity_helper_directory(app: tauri::AppHandle) -> Result<String, String> {
@@ -113,7 +107,7 @@ pub(crate) fn antigravity_helper_directory(app: tauri::AppHandle) -> Result<Stri
     let app_data_dir = app
         .path()
         .app_data_dir()
-        .map_err(|_| "Could not locate MonoCode's app data folder.".to_string())?;
+        .map_err(|_| "Could not locate Hari's app data folder.".to_string())?;
     let directory = ensure_antigravity_helper_directory(&app_data_dir)?;
     Ok(crate::fs::path_to_js(&directory))
 }
@@ -121,7 +115,7 @@ pub(crate) fn antigravity_helper_directory(app: tauri::AppHandle) -> Result<Stri
 fn ensure_antigravity_helper_directory(app_data_dir: &Path) -> Result<std::path::PathBuf, String> {
     let directory = app_data_dir.join("antigravity-helper");
     std::fs::create_dir_all(&directory)
-        .map_err(|_| "Could not create MonoCode's Antigravity helper folder.".to_string())?;
+        .map_err(|_| "Could not create Hari's Antigravity helper folder.".to_string())?;
     Ok(directory)
 }
 
@@ -132,7 +126,7 @@ mod tests {
     #[test]
     fn helper_directory_is_created_inside_app_data_and_starts_empty() {
         let root = std::env::temp_dir().join(format!(
-            "monocode-antigravity-helper-test-{}-{}",
+            "hari-antigravity-helper-test-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -150,8 +144,7 @@ mod tests {
 
     #[test]
     fn discovers_valid_agents_with_project_precedence_without_leaking_instructions() {
-        let root =
-            std::env::temp_dir().join(format!("monocode-agy-agents-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-agy-agents-{}", uuid::Uuid::new_v4()));
         let home = root.join("home");
         let project = root.join("project");
         std::fs::create_dir_all(&project).unwrap();

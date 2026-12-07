@@ -28,7 +28,7 @@ export type PhoneStatsRow = {
 
 export type PhoneApp = { id: string; name: string; detail: string };
 
-export const PHONE_STATS_EVENT = "monocode-phone-stats";
+export const PHONE_STATS_EVENT = "hari-phone-stats";
 /** Stats older than this are shown as old (the phone sends every 5 s while asked). */
 export const PHONE_STATS_FRESH_MS = 30_000;
 

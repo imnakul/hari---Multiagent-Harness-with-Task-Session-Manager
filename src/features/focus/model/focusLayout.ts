@@ -14,7 +14,7 @@ export type FocusLayout = {
 export const EMPTY_FOCUS_LAYOUT: FocusLayout = { widths: {}, splits: {} };
 export const DEFAULT_FOCUS_SPLIT = 0.5;
 
-const STORAGE_KEY = "monocode.focusLayout.v1";
+const STORAGE_KEY = "hari.focusLayout.v1";
 /** Keeps stored sizes bounded as chats come and go. */
 const MAX_ENTRIES = 32;
 

@@ -15,14 +15,14 @@ The target range is 63 commits: 22 from v0.8.0 to v0.9.0, 25 from v0.9.0 to v0.1
 
 ## Incoming feature scope
 
-- **v0.9.0:** Persistent Mono document artifacts and `app` artifact commands; macOS floating Mono chats; Mono permission settings and launched-session history; per-Mono session sidebar visibility; regular-session stop/archive/delete commands. Also account-email masking and Mono activity/completion-report behavior.
-- **v0.10.0:** Floating Mono rail and artifact sheet; macOS menu-bar icon control and native spellcheck; Explorer keyboard navigation; expandable Mono activity ticker; OpenCode 2.x local/remote protocols; Linux AppImage self-update. Adds isolated Mono Codex storage/migration, 80% context rotation, one-hour habits, Windows Codex Mono junction/rollout-file fixes, and Grok/OpenCode temporary text-session cleanup. Linux packaging/WebKitGTK and beta updater changes are platform-specific.
-- **16 post-tag commits:** Mono session diffs and editable commit messages; Mono session-folder preferences; Git-backed turn checkpoint reviews; same-as-user-shell Codex selection; composer autocorrect setting; Markdown rendering/table-width fixes; Mono rail status dots; image lightbox zoom and trackpad subscription cleanup; reorder-drag and thought-row fixes.
-- **Known separate issue:** User reports Antigravity CLI 1.3.2 console flashes only when the CLI starts or does work; Monos currently use OpenCode. Root cause is unconfirmed. No Antigravity fix or popup change is part of this sync.
+- **v0.9.0:** Persistent Sakha document artifacts and `app` artifact commands; macOS floating Sakha chats; Sakha permission settings and launched-session history; per-Sakha session sidebar visibility; regular-session stop/archive/delete commands. Also account-email masking and Sakha activity/completion-report behavior.
+- **v0.10.0:** Floating Sakha rail and artifact sheet; macOS menu-bar icon control and native spellcheck; Explorer keyboard navigation; expandable Sakha activity ticker; OpenCode 2.x local/remote protocols; Linux AppImage self-update. Adds isolated Sakha Codex storage/migration, 80% context rotation, one-hour habits, Windows Codex Sakha junction/rollout-file fixes, and Grok/OpenCode temporary text-session cleanup. Linux packaging/WebKitGTK and beta updater changes are platform-specific.
+- **16 post-tag commits:** Sakha session diffs and editable commit messages; Sakha session-folder preferences; Git-backed turn checkpoint reviews; same-as-user-shell Codex selection; composer autocorrect setting; Markdown rendering/table-width fixes; Sakha rail status dots; image lightbox zoom and trackpad subscription cleanup; reorder-drag and thought-row fixes.
+- **Known separate issue:** User reports Antigravity CLI 1.3.2 console flashes only when the CLI starts or does work; Sakhas currently use OpenCode. Root cause is unconfirmed. No Antigravity fix or popup change is part of this sync.
 
 ## Three-way preview and resolution
 
-Preview ran in disposable bare repo `/tmp/monocode-upstream-0.10.0-intake/merge-preview.git`; it did not merge or modify this checkout. Result: 40 conflict paths / 90 text hunks (39 content conflicts and one add/add), 36 clean auto-merges of files changed on both sides, and 128 upstream-only changed paths. The full 204-path classification is in the appendix. A clean text merge is not a semantic preservation check.
+Preview ran in disposable bare repo `/tmp/hari-upstream-0.10.0-intake/merge-preview.git`; it did not merge or modify this checkout. Result: 40 conflict paths / 90 text hunks (39 content conflicts and one add/add), 36 clean auto-merges of files changed on both sides, and 128 upstream-only changed paths. The full 204-path classification is in the appendix. A clean text merge is not a semantic preservation check.
 
 ### Conflict decision table
 
@@ -37,34 +37,34 @@ Preview ran in disposable bare repo `/tmp/monocode-upstream-0.10.0-intake/merge-
 | Build/dependency manifests | `src-tauri/Cargo.toml` | 1 | Added upstream storage/packaging crates while retaining ConPTY, tray and notification dependencies. |
 | Native Rust commands, providers and session store | `src-tauri/src/control_cli.rs` | 3 | Unioned artifacts/session lifecycle with Tasks/Operator controls; retained all 43 app actions. |
 | Native Rust commands, providers and session store | `src-tauri/src/harness.rs` | 2 | Kept Windows gates/hidden child behavior and AGY registrations; added OpenCode v1/v2 probe coverage. |
-| Native Rust commands, providers and session store | `src-tauri/src/lib.rs` | 3 | Registered upstream artifacts/Mono modules alongside AGY ACP+CLI, Cline, Tasks and macOS trackpad. |
+| Native Rust commands, providers and session store | `src-tauri/src/lib.rs` | 3 | Registered upstream artifacts/Sakha modules alongside AGY ACP+CLI, Cline, Tasks and macOS trackpad. |
 | Native Rust commands, providers and session store | `src-tauri/src/quick_composer.rs` | 2 | Kept Windows shortcut/toggle; gated the menu-only open command to macOS. |
 | Native Rust commands, providers and session store | `src-tauri/src/session_store.rs` | 7 | Unioned all schema fields and SQL projections; repaired sidebar_hidden row mapping and schema-19 assertions. |
 | Build/dependency manifests | `src-tauri/tauri.conf.json` | 1 | Added upstream capabilities while retaining local app identity and Windows configuration. |
-| App, session and Mono lifecycle | `src/app/App.tsx` | 10 | Kept Tasks/session/Operator behavior; added Mono lifecycle with strict Codex identity and pre-migration Stop guard. |
-| Shared UI, transcript and settings | `src/app/shell/SidebarRename.test.ts` | 1 | Kept local rename/hover cases and upstream sidebar activity/floating-Mono coverage. |
-| App, session and Mono lifecycle | `src/features/agent-app/model/agentApp.ts` | 1 | Kept Tasks aliases and Operator allowlists; artifact commands remain Mono/habit-only. |
-| App, session and Mono lifecycle | `src/features/monos/model/monoFiles.ts` | 1 | Combined local Tasks instructions with upstream artifact rules. |
+| App, session and Sakha lifecycle | `src/app/App.tsx` | 10 | Kept Tasks/session/Operator behavior; added Sakha lifecycle with strict Codex identity and pre-migration Stop guard. |
+| Shared UI, transcript and settings | `src/app/shell/SidebarRename.test.ts` | 1 | Kept local rename/hover cases and upstream sidebar activity/floating-Sakha coverage. |
+| App, session and Sakha lifecycle | `src/features/agent-app/model/agentApp.ts` | 1 | Kept Tasks aliases and Operator allowlists; artifact commands remain Sakha/habit-only. |
+| App, session and Sakha lifecycle | `src/features/sakhas/model/sakhaFiles.ts` | 1 | Combined local Tasks instructions with upstream artifact rules. |
 | Shared UI, transcript and settings | `src/features/notes/ui/NotesView.test.ts` | 1 | Kept local Notes behaviors while adding upstream rendering regressions. |
-| App, session and Mono lifecycle | `src/features/sessions/data/sessionStore.test.ts` | 1 | Unioned local review persistence with upstream artifact-card persistence coverage. |
-| App, session and Mono lifecycle | `src/features/sessions/data/sessionStore.ts` | 1 | Projected review data and artifact cards together without dropping local session fields. |
-| App, session and Mono lifecycle | `src/features/sessions/model/session.ts` | 1 | Unioned local session metadata with upstream artifact/review fields. |
+| App, session and Sakha lifecycle | `src/features/sessions/data/sessionStore.test.ts` | 1 | Unioned local review persistence with upstream artifact-card persistence coverage. |
+| App, session and Sakha lifecycle | `src/features/sessions/data/sessionStore.ts` | 1 | Projected review data and artifact cards together without dropping local session fields. |
+| App, session and Sakha lifecycle | `src/features/sessions/model/session.ts` | 1 | Unioned local session metadata with upstream artifact/review fields. |
 | Shared UI, transcript and settings | `src/features/sessions/ui/AccessPicker.tsx` | 1 | Added upstream permission options while preserving provider-specific local labels. |
 | Shared UI, transcript and settings | `src/features/sessions/ui/AgentMarkdown.tsx` | 5 | Combined local tables/Add-to-session actions with streaming/highlighting; fade remount stays prose-only. |
-| Shared UI, transcript and settings | `src/features/sessions/ui/AgentTranscript.tsx` | 4 | Kept L-51 reply layout and action grouping while adding Mono work/session actions. |
+| Shared UI, transcript and settings | `src/features/sessions/ui/AgentTranscript.tsx` | 4 | Kept L-51 reply layout and action grouping while adding Sakha work/session actions. |
 | Shared UI, transcript and settings | `src/features/sessions/ui/Composer.tsx` | 1 | Added autocorrect without replacing local Task/session modes, Stop, Queue or Steer controls. |
 | Shared UI, transcript and settings | `src/features/settings/model/displayPrefs.test.ts` | 3 | Kept remaining-usage=true expectations and added independent autocorrect coverage. |
 | Shared UI, transcript and settings | `src/features/settings/model/displayPrefs.ts` | 1 | Retained local remaining-usage=true default and added autocorrect preference. |
 | Shared UI, transcript and settings | `src/features/settings/model/settings.ts` | 1 | Added upstream settings while preserving local menu and startup provider preferences. |
 | Shared UI, transcript and settings | `src/features/settings/ui/SettingsView.test.ts` | 3 | Unioned local Settings coverage with explicit one-refresh-per-open provider catalog tests. |
 | Shared UI, transcript and settings | `src/features/settings/ui/SettingsView.tsx` | 4 | Preserved local Settings UI and provider refresh on model-menu open without render-loop refreshes. |
-| App, session and Mono lifecycle | `src/features/source-control/ui/GitChangesPanel.tsx` | 2 | Kept abort/generation cleanup and manual edits during generation; added empty-selection editing. |
+| App, session and Sakha lifecycle | `src/features/source-control/ui/GitChangesPanel.tsx` | 2 | Kept abort/generation cleanup and manual edits during generation; added empty-selection editing. |
 | Harness process and provider protocols | `src/integrations/harness/core/child.ts` | 1 | Kept Windows hidden launches/job cleanup and added upstream child/provider behavior. |
 | Harness process and provider protocols | `src/integrations/harness/core/registry.test.ts` | 1 | Unioned local provider identity checks with upstream v2 and cleanup cases. |
 | Harness process and provider protocols | `src/integrations/harness/core/registry.ts` | 1 | Kept provider-specific labels/allowlists and local registrations while adding upstream providers. |
-| Harness process and provider protocols | `src/integrations/harness/providers/codex/codex.ts` | 2 | Kept ordinary native Resume/identity intact; isolated Mono storage applies only to Mono sessions. |
-| Harness process and provider protocols | `src/integrations/harness/providers/codex/codexText.test.ts` | 2 | Combined local read-only/helper regressions with upstream Mono-store lifecycle coverage. |
-| Harness process and provider protocols | `src/integrations/harness/providers/codex/codexText.ts` | 8 | Added Mono-only isolated storage; helpers stay ephemeral, read-only and outside the Mono store. |
+| Harness process and provider protocols | `src/integrations/harness/providers/codex/codex.ts` | 2 | Kept ordinary native Resume/identity intact; isolated Sakha storage applies only to Sakha sessions. |
+| Harness process and provider protocols | `src/integrations/harness/providers/codex/codexText.test.ts` | 2 | Combined local read-only/helper regressions with upstream Sakha-store lifecycle coverage. |
+| Harness process and provider protocols | `src/integrations/harness/providers/codex/codexText.ts` | 8 | Added Sakha-only isolated storage; helpers stay ephemeral, read-only and outside the Sakha store. |
 | Harness process and provider protocols | `src/integrations/harness/providers/opencode/opencodeClient.ts` | 1 | Kept v1 messageID forks; v2 uses verified before boundary, MCP route/status normalization and move cleanup. |
 | Harness process and provider protocols | `src/integrations/harness/providers/opencode/opencodeLive.test.ts` | 4 | Added v2 selected-boundary, MCP server-scope and move/cleanup cases alongside v1 behavior. |
 | Harness process and provider protocols | `src/integrations/harness/providers/opencode/opencodeText.ts` | 1 | Added bounded temporary-session cleanup while retaining local provider identity behavior. |
@@ -73,10 +73,10 @@ Preview ran in disposable bare repo `/tmp/monocode-upstream-0.10.0-intake/merge-
 
 - **Build/dependency manifests:** reconcile required upstream dependencies with Windows targets, build gates and the local toolchain; do not drop either side by selecting whole files.
 - **Windows harness and registration:** retain report-argv validation, Windows case-insensitive provider identity, hidden child processes/job-object cleanup, and the local Antigravity ACP/Cline registrations. Add OpenCode 2.x through provider-specific handling and retain bounded, valid-ID Grok cleanup. `lib.rs` must union AGY ACP, CLI, artifacts, Tasks and macOS-only trackpad registrations.
-- **Codex text/storage:** Mono Codex uses isolated MonoCode storage only for Mono sessions. Ordinary Codex native resume, account identity, Remote Control, RC/cloud behavior, tool restrictions and client-cache identity remain intact. Preserve `helperOnly`/read-only tool-attempt rejection, abort cleanup and separate helper clients while adding ephemeral/codexStore behavior; ephemeral is a storage mode, not permission isolation.
+- **Codex text/storage:** Sakha Codex uses isolated Hari storage only for Sakha sessions. Ordinary Codex native resume, account identity, Remote Control, RC/cloud behavior, tool restrictions and client-cache identity remain intact. Preserve `helperOnly`/read-only tool-attempt rejection, abort cleanup and separate helper clients while adding ephemeral/codexStore behavior; ephemeral is a storage mode, not permission isolation.
 - **Session persistence:** union all local and incoming session fields, including review data, artifact cards and `sidebar_hidden`; preserve SQL column, bind and row-mapper index alignment. Keep artifact/session lifecycle cleanup and local task/session identity.
-- **Mono/app lifecycle:** integrate artifact cards, Mono launched-session history, session stop/archive/delete, changes/commit panels and editable empty-selection commit messages alongside the local Tasks alias and Operator permission checks. Preserve abort/cleanup and provider/session identity.
-- **Composer/transcript/settings:** add upstream spelling/autocorrect and Mono settings while keeping local Stop/Queue/Steer controls, shared hover/glass, wallpaper behavior and always-visible Windows menubar. `AgentMarkdown` must union local table actions/AddToSessionManager with upstream highlighted code, streaming Markdown and fade behavior; retain transcript `role=group` and `data-turn-actions` together.
+- **Sakha/app lifecycle:** integrate artifact cards, Sakha launched-session history, session stop/archive/delete, changes/commit panels and editable empty-selection commit messages alongside the local Tasks alias and Operator permission checks. Preserve abort/cleanup and provider/session identity.
+- **Composer/transcript/settings:** add upstream spelling/autocorrect and Sakha settings while keeping local Stop/Queue/Steer controls, shared hover/glass, wallpaper behavior and always-visible Windows menubar. `AgentMarkdown` must union local table actions/AddToSessionManager with upstream highlighted code, streaming Markdown and fade behavior; retain transcript `role=group` and `data-turn-actions` together.
 - **Usage preference:** upstream changes the default remaining-usage visibility from true to false. Keep the local true default; add autocorrect independently.
 - **Git changes panel:** keep local `commitGeneration` abort cleanup while adding upstream editable messages when no files are selected.
 - **OpenCode fork semantics:** preserve v1 `messageID` fork-at-message behavior. OpenCode v2.0.19 (official tag commit `1fd016ef32286de9489b7b24f1029f52c49a27b3`) defines POST `/api/session/:sessionID/fork` with optional `{before: SessionMessage.ID}`; its protocol docs say the child copies projected history before that message. The server handler passes this field to `session.fork`. Use `{before: messageID}` for v2, then retain the upstream move verification/delete-on-failure flow. Both v2.0.15 and v2.0.19 retain `serve --help` with `--hostname` and `--port`, so the read-only protocol probe stays valid.
@@ -115,7 +115,7 @@ textual conflict detection cannot see:
 - **Process and Windows paths:** `host/child-backend.ts`, `src-tauri/src/window.rs`, `src/platform/tauri/fs.ts`. Source review retained no-console spawning, process-tree/job cleanup, canonical paths and Windows path handling; native Windows behavior remains on the manual checklist.
 - **Startup and restoration:** `src/app/model/quickLaunchSession.ts`, `src/app/shell/Sidebar.tsx`, `src/features/projects/model/projectReturn.ts`, `src/features/sessions/data/sessionHistory.ts`. Light/lazy checks remain; the merge does not launch providers on every startup or bind a session to a mismatched project/provider.
 - **Provider protocols:** OpenCode v1/v2 protocol and client files, Codex protocol/live files, and harness types/index. Generation-specific labels, provider allowlists and session identity remain; v1 forks retain `messageID` and v2 boundary uses the verified `before` field.
-- **Transcript/session state:** `mono_transcript.rs`, `quickComposer.ts`, `sessionHistory.ts`, `monocodeToolCall.ts`, `transcriptActivity.ts`, `SessionPane.tsx` and `SessionReview.tsx`. Local queues, task/session identity, action boundaries, review state and transcript ordering remain alongside artifacts, checkpoint reviews and Mono diffs.
+- **Transcript/session state:** `sakha_transcript.rs`, `quickComposer.ts`, `sessionHistory.ts`, `hariToolCall.ts`, `transcriptActivity.ts`, `SessionPane.tsx` and `SessionReview.tsx`. Local queues, task/session identity, action boundaries, review state and transcript ordering remain alongside artifacts, checkpoint reviews and Sakha diffs.
 - **Shared UI/settings:** `FileTree.tsx`, Notes files, `PrivateEmail.test.ts` and `styles/index.css`. Keyboard navigation is additive; local menu, wallpaper/glass, hover, remaining-usage default and provider settings remain.
 
 The local source for a feature whose files are outside the upstream 204-path
@@ -126,10 +126,10 @@ testing.
 
 ## Baseline verification
 
-- `npm run check:web` at unchanged fork base 829: **Vitest failed** after 4m51s: 577/580 test files passed and 6,298/6,302 tests passed. The four failures are three assertion files expecting the old literal `Allow` label after the base renamed it to `Allow once`: `src/features/monos/ui/MonoActivityPanel.test.ts`, `src/features/sessions/ui/AgentTranscript.inlineWork.test.ts`, and two cases in `src/integrations/harness/providers/codex/codexApprovalUi.test.ts`. This is a pre-existing test expectation mismatch, not evidence that approvals are broken. `npm run check:web` short-circuited its chained TypeScript stage after Vitest failed.
+- `npm run check:web` at unchanged fork base 829: **Vitest failed** after 4m51s: 577/580 test files passed and 6,298/6,302 tests passed. The four failures are three assertion files expecting the old literal `Allow` label after the base renamed it to `Allow once`: `src/features/sakhas/ui/SakhaActivityPanel.test.ts`, `src/features/sessions/ui/AgentTranscript.inlineWork.test.ts`, and two cases in `src/integrations/harness/providers/codex/codexApprovalUi.test.ts`. This is a pre-existing test expectation mismatch, not evidence that approvals are broken. `npm run check:web` short-circuited its chained TypeScript stage after Vitest failed.
 - Standalone `npx tsc --noEmit`: passed (exit 0).
 - One Settings test logged `EAI_AGAIN registry.npmjs.org` but passed; do not attribute the four UI assertion failures to that network event.
-- Logs: `/tmp/monocode-upstream-0.10.0-intake/baseline-web.log` and `baseline-tsc.log`.
+- Logs: `/tmp/hari-upstream-0.10.0-intake/baseline-web.log` and `baseline-tsc.log`.
 - The four stale `Allow` expectations were updated to `Allow once` in the
   merged tests without changing approval payloads. Final post-merge gate
   results are recorded below.
@@ -161,7 +161,7 @@ testing.
     is the unchanged-base `host/providers.test.ts` assertion that local
     `HARNESSES` equals `REMOTE_PROVIDERS`; local `antigravity-cli` is not in the
     remote allowlist. Remote provider expansion is out of scope.
-- Logs: `/tmp/monocode-upstream-0.10.0-intake/full-check-final-rerun.log`,
+- Logs: `/tmp/hari-upstream-0.10.0-intake/full-check-final-rerun.log`,
   `cargo-check-final.log`, `production-build-final.log`,
   `release-channel-tests.log`, `host-build-rerun.log` and `host-tests.log`.
   Focused repair output is in `focused-repair.log`; the final focused rerun
@@ -174,20 +174,20 @@ testing.
   environment issue.
 - Native/manual Windows handoff (not performed in this task):
   1. Launch a fresh Windows dev/packaged build; verify no visible provider or
-     helper console, and verify child cleanup when MonoCode closes.
+     helper console, and verify child cleanup when Hari closes.
   2. Check OpenCode v1 `serve` and v2 `service` startup, Provider Check and
      Refresh all, plus a direct MCP server approval and selected-message fork.
-  3. Verify Codex Resume and account identity in ordinary chats; verify Mono
+  3. Verify Codex Resume and account identity in ordinary chats; verify Sakha
      Codex resumes only through its isolated store and helpers remain read-only.
-  4. Check Mono artifact cards, session stop/archive/delete, Tasks project
+  4. Check Sakha artifact cards, session stop/archive/delete, Tasks project
      alias, composer spellcheck/autocorrect, quick composer, visible menu bar,
      file-tree keyboard navigation, wallpaper and shared hover.
   5. Confirm L-70 focus history, L-71 migration Resume/hidden compaction
      summary, L-72 Tasks alias and L-73 light provider check/Refresh all.
 - Host-only limitation: `host/child-backend.ts` has no remote dispatch for
-  `codex_mono_store_prepare/copy/restore`. Remote-machine Mono storage isolation
+  `codex_sakha_store_prepare/copy/restore`. Remote-machine Sakha storage isolation
   therefore remains unverified/out of scope; the implementation does not fall
-  back to the ordinary Codex store. Local Mono and ordinary Codex paths are
+  back to the ordinary Codex store. Local Sakha and ordinary Codex paths are
   separate. This host limitation is distinct from native desktop behavior.
 - Host validation: `npm run host:build` passed. The host suite reports 103
   passed, 1 failed and 5 skipped; the failure is the unchanged base assertion
@@ -235,9 +235,9 @@ modify/delete conflict in these 25 paths:
 The changes are additive in scope but need keep-both integration: register
 Devin across provider/harness, host, model, identity, usage, MCP and Settings
 surfaces while retaining local Cline and Antigravity ACP/CLI behavior; keep
-`devinAskEdits` after `codexStore` and preserve the Mono-only Codex store; union
+`devinAskEdits` after `codexStore` and preserve the Sakha-only Codex store; union
 safe selected-file commit context with ordinary commit/edit-abort behavior;
-add collapsed-rail Mono pins while retaining Tasks/session entries and actions;
+add collapsed-rail Sakha pins while retaining Tasks/session entries and actions;
 and keep Windows path, temp-directory and checkpoint protections. Devin's
 protocol imports `asRecord`, `eventsFromAcpUpdate` and `stringField` from the
 upstream Antigravity helper path. The fork's ACP code is under
@@ -267,7 +267,7 @@ for the six later commits; that decision does not change the already-run gates.
 | `M` | `clean_overlap` | `host/child-backend.ts` |
 | `A` | `upstream_only` | `host/opencode-v2-transport.test.ts` |
 | `M` | `upstream_only` | `host/vitest.config.ts` |
-| `A` | `upstream_only` | `mono-chat.html` |
+| `A` | `upstream_only` | `sakha-chat.html` |
 | `M` | `conflict` | `package-lock.json` |
 | `M` | `conflict` | `package.json` |
 | `A` | `upstream_only` | `playwright.config.ts` |
@@ -281,15 +281,15 @@ for the six later commits; that decision does not change the already-run gates.
 | `M` | `clean_overlap` | `src-tauri/src/checkpoint.rs` |
 | `A` | `upstream_only` | `src-tauri/src/checkpoint/turn.rs` |
 | `A` | `upstream_only` | `src-tauri/src/checkpoint/turn/tests.rs` |
-| `A` | `upstream_only` | `src-tauri/src/codex_mono_store.rs` |
+| `A` | `upstream_only` | `src-tauri/src/codex_sakha_store.rs` |
 | `M` | `conflict` | `src-tauri/src/control_cli.rs` |
 | `M` | `conflict` | `src-tauri/src/harness.rs` |
 | `M` | `conflict` | `src-tauri/src/lib.rs` |
 | `M` | `upstream_only` | `src-tauri/src/macos.rs` |
 | `M` | `upstream_only` | `src-tauri/src/menu.rs` |
-| `A` | `upstream_only` | `src-tauri/src/mono_chat.rs` |
-| `A` | `upstream_only` | `src-tauri/src/mono_chat/menu_bar.rs` |
-| `M` | `clean_overlap` | `src-tauri/src/mono_transcript.rs` |
+| `A` | `upstream_only` | `src-tauri/src/sakha_chat.rs` |
+| `A` | `upstream_only` | `src-tauri/src/sakha_chat/menu_bar.rs` |
+| `M` | `clean_overlap` | `src-tauri/src/sakha_transcript.rs` |
 | `M` | `upstream_only` | `src-tauri/src/notes.rs` |
 | `M` | `conflict` | `src-tauri/src/quick_composer.rs` |
 | `M` | `conflict` | `src-tauri/src/session_store.rs` |
@@ -297,10 +297,10 @@ for the six later commits; that decision does not change the already-run gates.
 | `M` | `clean_overlap` | `src-tauri/src/window.rs` |
 | `M` | `conflict` | `src-tauri/tauri.conf.json` |
 | `M` | `conflict` | `src/app/App.tsx` |
-| `A` | `upstream_only` | `src/app/hooks/useFloatingMono.test.ts` |
-| `A` | `upstream_only` | `src/app/hooks/useFloatingMono.ts` |
-| `M` | `upstream_only` | `src/app/hooks/useMonoHabits.test.ts` |
-| `M` | `upstream_only` | `src/app/hooks/useMonoHabits.ts` |
+| `A` | `upstream_only` | `src/app/hooks/useFloatingSakha.test.ts` |
+| `A` | `upstream_only` | `src/app/hooks/useFloatingSakha.ts` |
+| `M` | `upstream_only` | `src/app/hooks/useSakhaHabits.test.ts` |
+| `M` | `upstream_only` | `src/app/hooks/useSakhaHabits.ts` |
 | `M` | `clean_overlap` | `src/app/model/quickLaunchSession.test.ts` |
 | `M` | `clean_overlap` | `src/app/model/quickLaunchSession.ts` |
 | `M` | `upstream_only` | `src/app/model/updater.test.ts` |
@@ -326,44 +326,44 @@ for the six later commits; that decision does not change the already-run gates.
 | `M` | `upstream_only` | `src/features/files/ui/BinaryFileView.tsx` |
 | `M` | `upstream_only` | `src/features/files/ui/FileTree.test.ts` |
 | `M` | `clean_overlap` | `src/features/files/ui/FileTree.tsx` |
-| `A` | `upstream_only` | `src/features/monos/floatingMain.test.ts` |
-| `A` | `upstream_only` | `src/features/monos/floatingMain.tsx` |
-| `A` | `upstream_only` | `src/features/monos/model/floatingMono.test.ts` |
-| `A` | `upstream_only` | `src/features/monos/model/floatingMono.ts` |
-| `M` | `upstream_only` | `src/features/monos/model/mono.ts` |
-| `M` | `upstream_only` | `src/features/monos/model/monoActivity.ts` |
-| `M` | `upstream_only` | `src/features/monos/model/monoCompletionBatches.test.ts` |
-| `M` | `clean_overlap` | `src/features/monos/model/monoFiles.test.ts` |
-| `M` | `conflict` | `src/features/monos/model/monoFiles.ts` |
-| `M` | `upstream_only` | `src/features/monos/model/monoHabits.ts` |
-| `M` | `upstream_only` | `src/features/monos/model/monoRotation.test.ts` |
-| `M` | `upstream_only` | `src/features/monos/model/monoRotation.ts` |
-| `M` | `upstream_only` | `src/features/monos/model/monoSessionCompletion.test.ts` |
-| `M` | `upstream_only` | `src/features/monos/model/monoSessionCompletion.ts` |
-| `A` | `upstream_only` | `src/features/monos/model/monoSpawnedSessions.test.ts` |
-| `A` | `upstream_only` | `src/features/monos/model/monoSpawnedSessions.ts` |
-| `M` | `upstream_only` | `src/features/monos/model/monoWorkspace.test.ts` |
-| `M` | `upstream_only` | `src/features/monos/model/monoWorkspace.ts` |
-| `A` | `upstream_only` | `src/features/monos/ui/FloatingMonoChat.motion.test.ts` |
-| `A` | `upstream_only` | `src/features/monos/ui/FloatingMonoChat.test.ts` |
-| `A` | `upstream_only` | `src/features/monos/ui/FloatingMonoChat.tsx` |
-| `A` | `upstream_only` | `src/features/monos/ui/MonoChangesPanel.tsx` |
-| `A` | `upstream_only` | `src/features/monos/ui/MonoComposer.ime.test.ts` |
-| `M` | `upstream_only` | `src/features/monos/ui/MonoComposer.test.ts` |
-| `M` | `upstream_only` | `src/features/monos/ui/MonoComposer.tsx` |
-| `A` | `upstream_only` | `src/features/monos/ui/MonoDetails.test.ts` |
-| `M` | `upstream_only` | `src/features/monos/ui/MonoDetails.tsx` |
-| `M` | `upstream_only` | `src/features/monos/ui/MonoFilePages.tsx` |
-| `A` | `upstream_only` | `src/features/monos/ui/MonoPreferencesPage.tsx` |
-| `A` | `upstream_only` | `src/features/monos/ui/MonoProjectCommit.tsx` |
-| `M` | `upstream_only` | `src/features/monos/ui/MonoRailMascot.tsx` |
-| `A` | `upstream_only` | `src/features/monos/ui/MonoSessionsPanel.test.ts` |
-| `A` | `upstream_only` | `src/features/monos/ui/MonoSessionsPanel.tsx` |
-| `M` | `upstream_only` | `src/features/monos/ui/MonoSettingsPage.test.ts` |
-| `M` | `upstream_only` | `src/features/monos/ui/MonoSettingsPage.tsx` |
-| `M` | `upstream_only` | `src/features/monos/ui/MonoSidebar.tsx` |
-| `M` | `upstream_only` | `src/features/monos/ui/NewHabitPage.tsx` |
-| `M` | `upstream_only` | `src/features/monos/ui/monoPanelParts.tsx` |
+| `A` | `upstream_only` | `src/features/sakhas/floatingMain.test.ts` |
+| `A` | `upstream_only` | `src/features/sakhas/floatingMain.tsx` |
+| `A` | `upstream_only` | `src/features/sakhas/model/floatingSakha.test.ts` |
+| `A` | `upstream_only` | `src/features/sakhas/model/floatingSakha.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/model/sakha.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/model/sakhaActivity.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/model/sakhaCompletionBatches.test.ts` |
+| `M` | `clean_overlap` | `src/features/sakhas/model/sakhaFiles.test.ts` |
+| `M` | `conflict` | `src/features/sakhas/model/sakhaFiles.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/model/sakhaHabits.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/model/sakhaRotation.test.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/model/sakhaRotation.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/model/sakhaSessionCompletion.test.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/model/sakhaSessionCompletion.ts` |
+| `A` | `upstream_only` | `src/features/sakhas/model/sakhaSpawnedSessions.test.ts` |
+| `A` | `upstream_only` | `src/features/sakhas/model/sakhaSpawnedSessions.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/model/sakhaWorkspace.test.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/model/sakhaWorkspace.ts` |
+| `A` | `upstream_only` | `src/features/sakhas/ui/FloatingSakhaChat.motion.test.ts` |
+| `A` | `upstream_only` | `src/features/sakhas/ui/FloatingSakhaChat.test.ts` |
+| `A` | `upstream_only` | `src/features/sakhas/ui/FloatingSakhaChat.tsx` |
+| `A` | `upstream_only` | `src/features/sakhas/ui/SakhaChangesPanel.tsx` |
+| `A` | `upstream_only` | `src/features/sakhas/ui/SakhaComposer.ime.test.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/ui/SakhaComposer.test.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/ui/SakhaComposer.tsx` |
+| `A` | `upstream_only` | `src/features/sakhas/ui/SakhaDetails.test.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/ui/SakhaDetails.tsx` |
+| `M` | `upstream_only` | `src/features/sakhas/ui/SakhaFilePages.tsx` |
+| `A` | `upstream_only` | `src/features/sakhas/ui/SakhaPreferencesPage.tsx` |
+| `A` | `upstream_only` | `src/features/sakhas/ui/SakhaProjectCommit.tsx` |
+| `M` | `upstream_only` | `src/features/sakhas/ui/SakhaRailMascot.tsx` |
+| `A` | `upstream_only` | `src/features/sakhas/ui/SakhaSessionsPanel.test.ts` |
+| `A` | `upstream_only` | `src/features/sakhas/ui/SakhaSessionsPanel.tsx` |
+| `M` | `upstream_only` | `src/features/sakhas/ui/SakhaSettingsPage.test.ts` |
+| `M` | `upstream_only` | `src/features/sakhas/ui/SakhaSettingsPage.tsx` |
+| `M` | `upstream_only` | `src/features/sakhas/ui/SakhaSidebar.tsx` |
+| `M` | `upstream_only` | `src/features/sakhas/ui/NewHabitPage.tsx` |
+| `M` | `upstream_only` | `src/features/sakhas/ui/sakhaPanelParts.tsx` |
 | `M` | `clean_overlap` | `src/features/notes/notes.test.ts` |
 | `M` | `clean_overlap` | `src/features/notes/notes.ts` |
 | `M` | `conflict` | `src/features/notes/ui/NotesView.test.ts` |
@@ -373,7 +373,7 @@ for the six later commits; that decision does not change the already-run gates.
 | `M` | `upstream_only` | `src/features/projects/model/projectTerminal.test.ts` |
 | `M` | `upstream_only` | `src/features/projects/model/projectTerminal.ts` |
 | `M` | `clean_overlap` | `src/features/quick-composer/model/quickComposer.ts` |
-| `M` | `upstream_only` | `src/features/sessions/data/monoSessionStore.test.ts` |
+| `M` | `upstream_only` | `src/features/sessions/data/sakhaSessionStore.test.ts` |
 | `M` | `clean_overlap` | `src/features/sessions/data/sessionHistory.test.ts` |
 | `M` | `clean_overlap` | `src/features/sessions/data/sessionHistory.ts` |
 | `M` | `conflict` | `src/features/sessions/data/sessionStore.test.ts` |
@@ -381,8 +381,8 @@ for the six later commits; that decision does not change the already-run gates.
 | `M` | `upstream_only` | `src/features/sessions/data/sessionStoreRestore.test.ts` |
 | `A` | `upstream_only` | `src/features/sessions/model/checkpoint.test.ts` |
 | `M` | `upstream_only` | `src/features/sessions/model/checkpoint.ts` |
-| `M` | `upstream_only` | `src/features/sessions/model/monocodeToolCall.test.ts` |
-| `M` | `clean_overlap` | `src/features/sessions/model/monocodeToolCall.ts` |
+| `M` | `upstream_only` | `src/features/sessions/model/hariToolCall.test.ts` |
+| `M` | `clean_overlap` | `src/features/sessions/model/hariToolCall.ts` |
 | `M` | `conflict` | `src/features/sessions/model/session.ts` |
 | `M` | `upstream_only` | `src/features/sessions/model/sessionRemoval.test.ts` |
 | `M` | `upstream_only` | `src/features/sessions/model/sessionRemoval.ts` |
@@ -401,7 +401,7 @@ for the six later commits; that decision does not change the already-run gates.
 | `A` | `upstream_only` | `src/features/sessions/ui/HighlightedCodeBlock.tsx` |
 | `M` | `clean_overlap` | `src/features/sessions/ui/ModelPicker.test.ts` |
 | `M` | `clean_overlap` | `src/features/sessions/ui/ModelPicker.tsx` |
-| `M` | `upstream_only` | `src/features/sessions/ui/MonoWorkTicker.tsx` |
+| `M` | `upstream_only` | `src/features/sessions/ui/SakhaWorkTicker.tsx` |
 | `M` | `clean_overlap` | `src/features/sessions/ui/SessionPane.tsx` |
 | `M` | `upstream_only` | `src/features/sessions/ui/SessionPaneScroll.test.ts` |
 | `A` | `upstream_only` | `src/features/sessions/ui/SessionReview.test.ts` |
@@ -462,7 +462,7 @@ for the six later commits; that decision does not change the already-run gates.
 
 ## Artifacts and current status
 
-- Full merge-tree output, per-path conflict files and hunk counts: `/tmp/monocode-upstream-0.10.0-intake/`.
+- Full merge-tree output, per-path conflict files and hunk counts: `/tmp/hari-upstream-0.10.0-intake/`.
 - The pinned source merge is integrated locally; all conflicts are resolved and `git diff --name-only --diff-filter=U` is empty. The user approved the grouped keep-both contract on 2026-10-09. Full web/Rust checks, cargo check, production build and release-channel tests passed; the host suite has the documented unchanged-base provider-parity mismatch. Primary source and gate review passed. The parent authorized a normal push of this merge commit to the new branch; the actual commit and remote hashes are recorded in the task handoff.
 - The user-authorized base-only branch was normally pushed and verified at `82907ac33c9bfc5cf17fec15e85220fffbd3a439` on both the new branch and the 0.8.0 branch. Required verification and primary review are complete. The four baseline stale `Allow` label expectations were updated before the final gate.
 - This merge commit is authorized for a normal push to `origin/nakul/windows-support-upstream-0.10.0`; final remote verification is recorded in the task handoff. No separate docs-only publication commit is planned. The six post-validation main commits at `7d099eb` are a separate follow-up decision and do not block publication of the validated `416396c` snapshot.

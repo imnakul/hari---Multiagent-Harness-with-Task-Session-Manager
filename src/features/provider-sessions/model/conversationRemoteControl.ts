@@ -12,11 +12,11 @@ export function conversationRemoteControl(
   const session = sessions.find(
     (entry) =>
       entry.harness === "claude" &&
-      (entry.id === row.monocodeSessionId ||
+      (entry.id === row.hariSessionId ||
         (entry.providerSessionId === row.nativeId &&
           (entry.providerAccountId ?? "default") === row.providerAccountId)),
   );
-  const id = session?.id ?? row.monocodeSessionId;
+  const id = session?.id ?? row.hariSessionId;
   return remoteControlView({
     desired: !!id && desired.has(id),
     status: session?.remoteControlStatus,

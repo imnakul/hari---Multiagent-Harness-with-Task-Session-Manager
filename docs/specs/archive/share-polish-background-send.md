@@ -12,7 +12,7 @@ Decisions came from three Discuss rounds in session b2fe32b4 (2026-11-15 09:10â€
    it with no window (Headless JS task) and sends; Hari never comes to the front and nothing lands in a
    composer. Offline â†’ the item waits in the outbox, toast "Sends when your computer is reachable".
 2. **Windows right-click "Share with Hari"** in the classic menu (Windows 11: "Show more options") and in
-   "Send to". Files only. Never shows or focuses MonoCode; a closed MonoCode starts minimised. Several
+   "Send to". Files only. Never shows or focuses Hari; a closed Hari starts minimised. Several
    files picked together go as one group (gathered for ~500 ms). Over 1 GB â†’ a Windows notification.
 3. **Phone loading cover** is clear over the wallpaper (the chat's own background), not `colors.background`.
 4. **Phone Share draft:** text kept across restarts (like chat drafts), attached files kept while Hari runs.
@@ -87,7 +87,7 @@ Decisions came from three Discuss rounds in session b2fe32b4 (2026-11-15 09:10â€
 - Composer tests stopped loading once the composer imported the drop-up (worklets) and the attachment viewer (Expo runtime); mocked them, made the test field uncontrolled with `clear` / `isFocused`, and rewrote the old attachment-sheet test for the drop-up.
 - `Object.hasOwn` and `Array.at` aren't in the desktop's TypeScript target; plain checks instead.
 - Known limits, not fixed here:
-  - A share from Explorer while MonoCode is closed can flash its window for a moment before it minimises (the window is visible from the start).
+  - A share from Explorer while Hari is closed can flash its window for a moment before it minimises (the window is visible from the start).
   - Android's background share task gets 10 minutes; a larger send continues the next time Hari opens.
   - A phone note made from a picture lists its name rather than embedding the picture.
   - A swipe-away is noticed on the next feed check (stream push or poll), not instantly; clearing all notifications or a reboot also counts as read.

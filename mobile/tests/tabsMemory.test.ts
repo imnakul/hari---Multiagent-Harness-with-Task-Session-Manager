@@ -76,10 +76,10 @@ describe("parseTabsMemory", () => {
     const memory = parseTabsMemory(
       JSON.stringify({
         tab: "running",
-        arcs: { monos: { recent: ["m1", "m1", 3, "m2"], selected: "gone" } },
+        arcs: { sakhas: { recent: ["m1", "m1", 3, "m2"], selected: "gone" } },
       }),
     );
     expect(memory.tab).toBe("running");
-    expect(memory.arcs.monos).toEqual({ recent: ["m1", "m2"], selected: "all" });
+    expect(memory.arcs.sakhas).toEqual({ recent: ["m1", "m2"], selected: "all" });
   });
 });

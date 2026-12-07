@@ -4,7 +4,7 @@ import { getCustomBinary, setCustomBinary } from "../../../integrations/harness/
 
 export type ConfigurableBinaryProvider = HarnessId;
 
-const STORAGE_KEY = "monocode.providerBinaryPaths.v1";
+const STORAGE_KEY = "hari.providerBinaryPaths.v1";
 
 type StoredBinaryPaths = Partial<Record<ConfigurableBinaryProvider, string>>;
 const CONFIGURABLE_PROVIDERS: ConfigurableBinaryProvider[] = [

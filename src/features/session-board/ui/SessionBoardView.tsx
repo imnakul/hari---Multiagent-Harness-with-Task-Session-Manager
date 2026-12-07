@@ -95,7 +95,7 @@ export function SessionBoardView({
     try {
       return Math.max(
         25,
-        Math.min(75, Number(localStorage.getItem("monocode.boardWidth")) || 48),
+        Math.min(75, Number(localStorage.getItem("hari.boardWidth")) || 48),
       );
     } catch {
       return 48;
@@ -108,7 +108,7 @@ export function SessionBoardView({
   }, [pane.mounted, onPaneVisible]);
   useEffect(() => {
     try {
-      localStorage.setItem("monocode.boardWidth", String(width));
+      localStorage.setItem("hari.boardWidth", String(width));
     } catch {}
   }, [width]);
   useEffect(() => () => resizeCleanup.current?.(), []);

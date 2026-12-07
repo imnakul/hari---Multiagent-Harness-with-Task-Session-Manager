@@ -5,7 +5,7 @@ import { Alert, AppState, Linking, StyleSheet, Text, View } from "react-native";
 import { AccentSwitch } from "@/ui/AccentSwitch";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
-import { MONOS_ENABLED } from "@/features/connection/selection";
+import { SAKHAS_ENABLED } from "@/features/connection/selection";
 import { useNotificationsBlocked } from "@/features/notifications/SessionNotifications";
 import { useAppearancePreference } from "@/features/settings/appearance";
 import { accessMode } from "@/features/models/access";
@@ -37,7 +37,7 @@ import {
 import { usePhoneNoticePreferences } from "@/features/phoneNotifications/preferences";
 import { usePhoneUsageEnabled } from "@/features/phoneUsage/preferences";
 import { useHaptics } from "@/features/settings/haptics";
-import { useChangeLayout } from "@/features/settings/monoOnly";
+import { useChangeLayout } from "@/features/settings/sakhaOnly";
 import {
   RECENT_COUNTS,
   useAppLayout,
@@ -72,19 +72,19 @@ import { lookLabel, radii, themedStyles, useColors, useLook } from "@/ui/theme";
 const CATEGORY_ICONS: Record<NotificationCategory, IconName> = {
   agentInput: "lock",
   agentFinished: "check",
-  monoMessages: "chat",
+  sakhaMessages: "chat",
 };
 
 // Fork (Hari, L-412): the layout choice. Unselected segments show only their icon.
 const LAYOUT_SEGMENTS: { value: AppLayout; label: string; icon: ReactNode }[] = [
   { value: "classic", label: "Classic", icon: <Icon name="sidebar" size={18} /> },
   { value: "tabs", label: "Tabs", icon: <Icon name="layers" size={18} /> },
-  { value: "monos", label: "Monos only", icon: <Icon name="chat" size={18} /> },
+  { value: "sakhas", label: "Sakhas only", icon: <Icon name="chat" size={18} /> },
 ];
 const LAYOUT_NOTES: Record<AppLayout, string> = {
-  classic: "Projects and Monos in the side menu.",
+  classic: "Projects and Sakhas in the side menu.",
   tabs: "Share, Computer, Sessions, Recent and More as tabs at the bottom.",
-  monos: "A list of your Monos and their chats, with no sidebar or projects.",
+  sakhas: "A list of your Sakhas and their chats, with no sidebar or projects.",
 };
 const TAB_BAR_SEGMENTS: { value: TabBarStyle; label: string; icon: ReactNode }[] = [
   { value: "floating", label: "Floating", icon: <Icon name="layers" size={18} /> },
@@ -111,7 +111,7 @@ export default function SettingsScreen() {
   const switchLayout = useChangeLayout();
   // The layouts go about the app differently, so settings closes, and the
   // app starts again from the top in the new one under the loading cover:
-  // the list of Monos, or back where the user last was.
+  // the list of Sakhas, or back where the user last was.
   // The switch shows the pick at once, as the sheet slides away with it.
   const [picked, setPicked] = useState<AppLayout | null>(null);
   const changeLayout = (next: AppLayout) => {
@@ -281,7 +281,7 @@ export default function SettingsScreen() {
         <SegmentedSwitch<AppLayout>
           value={picked ?? layout}
           onChange={changeLayout}
-          segments={LAYOUT_SEGMENTS.filter((segment) => MONOS_ENABLED || segment.value !== "monos")}
+          segments={LAYOUT_SEGMENTS.filter((segment) => SAKHAS_ENABLED || segment.value !== "sakhas")}
         />
       </View>
       <Text style={styles.note}>{LAYOUT_NOTES[picked ?? layout]}</Text>
@@ -304,10 +304,10 @@ export default function SettingsScreen() {
       <View style={styles.card}>
         <SettingsRow
           icon="folder"
-          label={MONOS_ENABLED ? "Projects and monos" : "Projects"}
+          label={SAKHAS_ENABLED ? "Projects and sakhas" : "Projects"}
           value={String(
             (selected?.projectIds.length ?? 0) +
-              (MONOS_ENABLED ? (selected?.monoIds.length ?? 0) : 0),
+              (SAKHAS_ENABLED ? (selected?.sakhaIds.length ?? 0) : 0),
           )}
           onPress={() => router.push("/settings/workspace")}
         />
@@ -463,7 +463,7 @@ const timeChoices = (choices: readonly number[], saved: number): number[] =>
 
 /**
  * Fork (Hari, L-292, L-468): the computer's auto-hibernate switch and times,
- * the same ones as in MonoCode's Settings → General.
+ * the same ones as in Hari's Settings → General.
  */
 function AutoHibernateSettings() {
   const styles = useStyles();
@@ -605,7 +605,7 @@ function RecentCountRow() {
       <View style={[styles.card, { marginTop: 12 }]}>
         <SettingsRow icon="recent" label="Recent tab shows" value={String(count)} onPress={() => setOpen(true)} />
       </View>
-      <Text style={styles.note}>The most recent sessions and Monos. Any still working always show.</Text>
+      <Text style={styles.note}>The most recent sessions and Sakhas. Any still working always show.</Text>
       <ChoiceSheet
         open={open}
         title="Recent tab shows"

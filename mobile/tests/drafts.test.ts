@@ -41,9 +41,9 @@ describe("drafts (L-235)", () => {
   });
 
   it("saves the words, not the files, for after a restart", async () => {
-    writeDraft("mono:m", { text: "keep me", attachments: [photo("p")] });
+    writeDraft("sakha:m", { text: "keep me", attachments: [photo("p")] });
     await vi.runAllTimersAsync();
-    expect(saved.get("hari.draft.mono:m")).toBe("keep me");
+    expect(saved.get("hari.draft.sakha:m")).toBe("keep me");
   });
 
   it("forgets a draft once it's empty, as after sending", async () => {

@@ -4,8 +4,8 @@ import type { HarnessId, RuntimeMode } from "../../sessions/model/session";
 import { DEFAULT_CRON, nextCronRunAt } from "./cronSchedule";
 import { consumeOperatorCommand } from "../../sessions/model/operatorCommand";
 
-export const AUTOMATIONS_CHANGED = "monocode:automations-changed";
-const LOCAL_CHANGED = "monocode:automations-local-changed";
+export const AUTOMATIONS_CHANGED = "hari:automations-changed";
+const LOCAL_CHANGED = "hari:automations-local-changed";
 
 export type AutomationWorkspaceMode = "current" | "worktree" | "existing";
 export type AutomationScheduleKind =

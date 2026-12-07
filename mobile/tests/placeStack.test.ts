@@ -48,7 +48,7 @@ describe("placeStack", () => {
   });
 
   it("does nothing with only the place open", () => {
-    const n = nav(["mono/[monoId]"]);
+    const n = nav(["sakha/[sakhaId]"]);
     clearToPlace(n);
     expect(n.dispatch).not.toHaveBeenCalled();
   });
@@ -68,8 +68,8 @@ describe("placeStack", () => {
     });
   });
 
-  it("replaces a Mono with the project", () => {
-    showProject(nav(["mono/[monoId]"]), "p1");
+  it("replaces a Sakha with the project", () => {
+    showProject(nav(["sakha/[sakhaId]"]), "p1");
     expect(router.replace).toHaveBeenCalledWith({ pathname: "/project/[projectId]", params: { projectId: "p1" } });
   });
 });

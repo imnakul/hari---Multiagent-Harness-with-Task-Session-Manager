@@ -4,7 +4,7 @@
  */
 export type SectionId = "projects" | "apps" | "sites" | "phone";
 
-export const ACTIVITY_COLLAPSED_KEY = "monocode.activity.collapsed.v1";
+export const ACTIVITY_COLLAPSED_KEY = "hari.activity.collapsed.v1";
 export const SECTION_IDS: readonly SectionId[] = ["projects", "apps", "sites", "phone"];
 
 export type CollapsedSections = Record<SectionId, boolean>;

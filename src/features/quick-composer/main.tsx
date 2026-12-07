@@ -1,3 +1,5 @@
+// Fork (Hari, L-480): first, so storage is renamed before anything reads it.
+import "../../platform/legacy/importLegacyStorage";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";

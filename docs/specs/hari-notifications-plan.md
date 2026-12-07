@@ -14,12 +14,12 @@ and a Notifications screen in Hari with swipe to dismiss and tap to open the cha
 Update or Super Island for this; a quiet always-running entry is fine.
 
 - User story: As Nakul away from my desk, I want my phone's notification panel to show what
-  MonoCode's bell shows (replies ready, approvals, questions, automation runs), so I know when
+  Hari's bell shows (replies ready, approvals, questions, automation runs), so I know when
   to come back or answer from Hari.
 - Fork-only (not in upstream).
 
 ## Research
-- The bell's history is `notificationCenter.ts` (localStorage `monocode.notificationCenter.v1`,
+- The bell's history is `notificationCenter.ts` (localStorage `hari.notificationCenter.v1`,
   100 entries, shared by every workspace window). `recordSessionNotification` skips a chat
   that is open in the focused window, so walking away from an open chat recorded nothing.
 - The phone link is a direct encrypted QUIC connection (`mobile_access.rs`, quinn) from the

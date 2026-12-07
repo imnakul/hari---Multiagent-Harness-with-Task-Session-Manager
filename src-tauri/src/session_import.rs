@@ -171,7 +171,7 @@ fn scan_external_sessions_from_paths(
 
 /// Normalize a workspace path for grouping: OpenCode stores `E:/…` while
 /// every other source stores `E:\…`, which otherwise splits one directory
-/// into two workspaces (and later into two MonoCode projects). Windows-only
+/// into two workspaces (and later into two Hari projects). Windows-only
 /// rewrite — backslashes are legal filename characters on Unix.
 fn normalize_cwd(cwd: &str) -> String {
     let trimmed = cwd.trim();
@@ -867,7 +867,7 @@ fn scan_opencode_db(db: &Path, out: &mut Vec<(u64, ExternalSession)>) {
 }
 
 /// ZCode CLI (`~/.zcode/cli/db/db.sqlite`): same shape family as OpenCode.
-/// ZCode is not a MonoCode harness, so these rows are replay-only.
+/// ZCode is not a Hari harness, so these rows are replay-only.
 fn scan_zcode_db(db: &Path, out: &mut Vec<(u64, ExternalSession)>) {
     let Some(conn) = open_ro(db) else {
         return;

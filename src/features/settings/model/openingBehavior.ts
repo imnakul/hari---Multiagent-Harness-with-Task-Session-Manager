@@ -20,8 +20,8 @@ export type ResolvedOpeningBehavior = {
 export const FILE_OPENING_BEHAVIOR_DEFAULT: OpeningBehavior = "both";
 export const SESSION_OPENING_BEHAVIOR_DEFAULT: OpeningBehavior = "new";
 
-const FILE_OPENING_BEHAVIOR_KEY = "monocode.fileOpeningBehavior";
-const SESSION_OPENING_BEHAVIOR_KEY = "monocode.sessionOpeningBehavior";
+const FILE_OPENING_BEHAVIOR_KEY = "hari.fileOpeningBehavior";
+const SESSION_OPENING_BEHAVIOR_KEY = "hari.sessionOpeningBehavior";
 
 function isOpeningBehavior(value: string | null): value is OpeningBehavior {
   return value === "new" || value === "current" || value === "both";

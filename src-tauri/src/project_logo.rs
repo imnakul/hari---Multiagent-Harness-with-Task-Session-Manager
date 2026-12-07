@@ -270,7 +270,10 @@ fn detect_project_logo_sync(
         }
     }
     let path = save_project_logo_sync(app, project, &source.to_string_lossy())?;
-    Ok(Some(DetectedLogo { path, changed: true }))
+    Ok(Some(DetectedLogo {
+        path,
+        changed: true,
+    }))
 }
 
 /// Fork (L-428): copies the logo a project keeps in its own folder into the

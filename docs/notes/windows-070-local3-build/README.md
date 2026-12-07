@@ -11,8 +11,8 @@
 ## Installer
 
 Built 2026-10-04 23:20 IST. Archive:
-`E:\Developing\Installable versions\MonoCode_0.7.0-local3-upstream-sync_x64-setup.exe`.
-Source: `target/release/bundle/nsis/MonoCode_0.7.0-local3-upstream-sync_x64-setup.exe`.
+`E:\Developing\Installable versions\Hari_0.7.0-local3-upstream-sync_x64-setup.exe`.
+Source: `target/release/bundle/nsis/Hari_0.7.0-local3-upstream-sync_x64-setup.exe`.
 Size: 11,651,023 bytes. FileVersion and ProductVersion:
 `0.7.0-local3-upstream-sync`. Authenticode: NotSigned.
 SHA-256: `81D440C1405F3DAF8383585FAF8B7A460EE04B40F21D2781768B8480083C38A5`.

@@ -15,22 +15,22 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 - What: Changed the version from 0.6.0-local1-upstream-sync to exactly 0.6.0, generated an unsigned Windows NSIS installer, and preserved it in the usual installer archive. npm and Cargo updated their own lockfile metadata; dependencies and runtime source are unchanged.
 - Why: Nakul requested a new build at the exact version already incorporated into this branch. Fresh upstream main is 0.7.0, with 17 commits absent here; after clarification Nakul selected 0.6.0. This explicitly overrides the usual local suffix and authorizes the installer build before separate desktop checks.
 - Files: [package.json (line 4)](../../package.json:4), [package-lock.json (line 3)](../../package-lock.json:3), [Cargo.toml (line 7)](../../Cargo.toml:7), [Cargo.lock (line 2345)](../../Cargo.lock:2345), [tauri.conf.json (line 4)](../../src-tauri/tauri.conf.json:4); [build spec](../specs/windows-060-build-plan.md), [results and logs](../notes/windows-060-build/README.md), Windows changes log, local feature row L-39 and planning status.
-- Installer: E:\Developing\Installable versions\MonoCode_0.6.0_x64-setup.exe; 11,446,927 bytes; SHA-256 D882E9B35CABD9C2D19EB3509311EE677770B51B1DB0DF4FC36B50179DFF50E2. Archive copy verified; FileVersion and ProductVersion both 0.6.0; NotSigned.
+- Installer: E:\Developing\Installable versions\Hari_0.6.0_x64-setup.exe; 11,446,927 bytes; SHA-256 D882E9B35CABD9C2D19EB3509311EE677770B51B1DB0DF4FC36B50179DFF50E2. Archive copy verified; FileVersion and ProductVersion both 0.6.0; NotSigned.
 - Commit: uncommitted version files on `nakul/windows-support`, HEAD `18ab934`; no push or merge. Tauri's content-identical Cargo manifest rewrite was restored after normalized-hash verification.
 - Verified: typecheck ✅ Rust format/check/Clippy ✅ host build ✅ host tests ✅ after sandbox permission rerun (aggregate 93 passed / 7 skipped) production/Windows build ✅ diff ✅ lint unavailable (existing missing config). Web tests ❌ 5,080 passed / 2 existing Mac-default assertions failed. Rust tests ❌ 574 passed / 1 existing MCP fixture-ancestor failure / 5 ignored. No tests modified or skipped for this task; desktop verification pending.
 
-## 2026-10-02 15:46 IST — Investigate installed MonoCode exits after power loss
+## 2026-10-02 15:46 IST — Investigate installed Hari exits after power loss
 - Type: docs
-- What: Recorded read-only crash diagnostics for installed `0.1.55-local5-provider-fixes`. Its current process stayed responsive for more than five minutes; no recovery or app change was made. Database integrity, transcript JSON and migration checks passed. No contemporary MonoCode/WebView crash event or dump was found; informational WebView events were verified through their XML.
+- What: Recorded read-only crash diagnostics for installed `0.1.55-local5-provider-fixes`. Its current process stayed responsive for more than five minutes; no recovery or app change was made. Database integrity, transcript JSON and migration checks passed. No contemporary Hari/WebView crash event or dump was found; informational WebView events were verified through their XML.
 - Why: Nakul reported automatic exits even while idle after a power cut, shortly after switching the source checkout branch.
-- Files: [diagnostic record](../notes/monocode-post-power-loss-2026-10-02.md)
+- Files: [diagnostic record](../notes/hari-post-power-loss-2026-10-02.md)
 - Commit: uncommitted (local-only docs)
 - Verified: SQLite read-only checks, installed version, executable comparison and Windows log/process checks. Typecheck / lint / tests / build not run: no runtime code changed.
 - Status: root cause unresolved; current launch stable during observation. Manual idle/reopen checks and exit-code capture on recurrence are recorded. Existing Cargo.toml modification and app data left untouched.
 
 ## 2026-10-01 21:42 IST — Add the local features register and make the research prompts a read-and-follow file
 - Type: docs
-- What: Wrote one register of everything this fork has that upstream MonoCode does not: 40 rows, each with the feature in plain words, the file and function where it lives, and the test that fails if it is removed (or "no locking test exists"). The top of the file carries today's date and the rules for agents who update it: append new rows, never renumber or delete, change the date. `AGENTS.md` got one appended section pointing to it; nothing already written there was changed. The two long prompts are no longer pasted: the note is now one file with "Part A — Codex" and "Part B — Claude", and Nakul only types "you are Codex / you are Claude, read this file, follow the instructions for you only" plus the requirement. Recorded Nakul's answer to question 8 (one merge, including the nine later commits) and five short confirmations needed before the spec.
+- What: Wrote one register of everything this fork has that upstream does not: 40 rows, each with the feature in plain words, the file and function where it lives, and the test that fails if it is removed (or "no locking test exists"). The top of the file carries today's date and the rules for agents who update it: append new rows, never renumber or delete, change the date. `AGENTS.md` got one appended section pointing to it; nothing already written there was changed. The two long prompts are no longer pasted: the note is now one file with "Part A — Codex" and "Part B — Claude", and Nakul only types "you are Codex / you are Claude, read this file, follow the instructions for you only" plus the requirement. Recorded Nakul's answer to question 8 (one merge, including the nine later commits) and five short confirmations needed before the spec.
 - Why: Nakul asked for a fixed list of local features so agents stop exploring the whole codebase for it, and found the prompts too long to copy by hand.
 - Files: [local features register](../LOCAL-FEATURES.md), [AGENTS.md (lines 18–20)](../../AGENTS.md:18), [research flow instructions](../notes/analyst-and-claude-prompts.md), [notes index](../notes/README.md), [owner decisions](../notes/upstream-intake-2026-10-01/09-owner-decisions.md)
 - Commit: uncommitted (`AGENTS.md` is tracked and waits for Nakul's OK to commit; docs are local only)
@@ -93,7 +93,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 - What: Built an unsigned Windows installer that contains the follow-up fixes and the narrow approval buttons, so they can be checked in the installed app. Before the build, one test line was added: branches copied for other reasons keep the original provider's icon. The manual checklist now starts with the four checks this build changes.
 - Why: The fixes weren't in any installed build. "Allow for session" on Codex failed on local4 and has to be checked again before the upstream sync.
 - Files: [branchPlan.test.ts (line 45)](../../src/features/sessions/model/branchPlan.test.ts:45), [manual checklist](../notes/local4-manual-checks.md), [follow-up spec — Handoff retro](../specs/archive/provider-batch-followup-fixes.md). The version was bumped by hand in package.json, package-lock.json, Cargo.toml, Cargo.lock and src-tauri/tauri.conf.json.
-- Installer: E:\Developing\Installable versions\MonoCode_0.1.55-local5-provider-fixes_x64-setup.exe, 10,591,804 bytes, SHA-256 363B255A40640B03426E7518DF0B8018081F5C2EA3552FAB399801338F0ADB77.
+- Installer: E:\Developing\Installable versions\Hari_0.1.55-local5-provider-fixes_x64-setup.exe, 10,591,804 bytes, SHA-256 363B255A40640B03426E7518DF0B8018081F5C2EA3552FAB399801338F0ADB77.
 - Commit: `d691035` (test line), `c2c8bf6` (version)
 - Verified: typecheck ✅ branch planner tests ✅ (26; the new line fails when the icon is wrong) build:windows --no-sign ✅ (usual CSS highlight and chunk-size warnings). Full suite not rerun since the worker's run (342 files, 3,944 tests); only one test line changed after it. check:rust not run; no Rust changes since local3. Manual checks pending.
 
@@ -134,7 +134,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 
 ## 2026-10-01 13:22 IST — Check whether upstream MCP work fixes "Allow for session"
 - Type: docs
-- What: Upstream MonoCode has no "Allow for session" for any tool approval. Its new MCP features cover server settings and the composer picker, so our fix 5 is still needed. The wider Allow and Deny buttons come from our own session approvals commit `bf41013`. Each button now stretches to share the row, which is sized for three buttons. With the third button missing, the two left stretch wider.
+- What: Upstream has no "Allow for session" for any tool approval. Its new MCP features cover server settings and the composer picker, so our fix 5 is still needed. The wider Allow and Deny buttons come from our own session approvals commit `bf41013`. Each button now stretches to share the row, which is sized for three buttons. With the third button missing, the two left stretch wider.
 - Why: Nakul asked whether the upstream sync makes fix 5 unnecessary, and which change widened the buttons.
 - Files: [fix list, section 5](../notes/provider-batch-fixes.md)
 - Commit: uncommitted (docs only)
@@ -143,7 +143,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 ## 2026-10-01 00:50 IST — Find why Codex shows no "Allow for session" for MCP tools
 
 - Type: fix (diagnosis only, no source change yet)
-- What: In the local4 build, a SocratiCode approval in a Codex chat showed only Allow and Deny. Claude recorded Codex's real approval request from one small Codex turn and declined the tool. Codex doesn't include the tool name where MonoCode looks for it, so MonoCode never offers the session option. The tool name is available from the running tool call, which Codex reports just before the approval request.
+- What: In the local4 build, a SocratiCode approval in a Codex chat showed only Allow and Deny. Claude recorded Codex's real approval request from one small Codex turn and declined the tool. Codex doesn't include the tool name where Hari looks for it, so Hari never offers the session option. The tool name is available from the running tool call, which Codex reports just before the approval request.
 - Why: Manual check SA-1 failed.
 - Files: [session approvals spec — Facts](../specs/archive/session-approval-scopes.md), [fix list, section 5](../notes/provider-batch-fixes.md), [fix prompt](../notes/provider-batch-prompt.md) (fix 5 added). The probe script is outside the repo, at `%TEMP%\codex-elicitation-probe.mjs`.
 - Commit: uncommitted (docs only)
@@ -155,7 +155,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 - What: Built an unsigned Windows installer containing all six provider features (source f1a4712), so they can be tried in the installed app while the review fixes are made in the checkout. Added a short manual checklist.
 - Why: Dev mode reloads the app whenever the fix agent saves a file, which would end live chats in the middle of testing.
 - Files: [manual checklist](../notes/local4-manual-checks.md). The version was bumped by hand in package.json, package-lock.json, Cargo.toml, Cargo.lock and src-tauri/tauri.conf.json, because `set-version` accepts only plain versions.
-- Installer: E:\Developing\Installable versions\MonoCode_0.1.55-local4-provider-batch_x64-setup.exe, 10,594,400 bytes, SHA-256 C6401E4953408C5542B6C8DEE56E7872885B817269641A8554E075171C54D5E5.
+- Installer: E:\Developing\Installable versions\Hari_0.1.55-local4-provider-batch_x64-setup.exe, 10,594,400 bytes, SHA-256 C6401E4953408C5542B6C8DEE56E7872885B817269641A8554E075171C54D5E5.
 - Commit: uncommitted (version files only)
 - Verified: build:windows --no-sign ✅ (usual CSS highlight and chunk-size warnings). check:rust not run; no Rust changes since local3. Manual checks pending.
 
@@ -269,7 +269,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 
 - Type: docs
 - What: Confirmed normal Claude chats inherit settings and isolated helpers alone get empty MCP config; identified a name-based native Plan-mode permission limitation for some read-only SocratiCode tools.
-- Why: Distinguish the author's skipped ToolSearch step from a MonoCode integration failure.
+- Why: Distinguish the author's skipped ToolSearch step from a Hari integration failure.
 - Files: [Investigation](../notes/claude-mcp-discovery-investigation-30sept.md).
 - Commit: uncommitted
 - Verified: Source branches, existing permission tests, SocratiCode status/search and official Claude MCP docs. No live Claude reproduction/source edits; tests/build not run.
@@ -399,7 +399,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 
 - Type: chore
 - What: Reviewed local changes for separation. Proposed preserving the four orchestration features in a named recoverable snapshot before removing them from active development, retaining independent context-count and Claude message-origin fixes, documentation and Antigravity regression coverage.
-- Why: Nakul wants manual orchestration for now and to focus next on selected upstream MonoCode features.
+- Why: Nakul wants manual orchestration for now and to focus next on selected upstream features.
 - Files: Reviewed App.tsx, orchestration/session changes, systemBreakdown tests, Claude protocol/type changes and Antigravity ACP regression tests. No application source changed.
 - Commit: uncommitted
 - Verified: Focused Vitest passed 78/78 across systemBreakdown, claudeProtocol and antigravityAcpLive. These are automated tests, not live provider verification. No full suite/build rerun; no stash, restoration, branch switch, commit or push performed.
@@ -489,7 +489,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 ## 25 Sept 2026 16:22 IST — Local handoff files and lead control
 - Type: feature / fix
 - What: (1) A spec worker can hand an exact, Git-ignored local file to the lead and to a dependent worker; the file stays ignored and unstaged. (2) The lead's composer Stop now ends only its current response ("Stop lead response"); "Cancel orchestration" is a separate confirmed action on the run card. (3) A per-run **Efficient** (default) / **Live supervision** choice on the confirmation card, persisted with the run and injected into the lead prompt. (4) A paused run resumes from a normal lead message ("Resume and send").
-- Why: `docs/specs/orchestration-local-artifacts-lead-control.md`. Observed failure: the input-area Stop called `stopForSession` → `stopRun`, which cancelled workers and disabled the control grant, so a later Sol→Luna model switch had no MonoCode connection. Git's dirty-file index skips ignored files, so a private spec never reached a dependent worker and a shell-written ignored file had no checkpoint pre-edit state.
+- Why: `docs/specs/orchestration-local-artifacts-lead-control.md`. Observed failure: the input-area Stop called `stopForSession` → `stopRun`, which cancelled workers and disabled the control grant, so a later Sol→Luna model switch had no Hari connection. Git's dirty-file index skips ignored files, so a private spec never reached a dependent worker and a shell-written ignored file had no checkpoint pre-edit state.
 - Contract: task `handoffFiles` = exact project-relative files (no directory/glob/`.`/`.env*`/`.git`/`node_modules`/`target`, no symlink component, regular file or missing, ≤ 8 MB), shown on the card. Baseline (hash) is recorded in the lead checkout before dispatch; fresh worker checkouts are seeded with declared files only (never over newer bytes). At review: inspect vs baseline (any write method) → refuse conflicts and undeclared ignored files in the worker (names only) → code integrate → atomic handoff integrate (preflight all, re-read before write, identical retry OK) → accept. Cleanup treats a changed declared file as a change. Errors carry relative paths, never content.
 - Lead control: `stopLeadResponse` bumps a per-lead generation and stops only the lead process (grant, workers, worktrees, queued messages untouched); late callbacks from an older turn cannot pause the run; results in an interrupted turn are held for a manual continuation or a new worker event (`sync` never re-wakes on them alone); repeated Stop clicks share one stop; Stop vs Cancel settles as cancelled.
 - Files: `src-tauri/src/handoff.rs` (new) + `lib.rs`; `src/features/orchestration/model/{orchestration,orchestrationPlan,orchestrationState,orchestrationSummary,leadControls}.ts`; `ui/{OrchestrationPreview,OrchestrationSidebarAgents}.tsx`; `src/features/sessions/ui/{Composer,SessionPane}.tsx`; `src/app/App.tsx`. Tests: `handoff.rs` (11 Rust), `orchestrationLeadControl.test.ts` (24), `orchestrationPlan.test.ts` (+15), `OrchestrationFlow.test.ts` (+5).
@@ -500,7 +500,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 ## 25 Sept 2026 15:33 IST — Hari current orchestration integration
 - Type: feature
 - What: Added a project-scoped Hari mode, a transient first-goal composer, a read-only board, and navigation to existing worker details.
-- Why: Implement `docs/specs/hari-current-orchestration-integration.md` using MonoCode's current session and orchestration flows.
+- Why: Implement `docs/specs/hari-current-orchestration-integration.md` using Hari's current session and orchestration flows.
 - Files: `src/app/App.tsx`, `src/app/shell/ProjectRail.tsx`, `src/app/shell/Sidebar.tsx`, `src/features/orchestration/`, `src/features/sessions/ui/`, `src/features/settings/model/appearance.ts`.
 - Commit: uncommitted
 - Decision: `docs/specs/hari-current-orchestration-integration.md` is authoritative; older Hive/scheduler plans are superseded.
@@ -511,9 +511,9 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 - What / why: Rebuilt the installed wallpaper fix and all five wallpaper effect choices under the same app version at the user's explicit request. This overrides the usual new local counter for a rebuild.
 - Source: `9397898c923491a9ee1e9cd77c4bcc917634c888`; exactly eight intended files committed, with no version-file changes. The user reports the five effects work in Tauri dev mode.
 - Verification: Isolated release source passed `npm run check:web` (326 files / 3,649 tests and TypeScript), `CARGO_BUILD_JOBS=1 npm run check:rust` (fmt, Clippy, 415 passed / 4 ignored), `npm run build`, and unsigned `npm run build:windows -- --no-sign`. Existing CSS highlight, mixed-import, and large-chunk warnings remain. ESLint remains blocked by the missing flat config.
-- Installer: corrected `E:\Developing\Installable versions\MonoCode_0.1.55-local3-rail-wallpaper_x64-setup.exe`; 10,577,371 bytes; SHA-256 `B768793BFD7B5EA7C3F0F67D2451D1CC1B2F0A7F942B23C9BBA6E9B104E1A30E`; unsigned. The failed previous installer is retained at `E:\Developing\Installable versions\failed\MonoCode_0.1.55-local3-rail-wallpaper_x64-setup.exe`, SHA-256 `5E59FDF78B0B17AB46549BAB63F4209F387B83FF5B84ABB6ACAD98CE86A99663`.
+- Installer: corrected `E:\Developing\Installable versions\Hari_0.1.55-local3-rail-wallpaper_x64-setup.exe`; 10,577,371 bytes; SHA-256 `B768793BFD7B5EA7C3F0F67D2451D1CC1B2F0A7F942B23C9BBA6E9B104E1A30E`; unsigned. The failed previous installer is retained at `E:\Developing\Installable versions\failed\Hari_0.1.55-local3-rail-wallpaper_x64-setup.exe`, SHA-256 `5E59FDF78B0B17AB46549BAB63F4209F387B83FF5B84ABB6ACAD98CE86A99663`.
 - Protected WIP: Both `systemBreakdown` files were isolated for release gates, then restored from byte-level backups with their original hashes. `src-tauri/Cargo.toml` retained its original hash and content-neutral status mark. The exact isolation stash was dropped after restoration.
-- Installed verdict / push: user-confirmed pass for the corrected unsigned installer; not an automated UI check. Source commit `9397898c923491a9ee1e9cd77c4bcc917634c888`; version `0.1.55-local3-rail-wallpaper`; installer SHA-256 `B768793BFD7B5EA7C3F0F67D2451D1CC1B2F0A7F942B23C9BBA6E9B104E1A30E`. Fast-forward push completed only to `personal/nakul/windows-support` on `https://github.com/imnakul/monocode-clone.git`: remote `6f1d2f7851be7ea644e11f4daf2b2b9da29b7770` to `9397898c923491a9ee1e9cd77c4bcc917634c888` (217 ahead, 0 behind); remote verification matched local HEAD. Identify the corrected build by hash and source commit because both installers report the same version.
+- Installed verdict / push: user-confirmed pass for the corrected unsigned installer; not an automated UI check. Source commit `9397898c923491a9ee1e9cd77c4bcc917634c888`; version `0.1.55-local3-rail-wallpaper`; installer SHA-256 `B768793BFD7B5EA7C3F0F67D2451D1CC1B2F0A7F942B23C9BBA6E9B104E1A30E`. Fast-forward push completed only to `personal/nakul/windows-support` on `https://github.com/imnakul/hari.git`: remote `6f1d2f7851be7ea644e11f4daf2b2b9da29b7770` to `9397898c923491a9ee1e9cd77c4bcc917634c888` (217 ahead, 0 behind); remote verification matched local HEAD. Identify the corrected build by hash and source commit because both installers report the same version.
 
 ## Unreleased - 25 Sept 2026, 01:31 IST - Add all existing effects to Windows wallpaper
 
@@ -539,7 +539,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 - Files committed: src-tauri/src/fs.rs, src-tauri/src/lib.rs, src/app/shell/Sidebar.tsx, src/app/shell/SidebarRename.test.ts, src/features/projects/ui/SearchableProjectPicker.tsx, src/features/settings/model/appearance.ts, appearance.test.ts, appearance.wallpaper.test.ts, settings.ts, src/features/settings/ui/SettingsView.tsx, SettingsView.wallpaper.test.ts, src/platform/tauri/fs.ts, src/platform/tauri/fs.test.ts, package.json, package-lock.json, Cargo.toml, Cargo.lock, src-tauri/tauri.conf.json.
 - Verification: npm run check:web passed (326 files, 3,642 tests; TypeScript phase clean). CARGO_BUILD_JOBS=1 npm run check:rust passed formatting, Clippy with warnings denied, 415 passed / 4 ignored. npm run build passed. npm run build:windows -- --no-sign passed and produced one x64 NSIS bundle. git diff --cached --check and git diff --check passed on the isolated release source.
 - Build warnings: the existing CSS highlight pseudo-element warnings, mixed static/dynamic filesystem import warning, and large-chunk warning remain.
-- Installer: E:\Developing\Installable versions\MonoCode_0.1.55-local3-rail-wallpaper_x64-setup.exe; 10,582,617 bytes; SHA-256 5E59FDF78B0B17AB46549BAB63F4209F387B83FF5B84ABB6ACAD98CE86A99663. Source and archive hashes match. App and installer metadata both report 0.1.55-local3-rail-wallpaper; Authenticode status is NotSigned.
+- Installer: E:\Developing\Installable versions\Hari_0.1.55-local3-rail-wallpaper_x64-setup.exe; 10,582,617 bytes; SHA-256 5E59FDF78B0B17AB46549BAB63F4209F387B83FF5B84ABB6ACAD98CE86A99663. Source and archive hashes match. App and installer metadata both report 0.1.55-local3-rail-wallpaper; Authenticode status is NotSigned.
 - ESLint: changed-file ESLint was not attempted because no root eslint.config.* exists; the existing ESLint 10 flat-config blocker remains.
 - Protected WIP: systemBreakdown.ts SHA-256 54B9DFA03305CA37E99B95035910A8C339106ED47C8583E2E1D8DC9EC3072A1F; systemBreakdown.test.ts SHA-256 7363FC14EDA1002A995D3193A8EE116778D3C8D4E6260D6A7F1068613345A708; src-tauri/Cargo.toml SHA-256 894B5D3441D93D8DF11F311AE37FCAD767C2A254C9BDC5B1C0A5BFA7DA6CFCE6. The stash apply normalized line endings, so the original byte backups were copied back and hashes reverified before dropping only stash 3967f13.
 - Manual verification: the user reports the requested dev-mode pointers and earlier checks passed. This agent did not open a Tauri UI. The new installed-build verdict is pending.
@@ -586,7 +586,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 
 ## 0.1.54-local2-upstream-import - 24 Sept 2026, 01:54 IST - Main 0.1.52-0.1.54 merged in (round 2)
 
-- **What / why (1-2 lines):** Second and final staged import of upstream MonoCode 0.1.52-0.1.54: the `src/` reorganize, Automations, Antigravity provider, editor language modes (C/C++/Java/PHP/SQL/XML/YAML + legacy modes), schema v18 (`is_draft`/`automation_id`), and the `createSessionRemover` two-phase transaction. Plus the post-merge repairs and hover/catalog/header fixes recorded in the Unreleased entries below. Decision record: `docs/notes/archive/upstream-merge-2026-09-23.md`.
+- **What / why (1-2 lines):** Second and final staged import of upstream 0.1.52-0.1.54: the `src/` reorganize, Automations, Antigravity provider, editor language modes (C/C++/Java/PHP/SQL/XML/YAML + legacy modes), schema v18 (`is_draft`/`automation_id`), and the `createSessionRemover` two-phase transaction. Plus the post-merge repairs and hover/catalog/header fixes recorded in the Unreleased entries below. Decision record: `docs/notes/archive/upstream-merge-2026-09-23.md`.
 - **Intentional divergences (do not "fix" later without reading here):**
   1. **Composer send action - ours kept.** Queue/Steer-aware label + Stop stays visible; Main swaps Stop for plain "Send".
   2. **Menu bar - ours, always visible.** Main hides it behind an Alt tap.
@@ -598,7 +598,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
   - `npx tsc --noEmit`: 0 errors (also re-run inside `build:windows`).
   - `npx vitest run`: 306 files, 3,533 tests passed, 0 failed (up from 3,319 at round-2 staging).
   - `npm run check:rust`: fmt + clippy (`-D warnings`) clean; 394 passed / 0 failed / 4 ignored (up from 345).
-  - `npm run build:windows`: NSIS-only (`--bundles nsis --no-sign` + archive script) clean; `MonoCode_0.1.54-local2-upstream-import_x64-setup.exe` (10.01 MB) archived to `E:\Developing\Installable versions\`.
+  - `npm run build:windows`: NSIS-only (`--bundles nsis --no-sign` + archive script) clean; `Hari_0.1.54-local2-upstream-import_x64-setup.exe` (10.01 MB) archived to `E:\Developing\Installable versions\`.
   - `git diff --cached --check` clean. `npx eslint` still blocked (no `eslint.config.*`, pre-existing).
 - **Caveats / known issues:** Unix-only `antigravity_launch_args_match_the_platform_registry` (`src-tauri/src/harness.rs` ~4317) still calls Main's removed `antigravity_args()` - future cross-platform cleanup, not a Windows-build blocker (Nakul's call). Upstream **v0.1.55** is already out - pending its own round. The parallel session's Codex extension filtering (`parseCodexConfigToml` + its tests in `systemBreakdown`) intentionally stays unstaged/uncommitted. Installed-build manual test list in the handoff.
 - **Advantages / tradeoffs:** two merge rounds kept conflicts readable (~55 + ~70 same-path files instead of one 130-file pileup). Tradeoff: two integration-testing passes and this longer repair trail.
@@ -673,7 +673,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 
 ## 0.1.51-local1-upstream-import — 23 Sept 2026 — Main's 0.1.45–0.1.51 merged in
 
-- **What / why (1–2 lines):** Staged import of upstream MonoCode 0.1.45–0.1.51 (round 1 of 2; the `src/` reorganize + 0.1.54 remain). Brings worktrees, agent orchestration, saved drafts, named provider accounts, Hermes agent, automations groundwork, settings search, Windows tray/notifications, and ~70 fixes. Decision record: `docs/notes/archive/upstream-merge-2026-09-23.md`.
+- **What / why (1–2 lines):** Staged import of upstream 0.1.45–0.1.51 (round 1 of 2; the `src/` reorganize + 0.1.54 remain). Brings worktrees, agent orchestration, saved drafts, named provider accounts, Hermes agent, automations groundwork, settings search, Windows tray/notifications, and ~70 fixes. Decision record: `docs/notes/archive/upstream-merge-2026-09-23.md`.
 - **Intentional divergences (do not "fix" later without reading here):**
   1. **Composer send action — ours kept.** While an agent is busy, the send button keeps its Queue/Steer-aware label (`actionAriaLabel`) and Stop stays visible next to it. Main replaces Stop with a plain "Send". We kept ours because the queue/steer system is a core local feature; `src/chrome/Composer.test.ts` documents the contract. — Nakul, 23 Sept 2026.
   2. **Project mute menu — Main's.** "Resume notifications" leads the menu; our hover marker moved to the popover frame so the sliding highlight survives Main's child-order contract (`src/chrome/Popover.tsx`).
@@ -708,7 +708,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 - **Build-time gate re-run (23 Sept 2026):** `npm run check:web` clean (206 files, 2,323 tests — +1 file / +5 tests vs 15 Sept; includes `src/surfaces/ProvidersPage.test.ts`, another session's WIP that appeared mid-session and was left hands-off); `npm run check:rust` clean (`cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test` 267 passed / 0 failed / 4 ignored); `npx eslint . --fix` still blocked (no `eslint.config.*`).
 - **Built artifact (not yet installed or in-app tested):**
   - Version: `0.1.44-local8-lazy-terminal` (manual bump across `package.json`, `package-lock.json` x2, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json` — `bump-version.mjs` rejects text suffixes).
-  - Installer: `E:\Developing\Installable versions\MonoCode_0.1.44-local8-lazy-terminal_x64-setup.exe` (also at `target\release\bundle\nsis\`, archived by `scripts/archive-installer.mjs`).
+  - Installer: `E:\Developing\Installable versions\Hari_0.1.44-local8-lazy-terminal_x64-setup.exe` (also at `target\release\bundle\nsis\`, archived by `scripts/archive-installer.mjs`).
   - Size: `9,685,825` bytes (9.24 MB).
   - UTC timestamp: `2026-09-23T03:54:43Z` (local `2026-09-23 09:24:43`).
   - SHA-256: `E15B7998D76456D1CDD050B7CD7ECC4AEFC64F6D2FB9F1357F369DA26E077BB4`.
@@ -743,7 +743,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 
 - **What / why (1–2 lines):** Hardening release delivering full queue durability across application restarts and crashes, stopping auto-dispatch races into failed turns via an explicit `held` lifecycle state, orchestrating non-native Steer cancellation with a 15-second settlement barrier, and introducing a dedicated `QueueDurabilityScheduler` with bounded write latency and in-flight coalescing.
 - **Implementation:**
-  1. *Why queue durability was needed:* In local4, queued follow-ups existed purely in React memory. Restarting MonoCode or crashing lost all queued prompts; provider errors triggered auto-dispatch of the next prompt into broken turns; clicking Steer on non-native harnesses (e.g. Antigravity) raced active turns; streaming tokens postponed persistence writes indefinitely; and concurrent queue edits could corrupt state.
+  1. *Why queue durability was needed:* In local4, queued follow-ups existed purely in React memory. Restarting Hari or crashing lost all queued prompts; provider errors triggered auto-dispatch of the next prompt into broken turns; clicking Steer on non-native harnesses (e.g. Antigravity) raced active turns; streaming tokens postponed persistence writes indefinitely; and concurrent queue edits could corrupt state.
   2. *SQLite migration 12:* Added `queued_messages_json TEXT` and `queue_status TEXT` columns to the `sessions` table in `src-tauri/src/session_store.rs`. Empty queues store `NULL` instead of empty JSON arrays `[]` to keep database size compact and avoid covering index clutter.
   3. *Queue payload validation and corruption degradation:* `persistableQueuedMessages` in `src/lib/sessionStore.ts` strips ephemeral `previewUrl` blob URLs while preserving filesystem paths or inline base64 data. `restoreQueuedMessages` strictly validates rows on load (requiring non-empty text, valid attachments, note cards, or handoff cards) and drops orphan statuses when no valid rows remain. In `src-tauri/src/session_store.rs`, `get_session` deserializes `queued_messages_json` safely using `.ok()`, gracefully degrading corrupt or malformed queue JSON to `None` without crashing session loading, preserving transcript blocks and model settings intact.
   4. *Durable Queue/Steer states:* Extended `MessageQueueStatus` in `src/lib/session.ts` with `"steering"` and `"held"`. On persistence, transient states (`resuming`, `steering`) are normalized to `"paused"` so sessions never restore in active cancellation loops.
@@ -784,7 +784,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
   - `npx eslint . --fix`: Reported exit code 1 due to missing `eslint.config.*` (pre-existing repository tooling limitation; zero source files modified).
 - **Verified installed artifact:**
   - Version: `0.1.35-local5-queue-durability`
-  - Installer path: `E:\Developing\Installable versions\MonoCode_0.1.35-local5-queue-durability_x64-setup.exe`
+  - Installer path: `E:\Developing\Installable versions\Hari_0.1.35-local5-queue-durability_x64-setup.exe`
   - Size: `9,403,036` bytes
   - UTC Timestamp: `2026-09-11T16:25:47.4606364Z` (Local: `2026-09-11T21:55:47.4606364+05:30`)
   - SHA-256: `5F4BE05AEEE193C346304EAF4867E6256BF854757A1BEC6C718FA0CAED0541DF`
@@ -825,7 +825,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
   - `npx eslint . --fix`: reported exit code 1 due to missing `eslint.config.*` (pre-existing repository tooling limitation; no files modified).
   - `git diff --check`: clean (0 whitespace / conflict issues).
 - **Installed-runtime verification:**
-  - Installer: `E:\Developing\Installable versions\MonoCode_0.1.35-local4-token-usage_x64-setup.exe`
+  - Installer: `E:\Developing\Installable versions\Hari_0.1.35-local4-token-usage_x64-setup.exe`
   - Size: `9,392,024` bytes
   - Timestamp: `2026-09-11 07:23:02 UTC`
   - SHA-256: `574A196841539C9F410145A2A40226408FD536B2579885140A8A6FD3A33F0068`
@@ -940,7 +940,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
   (no flat config, pre-existing - see the local3 entry); `prettier --check`
   drift in `App.tsx`/`Sidebar.tsx` is pre-existing and was left alone
   rather than reformatted as churn.
-- Installer: `target/release/bundle/nsis/MonoCode_0.1.35-local4-hari_x64-setup.exe`
+- Installer: `target/release/bundle/nsis/Hari_0.1.35-local4-hari_x64-setup.exe`
   (NSIS-only; MSI rejects text suffixes), 9,366,618 bytes,
   SHA256 56CB9206CBC5FCD30411397C52BDD46605AD5836B848279D44CA0A8262627806.
   Rust compiled in 1m23s (warm `target/`); `cargo fmt --check` clean. The
@@ -984,7 +984,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
   pre-existing issues (ESLint 9/10 flat-config, clippy warnings in
   `pty.rs`/`fs.rs`/`harness.rs`, 11 CRLF-only Rust failures in
   `checkpoint.rs`/`fs.rs`) — attributed, untouched.
-- Installer: `target/release/bundle/nsis/MonoCode_0.1.35-local3-reveal-tabs_x64-setup.exe`
+- Installer: `target/release/bundle/nsis/Hari_0.1.35-local3-reveal-tabs_x64-setup.exe`
   (NSIS-only; MSI rejects text suffixes), 9,365,737 bytes,
   SHA256 DCAFDB193C3F1FCEB32001379F8DF27322CF3015733376675C61FA3267D59D5C.
   (Updater-signature warning at bundle time only — same as past local
@@ -1011,7 +1011,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
   `Cargo.toml`, `tauri.conf.json`).
 - Files touched: 3 version files.
 - Verification: NSIS bundle produced
-  (`MonoCode_0.1.35-local1-skills_x64-setup.exe`, 8.9 MB).
+  (`Hari_0.1.35-local1-skills_x64-setup.exe`, 8.9 MB).
 - Caveats: installer filename carries the suffix; in-app version matches it.
 - Advantages: no collision with upstream numbers; base + feature visible.
 - Learnings: none (rename-only).
@@ -1040,7 +1040,7 @@ Read [the changelog index](CHANGELOG.md) to find the current file.
 - Implementation: Skills discovery UI + backend as built by the other
   session, including the run-import-command panel.
 - Verification: installed fine functionally; Defender quarantined
-  `monocode.exe` as `Trojan:Win32/Bearfoos.A!ml` at install time.
+  `hari.exe` as `Trojan:Win32/Bearfoos.A!ml` at install time.
 - Caveats: DO NOT distribute — superseded by local1. Kept locally only.
 - Learnings: unsigned + fresh hash + shell-spawning feature = ML flag.
   Fix on machine: restore from quarantine, exclude install + `target/`

@@ -85,7 +85,7 @@ fn parse_shortcut(value: &str) -> Result<Shortcut, String> {
 }
 
 /// Workspace windows own the setting and report it on boot, like the quick
-/// composer's. Idempotent. A chord another app (or MonoCode) holds is
+/// composer's. Idempotent. A chord another app (or Hari) holds is
 /// refused with "Shortcut taken" and the old one stays.
 #[tauri::command]
 pub fn share_bar_set_enabled(
@@ -103,7 +103,7 @@ pub fn share_bar_set_enabled(
         }
         shortcuts
             .register(next)
-            .map_err(|_| "Shortcut taken: another app or MonoCode already uses it.".to_string())?;
+            .map_err(|_| "Shortcut taken: another app or Hari already uses it.".to_string())?;
         if let Some(previous) = *current {
             if let Err(err) = shortcuts.unregister(previous) {
                 let _ = shortcuts.unregister(next);
@@ -146,7 +146,7 @@ pub fn toggle(app: &AppHandle) {
         }
         match build(&handle) {
             Ok(bar) => show(&handle, &bar),
-            Err(err) => eprintln!("monocode: share bar: {err}"),
+            Err(err) => eprintln!("hari: share bar: {err}"),
         }
     });
 }
@@ -326,7 +326,7 @@ fn save_frame(app: &AppHandle) {
     let temp = path.with_extension("json.tmp");
     if std::fs::write(&temp, bytes).is_ok() {
         if let Err(err) = std::fs::rename(&temp, &path) {
-            eprintln!("monocode: couldn't save the Share bar's place: {err}");
+            eprintln!("hari: couldn't save the Share bar's place: {err}");
         }
     }
 }

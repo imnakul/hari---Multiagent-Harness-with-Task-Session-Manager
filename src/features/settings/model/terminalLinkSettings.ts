@@ -2,17 +2,17 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Where clicked web links open (fork, L-207; L-220 widened it from terminals
- * to chats, notes and previews): MonoCode's own Browser, or the system's
+ * to chats, notes and previews): Hari's own Browser, or the system's
  * default browser. The names and storage key stay, so the saved choice holds.
  */
-export type TerminalLinkTarget = "monocode" | "default";
+export type TerminalLinkTarget = "hari" | "default";
 
-export const TERMINAL_LINK_TARGET_KEY = "monocode.terminalLinkTarget";
-export const TERMINAL_LINK_TARGET_DEFAULT: TerminalLinkTarget = "monocode";
-const CHANGE_EVENT = "monocode:terminallinktargetchange";
+export const TERMINAL_LINK_TARGET_KEY = "hari.terminalLinkTarget";
+export const TERMINAL_LINK_TARGET_DEFAULT: TerminalLinkTarget = "hari";
+const CHANGE_EVENT = "hari:terminallinktargetchange";
 
 function isTarget(value: unknown): value is TerminalLinkTarget {
-  return value === "monocode" || value === "default";
+  return value === "hari" || value === "default";
 }
 
 // Holds a choice only while storage failed to keep it.

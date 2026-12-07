@@ -1,7 +1,7 @@
 //! A paired phone controls the workspace through its owning app window.
 //! No arbitrary Tauri commands or direct session database writes are exposed.
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
-use monocode_mobile_link::{now, Address, Gate, Identity, PORT, VERSION};
+use hari_mobile_link::{now, Address, Gate, Identity, PORT, VERSION};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -53,7 +53,7 @@ struct Pending {
 struct Watcher {
     window: String,
     peer: String,
-    sink: monocode_mobile_link::WatchSink,
+    sink: hari_mobile_link::WatchSink,
 }
 struct Inner {
     watches: HashMap<String, Watcher>,
@@ -137,7 +137,8 @@ fn identity(host: &MobileHost) -> Result<Identity, String> {
         return Ok(identity.clone());
     }
     let account = format!("desktop:{}", host.path.display());
-    let entry = keyring::Entry::new("com.monocode.mobile", &account).map_err(|e| e.to_string())?;
+    let entry =
+        keyring::Entry::new("com.imnakul.hari.mobile", &account).map_err(|e| e.to_string())?;
     let identity = match entry.get_password() {
         Ok(value) => {
             serde_json::from_str(&value).map_err(|_| "Saved desktop mobile identity is invalid")?
@@ -211,7 +212,7 @@ async fn start(app: &AppHandle, host: &MobileHost) -> Result<(), String> {
     if inner.endpoint.is_some() {
         return Ok(());
     }
-    let endpoint = monocode_mobile_link::server_endpoint(
+    let endpoint = hari_mobile_link::server_endpoint(
         &identity,
         host.gate.clone(),
         format!("[::]:{PORT}").parse().unwrap(),
@@ -222,7 +223,7 @@ async fn start(app: &AppHandle, host: &MobileHost) -> Result<(), String> {
     let watching = host.clone();
     let app = app.clone();
     let watch_app = app.clone();
-    tauri::async_runtime::spawn(monocode_mobile_link::serve(
+    tauri::async_runtime::spawn(hari_mobile_link::serve(
         endpoint,
         host.gate.clone(),
         move |peer, request| {
@@ -303,7 +304,7 @@ pub fn mobile_invite(host: State<'_, MobileHost>) -> Result<Value, String> {
     inner.invitations.insert(key, Invitation { expires });
     let invitation = json!({"version":VERSION,"name":name(),"fingerprint":identity.fingerprint()?,"addresses":addresses(&inner),"identity":join,"expires":expires});
     let code = URL_SAFE_NO_PAD.encode(serde_json::to_vec(&invitation).map_err(|e| e.to_string())?);
-    Ok(json!({"url":format!("monocode://pair?i={code}"),"expires":expires}))
+    Ok(json!({"url":format!("hari://pair?i={code}"),"expires":expires}))
 }
 #[tauri::command]
 pub fn mobile_cancel_invite(host: State<'_, MobileHost>) {
@@ -360,7 +361,7 @@ pub fn mobile_publish(
         return Err("Only workspace windows can publish mobile data".into());
     }
     if !catalog["projects"].is_array()
-        || !catalog["monos"].is_array()
+        || !catalog["sakhas"].is_array()
         || !catalog["sessions"].is_array()
     {
         return Err("Invalid mobile catalog".into());
@@ -419,10 +420,10 @@ fn watch(
     host: &MobileHost,
     peer: &str,
     request: Value,
-    sink: monocode_mobile_link::WatchSink,
+    sink: hari_mobile_link::WatchSink,
 ) -> Result<(), String> {
     if request["version"] != VERSION {
-        return Err("Update MonoCode on both devices".into());
+        return Err("Update Hari on both devices".into());
     }
     // Fork (Hari, L-277): the phone's always-open event stream.
     if request["method"] == "events.watch" {
@@ -483,7 +484,7 @@ fn watch(
     let id = uuid::Uuid::new_v4().to_string();
     app.emit_to(
         window.as_str(),
-        "monocode-mobile-watch",
+        "hari-mobile-watch",
         json!({
             "id": id,
             "conversationId": conversation,
@@ -526,7 +527,7 @@ fn watch(
         }
         let _ = app.emit_to(
             window.as_str(),
-            "monocode-mobile-watch",
+            "hari-mobile-watch",
             json!({"id":id,"action":"stop"}),
         );
     });
@@ -536,8 +537,8 @@ fn merged_catalog(app: &AppHandle, inner: &mut Inner) -> Value {
     inner
         .catalogs
         .retain(|window, _| app.get_window(window).is_some());
-    let mut result = json!({"projects":[],"monos":[],"sessions":[]});
-    for field in ["projects", "monos", "sessions"] {
+    let mut result = json!({"projects":[],"sakhas":[],"sessions":[]});
+    for field in ["projects", "sakhas", "sessions"] {
         let mut items = HashMap::new();
         for catalog in inner.catalogs.values() {
             for item in catalog[field].as_array().into_iter().flatten() {
@@ -578,7 +579,7 @@ const RECENT_SESSIONS: usize = 20;
 const SESSION_PAGE_MAX: usize = 100;
 
 /// The workspace poll's sessions: each project's most recent, every busy one,
-/// and every Mono's. `sessions` is newest first, as `merged_catalog` sorts it.
+/// and every Sakha's. `sessions` is newest first, as `merged_catalog` sorts it.
 fn recent_sessions(sessions: &Value) -> Vec<Value> {
     let mut per_project: HashMap<&str, usize> = HashMap::new();
     sessions
@@ -590,7 +591,7 @@ fn recent_sessions(sessions: &Value) -> Vec<Value> {
                 .entry(session["projectId"].as_str().unwrap_or(""))
                 .or_default();
             *count += 1;
-            *count <= RECENT_SESSIONS || session["busy"] == true || session["monoId"].is_string()
+            *count <= RECENT_SESSIONS || session["busy"] == true || session["sakhaId"].is_string()
         })
         .cloned()
         .collect()
@@ -644,8 +645,8 @@ fn pick_owner(catalogs: &HashMap<String, Value>, method: &str, entity: &str) -> 
         .filter_map(|(window, catalog)| {
             let (field, id) = if method == "session.start" || method == "project.changes" {
                 ("projects", entity)
-            } else if let Some(mono) = entity.strip_prefix("mono:") {
-                ("monos", mono)
+            } else if let Some(sakha) = entity.strip_prefix("sakha:") {
+                ("sakhas", sakha)
             } else {
                 ("sessions", entity)
             };
@@ -668,7 +669,7 @@ fn pick_owner(catalogs: &HashMap<String, Value>, method: &str, entity: &str) -> 
         .map(|(window, _)| window.clone())
 }
 fn session_id(command_id: &str) -> String {
-    let digest = Sha256::digest(format!("monocode-mobile/session:{command_id}"));
+    let digest = Sha256::digest(format!("hari-mobile/session:{command_id}"));
     let mut bytes = [0; 16];
     bytes.copy_from_slice(&digest[..16]);
     // UUID version 8 reserves the custom data format used here.
@@ -693,7 +694,7 @@ fn enroll(
         .as_str()
         .ok_or("Missing device identity")?;
     let proof = params["proof"].as_str().ok_or("Missing device proof")?;
-    let fingerprint = monocode_mobile_link::verify_proof(certificate, peer, proof)?;
+    let fingerprint = hari_mobile_link::verify_proof(certificate, peer, proof)?;
     let name = params["name"]
         .as_str()
         .unwrap_or("Phone")
@@ -727,7 +728,7 @@ async fn handle(
     request: Value,
 ) -> Result<Value, String> {
     if request["version"] != VERSION {
-        return Err("Update MonoCode on both devices".into());
+        return Err("Update Hari on both devices".into());
     }
     let method = request["method"].as_str().ok_or("Invalid mobile method")?;
     let mut params = request["params"].clone();
@@ -926,7 +927,7 @@ async fn handle(
         if app
             .emit_to(
                 owner.as_str(),
-                "monocode-mobile-request",
+                "hari-mobile-request",
                 json!({"id":id,"commandId":command_id,"method":method,"params":params}),
             )
             .is_err()
@@ -1024,7 +1025,7 @@ mod tests {
     fn the_poll_carries_recent_sessions_and_pages_serve_the_rest() {
         let sessions: Vec<Value> = (0..30)
             .map(|i| json!({"id":format!("s{i}"),"projectId":"p","title":format!("Task {i}"),"busy":i == 25}))
-            .chain([json!({"id":"m","projectId":"p","monoId":"mono"})])
+            .chain([json!({"id":"m","projectId":"p","sakhaId":"sakha"})])
             .collect();
         let sessions = json!(sessions);
         let recent = recent_sessions(&sessions);
@@ -1079,7 +1080,7 @@ mod tests {
         let gate = Gate::default();
         gate.allow(key.clone(), Some(now() + 900));
         let path = std::env::temp_dir()
-            .join(format!("monocode-mobile-test-{}", uuid::Uuid::new_v4()))
+            .join(format!("hari-mobile-test-{}", uuid::Uuid::new_v4()))
             .join("settings.json");
         let mut invitations = HashMap::new();
         invitations.insert(

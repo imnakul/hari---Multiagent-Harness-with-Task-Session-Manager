@@ -111,7 +111,7 @@ it("saves links, notifies subscribers and ignores malformed entries", () => {
   });
   expect(sessionLinksSnapshot()).toBe(sessionLinksSnapshot());
   localStorage.setItem(
-    "monocode.sessionLinks.v1",
+    "hari.sessionLinks.v1",
     JSON.stringify({ ok: { parentId: "p", relation: "sidechat" }, bad: { parentId: 3 } }),
   );
   expect(sessionLinksSnapshot()).toEqual({

@@ -36,10 +36,10 @@ The user reported that Hari crashed in a loop ("Hari keeps stopping") after a Li
 - Empty states name the reason: nothing in Focus today, or no tasks for this project.
 - (L-243) Tapping a task shows a **Focus today** chip that pins it to today; when pinned it reads **In Focus** and a tap unpins it. Every change sends the phone's day, as the desktop requires.
 - (L-243) With Focus on, a bar reads "N unfinished from earlier focus" with a **Carry over** button that pins those tasks to today (the desktop's rule: pinned to an earlier day, not completed, not archived, not in today's Focus). It shows a spinner while saving; failures roll back with an alert.
-- (L-243) A desktop older than local35 ignores the pin; the phone sees the task come back unchanged, rolls back and asks to update MonoCode.
+- (L-243) A desktop older than local35 ignores the pin; the phone sees the task come back unchanged, rolls back and asks to update Hari.
 
 **Logo**
-- The side menu header, the empty chat, the connect screen and the Mono home header show `public/monocode.png` in full colour, untinted.
+- The side menu header, the empty chat, the connect screen and the Sakha home header show `public/hari.png` in full colour, untinted.
 - The silhouette stays for the carved background mark, which needs a mask.
 
 **Activity (L-240 fixes)**

@@ -15,19 +15,19 @@ import type { Task } from "./tasks";
  */
 export function tasksModeContext(cli: string): string {
   return [
-    "<monocode_tasks>",
-    `This chat has a task list in MonoCode that you and the user both edit. Use it through the app CLI (tasks.list, tasks.read, tasks.write, tasks.delete). Run \`${cli} --help\` for exact commands and JSON fields. In this chat you can use the task list only, inside this project.`,
+    "<hari_tasks>",
+    `This chat has a task list in Hari that you and the user both edit. Use it through the app CLI (tasks.list, tasks.read, tasks.write, tasks.delete). Run \`${cli} --help\` for exact commands and JSON fields. In this chat you can use the task list only, inside this project.`,
     "- Put your plan there: tasks, and subtasks under a task for related steps. New items start in todo.",
     "- Move a task to in_progress when you start it.",
     "- Move it to review when it needs the user: something to test, a yes/no, or an answer. Then go on with other work.",
     "- Move it to blocked when you cannot continue. Move it to completed only when it does not need the user.",
     "- When you write a spec and create tasks from it, put the spec file path on the first line of each task's body.",
     "- Do not use the list for one-step requests.",
-    "</monocode_tasks>",
+    "</hari_tasks>",
   ].join("\n");
 }
 
-const RECEIPTS_KEY = "monocode.tasksContext";
+const RECEIPTS_KEY = "hari.tasksContext";
 
 /** What a chat's native session was already told about Tasks mode. */
 export type TasksContextReceipt = {

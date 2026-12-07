@@ -177,7 +177,7 @@ export async function readLocalEvidence(
 /** Direct database read avoids getSession's transcript repair/persistence side effects. */
 export async function readStoredIdentity(
   sessionId: string,
-  mono: boolean,
+  sakha: boolean,
 ): Promise<{
   provider: "claude" | "codex";
   nativeId: string;
@@ -197,9 +197,9 @@ export async function readStoredIdentity(
   )
     throw new Error("This chat has no supported native identity.");
   const accountId = value.accountId;
-  if (mono && value.provider === "codex")
+  if (sakha && value.provider === "codex")
     throw new Error(
-      "Mono's private Codex store is not supported by this reader.",
+      "Sakha's private Codex store is not supported by this reader.",
     );
   if (
     !/^[a-zA-Z0-9_-]{1,128}$/.test(value.nativeId) ||

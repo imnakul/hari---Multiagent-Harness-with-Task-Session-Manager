@@ -58,7 +58,7 @@ struct TestDir(PathBuf);
 impl TestDir {
     fn new() -> Self {
         let path = std::env::temp_dir().join(format!(
-            "monocode-debug-inspector-test-{}",
+            "hari-debug-inspector-test-{}",
             uuid::Uuid::new_v4()
         ));
         fs::create_dir_all(&path).unwrap();

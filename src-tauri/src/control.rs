@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, State, Window};
 
-const APP_TURN_INACTIVE: &str = "MonoCode app access is inactive. Use /operator once in this thread to enable it, then call the CLI during an active agent turn. Retrying this request now will not enable access.";
+const APP_TURN_INACTIVE: &str = "Hari app access is inactive. Use /operator once in this thread to enable it, then call the CLI during an active agent turn. Retrying this request now will not enable access.";
 
 #[derive(Clone)]
 struct Grant {
@@ -39,7 +39,7 @@ struct Inner {
     scratch: HashMap<String, PathBuf>,
     active: HashMap<String, ActiveTurn>,
     /// Fork (L-467): sessions whose provider also takes turns typed outside
-    /// MonoCode (Interactive Claude's terminal), mapped to their window. While
+    /// Hari (Interactive Claude's terminal), mapped to their window. While
     /// Tasks or Operator is on there, app access stays open between turns.
     standing: HashMap<String, String>,
 }
@@ -123,7 +123,7 @@ impl Inner {
             }
             let _ = pending
                 .reply
-                .send(json!({"ok":false,"error":"MonoCode window closed"}));
+                .send(json!({"ok":false,"error":"Hari window closed"}));
             false
         });
         ids
@@ -271,9 +271,9 @@ fn serve(mut stream: TcpStream, app: &AppHandle, inner: &Arc<Mutex<Inner>>) {
             action: request.action,
             input: request.input,
         };
-        let delivered = app.emit_to(grant.window.as_str(), "monocode-control-request", event);
+        let delivered = app.emit_to(grant.window.as_str(), "hari-control-request", event);
         let result = if delivered.is_err() {
-            Err("MonoCode executor is unavailable".into())
+            Err("Hari executor is unavailable".into())
         } else {
             rx.recv_timeout(Duration::from_secs(35))
                 .map_err(|_| "Control request timed out. Retry with the same request ID.".into())
@@ -395,7 +395,7 @@ pub fn control_attach_worker(
 }
 
 fn create_worker_scratch() -> Result<PathBuf, String> {
-    let path = std::env::temp_dir().join(format!("monocode-worker-{}", uuid::Uuid::new_v4()));
+    let path = std::env::temp_dir().join(format!("hari-worker-{}", uuid::Uuid::new_v4()));
     let builder = std::fs::DirBuilder::new();
     #[cfg(unix)]
     let builder = {
@@ -495,7 +495,7 @@ fn revoke_app_access(inner: &mut Inner, session_id: &str, window: &str) -> Resul
     Ok(())
 }
 
-/// Fork (L-467): every MonoCode turn restates whether the session's terminal
+/// Fork (L-467): every Hari turn restates whether the session's terminal
 /// turns may use the app, so a turn without Tasks or Operator, or one on a
 /// provider that does not stay running, closes it again.
 fn set_standing(inner: &mut Inner, session_id: &str, window: &str, open: bool) {
@@ -530,21 +530,21 @@ pub fn window_closed(app: &AppHandle, label: &str) {
 }
 
 pub fn configure_child(app: &AppHandle, session_id: &str, cmd: &mut Command) {
-    cmd.env_remove("MONOCODE_CONTROL_ENDPOINT")
-        .env_remove("MONOCODE_CONTROL_TOKEN")
-        .env_remove("MONOCODE_APP_ENDPOINT")
-        .env_remove("MONOCODE_APP_TOKEN");
+    cmd.env_remove("HARI_CONTROL_ENDPOINT")
+        .env_remove("HARI_CONTROL_TOKEN")
+        .env_remove("HARI_APP_ENDPOINT")
+        .env_remove("HARI_APP_TOKEN");
     let Some(host) = app.try_state::<ControlHost>() else {
         return;
     };
     if let Ok(inner) = host.inner.lock() {
         if let Some(grant) = inner.grants.get(session_id) {
-            cmd.env("MONOCODE_CONTROL_ENDPOINT", &host.endpoint)
-                .env("MONOCODE_CONTROL_TOKEN", &grant.token);
+            cmd.env("HARI_CONTROL_ENDPOINT", &host.endpoint)
+                .env("HARI_CONTROL_TOKEN", &grant.token);
         }
         if let Some(grant) = inner.app_grants.get(session_id) {
-            cmd.env("MONOCODE_APP_ENDPOINT", &host.endpoint)
-                .env("MONOCODE_APP_TOKEN", &grant.token);
+            cmd.env("HARI_APP_ENDPOINT", &host.endpoint)
+                .env("HARI_APP_TOKEN", &grant.token);
         }
         if let Some(scratch) = inner.scratch.get(session_id) {
             configure_worker_scratch(cmd, scratch);
@@ -552,7 +552,7 @@ pub fn configure_child(app: &AppHandle, session_id: &str, cmd: &mut Command) {
     };
 }
 
-/// Fork (L-467): the app CLI's address and key for a provider MonoCode starts
+/// Fork (L-467): the app CLI's address and key for a provider Hari starts
 /// in a terminal (Interactive Claude), which `configure_child` does not reach.
 /// Empty when the session has no app key.
 pub fn app_env(app: &AppHandle, session_id: &str) -> Vec<(String, String)> {
@@ -567,19 +567,19 @@ pub fn app_env(app: &AppHandle, session_id: &str) -> Vec<(String, String)> {
         .get(session_id)
         .map(|grant| {
             vec![
-                ("MONOCODE_APP_ENDPOINT".into(), host.endpoint.clone()),
-                ("MONOCODE_APP_TOKEN".into(), grant.token.clone()),
+                ("HARI_APP_ENDPOINT".into(), host.endpoint.clone()),
+                ("HARI_APP_TOKEN".into(), grant.token.clone()),
             ]
         })
         .unwrap_or_default()
 }
 
-/// Control variables a terminal provider must never inherit from MonoCode.
+/// Control variables a terminal provider must never inherit from Hari.
 pub const CONTROL_ENV: [&str; 4] = [
-    "MONOCODE_CONTROL_ENDPOINT",
-    "MONOCODE_CONTROL_TOKEN",
-    "MONOCODE_APP_ENDPOINT",
-    "MONOCODE_APP_TOKEN",
+    "HARI_CONTROL_ENDPOINT",
+    "HARI_CONTROL_TOKEN",
+    "HARI_APP_ENDPOINT",
+    "HARI_APP_TOKEN",
 ];
 
 #[tauri::command]
@@ -815,9 +815,9 @@ mod tests {
         let mut inner = Inner::default();
         assert!(inner.prepare_app_grant("chat", "main", "/repo"));
         let token = inner.app_grants["chat"].token.clone();
-        // A MonoCode turn with Tasks or Operator on, on a terminal provider.
+        // A Hari turn with Tasks or Operator on, on a terminal provider.
         set_standing(&mut inner, "chat", "main", true);
-        // Between MonoCode turns, a turn typed in Claude's terminal still works.
+        // Between Hari turns, a turn typed in Claude's terminal still works.
         assert!(request_grant(&inner, "app", &token).is_ok());
         // Another window cannot borrow it.
         inner.standing.insert("chat".into(), "other".into());

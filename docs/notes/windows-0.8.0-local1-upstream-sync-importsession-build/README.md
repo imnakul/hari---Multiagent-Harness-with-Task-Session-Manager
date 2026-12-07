@@ -4,15 +4,15 @@
 - Completed: 2026-10-07 16:22 IST. Initial attempt started 2026-10-07 14:31 IST; its stop and failed logs remain in [initial-attempt-README.md](initial-attempt-README.md).
 - Branch: `nakul/windows-support-upstream-0.8.0`.
 - Source HEAD: `b390c66b93dbd9feb7b85afaf052228c1c9ce075`. The starting checkout was clean. The resumed build includes the intended uncommitted version metadata and the five test repairs below.
-- Version: `0.8.0-local1-upstream-sync` to `0.8.0-local1-upstream-sync-importsession`. All six values agree: package.json, package-lock top level and root package, Cargo workspace, Cargo.lock monocode entry and Tauri.
+- Version: `0.8.0-local1-upstream-sync` to `0.8.0-local1-upstream-sync-importsession`. All six values agree: package.json, package-lock top level and root package, Cargo workspace, Cargo.lock hari entry and Tauri.
 - Provenance: 1,655 tracked-file fingerprints matched before/after packaging; branch and HEAD unchanged. Backend Cargo.toml bytes matched the pre-package backup, so restoration was unnecessary.
 - Storage before packaging: E: 35,771,797,504 bytes free; C: 9,446,240,256. After archive: E: 35,714,101,248; C: 8,176,140,288. No disk-full errors or storage relocation.
 - No staging, commit, push, installation, signing, publishing or desktop automation.
 
 ## Installer
 
-- Archive: `E:\Developing\Installable versions\MonoCode_0.8.0-local1-upstream-sync-importsession_x64-setup.exe`.
-- Source: `E:\Developing\OpenSource\mono-clone\target\release\bundle\nsis\MonoCode_0.8.0-local1-upstream-sync-importsession_x64-setup.exe`.
+- Archive: `E:\Developing\Installable versions\Hari_0.8.0-local1-upstream-sync-importsession_x64-setup.exe`.
+- Source: `E:\Developing\OpenSource\hari\target\release\bundle\nsis\Hari_0.8.0-local1-upstream-sync-importsession_x64-setup.exe`.
 - Size: 11,843,800 bytes.
 - FileVersion and ProductVersion: `0.8.0-local1-upstream-sync-importsession`.
 - Authenticode: NotSigned.

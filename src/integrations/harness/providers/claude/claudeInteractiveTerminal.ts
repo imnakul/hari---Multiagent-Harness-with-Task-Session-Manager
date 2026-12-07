@@ -164,7 +164,7 @@ export async function createInteractiveTerminal(
   if (typeof core?.onUserInput !== "function") {
     term.dispose();
     throw new Error(
-      "The terminal parser cannot distinguish typing from automatic replies. Update MonoCode before using Claude Interactive.",
+      "The terminal parser cannot distinguish typing from automatic replies. Update Hari before using Claude Interactive.",
     );
   }
   let pendingUserInput = false;

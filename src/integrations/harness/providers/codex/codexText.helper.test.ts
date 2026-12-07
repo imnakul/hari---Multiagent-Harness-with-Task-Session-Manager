@@ -7,11 +7,11 @@ const state = vi.hoisted(() => ({
     state.sent.push(line);
   }),
 }));
-const prepareMono = vi.hoisted(() =>
-  vi.fn(async () => ({ config: { sqlite_home: "/private/mono" }, hasThread: false })),
+const prepareSakha = vi.hoisted(() =>
+  vi.fn(async () => ({ config: { sqlite_home: "/private/sakha" }, hasThread: false })),
 );
 
-vi.mock("./codexStore", () => ({ prepareCodexMonoContext: prepareMono }));
+vi.mock("./codexStore", () => ({ prepareCodexSakhaContext: prepareSakha }));
 
 vi.mock("../../core/child", () => ({
   resolveCodexBinary: async () => ({ path: "/fake/codex" }),
@@ -49,7 +49,7 @@ async function waitFor(predicate: () => boolean, label: string): Promise<void> {
 }
 
 async function startHelper(
-  options: { ephemeral?: boolean; codexStore?: "mono" } = {},
+  options: { ephemeral?: boolean; codexStore?: "sakha" } = {},
 ): Promise<{ prompt: Promise<string> }> {
   const prompt = runCodexTextPrompt({
     helperOnly: true,
@@ -105,7 +105,7 @@ beforeEach(() => {
   state.sent.length = 0;
   state.onLine = null;
   state.writeChild.mockClear();
-  prepareMono.mockClear();
+  prepareSakha.mockClear();
 });
 
 afterEach(async () => {
@@ -201,10 +201,10 @@ describe("Codex isolated helper runner", () => {
     ).toBe(false);
   });
 
-  it("keeps helper prompts ephemeral and outside the Mono store despite caller flags", async () => {
+  it("keeps helper prompts ephemeral and outside the Sakha store despite caller flags", async () => {
     const { prompt } = await startHelper({
       ephemeral: false,
-      codexStore: "mono",
+      codexStore: "sakha",
     });
     const start = parseSent().find((message) => message.method === "thread/start");
     expect(start?.params).toMatchObject({
@@ -212,7 +212,7 @@ describe("Codex isolated helper runner", () => {
       approvalPolicy: "untrusted",
       sandbox: "read-only",
     });
-    expect(prepareMono).not.toHaveBeenCalled();
+    expect(prepareSakha).not.toHaveBeenCalled();
     sendNotification("item/agentMessage/delta", { delta: "private helper" });
     sendNotification("turn/completed", {
       turn: { id: "helper-turn", status: "completed" },

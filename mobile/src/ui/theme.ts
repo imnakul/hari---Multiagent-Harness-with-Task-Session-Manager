@@ -42,7 +42,7 @@ const dark = {
   fill: "rgba(255, 255, 255, 0.08)",
   /** A segmented switch's thumb, inside the glass. */
   thumb: "rgba(255, 255, 255, 0.14)",
-  /** Laid over the Monocode mark, which is drawn white. */
+  /** Laid over the Hari mark, which is drawn white. */
   mark: "#ffffff",
   /** A transcript's fold rails and connectors. */
   rail: "#323232",
@@ -162,7 +162,7 @@ export const ACCENTS = {
 export type AccentPreset = keyof typeof ACCENTS;
 
 /**
- * The app's accent: "default" is Blue as the app comes, which leaves a Mono's
+ * The app's accent: "default" is Blue as the app comes, which leaves a Sakha's
  * chat in its own colour and the user's bubbles in ink; then a preset, or any
  * hue picked (`hue:0`–`hue:359`).
  */
@@ -426,7 +426,7 @@ export function useColors(): Palette {
 }
 
 /**
- * An accent for everything inside, over the app's: a Mono's chat drawn in
+ * An accent for everything inside, over the app's: a Sakha's chat drawn in
  * the colour picked for it. `#rrggbb`, or null for the app's own.
  */
 export const AccentOverride = createContext<string | null>(null);

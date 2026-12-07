@@ -28,10 +28,10 @@ export {
   type SlashToken,
 } from "./slashCommands";
 
-const DISABLED_SKILL_PATHS_KEY = "monocode.disabledSkillPaths";
+const DISABLED_SKILL_PATHS_KEY = "hari.disabledSkillPaths";
 
 /** Fired on `window` when a skill is enabled or disabled in Settings. */
-export const SKILLS_CHANGE_EVENT = "monocode:skills-change";
+export const SKILLS_CHANGE_EVENT = "hari:skills-change";
 
 export function loadDisabledSkillPaths(): string[] {
   try {
@@ -59,12 +59,12 @@ export function saveDisabledSkillPaths(paths: string[]): void {
   window.dispatchEvent(new Event(SKILLS_CHANGE_EVENT));
 }
 
-const MIGRATED_KEY = "monocode.skillsOffMigrated";
-const USE_COUNTS_KEY = "monocode.skillUseCounts";
-const DISMISSED_KEY = "monocode.skillSimilarDismissed";
-const HOME_BANNER_KEY = "monocode.skillsHomeBanner";
+const MIGRATED_KEY = "hari.skillsOffMigrated";
+const USE_COUNTS_KEY = "hari.skillUseCounts";
+const DISMISSED_KEY = "hari.skillSimilarDismissed";
+const HOME_BANNER_KEY = "hari.skillsHomeBanner";
 
-/** A skill MonoCode moved out of the way (turned off). */
+/** A skill Hari moved out of the way (turned off). */
 export type OffSkill = {
   name: string;
   description: string;
@@ -210,7 +210,7 @@ export function saveSkillSteps(
 /**
  * Turns off, once, every skill the old Settings list hid. Paths that cannot
  * move (plugin and synced skills, or a name already in use) stay in the old
- * list so they remain hidden in MonoCode.
+ * list so they remain hidden in Hari.
  */
 export async function migrateDisabledSkills(): Promise<void> {
   try {
@@ -344,7 +344,7 @@ export type SkillSource =
   | "hermes"
   | "antigravity"
   | "devin"
-  | "monocode";
+  | "hari";
 
 type SkillCommon = {
   name: string;
@@ -362,7 +362,7 @@ export type FileSkill = SkillCommon & {
 export type BuiltinSkill = SkillCommon & {
   kind: "builtin";
   scope: "builtin";
-  source: "monocode";
+  source: "hari";
 };
 
 export type NativeSkill = NativeCommand & {
@@ -377,7 +377,7 @@ export const BUILTIN_CREATE_SKILL: BuiltinSkill = {
   description: CREATE_SKILL_DESCRIPTION,
   invocation: CREATE_SKILL_NAME,
   scope: "builtin",
-  source: "monocode",
+  source: "hari",
 };
 
 const SKILL_NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -611,7 +611,7 @@ function asSkill(skill: DiscoveredSkill): FileSkill {
     invocation: skill.name,
     path: skill.path,
     scope: skill.scope === "user" ? "user" : "project",
-    source: skill.source === "monocode" ? "monocode" : skill.source,
+    source: skill.source === "hari" ? "hari" : skill.source,
   };
 }
 

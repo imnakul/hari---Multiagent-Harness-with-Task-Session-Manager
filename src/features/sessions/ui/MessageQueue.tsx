@@ -63,7 +63,7 @@ export function MessageQueue({
   const failed = messages.some((message) => message.error);
 
   const startEdit = (message: QueuedMessage) => {
-    if (steering || sendingId === message.id || message.monoSessionCompletion)
+    if (steering || sendingId === message.id || message.sakhaSessionCompletion)
       return;
     setEditingId(message.id);
     setEditDraft(message.text);
@@ -154,10 +154,10 @@ export function MessageQueue({
           const sending = steering || sendingId === message.id;
           const editing = !steering && editingId === message.id;
           const label =
-            (message.monoSessionCompletion
-              ? message.monoSessionCompletion.sessionCount
-                ? `${message.monoSessionCompletion.sessionCount} sessions finished`
-                : `Session ${message.monoSessionCompletion.status}: ${message.monoSessionCompletion.title}`
+            (message.sakhaSessionCompletion
+              ? message.sakhaSessionCompletion.sessionCount
+                ? `${message.sakhaSessionCompletion.sessionCount} sessions finished`
+                : `Session ${message.sakhaSessionCompletion.status}: ${message.sakhaSessionCompletion.title}`
               : message.text.trim()) ||
             message.noteCard?.title ||
             message.handoffCard?.brief ||
@@ -226,7 +226,7 @@ export function MessageQueue({
                       </p>
                     ) : null}
                   </div>
-                  {onSteer && !message.monoSessionCompletion ? (
+                  {onSteer && !message.sakhaSessionCompletion ? (
                     <button
                       type="button"
                       disabled={sending}
@@ -251,7 +251,7 @@ export function MessageQueue({
                     type="button"
                     title="Edit queued message"
                     aria-label="Edit queued message"
-                    disabled={sending || !!message.monoSessionCompletion}
+                    disabled={sending || !!message.sakhaSessionCompletion}
                     onClick={() => startEdit(message)}
                     className="grid size-6 shrink-0 place-items-center rounded-md text-content/40 transition-colors hover:bg-content/8 hover:text-content/90 disabled:opacity-40"
                   >

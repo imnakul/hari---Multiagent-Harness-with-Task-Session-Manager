@@ -34,7 +34,7 @@ export const CLINE_AUTH_HELP =
   "ClinePass, or ChatGPT subscription), then retry.";
 
 /**
- * Cline only offers `plan` and `act`. MonoCode's supervision levels are
+ * Cline only offers `plan` and `act`. Hari's supervision levels are
  * expressed through `auto_approve` plus surfaced permission prompts instead:
  * `plan` would refuse all file writes, which is not what "supervised" means.
  */

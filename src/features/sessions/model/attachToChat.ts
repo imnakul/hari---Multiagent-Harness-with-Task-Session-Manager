@@ -5,7 +5,7 @@ import type { Attachment } from "./session";
  * chat's composer, which shows them as chips. Nothing is sent until the user
  * sends the message.
  */
-export const ATTACH_TO_CHAT_EVENT = "monocode:attach-to-chat";
+export const ATTACH_TO_CHAT_EVENT = "hari:attach-to-chat";
 
 export type AttachToChatDetail = {
   attachments: Attachment[];
@@ -14,7 +14,7 @@ export type AttachToChatDetail = {
 };
 
 /** Mime for inline context notes; harnesses get the text, not a file. */
-export const CONTEXT_NOTE_MIME = "application/x-monocode-context";
+export const CONTEXT_NOTE_MIME = "application/x-hari-context";
 
 /** Adds attachments to the focused chat; false when no chat took them. */
 export function attachToChat(attachments: Attachment[]): boolean {

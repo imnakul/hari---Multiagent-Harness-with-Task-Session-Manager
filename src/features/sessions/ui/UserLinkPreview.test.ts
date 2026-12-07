@@ -151,7 +151,7 @@ describe("GitHub work item link preview", () => {
     act(() => chip.click());
 
     expect(openUrl).toHaveBeenCalledWith(link.url);
-    saveTerminalLinkTarget("monocode");
+    saveTerminalLinkTarget("hari");
   });
 
   it("uses a compact treatment centered with inline message text", () => {

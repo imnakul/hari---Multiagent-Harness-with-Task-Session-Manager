@@ -203,9 +203,9 @@ export const CLAUDE_MODEL_CATALOG: AgentModel[] = [
   },
 ];
 
-const PROBE_ID = "monocode-claude-probe";
-const LIST_MODELS_REQUEST_ID = "monocode_list_models";
-const INIT_REQUEST_ID = "monocode_init";
+const PROBE_ID = "hari-claude-probe";
+const LIST_MODELS_REQUEST_ID = "hari_list_models";
+const INIT_REQUEST_ID = "hari_init";
 // Cold start on Windows is slow (node-shim boot); the 15s budget that
 // silently emptied Codex's catalog on loaded machines also times out this
 // `list_models` probe, dropping us onto the version-gated fallback list.
@@ -231,7 +231,7 @@ export function refreshClaudeCatalog(): Promise<void> {
       // Warn, not debug: a failure here decays into a stale fallback list
       // that then counts as live and blocks every re-check.
       console.warn(
-        "[monocode] claude catalog failed:",
+        "[hari] claude catalog failed:",
         error instanceof Error ? error.message : String(error),
       );
     })
@@ -246,7 +246,7 @@ export async function discoverClaudeModels(
 ): Promise<AgentModel[]> {
   const listed = await discoverViaListModels(workingDirectory).catch(
     (error: unknown) => {
-      console.debug("[monocode] claude list_models catalog failed", error);
+      console.debug("[hari] claude list_models catalog failed", error);
       return [];
     },
   );

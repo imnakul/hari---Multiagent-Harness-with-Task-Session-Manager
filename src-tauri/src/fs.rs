@@ -173,7 +173,7 @@ pub struct OmpAssistantText {
     concat: String,
 }
 
-/// Recover displayed OMP custom messages that older MonoCode builds omitted
+/// Recover displayed OMP custom messages that older Hari builds omitted
 /// from their persisted transcript. The provider id is already stored with the
 /// session; matching the original JSONL keeps the repair deterministic instead
 /// of guessing from neighbouring reasoning text.
@@ -1512,7 +1512,7 @@ pub enum GitHubStarStatus {
     Unavailable,
 }
 
-const MONOCODE_STAR_ENDPOINT: &str = "/user/starred/hardbeat920/monocode";
+const HARI_STAR_ENDPOINT: &str = "/user/starred/imnakul/hari";
 
 /// Whether the GitHub CLI is installed and has an active authenticated account.
 #[tauri::command]
@@ -1549,18 +1549,18 @@ fn git_github_status_for() -> GitHubStatus {
     }
 }
 
-/// Whether the active GitHub CLI account has starred the MonoCode repository.
+/// Whether the active GitHub CLI account has starred the Hari repository.
 #[tauri::command]
-pub async fn github_monocode_star_status() -> Result<GitHubStarStatus, String> {
-    tauri::async_runtime::spawn_blocking(github_monocode_star_status_for)
+pub async fn github_hari_star_status() -> Result<GitHubStarStatus, String> {
+    tauri::async_runtime::spawn_blocking(github_hari_star_status_for)
         .await
         .map_err(|error| error.to_string())
 }
 
-fn github_monocode_star_status_for() -> GitHubStarStatus {
+fn github_hari_star_status_for() -> GitHubStarStatus {
     let result = gh_run(
         Path::new("."),
-        &["api", "--silent", MONOCODE_STAR_ENDPOINT],
+        &["api", "--silent", HARI_STAR_ENDPOINT],
         true,
     );
     github_star_status_from_result(result)
@@ -1574,13 +1574,13 @@ fn github_star_status_from_result(result: Result<String, String>) -> GitHubStarS
     }
 }
 
-/// Star the MonoCode repository for the active GitHub CLI account.
+/// Star the Hari repository for the active GitHub CLI account.
 #[tauri::command]
-pub async fn github_star_monocode() -> Result<(), String> {
+pub async fn github_star_hari() -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(|| {
         gh_run(
             Path::new("."),
-            &["api", "--silent", "--method", "PUT", MONOCODE_STAR_ENDPOINT],
+            &["api", "--silent", "--method", "PUT", HARI_STAR_ENDPOINT],
             true,
         )
         .map(|_| ())
@@ -3052,7 +3052,7 @@ impl Drop for GitSelectionIndex {
 
 fn git_selected_context_for(root: &Path, paths: &[String]) -> Result<GitStagedContext, String> {
     let paths = git_selected_paths(root, paths)?;
-    let index_dir = std::env::temp_dir().join(format!("monocode-git-selection-{}", Uuid::new_v4()));
+    let index_dir = std::env::temp_dir().join(format!("hari-git-selection-{}", Uuid::new_v4()));
     let directory = std::fs::DirBuilder::new();
     #[cfg(unix)]
     let directory = {
@@ -3125,7 +3125,7 @@ fn with_signing_hint(error: String) -> String {
         return error;
     }
     format!(
-        "{error}\n\nGit couldn't sign this commit. MonoCode runs git without a terminal, \
+        "{error}\n\nGit couldn't sign this commit. Hari runs git without a terminal, \
          so your signer needs a GUI passphrase prompt (e.g. pinentry-mac) or an unlocked agent."
     )
 }
@@ -3660,7 +3660,7 @@ fn with_temp_markdown(
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let path = std::env::temp_dir().join(format!("monocode-comment-{stamp}.md"));
+    let path = std::env::temp_dir().join(format!("hari-comment-{stamp}.md"));
     std::fs::write(&path, body).map_err(|error| error.to_string())?;
     let path_str = path.to_string_lossy().into_owned();
     let result = run(&path_str);
@@ -4592,7 +4592,7 @@ fn git_pr_create_for(root: &Path, input: &GitPrCreateInput) -> Result<String, St
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let body_path = std::env::temp_dir().join(format!("monocode-pr-{stamp}.md"));
+    let body_path = std::env::temp_dir().join(format!("hari-pr-{stamp}.md"));
     std::fs::write(&body_path, input.body.trim()).map_err(|e| e.to_string())?;
     let result = gh_checked(
         root,
@@ -5976,7 +5976,7 @@ pub async fn read_wallpaper_base64(path: String) -> Result<String, String> {
         .map_err(|e| e.to_string())?
 }
 
-/// Stage a wallpaper in MonoCode's app-data directory without replacing the
+/// Stage a wallpaper in Hari's app-data directory without replacing the
 /// currently committed image. The caller retains the successful path after
 /// the image has been read and rendered.
 #[tauri::command]
@@ -6365,7 +6365,7 @@ fn write_attachment_sync(name: &str, data: &str) -> Result<String, String> {
             MAX_ATTACHMENT_EMBED_BYTES / 1024 / 1024
         ));
     }
-    let dir = std::env::temp_dir().join("monocode-attachments");
+    let dir = std::env::temp_dir().join("hari-attachments");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -6393,8 +6393,8 @@ fn write_attachment_sync(name: &str, data: &str) -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
-/// Projectless chats live under the user's MonoCode home, outside any
-/// project: `<home>/.monocode/scratch/<name>/`. Creates the directory on
+/// Projectless chats live under the user's Hari home, outside any
+/// project: `<home>/.hari/scratch/<name>/`. Creates the directory on
 /// demand and returns its absolute path so the frontend can match scratch
 /// sessions by prefix without expanding `~` itself.
 #[tauri::command]
@@ -6404,13 +6404,13 @@ pub async fn ensure_scratch_chat(name: String) -> Result<String, String> {
     Ok(dir.to_string_lossy().into_owned())
 }
 
-/// Whiteboard sheets (fork, L-194): `<home>/.monocode/whiteboards/` and its
+/// Whiteboard sheets (fork, L-194): `<home>/.hari/whiteboards/` and its
 /// `.trash` folder, created on demand. Returns the absolute folder path.
 #[tauri::command]
 pub async fn ensure_whiteboard_dir() -> Result<String, String> {
     let home = crate::dirs_home().ok_or("No home folder")?;
     let dir = std::path::Path::new(&home)
-        .join(".monocode")
+        .join(".hari")
         .join("whiteboards");
     std::fs::create_dir_all(dir.join(".trash")).map_err(|e| e.to_string())?;
     Ok(dir.to_string_lossy().into_owned())
@@ -6460,7 +6460,9 @@ fn count_files(dir: &Path, cap: u64) -> u64 {
     let mut count = 0;
     let mut pending = vec![dir.to_path_buf()];
     while let Some(next) = pending.pop() {
-        let Ok(entries) = std::fs::read_dir(&next) else { continue };
+        let Ok(entries) = std::fs::read_dir(&next) else {
+            continue;
+        };
         for entry in entries.flatten() {
             // Never follows links out of the folder.
             match entry.file_type() {
@@ -6477,7 +6479,7 @@ fn count_files(dir: &Path, cap: u64) -> u64 {
 }
 
 /// Fork (L-469): the private folder of a no-project chat when `cwd` is one
-/// (exactly `<home>/.monocode/scratch/<id>`), else `None`. Anything else,
+/// (exactly `<home>/.hari/scratch/<id>`), else `None`. Anything else,
 /// including the scratch root itself, is never treated as one.
 pub(crate) fn scratch_chat_folder(cwd: &str) -> Option<PathBuf> {
     let home = crate::dirs_home()?;
@@ -6494,7 +6496,9 @@ fn scratch_chat_folder_in(home: &Path, cwd: &str) -> Option<PathBuf> {
 /// Fork (L-469): creates a no-project chat's folder just before an agent
 /// starts in it. Other folders are left to the caller's own checks.
 pub(crate) fn ensure_scratch_workdir(workdir: &Path) {
-    let Some(dir) = workdir.to_str().and_then(scratch_chat_folder) else { return };
+    let Some(dir) = workdir.to_str().and_then(scratch_chat_folder) else {
+        return;
+    };
     if let Err(error) = std::fs::create_dir_all(&dir) {
         eprintln!("Couldn't create the chat folder {}: {error}", dir.display());
     }
@@ -6503,7 +6507,9 @@ pub(crate) fn ensure_scratch_workdir(workdir: &Path) {
 /// Fork (L-469): deletes a deleted no-project chat's folder and everything in
 /// it. Does nothing for any other path.
 pub(crate) fn remove_scratch_chat_folder(cwd: &str) {
-    let Some(dir) = scratch_chat_folder(cwd) else { return };
+    let Some(dir) = scratch_chat_folder(cwd) else {
+        return;
+    };
     let Ok(_reservation) = crate::worktree_lifecycle::reserve_removal(&dir) else {
         eprintln!("Chat folder busy, kept: {}", dir.display());
         return;
@@ -6529,7 +6535,7 @@ fn scratch_chat_dir_in(home: &std::path::Path, name: &str) -> Option<std::path::
     if clean.is_empty() {
         return None;
     }
-    Some(home.join(".monocode").join("scratch").join(clean))
+    Some(home.join(".hari").join("scratch").join(clean))
 }
 
 #[tauri::command]
@@ -6758,7 +6764,7 @@ fn write_text_file_sync(path: &str, content: &str) -> Result<(), String> {
     let mut temporary = None;
     for attempt in 0..100 {
         let candidate = parent.join(format!(
-            ".{name}.monocode-{}-{stamp}-{attempt}.tmp",
+            ".{name}.hari-{}-{stamp}-{attempt}.tmp",
             std::process::id()
         ));
         match std::fs::OpenOptions::new()
@@ -6887,10 +6893,7 @@ fn rename_path_sync(path: &str, name: &str) -> Result<String, String> {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let tmp = parent.join(format!(
-            ".{}.monocode-rename-{stamp}",
-            file_label(&from, "tmp")
-        ));
+        let tmp = parent.join(format!(".{}.hari-rename-{stamp}", file_label(&from, "tmp")));
         std::fs::rename(&from, &tmp).map_err(|e| e.to_string())?;
         if let Err(e) = std::fs::rename(&tmp, &dest) {
             let _ = std::fs::rename(&tmp, &from);
@@ -7449,8 +7452,8 @@ mod tests {
     #[test]
     fn project_location_follows_a_sibling_rename() {
         let parent = tmp("project-location-rename");
-        let original = parent.0.join("monocode");
-        let renamed = parent.0.join("monocode-personal");
+        let original = parent.0.join("hari");
+        let renamed = parent.0.join("hari-personal");
         std::fs::create_dir(&original).unwrap();
 
         let first = resolve_project_location_sync(&path_to_js(&original), None)
@@ -7484,8 +7487,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir =
-            std::env::temp_dir().join(format!("monocode-editor-{}-{stamp}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hari-editor-{}-{stamp}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("example.rs");
         std::fs::write(&path, "fn old() {}\n").unwrap();
@@ -7688,31 +7690,37 @@ mod tests {
     fn scratch_chat_dir_sanitizes_names() {
         let home = std::path::Path::new("/tmp/fake-home");
         let dir = scratch_chat_dir_in(home, "chat-1_a").expect("valid name");
-        assert!(dir.ends_with(".monocode/scratch/chat-1_a"));
+        assert!(dir.ends_with(".hari/scratch/chat-1_a"));
         assert!(scratch_chat_dir_in(home, "").is_none());
         let escaped = scratch_chat_dir_in(home, "../../etc").expect("sanitized");
         assert!(!escaped.to_string_lossy().contains(".."));
-        assert!(escaped.ends_with(".monocode/scratch/etc"));
+        assert!(escaped.ends_with(".hari/scratch/etc"));
     }
 
     #[test]
     fn scratch_chat_folder_matches_only_one_level_under_scratch() {
         let home = Path::new("/home/u");
-        let chat = home.join(".monocode").join("scratch").join("abc-1");
+        let chat = home.join(".hari").join("scratch").join("abc-1");
         assert_eq!(
             scratch_chat_folder_in(home, &chat.to_string_lossy()),
             Some(chat.clone())
         );
-        let root = home.join(".monocode").join("scratch");
+        let root = home.join(".hari").join("scratch");
         assert_eq!(scratch_chat_folder_in(home, &root.to_string_lossy()), None);
-        assert_eq!(scratch_chat_folder_in(home, &chat.join("sub").to_string_lossy()), None);
+        assert_eq!(
+            scratch_chat_folder_in(home, &chat.join("sub").to_string_lossy()),
+            None
+        );
         assert_eq!(scratch_chat_folder_in(home, "/home/u/projects/app"), None);
-        assert_eq!(scratch_chat_folder_in(home, "/home/u/.monocode/scratch/../x"), None);
+        assert_eq!(
+            scratch_chat_folder_in(home, "/home/u/.hari/scratch/../x"),
+            None
+        );
     }
 
     #[test]
     fn count_files_counts_nested_files_up_to_the_cap() {
-        let root = std::env::temp_dir().join(format!("monocode-count-{}", Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("hari-count-{}", Uuid::new_v4()));
         let _tmp = Tmp(root.clone());
         std::fs::create_dir_all(root.join("a/b")).unwrap();
         for name in ["x.txt", "a/y.txt", "a/b/z.txt"] {
@@ -7737,10 +7745,8 @@ mod tests {
                 .unwrap()
                 .as_nanos();
             let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
-            let dir = std::env::temp_dir().join(format!(
-                "monocode-{label}-{}-{stamp}-{seq}",
-                std::process::id()
-            ));
+            let dir = std::env::temp_dir()
+                .join(format!("hari-{label}-{}-{stamp}-{seq}", std::process::id()));
             match std::fs::create_dir(&dir) {
                 Ok(()) => return Tmp(dir),
                 Err(error) if error.kind() == ErrorKind::AlreadyExists => continue,
@@ -8138,8 +8144,8 @@ mod tests {
                 return false;
             }
         }
-        git(dir, &["config", "user.name", "MonoCode"])
-            && git(dir, &["config", "user.email", "monocode@test"])
+        git(dir, &["config", "user.name", "Hari"])
+            && git(dir, &["config", "user.email", "hari@test"])
             && git(dir, &["config", "commit.gpgsign", "false"])
             && git(dir, &["config", "core.autocrlf", "false"])
     }
@@ -8246,7 +8252,7 @@ mod tests {
 
     #[test]
     fn git_info_refresh_runs_once_per_folder() {
-        let folder = Path::new("/monocode-test/refresh-claim");
+        let folder = Path::new("/hari-test/refresh-claim");
         let claim = claim_git_info_refresh(folder).unwrap();
         assert!(claim_git_info_refresh(folder).is_none());
         drop(claim);
@@ -8321,9 +8327,9 @@ mod tests {
         Command::new("git")
             .args([
                 "-c",
-                "user.name=MonoCode",
+                "user.name=Hari",
                 "-c",
-                "user.email=monocode@test",
+                "user.email=hari@test",
                 "-c",
                 "commit.gpgsign=false",
                 "-c",
@@ -8331,10 +8337,10 @@ mod tests {
             ])
             .args(args)
             .current_dir(dir)
-            .env("GIT_AUTHOR_NAME", "MonoCode")
-            .env("GIT_AUTHOR_EMAIL", "monocode@test")
-            .env("GIT_COMMITTER_NAME", "MonoCode")
-            .env("GIT_COMMITTER_EMAIL", "monocode@test")
+            .env("GIT_AUTHOR_NAME", "Hari")
+            .env("GIT_AUTHOR_EMAIL", "hari@test")
+            .env("GIT_COMMITTER_NAME", "Hari")
+            .env("GIT_COMMITTER_EMAIL", "hari@test")
             .status()
             .map(|status| status.success())
             .unwrap_or(false)
@@ -9540,8 +9546,8 @@ mod tests {
                 .status()
                 .map(|status| !status.success())
                 .unwrap_or(true)
-            || !git(&b.0, &["config", "user.name", "MonoCode"])
-            || !git(&b.0, &["config", "user.email", "monocode@test"])
+            || !git(&b.0, &["config", "user.name", "Hari"])
+            || !git(&b.0, &["config", "user.email", "hari@test"])
             || !git(&b.0, &["config", "commit.gpgsign", "false"])
             || !git(&b.0, &["config", "core.autocrlf", "false"])
             || !git(&b.0, &["checkout", "--", "."])
@@ -9587,35 +9593,35 @@ mod tests {
     #[test]
     fn pr_head_filter_qualifies_branch_with_repo_owner() {
         assert_eq!(
-            github_pr_head_filter("hardbeat920/monocode", "main").as_deref(),
-            Some("hardbeat920:main")
+            github_pr_head_filter("imnakul/hari", "main").as_deref(),
+            Some("imnakul:main")
         );
     }
 
     #[test]
     fn parse_github_repositories_includes_a_forks_parent() {
         let json = r#"{
-            "nameWithOwner": "EricRasputin/monocode-eric",
+            "nameWithOwner": "EricRasputin/hari-eric",
             "parent": {
-                "name": "monocode",
-                "owner": { "login": "hardbeat920" }
+                "name": "hari",
+                "owner": { "login": "imnakul" }
             }
         }"#;
         assert_eq!(
             parse_github_repositories(json).unwrap(),
-            vec!["EricRasputin/monocode-eric", "hardbeat920/monocode"]
+            vec!["EricRasputin/hari-eric", "imnakul/hari"]
         );
     }
 
     #[test]
     fn parse_github_repositories_keeps_a_normal_repo_single() {
         let json = r#"{
-            "nameWithOwner": "hardbeat920/monocode",
+            "nameWithOwner": "imnakul/hari",
             "parent": null
         }"#;
         assert_eq!(
             parse_github_repositories(json).unwrap(),
-            vec!["hardbeat920/monocode"]
+            vec!["imnakul/hari"]
         );
     }
 
@@ -9756,10 +9762,10 @@ mod tests {
     #[test]
     fn split_github_repo_reads_owner_and_name() {
         assert_eq!(
-            split_github_repo(" hardbeat920/monocode ").unwrap(),
-            ("hardbeat920".into(), "monocode".into())
+            split_github_repo(" imnakul/hari ").unwrap(),
+            ("imnakul".into(), "hari".into())
         );
-        assert!(split_github_repo("monocode").is_err());
+        assert!(split_github_repo("hari").is_err());
         assert!(split_github_repo("acme/web extra").is_err());
     }
 
@@ -10558,7 +10564,7 @@ mod tests {
         for args in [
             ["config", "commit.gpgsign", "true"],
             ["config", "gpg.format", "openpgp"],
-            ["config", "gpg.program", "/nonexistent/monocode-gpg"],
+            ["config", "gpg.program", "/nonexistent/hari-gpg"],
         ] {
             assert!(git(&dir.0, &args));
         }
@@ -10798,7 +10804,7 @@ mod tests {
     #[cfg(target_os = "windows")]
     #[test]
     fn reveal_dispatch_reports_spawn_failure() {
-        let cmd = Command::new("monocode-definitely-not-a-real-binary");
+        let cmd = Command::new("hari-definitely-not-a-real-binary");
         spawn_reveal(cmd).expect_err("spawn failure is the only error");
     }
 

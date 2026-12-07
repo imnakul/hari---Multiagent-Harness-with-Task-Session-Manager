@@ -70,7 +70,7 @@ internal object HariLive {
   const val WATCH_CHANNEL = "hari-watch"
   private const val STREAM_TICK_MS = 120_000L
   private const val WATCH_ID = 7299
-  private const val WATCH_URL = "monocode://notifications"
+  private const val WATCH_URL = "hari://notifications"
   // Fork (Hari, L-313): the always-on notification's Quit, and how long Quit
   // leaves writes on their way to storage (the share outbox) to finish.
   const val QUIT = "quit"

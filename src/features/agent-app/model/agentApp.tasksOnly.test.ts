@@ -18,7 +18,7 @@ function task(id: string, extra: Partial<Task>): Task {
 }
 
 function fixture() {
-  const source = { ...newSession("claude", "C:/Work/Mono"), id: "chat" };
+  const source = { ...newSession("claude", "C:/Work/Sakha"), id: "chat" };
   const rows = new Map<string, Task>([
     ["mine", task("mine", { projectCwd: source.cwd, sourceSessionId: "chat" })],
     ["other-chat", task("other-chat", { projectCwd: source.cwd, sourceSessionId: "x" })],
@@ -46,7 +46,7 @@ function fixture() {
       rows.delete(id);
     }),
     taskWritten,
-    isMono: () => false,
+    isSakha: () => false,
   } as unknown as AgentAppHost;
   const run = (action: string, input: Record<string, unknown> = {}) =>
     handleAgentApp(source, "req", action, input, host);

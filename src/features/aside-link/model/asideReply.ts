@@ -1,5 +1,5 @@
 /**
- * Fork (L-274): an Aside turn's reply, read from the MonoCode session it runs
+ * Fork (L-274): an Aside turn's reply, read from the Hari session it runs
  * in. Each call returns only what is new since the last one, so the reply
  * streams to Aside as the session fills in.
  */
@@ -94,7 +94,7 @@ export function replyProgress(session: Session, requestId: string, cursor: Reply
       step(label.length > MAX_STEP ? `${label.slice(0, MAX_STEP - 1)}…` : label);
     } else if (block.role === "approval" && !block.approval?.decided) {
       next.reported.push(block.id);
-      step("Waiting for your approval in MonoCode");
+      step("Waiting for your approval in Hari");
     } else if (block.role === "system" && block.notice === "error" && block.text.trim()) {
       next.reported.push(block.id);
       text(`⚠ ${block.text.trim()}`, true);

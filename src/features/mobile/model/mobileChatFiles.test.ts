@@ -20,11 +20,11 @@ beforeEach(() => {
 
 it("counts a no-project chat's files, open or saved (L-469)", async () => {
   scratchChatFileCount.mockResolvedValue(4);
-  const open = { id: "a", cwd: String.raw`C:\Users\me\.monocode\scratch\a` };
+  const open = { id: "a", cwd: String.raw`C:\Users\me\.hari\scratch\a` };
   await expect(mobileChatFiles("a", [open] as never)).resolves.toEqual({ count: 4 });
   expect(scratchChatFileCount).toHaveBeenCalledWith(open.cwd);
 
-  getSession.mockResolvedValue({ id: "b", cwd: "/home/me/.monocode/scratch/b" });
+  getSession.mockResolvedValue({ id: "b", cwd: "/home/me/.hari/scratch/b" });
   await expect(mobileChatFiles("b", [])).resolves.toEqual({ count: 4 });
 });
 

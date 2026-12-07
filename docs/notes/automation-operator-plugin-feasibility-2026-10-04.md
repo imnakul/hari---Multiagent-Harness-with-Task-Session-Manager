@@ -13,12 +13,12 @@ Instructions can ask the coordinator to read tasks and start worker sessions.
 
 | Request | Existing capability / condition |
 |---|---|
-| Run at 9pm | Daily 21:00, or custom `0 21 * * *`, in the computer's local timezone. MonoCode must run; sleep/offline recovery follows the existing missed-run grace. |
+| Run at 9pm | Daily 21:00, or custom `0 21 * * *`, in the computer's local timezone. Hari must run; sleep/offline recovery follows the existing missed-run grace. |
 | Read all open tasks | `tasks.list` supports multiple statuses, all projects when `projectCwd` is omitted, paging, tags, query and archived filters. Open is not a literal status: select Todo/Progress/Blocked/Review as intended; usually launch only ready Todo items. `tasks.read` returns full task Markdown. |
 | One Luna 6 Max session per task | `models.list` supplies available provider/model IDs and allowed effort settings. `sessions.start` accepts harness/model/modelSettings/effort/prompt. The model and Max must actually be available; report missing choices rather than downgrade silently. |
 | Different branches | Request a fresh worktree per worker, or use `worktrees.create` and the returned path with `sessions.start`. Ordinary sessions default to the current checkout and may inherit the parent's worktree; isolation must be requested. |
 | Tasks from different projects | Direct `sessions.start`/`worktrees.create` target the coordinator's project. For another local project, use `session_manager.write` with `projectCwd`, followed by `session_manager.start`. Personal tasks need an explicit target project for coding. |
-| Separate ClickUp export session | Feasible if an authenticated ClickUp MCP/API is configured for the chosen worker/provider and permits writes. The local app CLI manages MonoCode tasks; it does not itself supply ClickUp. A dedicated export worker can receive the task payloads. |
+| Separate ClickUp export session | Feasible if an authenticated ClickUp MCP/API is configured for the chosen worker/provider and permits writes. The local app CLI manages Hari tasks; it does not itself supply ClickUp. A dedicated export worker can receive the task payloads. |
 
 Useful instruction outline (adapt project scope and limits before using):
 
@@ -44,7 +44,7 @@ Source: `src/features/agent-app/model/agentApp.ts`,
 
 ## Operator persistence
 
-A submitted Operator turn is saved with `monocode: true`. Later turns derive
+A submitted Operator turn is saved with `hari: true`. Later turns derive
 app access from that marker (`operatorEnabledInThread`). The old composer chip
 reset after Send, but access stayed enabled, including when the chat reopens.
 The repaired chip is a persistent status, including compact composers; it has
@@ -53,7 +53,7 @@ the draft chip remains removable. No thread-level revoke capability was added.
 Turning an automation's Operator switch off affects new activations; continuing
 an already enabled chat retains access. Choose Start fresh for a new normal run.
 
-## A separate MonoCode plugin mode is feasible
+## A separate Hari plugin mode is feasible
 
 Use a dedicated Tools/Plugins chat space, with each plugin scoped to Disabled,
 Chat only (recommended default), or Chat + projects. Load only allowed servers,
@@ -73,7 +73,7 @@ or execution service is needed. A plugin does not inherently supply a model.
   Installing a manifest does not provide its external binaries or service.
 - HTML from content: a content/template/generation tool can return an HTML
   artifact and preview/export it without putting it in a project checkout.
-- To avoid the main coding agents entirely, MonoCode can use its own MCP client
+- To avoid the main coding agents entirely, Hari can use its own MCP client
   with direct tool forms/recipes. Free-text requests still need an inference
   provider, such as a separate chat model/API. Do not assume a ChatGPT/Claude
   subscription supplies a general-purpose API or transferable login.
@@ -85,12 +85,12 @@ or execution service is needed. A plugin does not inherently supply a model.
 
 | Package/service | Feasibility |
 |---|---|
-| Claude Code plugin | Yes for its supported components via Claude Code or a MonoCode importer. Bundles include skills, agents, hooks and MCP servers; Claude can load local directories with `--plugin-dir`. Not all hooks/agents/commands are portable to another execution engine. Installed CLI version and plugin dependencies matter. |
+| Claude Code plugin | Yes for its supported components via Claude Code or a Hari importer. Bundles include skills, agents, hooks and MCP servers; Claude can load local directories with `--plugin-dir`. Not all hooks/agents/commands are portable to another execution engine. Installed CLI version and plugin dependencies matter. |
 | Newer Codex plugin | Current official Codex source recognizes `.codex-plugin/plugin.json`, `.claude-plugin/plugin.json` and `.cursor-plugin/plugin.json`. This is evidence of manifest discovery, not proof every component of every Claude plugin works. Probe the installed Codex version and supported runtime before offering import. |
 | Claude Desktop MCP connector | Its accessible MCP server/tools can be reused with appropriate transport and separate credentials/client registration. Desktop-specific presentation or proprietary services are not automatically imported. |
 | ChatGPT App backed by MCP | Potentially reuse the server's tools if the vendor exposes its endpoint and authorizes other clients. ChatGPT catalogue access/login does not automatically transfer. OAuth/client restrictions may require vendor support. |
 | ChatGPT App widget | Requires a compatible UI host. Apps SDK examples use UI resources and host APIs such as `window.openai`; ordinary MCP tool calling alone will not reproduce that interface. A future standard MCP Apps renderer plus any required host extensions is additional work. |
-| Custom GPT / legacy ChatGPT plugin | Not a directly loadable MonoCode package. Reusable instructions or documented API/OpenAPI actions can be adapted into skills/MCP tools where available; private GPT/app backends and ChatGPT-only runtime cannot be imported automatically. |
+| Custom GPT / legacy ChatGPT plugin | Not a directly loadable Hari package. Reusable instructions or documented API/OpenAPI actions can be adapted into skills/MCP tools where available; private GPT/app backends and ChatGPT-only runtime cannot be imported automatically. |
 
 Recommended first version: generic MCP tools plus small skill/recipe bundles,
 isolated in Tools chats. Add provider-specific plugin imports and interactive

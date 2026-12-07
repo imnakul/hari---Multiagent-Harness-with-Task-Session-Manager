@@ -17,7 +17,7 @@ import { Shimmer } from "@/ui/Shimmer";
 import { withAlpha, themedStyles, useColors } from "@/ui/theme";
 
 import { LaunchedSessions } from "./LaunchedSessionCard";
-import { DocumentCard, MonoChoices } from "./MonoCards";
+import { DocumentCard, SakhaChoices } from "./SakhaCards";
 import {
   bookmarkLine,
   ReplyLinkCards,
@@ -38,7 +38,7 @@ import {
 import { SelectTextSheet } from "./SelectTextSheet";
 import { TurnMetricsSheet } from "./TurnMetricsSheet";
 
-/** Who a Mono's turns are by, in place of the model and provider mark. */
+/** Who a Sakha's turns are by, in place of the model and provider mark. */
 export type TranscriptAgent = { name: string; mascot: string; color: string };
 
 type HeaderItem = Extract<TurnItem, { type: "header" }>;
@@ -61,12 +61,12 @@ const CONTENT_X = GUTTER + FOLD_MARK + 6;
 /** The desktop's `text-content/45` icons. */
 /** The desktop footer's `text-content/40` buttons. */
 /** The desktop's rail: content at 14% over the background, opaque so lines meet cleanly. */
-/** The desktop's `bg-content/[0.07]` pills: day stamps and a Mono's signature. */
+/** The desktop's `bg-content/[0.07]` pills: day stamps and a Sakha's signature. */
 
 /**
  * One turn, laid out as AgentTranscript does: the prompt in a bubble on the
  * right, the work folded behind one status line, the answer as full-width
- * Markdown, and when it landed underneath. A Mono's turn signs with its mascot
+ * Markdown, and when it landed underneath. A Sakha's turn signs with its mascot
  * and name in a pill and keeps its work in that line.
  */
 export const TranscriptTurn = memo(function TranscriptTurn({
@@ -86,10 +86,10 @@ export const TranscriptTurn = memo(function TranscriptTurn({
         const previous = turn.items[index - 1];
         switch (item.type) {
           case "user":
-            return <UserMessage key={item.id} item={item} mono={!!agent} />;
+            return <UserMessage key={item.id} item={item} sakha={!!agent} />;
           case "header":
             return agent ? (
-              <MonoHeader key={item.id} item={item} agent={agent} />
+              <SakhaHeader key={item.id} item={item} agent={agent} />
             ) : (
               <FoldLine key={item.id} item={item} />
             );
@@ -116,7 +116,7 @@ export const TranscriptTurn = memo(function TranscriptTurn({
           case "sessions":
             return <LaunchedSessions key={item.id} sessions={item.sessions} />;
           case "choices":
-            return <MonoChoices key={item.id} options={item.options} chosen={item.chosen} />;
+            return <SakhaChoices key={item.id} options={item.options} chosen={item.chosen} />;
           case "document":
             return <DocumentCard key={item.id} document={item} />;
           case "notice":
@@ -334,18 +334,18 @@ function DaySeparator({ at }: { at: number }) {
 
 function UserMessage({
   item,
-  mono,
+  sakha,
 }: {
   item: Extract<TurnItem, { type: "user" }>;
-  mono: boolean;
+  sakha: boolean;
 }) {
   const styles = useStyles();
   const [singleLine, setSingleLine] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  // In a Mono's chat a few emoji stand alone, like a reaction: no bubble.
-  if (mono && item.emojiOnly) {
+  // In a Sakha's chat a few emoji stand alone, like a reaction: no bubble.
+  if (sakha && item.emojiOnly) {
     return (
       <View style={[styles.userRow, item.compact && styles.userRowCompact]}>
         <View>
@@ -404,7 +404,7 @@ function isClamped(lines: { text: string }[], text: string) {
   return lines.map((line) => line.text).join("").length < text.replace(/\n/g, "").length;
 }
 
-/** A Mono's emoji answer, on the corner of the message it answers. */
+/** A Sakha's emoji answer, on the corner of the message it answers. */
 function Reaction({ emoji }: { emoji: string }) {
   const styles = useStyles();
   return (
@@ -487,8 +487,8 @@ function FoldLine({ item }: { item: HeaderItem }) {
   );
 }
 
-/** A Mono signs its turns with its mascot and name; live, its status runs beside. */
-function MonoHeader({ item, agent }: { item: HeaderItem; agent: TranscriptAgent }) {
+/** A Sakha signs its turns with its mascot and name; live, its status runs beside. */
+function SakhaHeader({ item, agent }: { item: HeaderItem; agent: TranscriptAgent }) {
   const styles = useStyles();
   const signature = (name: string) => (
     <View style={styles.signature}>
@@ -498,12 +498,12 @@ function MonoHeader({ item, agent }: { item: HeaderItem; agent: TranscriptAgent 
       </Text>
     </View>
   );
-  if (!item.live) return <View style={styles.monoHeader}>{signature(item.label ?? agent.name)}</View>;
+  if (!item.live) return <View style={styles.sakhaHeader}>{signature(item.label ?? agent.name)}</View>;
   return (
-    <View style={styles.monoHeader}>
+    <View style={styles.sakhaHeader}>
       <View style={styles.signatureLive}>{signature(agent.name)}</View>
       <Text style={styles.dot}>·</Text>
-      <Shimmer style={styles.monoStatus}>{item.label ?? "Thinking…"}</Shimmer>
+      <Shimmer style={styles.sakhaStatus}>{item.label ?? "Thinking…"}</Shimmer>
     </View>
   );
 }
@@ -740,7 +740,7 @@ const useStyles = themedStyles((colors) => ({
   pressed: {
     opacity: 0.6,
   },
-  monoHeader: {
+  sakhaHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -774,7 +774,7 @@ const useStyles = themedStyles((colors) => ({
     color: withAlpha(colors.content, 0.25),
     fontSize: 14,
   },
-  monoStatus: {
+  sakhaStatus: {
     flex: 1,
     color: withAlpha(colors.content, 0.5),
     fontSize: 14,

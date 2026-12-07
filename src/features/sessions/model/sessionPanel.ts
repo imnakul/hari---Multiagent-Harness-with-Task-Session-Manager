@@ -66,7 +66,7 @@ export type SessionPanelData = {
   taskTurns?: Record<string, string>;
 };
 
-export const SESSION_PANEL_CHANGED_EVENT = "monocode:session-panel-changed";
+export const SESSION_PANEL_CHANGED_EVENT = "hari:session-panel-changed";
 export const SESSION_POINT_KINDS: readonly SessionPointKind[] = ["event", "decision", "found"];
 export const EMPTY_SESSION_PANEL: SessionPanelData = { version: 1, points: [], bookmarks: [] };
 
@@ -734,8 +734,8 @@ export const SESSION_PANEL_TABS: readonly SessionPanelTab[] = [
 ];
 export const SESSION_PANEL_MIN_WIDTH = 260;
 export const SESSION_PANEL_MAX_WIDTH = 520;
-const VIEW_KEY = "monocode.sessionPanel";
-const VIEW_EVENT = "monocode:session-panel-view";
+const VIEW_KEY = "hari.sessionPanel";
+const VIEW_EVENT = "hari:session-panel-view";
 const DEFAULT_VIEW: SessionPanelView = { open: false, width: 320, tab: "summary" };
 
 export function clampPanelWidth(width: number): number {

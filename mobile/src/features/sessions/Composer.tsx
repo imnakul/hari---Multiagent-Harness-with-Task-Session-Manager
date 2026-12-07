@@ -110,7 +110,7 @@ export function Composer({
   draftKey?: string;
   /** Only the visible route may focus its composer in response to folding. */
   active?: boolean;
-  /** Where this runs: the project, or the mono. */
+  /** Where this runs: the project, or the sakha. */
   context: string;
   branch: string;
   model: string;
@@ -127,12 +127,12 @@ export function Composer({
   /** The session's latest error, in place of the field until tapped away. */
   notice?: { text: string; dismiss: () => void } | null;
   /**
-   * One line, as a Mono's chat has it: no model or context, and the pill
+   * One line, as a Sakha's chat has it: no model or context, and the pill
    * stays a pill until the draft outgrows it. Then the field takes its own
    * row above add and send.
    */
   compact?: boolean;
-  /** A Mono's message being replied to, shown over the field until sent or cleared. */
+  /** A Sakha's message being replied to, shown over the field until sent or cleared. */
   reply?: string | null;
   onClearReply?: () => void;
 }) {
@@ -252,7 +252,7 @@ export function Composer({
 
   const strip = attachments.length > 0 ? STRIP : 0;
   const replyRow = reply ? REPLY_ROW : 0;
-  // A Mono's chat has no project or branch to name; the card closes up.
+  // A Sakha's chat has no project or branch to name; the card closes up.
   const topRow = !compact && (workspace || context || branch) ? TOP_ROW : TOP_BARE;
   // A compact card keeps the pill's inset, so the pill's line measures true.
   const marginExpanded = compact ? MARGIN_COLLAPSED : MARGIN_EXPANDED;
@@ -366,7 +366,7 @@ export function Composer({
   };
 
   // Clears and folds back to the pill at once; the draft comes back if the
-  // desktop never takes it. A Mono's chat keeps the keyboard up for the next
+  // desktop never takes it. A Sakha's chat keeps the keyboard up for the next
   // message, as a messaging app; a session's card lets go of it.
   const send = async () => {
     // The draft stays put until the desktop can take it.
@@ -806,7 +806,7 @@ function RoundButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.round,
-        // Fork (Hari, L-245): send and stop in the accent, a Mono chat's own included.
+        // Fork (Hari, L-245): send and stop in the accent, a Sakha chat's own included.
         primary && { backgroundColor: colors.accent },
         pressed && styles.pressed,
         disabled && styles.disabled,

@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 /** Fork (L-380): whether the classic sidebar shows an Inbox tab. Off until switched on in Settings. */
-export const SIDEBAR_INBOX_TAB_KEY = "monocode.inbox.sidebarTab.v1";
-const CHANGE_EVENT = "monocode:sidebar-inbox-tab-change";
+export const SIDEBAR_INBOX_TAB_KEY = "hari.inbox.sidebarTab.v1";
+const CHANGE_EVENT = "hari:sidebar-inbox-tab-change";
 
 export function loadSidebarInboxTab(): boolean {
   try {

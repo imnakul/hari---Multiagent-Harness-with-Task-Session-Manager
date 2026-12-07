@@ -30,7 +30,7 @@ describe("interactive native paste acceptance", () => {
   );
   it("matches the complete native paste including Windows attachment references", () => {
     const text =
-      'Students list page\nCheck the pagination and ranking.\n\nRead these attached files using your tools:\n"screen.png": "C:\\\\Users\\\\tester\\\\AppData\\\\Roaming\\\\MonoCode\\\\interactive-attachments\\\\screen.png"';
+      'Students list page\nCheck the pagination and ranking.\n\nRead these attached files using your tools:\n"screen.png": "C:\\\\Users\\\\tester\\\\AppData\\\\Roaming\\\\Hari\\\\interactive-attachments\\\\screen.png"';
     expect(
       interactivePromptMatches(text, `S${nativeWrap(text.slice(1))}`),
     ).toBe(true);

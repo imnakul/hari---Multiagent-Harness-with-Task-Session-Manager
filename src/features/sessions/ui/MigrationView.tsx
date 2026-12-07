@@ -49,8 +49,8 @@ type ItemResult = {
   error?: string;
 };
 
-const PARAMS_KEY = "monocode.migration.params";
-const SELECTION_KEY = "monocode.migration.selection";
+const PARAMS_KEY = "hari.migration.params";
+const SELECTION_KEY = "hari.migration.selection";
 
 const SINCE_OPTIONS = [
   { value: "7", label: "Last 7 days" },

@@ -19,16 +19,16 @@ describe("terminal link target", () => {
     });
   });
 
-  it("defaults to MonoCode's browser and ignores unknown values", () => {
-    expect(loadTerminalLinkTarget()).toBe("monocode");
+  it("defaults to Hari's browser and ignores unknown values", () => {
+    expect(loadTerminalLinkTarget()).toBe("hari");
     data.set(TERMINAL_LINK_TARGET_KEY, "firefox");
-    expect(loadTerminalLinkTarget()).toBe("monocode");
+    expect(loadTerminalLinkTarget()).toBe("hari");
   });
 
   it("saves the default browser choice", () => {
     saveTerminalLinkTarget("default");
     expect(data.get(TERMINAL_LINK_TARGET_KEY)).toBe("default");
     expect(loadTerminalLinkTarget()).toBe("default");
-    saveTerminalLinkTarget("monocode");
+    saveTerminalLinkTarget("hari");
   });
 });

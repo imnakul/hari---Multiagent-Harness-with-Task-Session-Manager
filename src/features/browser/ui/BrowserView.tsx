@@ -124,7 +124,7 @@ const SIZE_BUTTON =
 const SIZE_INPUT =
   "rounded-md border border-stroke bg-content/[0.04] px-2 py-1 text-[12px] text-content outline-none placeholder:text-content/35 focus:border-accent/60";
 
-/** Layers MonoCode draws outside the app root: menus, dialogs, toasts. */
+/** Layers Hari draws outside the app root: menus, dialogs, toasts. */
 function coveringLayer(pageRect: DOMRect): boolean {
   const visit = (element: Element, depth: number): boolean => {
     const style = window.getComputedStyle(element);
@@ -188,7 +188,7 @@ function hostOf(url: string): string {
 }
 
 /**
- * Fork (L-203, L-207): web pages inside MonoCode, as a full view tab or a
+ * Fork (L-203, L-207): web pages inside Hari, as a full view tab or a
  * side panel beside the chat. Several tabs, page tools (pick and comment,
  * screenshots, console and network) and size presets.
  */
@@ -317,7 +317,7 @@ export function BrowserView({
     }
   }, [active, waiting, tab.id, bounds]);
 
-  // Keep the native view on the page area. MonoCode's own menus, dialogs
+  // Keep the native view on the page area. Hari's own menus, dialogs
   // and toasts would sit under it, so while one overlaps the page, the page
   // shows as a still picture and the native view hides (L-214).
   const shownId = tab.opened ? tab.id : null;
@@ -483,7 +483,7 @@ export function BrowserView({
     return () => window.clearTimeout(cap);
   }, [still]);
 
-  // Right-click on the page: freeze it, then open MonoCode's menu where the
+  // Right-click on the page: freeze it, then open Hari's menu where the
   // click was (L-215).
   useEffect(() => {
     if (!active || shownId == null) return;
@@ -936,7 +936,7 @@ export function BrowserView({
                 <Globe aria-hidden className="size-6 text-content/30" />
                 <p className="text-[13px] text-content/70">Search or type an address above.</p>
                 <p className="max-w-sm text-[12px] text-content/45">
-                  Right-click a link in a chat and pick Open in MonoCode to load it here.
+                  Right-click a link in a chat and pick Open in Hari to load it here.
                 </p>
               </div>
             )}

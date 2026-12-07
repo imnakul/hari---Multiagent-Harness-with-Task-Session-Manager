@@ -1,4 +1,4 @@
-// Fork (Hari, L-235): builds the phone app's icon set from public/monocode.png.
+// Fork (Hari, L-235): builds the phone app's icon set from public/hari.png.
 // The background is "frosted glass": the icon's own colours, blurred and
 // enlarged, seen through a milky pane with a light top edge and fine grain.
 // Run from mobile/: node scripts/hari-icons.mjs
@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const Jimp = require("jimp-compact");
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const source = join(root, "..", "public", "monocode.png");
+const source = join(root, "..", "public", "hari.png");
 const out = (name) => join(root, "assets", "images", name);
 const SIZE = 1024;
 

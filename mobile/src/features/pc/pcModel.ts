@@ -29,7 +29,7 @@ export type PcApp = {
   cpu?: number;
   memory: number;
   windows: number;
-  /** MonoCode itself: Close and End are refused. */
+  /** Hari itself: Close and End are refused. */
   self: boolean;
   /** Part of Windows: End is refused. */
   protected: boolean;
@@ -225,6 +225,6 @@ export function statsWantUntil(payload: unknown, now: number): number | null {
 /** Why a request failed, in words for the screen. */
 export function pcError(reason: unknown): string {
   const message = reason instanceof Error ? reason.message : String(reason);
-  if (/Unsupported mobile operation/i.test(message)) return "Update MonoCode on your computer to use this.";
+  if (/Unsupported mobile operation/i.test(message)) return "Update Hari on your computer to use this.";
   return message;
 }

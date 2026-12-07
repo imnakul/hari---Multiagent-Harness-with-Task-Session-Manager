@@ -22,7 +22,7 @@ export type FocusProjectGroup = {
   ids: string[];
 };
 
-const STORAGE_KEY = "monocode.focusGroupByProject.v1";
+const STORAGE_KEY = "hari.focusGroupByProject.v1";
 
 /** Projects in the order their first chat appears in the grid. */
 export function focusProjectGroups(

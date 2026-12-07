@@ -7,12 +7,12 @@ import { SessionScreen } from "@/features/sessions/SessionScreen";
 import { useConnectionStyles } from "@/features/connection/ConnectScreen";
 import { useAppLayout } from "@/features/settings/appLayout";
 import { readTabsMemory, tabRoute } from "@/features/tabs/tabsMemory";
-import { MonoHome } from "@/features/workspace/MonoHome";
+import { SakhaHome } from "@/features/workspace/SakhaHome";
 export default function Index() {
   const [layout] = useAppLayout();
-  // Monos only: the list of them, each chat pushed over it.
-  if (layout === "monos")
-    return <MonoHome />;
+  // Sakhas only: the list of them, each chat pushed over it.
+  if (layout === "sakhas")
+    return <SakhaHome />;
   if (layout === "tabs") return <TabsIndex />;
   return <WorkspaceIndex />;
 }
@@ -26,15 +26,15 @@ function TabsIndex() {
 
 function WorkspaceIndex() {
   const styles = useConnectionStyles();
-  const { projects, monos } = useWorkspace();
+  const { projects, sakhas } = useWorkspace();
   // Back where the user last was, while it is still on the phone.
   const last = readLastPlace(useConnection().pairing?.desktop.fingerprint);
   if (last?.kind === "project" && projects.some((project) => project.id === last.id))
     return (
       <Redirect href={{ pathname: "/project/[projectId]", params: { projectId: last.id } }} />
     );
-  if (last?.kind === "mono" && monos.some((mono) => mono.id === last.id))
-    return <Redirect href={{ pathname: "/mono/[monoId]", params: { monoId: last.id } }} />;
+  if (last?.kind === "sakha" && sakhas.some((sakha) => sakha.id === last.id))
+    return <Redirect href={{ pathname: "/sakha/[sakhaId]", params: { sakhaId: last.id } }} />;
   if (projects[0])
     return (
       <Redirect
@@ -44,10 +44,10 @@ function WorkspaceIndex() {
         }}
       />
     );
-  if (monos[0])
+  if (sakhas[0])
     return (
       <Redirect
-        href={{ pathname: "/mono/[monoId]", params: { monoId: monos[0].id } }}
+        href={{ pathname: "/sakha/[sakhaId]", params: { sakhaId: sakhas[0].id } }}
       />
     );
   return (
@@ -55,7 +55,7 @@ function WorkspaceIndex() {
       <View style={[styles.screen, { justifyContent: "center", gap: 24 }]}>
         <Text style={styles.title}>Make yourself at home.</Text>
         <Text style={styles.subtitle}>
-          Choose the projects and monos you want on your phone.
+          Choose the projects and sakhas you want on your phone.
         </Text>
         <Pressable
           style={styles.primary}

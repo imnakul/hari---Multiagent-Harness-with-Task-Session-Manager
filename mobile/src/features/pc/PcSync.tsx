@@ -68,7 +68,7 @@ export function PcSync(): null {
         if (!disposed) saveWakeCards(fingerprint, parseWakeCards(raw));
       })
       .catch((reason: unknown) => {
-        // An older MonoCode doesn't know it; Wake stays unavailable.
+        // An older Hari doesn't know it; Wake stays unavailable.
         console.warn("Computer: could not learn the network cards", reason);
       });
     return () => {

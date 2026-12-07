@@ -10,7 +10,7 @@ Tier: Large (provider event lifecycle, saved access state and session visibility
 Show ten recent provider conversations initially, page older rows with the existing
 Show more action, remove duplicate folder refresh buttons, retain cloud icons and
 show honest per-chat Claude RC status. Add real Operator Off without deleting
-history. Stream phone-started Claude turns into the same MonoCode chat while
+history. Stream phone-started Claude turns into the same Hari chat while
 preserving independent lifecycle/approvals. Investigate missing Session Manager
 cards for the two screenshot sessions.
 
@@ -21,11 +21,11 @@ cards for the two screenshot sessions.
   cursors and merge ordering rather than losing undisplayed account rows.
 - Folder and secondary-list refresh buttons duplicate the same refresh. Keep
   automatic discovery and the secondary-list control; remove the folder action.
-- MonoCode-retained cloud sessions already have a Cloud tasks section/icon.
-  User explicitly confirmed: only MonoCode-created cloud sessions for now.
+- Hari-retained cloud sessions already have a Cloud tasks section/icon.
+  User explicitly confirmed: only Hari-created cloud sessions for now.
   Other-device/account-wide cloud discovery stays out of scope.
 - List summaries contain no RC state; local Claude panes already have the chip.
-  Join native rows through MonoCode session mapping/current provider ID/account
+  Join native rows through Hari session mapping/current provider ID/account
   and use saved intent separately from confirmed live status (Paused after exit).
 - Operator access currently derives from any saved activation turn, so hiding a
   pill does not revoke it. Add a persisted explicit override, preserving legacy
@@ -36,7 +36,7 @@ cards for the two screenshot sessions.
   must use native events and isolated external-turn lifecycle, with unit protocol
   coverage and honest manual phone verification remaining.
 - Session Manager reads independent session_board_cards storage. Screenshot
-  says Gemini directly inserted completed sessions into sessions/monocode.db
+  says Gemini directly inserted completed sessions into sessions/hari.db
   instead of using the supported live session launch path. Board projection deliberately excludes idle history with no observed run
   outcome. Pinning is not consulted. Supported app/session-manager launch APIs
   create live workers and their run receipts; direct SQL inserts bypass them. Never
@@ -48,7 +48,7 @@ cards for the two screenshot sessions.
    and existing local features. Work on the same branch with existing components.
 2. Implement ten-row aggregate paging across configured accounts; Show more
    retains order/dedup, handles refresh, failure/retry and stale results. Reuse
-   the present list/button UI and keep MonoCode-created cloud task icons.
+   the present list/button UI and keep Hari-created cloud task icons.
 3. Remove only folder-inline refresh. Add compact RC labels to Claude list rows
    using confirmed connection state plus saved intent. Codex gets no false RC.
 4. Persist an ordered system-block Operator override through existing JSON
@@ -76,7 +76,7 @@ cards for the two screenshot sessions.
 
 - [x] Read repository agreement and initial source paths.
 - [x] Save durable implementation spec and index.
-- [x] Confirm final external-cloud discovery scope (MonoCode-created only).
+- [x] Confirm final external-cloud discovery scope (Hari-created only).
 - [x] Implement ten-row paging and list/refresh/RC polish.
 - [x] Implement persisted Operator override and real access revocation.
 - [x] Implement isolated live phone transcript events with regressions.
@@ -99,7 +99,7 @@ components and repository searches as in preceding work.
 ## Learnings
 
 Activation persistence, real permission revocation and the chip's appearance are
-separate concerns. Phone-turn completion must never settle a MonoCode-submitted
+separate concerns. Phone-turn completion must never settle a Hari-submitted
 turn; external tool activity must not inherit the previous turn's mutable state.
 
 ## Done
@@ -133,12 +133,12 @@ a worker ran. A real subsequent launch can create a recorded board run.
 - Pull this same branch and restart npm run tauri dev. Each enabled provider
   starts with ten local rows; Show more adds ten, refresh keeps the expansion,
   and the folder-inline refresh is gone while list refresh remains.
-- Confirm retained MonoCode cloud tasks carry the cloud icon; provider-account
+- Confirm retained Hari cloud tasks carry the cloud icon; provider-account
   cloud conversations created elsewhere are intentionally absent.
 - Claude list rows show RC Off/Connecting/On/Paused/Failed as appropriate.
   Confirm actual On through the provider; saved intent alone must show Paused.
 - In an existing RC chat, send from the phone: actual prompt, incremental reply
-  and tools/approvals should update MonoCode. Queue a local follow-up; it must
+  and tools/approvals should update Hari. Queue a local follow-up; it must
   start after phone completion and never inherit the phone result. Close/reopen
   to check persistence and no earlier-history duplicate. Disable/exit RC during
   phone work to check cleanup. This CLI wire behavior remains unprobed here.

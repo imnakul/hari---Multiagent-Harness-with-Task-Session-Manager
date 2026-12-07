@@ -10,8 +10,8 @@ User report 2026-11-18 (two screenshots). Locked decisions (discuss round, 2026-
 - Phone code blocks, tables and quotes get the desktop's block actions: Add task, Add to notes, Copy, in the desktop's order. Add Draft to Sessions stays on the desktop. Hidden while the reply streams.
 - **1A** A "Select text" button under each reply opens it as one selectable page (plain text, code in monospace). A selection shows Hari's own bar: Copy, Bookmark, Add to notes, Add task.
 - **3A** Command Code turns carry a standing line: keep working until the task is done; don't end a turn by announcing the next step.
-- Desktop Share panel: right-click on a link shows Open in default browser, Open in MonoCode browser, Copy link first, then the usual items. Left-click still follows Settings → Web links.
-- **4A** A bookmark button under each phone reply saves to the desktop's session Bookmarks list (set = accent colour); a bookmarked selection saves the quote. Hidden in Mono chats and when the desktop is too old.
+- Desktop Share panel: right-click on a link shows Open in default browser, Open in Hari browser, Copy link first, then the usual items. Left-click still follows Settings → Web links.
+- **4A** A bookmark button under each phone reply saves to the desktop's session Bookmarks list (set = accent colour); a bookmarked selection saves the quote. Hidden in Sakha chats and when the desktop is too old.
 
 ## Research
 
@@ -32,7 +32,7 @@ User report 2026-11-18 (two screenshots). Locked decisions (discuss round, 2026-
 ## Edge cases
 
 - A reply still streaming shows no block actions; a fold's muted prose shows none.
-- Mono chats and desktops without `catalog.bookmarks`: no bookmark button, no Bookmark in the selection bar.
+- Sakha chats and desktops without `catalog.bookmarks`: no bookmark button, no Bookmark in the selection bar.
 - The same quote bookmarked twice moves to the end instead of doubling; at most 300 bookmarks, as on desktop.
 - A desktop window that has the chat's panel open reloads on the phone's save; one that loaded it earlier but isn't watching re-reads before its next save, so the phone's bookmark isn't overwritten.
 - Plan turns and AI helper turns in Command Code don't get the keep-working line.
@@ -46,7 +46,7 @@ Phone:
 3. While a reply streams, no block actions; they appear when it finishes.
 4. Footer → Select text: the whole reply opens; drag across paragraphs and code; bar shows Copy, Bookmark, Add to notes, Add task; no keyboard appears.
 5. Footer bookmark: tap → accent; the desktop's session panel Bookmarks lists it; tap again → removed on both. Reopen the chat: state kept.
-6. Mono chat: no bookmark button.
+6. Sakha chat: no bookmark button.
 7. Long links and paths in normal text wrap.
 
 Desktop:

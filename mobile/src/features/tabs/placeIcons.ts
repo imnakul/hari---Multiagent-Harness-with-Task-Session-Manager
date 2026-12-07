@@ -1,4 +1,4 @@
-// Fork (Hari, L-412): the icon a project or Mono has on the arc, chosen on
+// Fork (Hari, L-412): the icon a project or Sakha has on the arc, chosen on
 // the phone and kept per desktop. None means its first letter.
 import Storage from "expo-sqlite/kv-store";
 import { useSyncExternalStore } from "react";

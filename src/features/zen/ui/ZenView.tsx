@@ -42,7 +42,7 @@ import {
   ProjectChatList,
   type FocusPickItem,
 } from "../../focus/ui/FocusPicker";
-import { MonoRailMascot } from "../../monos/ui/MonoRailMascot";
+import { SakhaRailMascot } from "../../sakhas/ui/SakhaRailMascot";
 import type { RecentProject } from "../../projects/model/recents";
 import {
   ProjectIcon,
@@ -84,11 +84,11 @@ import {
   saveZenChatsByProject,
   subscribeZenChatsByProject,
 } from "../model/zenWindow";
-import { useZenMonos, type ZenMonoEntry } from "./ZenMonos";
+import { useZenSakhas, type ZenSakhaEntry } from "./ZenSakhas";
 import { ZenSplit } from "./ZenSplit";
 
 const TOOLS: readonly {
-  id: Exclude<ZenTool, "monos">;
+  id: Exclude<ZenTool, "sakhas">;
   label: string;
   Icon: typeof MessageSquare;
 }[] = [
@@ -100,8 +100,8 @@ const TOOLS: readonly {
   { id: "phone", label: "Phone", Icon: SmartPhone },
 ];
 
-/** Mono buttons shown in the top bar; the rest go under More. */
-const ZEN_MONO_BUTTONS = 3;
+/** Sakha buttons shown in the top bar; the rest go under More. */
+const ZEN_SAKHA_BUTTONS = 3;
 
 const MENU_ROW =
   "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] text-content/80 transition-colors duration-100 hover:bg-content/5 hover:text-content focus-visible:bg-content/5 focus-visible:outline-none";
@@ -282,11 +282,11 @@ export type ZenViewProps = {
   focusedId?: string;
   tool: ZenTool;
   onToolChange: (tool: ZenTool) => void;
-  /** The Mono whose chat fills the panel while `tool` is "monos". */
-  monoId: string | null;
-  /** False when Monos are turned off: no Mono buttons. */
-  showMonos: boolean;
-  onOpenMono: (monoId: string) => void;
+  /** The Sakha whose chat fills the panel while `tool` is "sakhas". */
+  sakhaId: string | null;
+  /** False when Sakhas are turned off: no Sakha buttons. */
+  showSakhas: boolean;
+  onOpenSakha: (sakhaId: string) => void;
   pinned: boolean;
   onTogglePin: () => void;
   renderPane: (session: Session) => ReactNode;
@@ -323,7 +323,7 @@ type ZenCell = { id: string } | { pending: true };
 /**
  * Zen mode (fork, L-230): the window as a narrow panel beside other apps.
  * Up to four chats, two rows of one or two; Tasks, Notes, Automations and
- * Monos in slim layouts from the top bar.
+ * Sakhas in slim layouts from the top bar.
  */
 export function ZenView({
   rows,
@@ -334,9 +334,9 @@ export function ZenView({
   focusedId,
   tool,
   onToolChange,
-  monoId,
-  showMonos,
-  onOpenMono,
+  sakhaId,
+  showSakhas,
+  onOpenSakha,
   pinned,
   onTogglePin,
   renderPane,
@@ -371,14 +371,14 @@ export function ZenView({
     () => focusProjectItems(recents, marks),
     [recents, marks],
   );
-  const monos = useZenMonos();
-  // The open Mono was deleted (or Monos turned off): back to the chats.
-  const monoGone =
-    tool === "monos" &&
-    (!showMonos || !monoId || !monos.some((entry) => entry.mono.id === monoId));
+  const sakhas = useZenSakhas();
+  // The open Sakha was deleted (or Sakhas turned off): back to the chats.
+  const sakhaGone =
+    tool === "sakhas" &&
+    (!showSakhas || !sakhaId || !sakhas.some((entry) => entry.sakha.id === sakhaId));
   useEffect(() => {
-    if (monoGone) onToolChange("chat");
-  }, [monoGone, onToolChange]);
+    if (sakhaGone) onToolChange("chat");
+  }, [sakhaGone, onToolChange]);
 
   const grid = useMemo(() => zenGridOfRows(rows), [rows]);
   const ids = useMemo(() => grid.columns.flat(), [grid]);
@@ -595,11 +595,11 @@ export function ZenView({
         <div className="relative flex min-w-0 items-center gap-0.5">
           <SharedHoverHighlight />
           <ZenToolTabs tool={tool} onToolChange={onToolChange} />
-          {showMonos && monos.length > 0 ? (
-            <ZenMonoButtons
-              monos={monos}
-              openId={tool === "monos" ? monoId : null}
-              onOpen={onOpenMono}
+          {showSakhas && sakhas.length > 0 ? (
+            <ZenSakhaButtons
+              sakhas={sakhas}
+              openId={tool === "sakhas" ? sakhaId : null}
+              onOpen={onOpenSakha}
             />
           ) : null}
         </div>
@@ -1023,7 +1023,7 @@ function ZenToolTabs({
             x: tab.offsetLeft,
             width: tab.offsetWidth,
             shown: true,
-            // The first placement (and a return from a Mono) does not slide.
+            // The first placement (and a return from a Sakha) does not slide.
             glide: prev?.shown === true,
           }
         : prev && { ...prev, shown: false, glide: false },
@@ -1081,28 +1081,28 @@ function ZenToolTabs({
 }
 
 /**
- * Mono buttons after a divider (L-230): the first three as mascots, the rest
- * under More. Each opens that Mono's chat across the panel.
+ * Sakha buttons after a divider (L-230): the first three as mascots, the rest
+ * under More. Each opens that Sakha's chat across the panel.
  */
-function ZenMonoButtons({
-  monos,
+function ZenSakhaButtons({
+  sakhas,
   openId,
   onOpen,
 }: {
-  monos: readonly ZenMonoEntry[];
+  sakhas: readonly ZenSakhaEntry[];
   openId: string | null;
-  onOpen: (monoId: string) => void;
+  onOpen: (sakhaId: string) => void;
 }): ReactNode {
   const [moreOpen, setMoreOpen] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
-  const shown = monos.slice(0, ZEN_MONO_BUTTONS);
-  const rest = monos.slice(ZEN_MONO_BUTTONS);
-  const restOpen = rest.some((entry) => entry.mono.id === openId);
-  const button = ({ mono, look }: ZenMonoEntry) => {
-    const selected = mono.id === openId;
+  const shown = sakhas.slice(0, ZEN_SAKHA_BUTTONS);
+  const rest = sakhas.slice(ZEN_SAKHA_BUTTONS);
+  const restOpen = rest.some((entry) => entry.sakha.id === openId);
+  const button = ({ sakha, look }: ZenSakhaEntry) => {
+    const selected = sakha.id === openId;
     return (
       <button
-        key={mono.id}
+        key={sakha.id}
         type="button"
         aria-label={`${look.name} chat`}
         aria-pressed={selected}
@@ -1110,28 +1110,28 @@ function ZenMonoButtons({
         data-shared-hover-item
         data-shared-hover-preserve={selected ? "" : undefined}
         data-tauri-drag-region="false"
-        onClick={() => onOpen(mono.id)}
+        onClick={() => onOpen(sakha.id)}
         className={`relative grid size-6 shrink-0 place-items-center rounded-md transition-colors duration-150 ${
           selected ? "bg-selection" : ""
         }`}
       >
-        <MonoRailMascot name={look.mascot} color={look.color} className="size-4" />
+        <SakhaRailMascot name={look.mascot} color={look.color} className="size-4" />
       </button>
     );
   };
   return (
     <>
       <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-stroke" />
-      <div role="group" aria-label="Monos" className="flex min-w-0 items-center gap-0.5 overflow-hidden">
+      <div role="group" aria-label="Sakhas" className="flex min-w-0 items-center gap-0.5 overflow-hidden">
         {shown.map(button)}
         {rest.length > 0 ? (
           <button
             ref={more}
             type="button"
-            aria-label={`${rest.length} more Monos`}
+            aria-label={`${rest.length} more Sakhas`}
             aria-haspopup="menu"
             aria-expanded={moreOpen}
-            title="More Monos"
+            title="More Sakhas"
             data-shared-hover-item
             data-shared-hover-preserve={restOpen ? "" : undefined}
             data-tauri-drag-region="false"
@@ -1158,21 +1158,21 @@ function ZenMonoButtons({
             if (reason === "escape") more.current?.focus();
           }}
           role="menu"
-          aria-label="More Monos"
+          aria-label="More Sakhas"
           className="overflow-y-auto p-1"
         >
-          {rest.map(({ mono, look }) => (
+          {rest.map(({ sakha, look }) => (
             <button
-              key={mono.id}
+              key={sakha.id}
               type="button"
               role="menuitem"
               onClick={() => {
                 setMoreOpen(false);
-                onOpen(mono.id);
+                onOpen(sakha.id);
               }}
-              className={`${MENU_ROW} ${mono.id === openId ? "bg-selection text-content" : ""}`}
+              className={`${MENU_ROW} ${sakha.id === openId ? "bg-selection text-content" : ""}`}
             >
-              <MonoRailMascot name={look.mascot} color={look.color} className="size-4 shrink-0" />
+              <SakhaRailMascot name={look.mascot} color={look.color} className="size-4 shrink-0" />
               <span className="min-w-0 truncate">{look.name}</span>
             </button>
           ))}

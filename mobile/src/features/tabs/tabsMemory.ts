@@ -3,15 +3,15 @@
 import Storage from "expo-sqlite/kv-store";
 import { useSyncExternalStore } from "react";
 
-// Fork (Hari, L-422): More joins; Monos stays a tab, opened from More.
-export const TAB_NAMES = ["sessions", "share", "monos", "computer", "running", "more"] as const;
+// Fork (Hari, L-422): More joins; Sakhas stays a tab, opened from More.
+export const TAB_NAMES = ["sessions", "share", "sakhas", "computer", "running", "more"] as const;
 export type TabName = (typeof TAB_NAMES)[number];
 
-export type ArcKind = "sessions" | "monos";
+export type ArcKind = "sessions" | "sakhas";
 export type ArcState = { recent: string[]; selected: string };
 export type TabsMemory = { tab: TabName; arcs: Record<ArcKind, ArcState> };
 
-/** The arc's first circle, which shows every project (or Mono). */
+/** The arc's first circle, which shows every project (or Sakha). */
 export const ALL = "all";
 export const MAX_RECENT = 5;
 
@@ -21,7 +21,7 @@ export const emptyMemory = (): TabsMemory => ({
   tab: "sessions",
   arcs: {
     sessions: { recent: [], selected: ALL },
-    monos: { recent: [], selected: ALL },
+    sakhas: { recent: [], selected: ALL },
   },
 });
 
@@ -48,7 +48,7 @@ export function parseTabsMemory(raw: string | null): TabsMemory {
     const arcRecord = typeof arcs === "object" && arcs !== null ? (arcs as Record<string, unknown>) : {};
     return {
       tab: isTabName(tab) ? tab : "sessions",
-      arcs: { sessions: parseArc(arcRecord.sessions), monos: parseArc(arcRecord.monos) },
+      arcs: { sessions: parseArc(arcRecord.sessions), sakhas: parseArc(arcRecord.sakhas) },
     };
   } catch {
     return emptyMemory();
@@ -160,7 +160,7 @@ export function pruneArc(fingerprint: string, kind: ArcKind, existingIds: Readon
 /** Route file for a tab. Share and Computer carry `-tab` so they don't share a URL with the root `/share` and `/computer`. */
 export function tabRoute(
   name: TabName,
-): "sessions" | "share-tab" | "monos" | "computer-tab" | "running" | "more" {
+): "sessions" | "share-tab" | "sakhas" | "computer-tab" | "running" | "more" {
   return name === "share" || name === "computer" ? `${name}-tab` : name;
 }
 

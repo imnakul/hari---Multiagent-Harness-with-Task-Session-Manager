@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 const root = fileURLToPath(new URL("../../../src-tauri/src", import.meta.url));
 
 // macOS-only modules: not built or checked on this Windows fork.
-const macOnly = new Set(["macos.rs", "macos_background.rs", "mono_chat.rs", "trackpad_zoom.rs"]);
+const macOnly = new Set(["macos.rs", "macos_background.rs", "sakha_chat.rs", "trackpad_zoom.rs"]);
 
 // Commands only the quick composer and its Git popup call. Those are windows of
 // their own and never hold a Browser page.

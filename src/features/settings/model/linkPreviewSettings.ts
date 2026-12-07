@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
  */
 export type LinkPreviewMode = "off" | "hover" | "always";
 
-export const LINK_PREVIEW_MODE_KEY = "monocode.linkPreviewMode";
+export const LINK_PREVIEW_MODE_KEY = "hari.linkPreviewMode";
 export const LINK_PREVIEW_MODE_DEFAULT: LinkPreviewMode = "hover";
 
 /**
@@ -18,7 +18,7 @@ export const LINK_PREVIEW_MODE_DEFAULT: LinkPreviewMode = "hover";
  */
 export type LinkCardStyle = "compact" | "wide" | "large" | "large-side";
 
-export const LINK_CARD_STYLE_KEY = "monocode.linkCardStyle";
+export const LINK_CARD_STYLE_KEY = "hari.linkCardStyle";
 export const LINK_CARD_STYLE_DEFAULT: LinkCardStyle = "compact";
 
 /** One choice kept in localStorage and shared live by every window. */
@@ -82,7 +82,7 @@ function storedChoice<T extends string>(
 
 const mode = storedChoice<LinkPreviewMode>(
   LINK_PREVIEW_MODE_KEY,
-  "monocode:linkpreviewmodechange",
+  "hari:linkpreviewmodechange",
   ["off", "hover", "always"],
   LINK_PREVIEW_MODE_DEFAULT,
 );
@@ -93,7 +93,7 @@ export const useLinkPreviewMode = mode.use;
 
 const cardStyle = storedChoice<LinkCardStyle>(
   LINK_CARD_STYLE_KEY,
-  "monocode:linkcardstylechange",
+  "hari:linkcardstylechange",
   ["compact", "wide", "large", "large-side"],
   LINK_CARD_STYLE_DEFAULT,
 );

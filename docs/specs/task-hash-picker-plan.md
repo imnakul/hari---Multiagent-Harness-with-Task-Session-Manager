@@ -11,7 +11,7 @@ way `!` inserts a saved prompt (L-60).
 
 ## User story
 
-As a MonoCode user, I want to type `#` in the chat composer and pick a Todo task, so that its
+As a Hari user, I want to type `#` in the chat composer and pick a Todo task, so that its
 title and description go into my prompt without leaving the chat.
 
 ## Acceptance criteria

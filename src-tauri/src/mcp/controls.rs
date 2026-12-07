@@ -85,7 +85,7 @@ fn set_enabled(
     let selected = std::fs::canonicalize(&row.config_path).map_err(|error| error.to_string())?;
     if provider == "claude" && scope == "user" {
         // Fork (L-362): Claude's own servers switch on per project in
-        // MonoCode's list; switching on also clears Claude's own off choice.
+        // Hari's list; switching on also clears Claude's own off choice.
         super::on_demand::set_on(home, project, name, enabled)?;
         if !enabled {
             return Ok(());
@@ -93,7 +93,7 @@ fn set_enabled(
     }
     if provider == "codex" {
         // Fork (L-473): the switch means "on for this project". Off is kept in
-        // MonoCode's list and passed at launch; the file is touched only to
+        // Hari's list and passed at launch; the file is touched only to
         // undo a server that the file itself turned off.
         super::on_demand::set_listed(home, project, "codex", name, !enabled)?;
         if !enabled {
@@ -102,7 +102,7 @@ fn set_enabled(
         return update_file(&selected, |raw| edit_codex_if_off(raw, name));
     }
     if provider == "claude" {
-        // Fork (L-272): a MonoCode account's row toggles in that account's file.
+        // Fork (L-272): a Hari account's row toggles in that account's file.
         let home_config = home.join(".claude.json");
         let path = super::claude_disable_source(&home_config, claude_accounts, &row.config_path);
         update_file(path, |raw| {

@@ -1,11 +1,11 @@
 /**
- * Fork (L-274): what Aside's "Ask Aside" panel sends to MonoCode's local
+ * Fork (L-274): what Aside's "Ask Aside" panel sends to Hari's local
  * OpenAI-compatible endpoint, read without trusting it.
  *
  * Aside resends the whole chat on every request and names no conversation, so
  * each request is classified here: the chat-title and memory-extraction
  * requests are answered without a CLI, and a turn yields the newest user text
- * plus what MonoCode needs to find or rebuild the session it belongs to.
+ * plus what Hari needs to find or rebuild the session it belongs to.
  */
 
 export type AsideRole = "system" | "developer" | "user" | "assistant" | "tool";
@@ -122,7 +122,7 @@ function readContent(content: unknown): Omit<AsideMessage, "role"> {
 }
 
 /**
- * The request as far as MonoCode uses it.
+ * The request as far as Hari uses it.
  * @throws Error with a message Aside can show when the body is malformed.
  */
 export function parseAsideRequest(body: unknown): AsideRequest {
@@ -326,7 +326,7 @@ export type AsidePromptParts = {
   history: boolean;
 };
 
-/** A sent prompt without the parts MonoCode added, for the user's bubble. */
+/** A sent prompt without the parts Hari added, for the user's bubble. */
 export function splitAsidePrompt(prompt: string): AsidePromptParts {
   const history = HISTORY_PART.test(prompt);
   const text = history ? prompt.replace(HISTORY_PART, "") : prompt;
@@ -342,7 +342,7 @@ export function splitAsidePrompt(prompt: string): AsidePromptParts {
   };
 }
 
-/** The first message of a session that picks up a chat MonoCode never saw. */
+/** The first message of a session that picks up a chat Hari never saw. */
 export function promptWithHistory(prompt: string, history: string): string {
   if (!history) return prompt;
   return `Earlier in this Aside chat:\n\n<aside_history>\n${history}\n</aside_history>\n\n${prompt}`;

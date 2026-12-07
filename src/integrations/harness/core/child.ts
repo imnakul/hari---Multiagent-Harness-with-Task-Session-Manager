@@ -42,20 +42,20 @@ export function readHarnessTextFile(path: string): Promise<string> {
   });
 }
 
-export function prepareMonoCodexStore(
+export function prepareSakhaCodexStore(
   providerAccountId?: string,
   threadId?: string,
 ): Promise<{ home: string; hasThread: boolean }> {
-  return invoke("codex_mono_store_prepare", { providerAccountId, threadId });
+  return invoke("codex_sakha_store_prepare", { providerAccountId, threadId });
 }
 
-export function copyMonoCodexThreads(
+export function copySakhaCodexThreads(
   providerAccountId: string | undefined,
   threadId: string,
   paths: string[],
   sqliteHome?: string,
 ): Promise<void> {
-  return invoke("codex_mono_store_copy", {
+  return invoke("codex_sakha_store_copy", {
     providerAccountId,
     threadId,
     paths,
@@ -79,11 +79,11 @@ export function transferProviderSession(
   });
 }
 
-export function restoreMonoCodexAgentState(
+export function restoreSakhaCodexAgentState(
   providerAccountId: string | undefined,
   threadId: string,
 ): Promise<void> {
-  return invoke("codex_mono_store_restore_agent_state", {
+  return invoke("codex_sakha_store_restore_agent_state", {
     providerAccountId,
     threadId,
   });
@@ -372,7 +372,7 @@ export async function spawnChild(
   cwd: string,
   account?: { provider: "claude" | "codex"; id: string },
   binaryProvider?: ConfigurableBinaryProvider,
-  codexStore?: "mono",
+  codexStore?: "sakha",
   /** `devin acp` only: start with an approval rule for every edit. */
   devinAskEdits?: boolean,
 ): Promise<void> {
@@ -394,7 +394,7 @@ export async function spawnChild(
     ...(devinAskEdits ? { devinAskEdits } : {}),
   });
   if (typeof pid !== "number" || pid <= 0) return;
-  const knownContext = traceContextFor(sessionId) ?? (binaryProvider && sessionId.startsWith("monocode-") ? helperTraceContext(binaryProvider) : undefined);
+  const knownContext = traceContextFor(sessionId) ?? (binaryProvider && sessionId.startsWith("hari-") ? helperTraceContext(binaryProvider) : undefined);
   const provider = knownContext?.provider ?? binaryProvider ?? account?.provider;
   if (provider) {
     if (knownContext) knownContext.processId = `${sessionId}:${pid}`;
@@ -637,7 +637,7 @@ export function inspectHarnessBinary(
   });
 }
 
-/** Runs the CLI's own self-update against the binary MonoCode uses. */
+/** Runs the CLI's own self-update against the binary Hari uses. */
 export async function updateHarnessCli(
   provider: ConfigurableBinaryProvider,
 ): Promise<void> {

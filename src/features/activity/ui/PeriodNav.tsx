@@ -19,7 +19,7 @@ const SCOPES: { id: ActivityScope; label: string }[] = [
 ];
 
 const SOURCE_LABELS: Record<ActivitySource, string> = {
-  monocode: "MonoCode",
+  hari: "Hari",
   browser: "Browser",
   other: "Other apps",
   phone: "Phone",

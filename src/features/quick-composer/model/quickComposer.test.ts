@@ -120,11 +120,11 @@ describe("orderQuickProjects", () => {
 });
 
 describe("filterQuickProjects", () => {
-  const projects = ["/Users/me/code/monocode", "/Users/me/work/api"];
+  const projects = ["/Users/me/code/hari", "/Users/me/work/api"];
 
   it("matches the project name or its parent folder", () => {
-    expect(filterQuickProjects(projects, "mono")).toEqual([
-      "/Users/me/code/monocode",
+    expect(filterQuickProjects(projects, "har")).toEqual([
+      "/Users/me/code/hari",
     ]);
     expect(filterQuickProjects(projects, "work")).toEqual([
       "/Users/me/work/api",

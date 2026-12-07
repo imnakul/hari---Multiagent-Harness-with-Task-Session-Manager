@@ -62,7 +62,7 @@ pub struct ProcessDetail {
     gpu: Option<f64>,
 }
 
-/// MonoCode's own process tree (host plus WebView2 or WebKit helpers), minus the
+/// Hari's own process tree (host plus WebView2 or WebKit helpers), minus the
 /// chat and terminal trees listed separately. Read failures are counted, not hidden,
 /// so one sandboxed helper cannot blank the whole total.
 #[derive(Debug, PartialEq, Serialize)]

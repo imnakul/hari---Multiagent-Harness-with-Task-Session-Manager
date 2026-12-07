@@ -181,7 +181,7 @@ export function commandCodeUsage(value: unknown): ProcessedUsage | undefined {
   };
 }
 
-/** MonoCode tool kinds (ACP names), so rows get the right icon and preview. */
+/** Hari tool kinds (ACP names), so rows get the right icon and preview. */
 export function commandCodeToolKind(name: string): string {
   switch (name) {
     case "read_file":

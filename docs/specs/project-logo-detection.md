@@ -14,12 +14,12 @@ As a user, I want each project to show its own logo (the one its app or site use
 - AC-6: The phone asks by project ID only (`project.logo`); the desktop answers with that project's logo drawn as a PNG, 128 px on its longest edge, keeping transparency.
 
 ## Design
-- Desktop: `src-tauri/src/project_logo.rs` (`find_project_logo`, `detect_project_logo`); `src/features/projects/model/projectLogos.ts` (`detectProjectLogos`, `findProjectLogo`); source per project in `monocode:tab-group:logo-sources` (`found` / `off` / none); `useProjectLogoDetection` in `App.tsx`; Search button in `TabGroupMenu.tsx`.
+- Desktop: `src-tauri/src/project_logo.rs` (`find_project_logo`, `detect_project_logo`); `src/features/projects/model/projectLogos.ts` (`detectProjectLogos`, `findProjectLogo`); source per project in `hari:tab-group:logo-sources` (`found` / `off` / none); `useProjectLogoDetection` in `App.tsx`; Search button in `TabGroupMenu.tsx`.
 - Phone link: `mobileCatalog` sends `logo` (hash of the file path + display revision) per project; `mobileProjectLogo.ts` rasterizes through `<img>` + canvas; `project.logo` is routed like `project.changes` in `mobile_access.rs`.
 - Hari: `mobile/src/features/workspace/projectLogos.ts` (cache by ID + token, validated reply), `ProjectIcon.tsx`.
 
 ## Out of scope
-Remote projects; Mono avatars; uploading a logo from the phone.
+Remote projects; Sakha avatars; uploading a logo from the phone.
 
 ## Manual checks
 See the L-428 changelog entry and the task report.

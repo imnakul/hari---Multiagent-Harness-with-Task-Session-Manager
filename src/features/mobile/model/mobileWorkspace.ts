@@ -57,7 +57,7 @@ import {
   loadPinnedProjects,
   sameProjectPath,
 } from "../../projects/model/recents";
-import { listMonos, monoLook, monoState } from "../../monos/model/mono";
+import { listSakhas, sakhaLook, sakhaState } from "../../sakhas/model/sakha";
 import { displayPath, pathKey, projectName } from "../../../shared/lib/paths";
 import {
   getSession,
@@ -75,11 +75,11 @@ import {
   newDefaultSession,
   sessionDisplayTitle,
   type HarnessId,
-  type MonoSpawnedSession,
+  type SakhaSpawnedSession,
   type RuntimeMode,
   type Session,
 } from "../../sessions/model/session";
-import { launchedSessionState } from "../../monos/model/monoSpawnedSessions";
+import { launchedSessionState } from "../../sakhas/model/sakhaSpawnedSessions";
 import {
   isPickerProviderVisible,
   mergeModelSettings,
@@ -178,14 +178,14 @@ export async function mobileCatalog(
   live: readonly Session[],
   runtimeMode?: RuntimeMode,
 ) {
-  const roster = listMonos();
+  const roster = listSakhas();
   // Labels load once per window; a failed load just leaves titles plain.
   await loadSessionMetadataFor("").catch(() => null);
   const paths = [
     ...new Set([
       ...loadRecents().map((project) => project.path),
       ...loadPinnedProjects(),
-      ...roster.flatMap((mono) => mono.projects),
+      ...roster.flatMap((sakha) => sakha.projects),
     ]),
   ].filter((path) => path && path !== "~");
   const colors = loadTabGroupColors();
@@ -252,7 +252,7 @@ export async function mobileCatalog(
       session.inboxAsk ||
       session.orchestrationLeadId ||
       session.sidebarHidden ||
-      roster.some((mono) => mono.sessionId === session.id)
+      roster.some((sakha) => sakha.sessionId === session.id)
     )
       continue;
     const chat =
@@ -281,12 +281,12 @@ export async function mobileCatalog(
         live: true,
       });
   }
-  const monos = await Promise.all(
-    roster.map(async (mono) => {
+  const sakhas = await Promise.all(
+    roster.map(async (sakha) => {
       const session =
-        live.find((session) => session.id === mono.sessionId) ??
-        (mono.sessionId
-          ? await getSession(mono.sessionId).catch(() => undefined)
+        live.find((session) => session.id === sakha.sessionId) ??
+        (sakha.sessionId
+          ? await getSession(sakha.sessionId).catch(() => undefined)
           : undefined);
       const messages = session ? mobileMessages(session) : [];
       const last = messages[messages.length - 1];
@@ -295,16 +295,16 @@ export async function mobileCatalog(
             ?.startedAt ?? 0)
         : 0;
       return {
-        id: mono.id,
-        name: monoLook(mono).name,
-        mascot: mono.mascot,
-        color: mono.color,
-        projectIds: mono.projects.map(mobileProjectId),
+        id: sakha.id,
+        name: sakhaLook(sakha).name,
+        mascot: sakha.mascot,
+        color: sakha.color,
+        projectIds: sakha.projects.map(mobileProjectId),
         unread: 0,
-        status: session ? monoState(session).status : "idle",
+        status: session ? sakhaState(session).status : "idle",
         busy: !!session?.busy,
-        live: live.some((current) => current.id === mono.sessionId),
-        sessionId: mono.sessionId,
+        live: live.some((current) => current.id === sakha.sessionId),
+        sessionId: sakha.sessionId,
         harness: session?.harness,
         model: session?.model,
         lastMessage: last?.text ?? "",
@@ -314,7 +314,7 @@ export async function mobileCatalog(
   );
   return {
     projects: [chats, ...projects],
-    monos,
+    sakhas,
     sessions: [...sessions.values()].sort((a, b) => b.updatedAt - a.updatedAt),
     // Fork (Hari, L-236): the phone draws link cards as this window's settings say.
     linkPreviews: { mode: loadLinkPreviewMode(), cardStyle: loadLinkCardStyle() },
@@ -370,10 +370,10 @@ export function mobileMessages(session: Session) {
     .map((block) => ({ id: block.id, role: block.role, text: block.text }));
 }
 /**
- * A session a Mono started, as its card shows it. One the desktop no longer
+ * A session a Sakha started, as its card shows it. One the desktop no longer
  * has open cannot be running, so it reads as done, as on the desktop.
  */
-function mobileLaunch(launch: MonoSpawnedSession, live: readonly Session[]) {
+function mobileLaunch(launch: SakhaSpawnedSession, live: readonly Session[]) {
   const session = live.find((entry) => entry.id === launch.sessionId);
   return {
     id: launch.sessionId,
@@ -389,23 +389,23 @@ function mobileLaunch(launch: MonoSpawnedSession, live: readonly Session[]) {
  * open is read from disk once into `saved` and reused from there: it cannot
  * change until it opens, and then the live copy wins.
  */
-/** The session behind a phone conversation ID: a session's own, or `mono:<id>`. */
+/** The session behind a phone conversation ID: a session's own, or `sakha:<id>`. */
 export async function conversationSession(
   id: string,
   live: readonly Session[],
   saved?: Map<string, Session>,
 ) {
-  const mono = id.startsWith("mono:")
-    ? listMonos().find((mono) => mono.id === id.slice(5))
+  const sakha = id.startsWith("sakha:")
+    ? listSakhas().find((sakha) => sakha.id === id.slice(5))
     : undefined;
-  if (id.startsWith("mono:") && !mono)
-    throw new Error("Mono is no longer available");
-  const sessionId = mono ? mono.sessionId : id;
+  if (id.startsWith("sakha:") && !sakha)
+    throw new Error("Sakha is no longer available");
+  const sessionId = sakha ? sakha.sessionId : id;
   const session = sessionId
     ? (live.find((session) => session.id === sessionId) ??
       (await readSaved(sessionId, saved)))
     : undefined;
-  return { mono, session };
+  return { sakha, session };
 }
 
 /** Fork (Hari, L-268): an image the user sent in this conversation, sized for the phone. */
@@ -433,18 +433,18 @@ export async function mobileConversation(
   saved?: Map<string, Session>,
   range?: (turnIds: string[]) => [number, number],
 ) {
-  const { mono, session } = await conversationSession(id, live, saved);
+  const { sakha, session } = await conversationSession(id, live, saved);
   return {
     id,
     messages: session ? mobileMessages(session) : [],
     turns: session
       ? mobileTranscript(session, {
           busy: !!session.busy,
-          mono: mono ? { name: monoLook(mono).name } : undefined,
+          sakha: sakha ? { name: sakhaLook(sakha).name } : undefined,
           pendingQuestion: !!session.pendingQuestion,
           backgroundTasks: session.backgroundTasks,
-          ...(mono
-            ? { launch: (launch: MonoSpawnedSession) => mobileLaunch(launch, live) }
+          ...(sakha
+            ? { launch: (launch: SakhaSpawnedSession) => mobileLaunch(launch, live) }
             : {}),
           range,
         })
@@ -452,7 +452,7 @@ export async function mobileConversation(
     busy: !!session?.busy,
     usageLimit: session ? mobileUsageLimit(session) : null,
     // Fork (Hari, L-238): what waits to send, for the strip above the phone's composer.
-    queue: session ? mobileQueue(session, !!mono) : null,
+    queue: session ? mobileQueue(session, !!sakha) : null,
     // What the agent asks, for the phone to answer as the desktop's card does.
     question: session?.pendingQuestion
       ? {
@@ -482,10 +482,10 @@ export async function mobileModels(
   );
   let current: Session | undefined;
   if (params.conversationId) {
-    const mono = params.conversationId.startsWith("mono:")
-      ? listMonos().find((mono) => mono.id === params.conversationId!.slice(5))
+    const sakha = params.conversationId.startsWith("sakha:")
+      ? listSakhas().find((sakha) => sakha.id === params.conversationId!.slice(5))
       : undefined;
-    const sessionId = mono ? mono.sessionId : params.conversationId;
+    const sessionId = sakha ? sakha.sessionId : params.conversationId;
     current = sessionId
       ? (live.find((session) => session.id === sessionId) ??
         (await readSaved(sessionId, saved)) ??
@@ -692,7 +692,7 @@ function mobileProjectPaths() {
   return [
     ...loadRecents().map((project) => project.path),
     ...loadPinnedProjects(),
-    ...listMonos().flatMap((mono) => mono.projects),
+    ...listSakhas().flatMap((sakha) => sakha.projects),
   ];
 }
 

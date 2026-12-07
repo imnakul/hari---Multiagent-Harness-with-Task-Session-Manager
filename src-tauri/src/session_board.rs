@@ -662,7 +662,7 @@ mod tests {
     #[test]
     fn card_data_and_hide_state_survive_close_and_reopen() {
         let path = std::env::temp_dir().join(format!(
-            "monocode-session-board-{}.sqlite",
+            "hari-session-board-{}.sqlite",
             uuid::Uuid::new_v4()
         ));
         {

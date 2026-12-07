@@ -45,7 +45,7 @@ function report(cause: unknown) {
 }
 
 /**
- * Fork (L-215): MonoCode's right-click menu over a Browser page, opened where
+ * Fork (L-215): Hari's right-click menu over a Browser page, opened where
  * the page was clicked. The page shows frozen behind it (L-214).
  */
 export function BrowserContextMenu({

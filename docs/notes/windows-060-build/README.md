@@ -7,7 +7,7 @@ are absent here. No merge, commit, push, installation or desktop UI automation p
 
 ## Artifact
 
-`E:\Developing\Installable versions\MonoCode_0.6.0_x64-setup.exe`
+`E:\Developing\Installable versions\Hari_0.6.0_x64-setup.exe`
 
 11,446,927 bytes. SHA-256 `D882E9B35CABD9C2D19EB3509311EE677770B51B1DB0DF4FC36B50179DFF50E2`.
 Unsigned; archive matches target/release/bundle/nsis original. App FileVersion/ProductVersion are 0.6.0.

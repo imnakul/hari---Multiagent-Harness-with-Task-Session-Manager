@@ -41,13 +41,13 @@ const state: UsageLimitState = {
   canAutoResume: true,
   resumeAtReset: false,
   resetLabel: "Resets tomorrow at 9 AM",
-  limitation: "Keep Monocode running on desktop",
+  limitation: "Keep Hari running on desktop",
 };
 const render = (patch: Partial<UsageLimitState> = {}) =>
   act(() =>
     root.render(
       <UsageLimitCard
-        conversationId="mono:fixture"
+        conversationId="sakha:fixture"
         state={{ ...state, ...patch }}
       />,
     ),
@@ -61,7 +61,7 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => act(() => root.unmount()));
-it("renders desktop reset data and invokes desktop manual and automatic actions for Mono conversations", async () => {
+it("renders desktop reset data and invokes desktop manual and automatic actions for Sakha conversations", async () => {
   render();
   expect(container.textContent).toContain(state.resetLabel);
   expect(container.textContent).toContain(state.limitation);
@@ -69,7 +69,7 @@ it("renders desktop reset data and invokes desktop manual and automatic actions 
     buttons()[0].click();
   });
   expect(desktop.recoverUsage).toHaveBeenLastCalledWith(
-    "mono:fixture",
+    "sakha:fixture",
     state,
     undefined,
   );
@@ -77,7 +77,7 @@ it("renders desktop reset data and invokes desktop manual and automatic actions 
     buttons()[1].click();
   });
   expect(desktop.recoverUsage).toHaveBeenLastCalledWith(
-    "mono:fixture",
+    "sakha:fixture",
     state,
     true,
   );
@@ -86,7 +86,7 @@ it("renders desktop reset data and invokes desktop manual and automatic actions 
     buttons()[1].click();
   });
   expect(desktop.recoverUsage).toHaveBeenLastCalledWith(
-    "mono:fixture",
+    "sakha:fixture",
     { ...state, resumeAtReset: true },
     false,
   );

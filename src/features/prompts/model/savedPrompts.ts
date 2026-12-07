@@ -25,9 +25,9 @@ export type SavedPromptUpsert = {
 };
 
 /** Emitted by the backend to every window after a save or delete. */
-export const PROMPTS_CHANGED_EVENT = "monocode:prompts-changed";
+export const PROMPTS_CHANGED_EVENT = "hari:prompts-changed";
 /** Asks the app to open the Save prompt dialog with `{ text }`. */
-export const SAVE_PROMPT_REQUEST_EVENT = "monocode:save-prompt-request";
+export const SAVE_PROMPT_REQUEST_EVENT = "hari:save-prompt-request";
 /** The character that opens the saved-prompt picker in a composer. */
 export const PROMPT_TRIGGER = "!";
 

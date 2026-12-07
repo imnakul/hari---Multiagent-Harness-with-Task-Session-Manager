@@ -1,12 +1,12 @@
-# MonoCode feature tracker — T3 parity & gaps
+# Hari feature tracker — T3 parity & gaps
 
 Living document: what T3 Code (HARI reference, `E:\Developing\OpenSource\hari-orchaestrator-t3code`)
-does that MonoCode doesn't yet, what was verified as identical, and what is
+does that Hari doesn't yet, what was verified as identical, and what is
 planned. Reference repo is read-only — borrow ideas, never modify it.
 
 ---
 
-## 1. T3 vs MonoCode — no protocol difference (verified 2026-09-04)
+## 1. T3 vs Hari — no protocol difference (verified 2026-09-04)
 
 I diffed the live wire traffic for the Codex integration while diagnosing the
 Windows `codex-code-mode-host` failure, and the two apps speak **byte-identical
@@ -24,14 +24,14 @@ protocol**:
 T3 has **zero** code-mode-host handling (verified by search — no reference to
 `code-mode-host`, `plugin-appserver`, or host installation anywhere in
 `apps/server/src`). It would fail tool execution on the incomplete
-sandbox-bin binary exactly the way MonoCode did; its "works" is
+sandbox-bin binary exactly the way Hari did; its "works" is
 probe/catalog/auth level (initialize, `account/read`, `model/list`,
 `skills/list` all succeed without the host — proven live).
 
-**The real T3 gap is only the config surface**, all implementable in MonoCode
+**The real T3 gap is only the config surface**, all implementable in Hari
 with no platform difference (it's just spawn env/args + settings):
 
-| T3 config surface | MonoCode today |
+| T3 config surface | Hari today |
 |---|---|
 | Multiple provider **instances** (e.g. two Codex accounts) | One instance per harness id |
 | Per-instance display name | Fixed `HARNESS_TITLE` |
@@ -44,7 +44,7 @@ with no platform difference (it's just spawn env/args + settings):
 
 Related finding: T3's model parser keeps **every** `model/list` row (no
 `hidden` filter) and tags non-current slugs legacy via a hardcoded set.
-MonoCode dropped `hidden === true` rows; since 2026-09-04 it keeps them with
+Hari dropped `hidden === true` rows; since 2026-09-04 it keeps them with
 a ` (legacy)` suffix instead (see `codexCatalog.ts`).
 
 Codex host-binary note (Windows): codex ≥ 0.151 needs
@@ -63,7 +63,7 @@ Status: `missing` · `planned` · `in-progress` · `done` · `research-needed`.
 
 | # | Feature | Status | Notes |
 |---|---|---|---|
-| 1 | Windows integrated terminal (ConPTY) | `implemented, pending in-app check` | `portable-pty` 0.9.0 (MIT), `#[cfg(windows)]` only; unix path untouched. Worktree `mono-clone-term`, branch `feature/windows-terminal`. Gates: `cargo test` 160 pass (+5 new, incl. live ConPTY echo smoke), `vitest` 1091 pass, `tsc`/`fmt`/`clippy` clean, same 13 pre-existing CRLF failures. Left for GUI run: open a terminal tab, resize, kill; parent-process watch for flashing consoles; weigh exe. See §3. |
+| 1 | Windows integrated terminal (ConPTY) | `implemented, pending in-app check` | `portable-pty` 0.9.0 (MIT), `#[cfg(windows)]` only; unix path untouched. Worktree `hari-term`, branch `feature/windows-terminal`. Gates: `cargo test` 160 pass (+5 new, incl. live ConPTY echo smoke), `vitest` 1091 pass, `tsc`/`fmt`/`clippy` clean, same 13 pre-existing CRLF failures. Left for GUI run: open a terminal tab, resize, kill; parent-process watch for flashing consoles; weigh exe. See §3. |
 | 2 | Kanban mode (parallel agents + git worktrees) | `planned` | T3 runs agents in isolated worktrees from its Node server. Ours: spawn per-agent CLI children with `cwd` = worktree + reuse session plumbing. Needs worktree create/cleanup UX. |
 | 3 | Connectors (Telegram / Slack / Discord / chat bridges) | `planned` | T3: `cline connect`-style adapters. Ours: CLIs already expose connectors (`cline connect`); needs a settings surface + background hosting story. |
 | 4 | Inbuilt browser / preview | `planned` | T3: Electron `WebContentsView` preview. Tauri has no embedded browser view; options: `window.open` popup windows, sidecar webview, or external preview URL + opener. Needs research. |
@@ -96,6 +96,6 @@ Status: `missing` · `planned` · `in-progress` · `done` · `research-needed`.
   parent-process watch per `docs/notes/windows-provider-stabilization.md` §8).
 - Frontend: untouched (same commands/events). `pty_status` keeps returning
   `foreground: None` on Windows.
-- Verify: `cargo test -p monocode pty` (new shell-chain unit tests) +
+- Verify: `cargo test -p hari pty` (new shell-chain unit tests) +
   full `vitest` + `tsc` + live `pwsh echo/resize/kill` smoke with orphan
-  watch. Compare `monocode.exe` size before/after.
+  watch. Compare `hari.exe` size before/after.

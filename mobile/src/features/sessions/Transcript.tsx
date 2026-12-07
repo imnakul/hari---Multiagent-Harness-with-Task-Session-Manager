@@ -69,7 +69,7 @@ const NO_TURNS: Turn[] = [];
 /**
  * Chat transcript with ChatGPT-style anchoring: the latest user message sits
  * just under the header, with blank space below it for the reply to stream into.
- * A Mono's chat, as on desktop, skips the anchoring and sits at the bottom.
+ * A Sakha's chat, as on desktop, skips the anchoring and sits at the bottom.
  *
  * Per the keyboard-controller chat guide, that space is `blankSpace`: the viewport
  * minus everything from the anchor message down. It is a minimum inset, so the
@@ -106,7 +106,7 @@ export function Transcript({
   loadOlder?: () => Promise<void>;
 }) {
   const colors = useColors();
-  // A Mono's screen names its conversation here without the error sheet's actions.
+  // A Sakha's screen names its conversation here without the error sheet's actions.
   const outerConversation = use(TranscriptConversation);
   const { top, bottom } = useSessionLayout();
   // On a pushed screen the turns are drawn once the push starts, or the
@@ -451,7 +451,7 @@ export function Transcript({
     jump.visible.set(withTiming(show ? 1 : 0, { duration: 160 }));
   };
 
-  // A Mono's chat follows its reply down while the reader is at the end.
+  // A Sakha's chat follows its reply down while the reader is at the end.
   const atEnd = useRef(true);
   const follow = () => {
     if (!agent || !atEnd.current || pendingScroll.current || handsOn()) return;

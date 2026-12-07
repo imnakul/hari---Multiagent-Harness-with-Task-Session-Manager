@@ -39,88 +39,88 @@ afterEach(() => {
 
 describe.each([
   [
-    "monocode.tabAnimationsEnabled",
+    "hari.tabAnimationsEnabled",
     settings.loadTabAnimationsEnabled,
     settings.saveTabAnimationsEnabled,
     false,
     undefined,
   ],
   [
-    "monocode.composerRunner",
+    "hari.composerRunner",
     settings.loadComposerRunner,
     settings.saveComposerRunner,
     true,
-    "monocode:composer-runner-change",
+    "hari:composer-runner-change",
   ],
   [
-    "monocode.notesEnabled",
+    "hari.notesEnabled",
     settings.loadNotesEnabled,
     settings.saveNotesEnabled,
     true,
-    "monocode:notes-enabled-change",
+    "hari:notes-enabled-change",
   ],
   [
-    "monocode.liveAgentsEnabled",
+    "hari.liveAgentsEnabled",
     settings.loadLiveAgentsEnabled,
     settings.saveLiveAgentsEnabled,
     true,
-    "monocode:live-agents-enabled-change",
+    "hari:live-agents-enabled-change",
   ],
   [
-    "monocode.monosEnabled",
-    settings.loadMonosEnabled,
-    settings.saveMonosEnabled,
+    "hari.sakhasEnabled",
+    settings.loadSakhasEnabled,
+    settings.saveSakhasEnabled,
     true,
-    "monocode:monos-enabled-change",
+    "hari:sakhas-enabled-change",
   ],
   [
-    "monocode.closeToTray",
+    "hari.closeToTray",
     settings.loadCloseToTray,
     settings.saveCloseToTray,
     true,
     undefined,
   ],
   [
-    "monocode.gridArcadeEnabled",
+    "hari.gridArcadeEnabled",
     settings.loadGridArcadeEnabled,
     settings.saveGridArcadeEnabled,
     true,
-    "monocode:grid-arcade-enabled-change",
+    "hari:grid-arcade-enabled-change",
   ],
   [
-    "monocode.claudeHooks",
+    "hari.claudeHooks",
     settings.loadClaudeHooks,
     settings.saveClaudeHooks,
     true,
     undefined,
   ],
   [
-    "monocode.bodyGlass",
+    "hari.bodyGlass",
     appearance.loadBodyGlass,
     appearance.saveBodyGlass,
     appearance.BODY_GLASS_DEFAULT,
     undefined,
   ],
   [
-    "monocode.projectRailOpen",
+    "hari.projectRailOpen",
     appearance.loadProjectRailOpen,
     appearance.saveProjectRailOpen,
     true,
     undefined,
   ],
   [
-    "monocode.sessionSidebarOpen",
+    "hari.sessionSidebarOpen",
     appearance.loadSessionSidebarOpen,
     appearance.saveSessionSidebarOpen,
     true,
     undefined,
   ],
   [
-    "monocode.transcriptAnchor",
+    "hari.transcriptAnchor",
     appearance.loadTranscriptAnchor,
     appearance.saveTranscriptAnchor,
     true,
-    "monocode:transcriptanchorchange",
+    "hari:transcriptanchorchange",
   ],
 ] as const)("%s", (key, load, save, fallback, eventName) => {
   it("uses its default when unset or unreadable", () => {
@@ -207,7 +207,7 @@ describe("Claude Remote Control persistence", () => {
   it("defaults off and persists the global default", () => {
     expect(settings.loadClaudeRemoteControlDefault()).toBe(false);
     settings.saveClaudeRemoteControlDefault(true);
-    expect(localStorage.getItem("monocode.claudeRemoteControlDefault")).toBe(
+    expect(localStorage.getItem("hari.claudeRemoteControlDefault")).toBe(
       "1",
     );
     expect(settings.loadClaudeRemoteControlDefault()).toBe(true);
@@ -215,7 +215,7 @@ describe("Claude Remote Control persistence", () => {
 
   it("loads valid per-session ids and writes a normalized JSON array", () => {
     localStorage.setItem(
-      "monocode.claudeRemoteControlSessions",
+      "hari.claudeRemoteControlSessions",
       JSON.stringify([" session-b ", "session-a", "session-b", "", 1]),
     );
     expect(settings.loadRemoteControlSessions()).toEqual(
@@ -224,12 +224,12 @@ describe("Claude Remote Control persistence", () => {
 
     settings.saveRemoteControlSessions([" session-c ", "session-a", ""]);
     expect(
-      localStorage.getItem("monocode.claudeRemoteControlSessions"),
+      localStorage.getItem("hari.claudeRemoteControlSessions"),
     ).toBe('["session-a","session-c"]');
   });
 
   it("treats malformed per-session storage as empty", () => {
-    localStorage.setItem("monocode.claudeRemoteControlSessions", "{");
+    localStorage.setItem("hari.claudeRemoteControlSessions", "{");
     expect(settings.loadRemoteControlSessions()).toEqual(new Set());
   });
 });
@@ -238,7 +238,7 @@ describe("Claude Remote Control persistence", () => {
 describe("new chat execution defaults", () => {
   it("migrates the old enabled RC setting and respects a new explicit Local", () => {
     expect(settings.loadNewChatExecution()).toBe("local");
-    localStorage.setItem("monocode.claudeRemoteControlDefault", "1");
+    localStorage.setItem("hari.claudeRemoteControlDefault", "1");
     expect(settings.loadNewChatExecution()).toBe("remote");
     settings.saveNewChatExecution("local");
     expect(settings.loadNewChatExecution()).toBe("local");

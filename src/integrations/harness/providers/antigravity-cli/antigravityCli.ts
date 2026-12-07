@@ -245,7 +245,7 @@ export async function sendCliTurn(input: SendTurnInput): Promise<void> {
     );
   if (input.providerAccountId && input.providerAccountId !== "default")
     throw new Error(
-      "Antigravity uses its own signed-in account; MonoCode account profiles are not supported.",
+      "Antigravity uses its own signed-in account; Hari account profiles are not supported.",
     );
   if (input.nativeResume)
     bindCliSession(input.sessionId, input.nativeResume.providerSessionId, input.cwd);
@@ -434,7 +434,7 @@ async function startLive(
         {
           protocolVersion: 1,
           clientCapabilities: CLIENT_CAPABILITIES,
-          clientInfo: { name: "monocode", version: "0.1.0" },
+          clientInfo: { name: "hari", version: "0.1.0" },
         },
         INIT_TIMEOUT_MS,
       );
@@ -670,7 +670,7 @@ async function handlePermission(live: Live, id: JsonRpcId, params: unknown): Pro
         live.onEvent({
           type: "session.error",
           message:
-            "Antigravity asked a question MonoCode could not read. It was cancelled — resend your request.",
+            "Antigravity asked a question Hari could not read. It was cancelled — resend your request.",
         });
       return;
     }

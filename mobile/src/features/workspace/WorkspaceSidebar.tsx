@@ -19,8 +19,8 @@ export function WorkspaceSidebar() {
   const styles = useStyles();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { projects, sessions, monos } = useWorkspace();
-  const params = useGlobalSearchParams<{ projectId?: string; sessionId?: string; monoId?: string }>();
+  const { projects, sessions, sakhas } = useWorkspace();
+  const params = useGlobalSearchParams<{ projectId?: string; sessionId?: string; sakhaId?: string }>();
   const selected = projectForRoute(projects, params.projectId);
   const recent = sessions
     .filter((session) => projects.some((project) => project.id === session.projectId))
@@ -68,18 +68,18 @@ export function WorkspaceSidebar() {
         ))}
         {!projects.length ? <Text style={styles.empty}>No projects selected.</Text> : null}
 
-        {monos.length ? <Text accessibilityRole="header" style={styles.section}>Monos</Text> : null}
-        {monos.map((mono) => (
+        {sakhas.length ? <Text accessibilityRole="header" style={styles.section}>Sakhas</Text> : null}
+        {sakhas.map((sakha) => (
           <Pressable
-            key={mono.id}
+            key={sakha.id}
             accessibilityRole="button"
-            accessibilityLabel={`Open mono ${mono.name}`}
-            accessibilityState={{ selected: params.monoId === mono.id }}
-            onPress={() => router.navigate({ pathname: "/mono/[monoId]", params: { monoId: mono.id } })}
-            style={({ pressed }) => [styles.row, params.monoId === mono.id && styles.selected, pressed && styles.pressed]}
+            accessibilityLabel={`Open sakha ${sakha.name}`}
+            accessibilityState={{ selected: params.sakhaId === sakha.id }}
+            onPress={() => router.navigate({ pathname: "/sakha/[sakhaId]", params: { sakhaId: sakha.id } })}
+            style={({ pressed }) => [styles.row, params.sakhaId === sakha.id && styles.selected, pressed && styles.pressed]}
           >
             <Icon name="bot" size={22} color={colors.muted} />
-            <Text numberOfLines={1} style={styles.title}>{mono.name}</Text>
+            <Text numberOfLines={1} style={styles.title}>{sakha.name}</Text>
           </Pressable>
         ))}
 

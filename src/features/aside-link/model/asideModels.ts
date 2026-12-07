@@ -1,6 +1,6 @@
 /**
- * Fork (L-274, L-283): MonoCode's models as Aside's custom providers, and
- * Aside's model and Reasoning choice back to a MonoCode model, account and
+ * Fork (L-274, L-283): Hari's models as Aside's custom providers, and
+ * Aside's model and Reasoning choice back to a Hari model, account and
  * effort. Aside's model picker shows the provider key, so the keys carry the
  * name the user reads: `hari-claude-interactive`, one per Claude account when
  * there are several.
@@ -40,14 +40,14 @@ export type AsideModelEntry = {
 
 export type AsideProvider = { name: string; models: AsideModelEntry[] };
 
-/** A MonoCode account of a harness, offered as its own Aside provider. */
+/** A Hari account of a harness, offered as its own Aside provider. */
 export type AsideAccount = { id: string; label: string };
 
 const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,80}$/;
 const MAX_PROVIDER_KEY = 64;
 
 /**
- * Aside's model ID for a MonoCode model. The harness, and the account when
+ * Aside's model ID for a Hari model. The harness, and the account when
  * the user has several, ride along so a choice can't be confused.
  */
 export function asideModelId(harness: AsideHarness, modelId: string, accountId?: string): string {

@@ -13,10 +13,10 @@ export function nextBrowserRequest(
   return { url, id: (current?.id ?? 0) + 1 };
 }
 
-const OPEN_EVENT = "monocode:open-in-browser";
+const OPEN_EVENT = "hari:open-in-browser";
 
 /** Opens `url` in the Browser tab, from anywhere in the main window. */
-export function openInMonoBrowser(url: string) {
+export function openInSakhaBrowser(url: string) {
   window.dispatchEvent(new CustomEvent<string>(OPEN_EVENT, { detail: url }));
 }
 
@@ -58,7 +58,7 @@ export function addressFromInput(input: string): string | null {
   return SEARCH_URL + encodeURIComponent(text);
 }
 
-const LAST_URL_KEY = "monocode.browser.lastUrl";
+const LAST_URL_KEY = "hari.browser.lastUrl";
 
 export function loadLastBrowserUrl(): string | null {
   try {
@@ -81,7 +81,7 @@ export function saveLastBrowserUrl(url: string) {
 type Rect = { left: number; top: number; right: number; bottom: number };
 
 /**
- * Whether a MonoCode layer drawn outside the app root (menus, dialogs,
+ * Whether a Hari layer drawn outside the app root (menus, dialogs,
  * toasts) covers the page area. The page is a native view that paints above
  * everything, so it hides while one does.
  */
@@ -96,10 +96,10 @@ export function overlapsPage(page: Rect, layer: Rect): boolean {
   );
 }
 
-const SHOW_EVENT = "monocode:show-browser";
+const SHOW_EVENT = "hari:show-browser";
 
-/** Brings MonoCode's Browser on screen without loading anything new. */
-export function showMonoBrowser() {
+/** Brings Hari's Browser on screen without loading anything new. */
+export function showSakhaBrowser() {
   window.dispatchEvent(new Event(SHOW_EVENT));
 }
 

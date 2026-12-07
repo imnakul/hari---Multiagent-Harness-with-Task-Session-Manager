@@ -42,8 +42,8 @@ fn home_dir() -> Result<PathBuf, String> {
         .ok_or_else(|| "Home directory not found".to_owned())
 }
 
-fn monocode_file(home: &Path, name: &str) -> PathBuf {
-    home.join(".monocode").join(name)
+fn hari_file(home: &Path, name: &str) -> PathBuf {
+    home.join(".hari").join(name)
 }
 
 /// The page sends a provider, config file and name back to the backend. Only a
@@ -384,7 +384,7 @@ fn set_project_enabled(
     }
 }
 
-/// The per-project switch for providers MonoCode controls at launch. A
+/// The per-project switch for providers Hari controls at launch. A
 /// server's name is enough: it applies to every config row with that name.
 #[tauri::command]
 pub async fn mcp_set_project_enabled(
@@ -595,7 +595,7 @@ fn config_hash(neutral: &Value) -> String {
 }
 
 fn probe_cache_path(home: &Path) -> PathBuf {
-    monocode_file(home, "mcp-probe-cache.json")
+    hari_file(home, "mcp-probe-cache.json")
 }
 
 fn read_probe_cache(home: &Path) -> Map<String, Value> {
@@ -683,7 +683,7 @@ fn await_response(
 fn initialize_request() -> Value {
     json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{
         "protocolVersion":"2024-11-05","capabilities":{},
-        "clientInfo":{"name":"monocode","version":"0"}}})
+        "clientInfo":{"name":"hari","version":"0"}}})
 }
 
 /// The MCP handshake over newline-delimited JSON: `initialize`, then every
@@ -1115,7 +1115,7 @@ pub async fn mcp_probe_cached(targets: Vec<ProbeTarget>) -> Result<Vec<Option<Mc
 // ---------------------------------------------------------------- presets
 
 fn presets_path(home: &Path) -> PathBuf {
-    monocode_file(home, "mcp-presets.json")
+    hari_file(home, "mcp-presets.json")
 }
 
 /// `{ "presets": [{ "name": text, "servers": [names] }] }`

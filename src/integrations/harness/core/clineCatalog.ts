@@ -13,7 +13,7 @@ import {
 } from "./child";
 import { modelsFromSessionNew } from "./clineProtocol";
 
-const PROBE_ID = "monocode-cline-probe";
+const PROBE_ID = "hari-cline-probe";
 const DISCOVERY_TIMEOUT_MS = 15_000;
 const REQUEST_TIMEOUT_MS = 12_000;
 
@@ -32,7 +32,7 @@ export function refreshClineCatalog(): Promise<void> {
     })
     .catch((error: unknown) => {
       console.warn(
-        "[monocode] cline catalog failed after successful probe:",
+        "[hari] cline catalog failed after successful probe:",
         error instanceof Error ? error.message : String(error),
       );
     })
@@ -77,7 +77,7 @@ async function discoverViaAcp(): Promise<AgentModel[]> {
           {
             protocolVersion: 1,
             clientCapabilities: CLINE_CLIENT_CAPABILITIES,
-            clientInfo: { name: "monocode", version: "0.1.0" },
+            clientInfo: { name: "hari", version: "0.1.0" },
           },
           REQUEST_TIMEOUT_MS,
         );

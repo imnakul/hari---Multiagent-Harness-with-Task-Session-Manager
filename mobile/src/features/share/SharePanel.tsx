@@ -299,7 +299,7 @@ export function SharePanel({ tabBarHeight }: { tabBarHeight?: number } = {}) {
       <SettingsPage>
         <Notice
           title="Pair with your computer first"
-          text="Share sends text, links and files between this phone and MonoCode on your computer."
+          text="Share sends text, links and files between this phone and Hari on your computer."
         />
       </SettingsPage>
     );

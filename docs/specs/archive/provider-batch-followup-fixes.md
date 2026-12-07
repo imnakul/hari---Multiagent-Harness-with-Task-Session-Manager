@@ -10,9 +10,9 @@
 For Nakul, not the implementer.
 
 - Today, when Codex asks to run a SocratiCode tool in Supervised mode, the card shows only Allow and Deny. After this work it also shows "Allow for session", and the same tool stops asking for the rest of the chat.
-- In Plan mode, MonoCode no longer answers for you from an earlier "Allow for session". You only notice this after Codex restarts, because until then Codex itself remembers the choice.
+- In Plan mode, Hari no longer answers for you from an earlier "Allow for session". You only notice this after Codex restarts, because until then Codex itself remembers the choice.
 - If you stop a chat at the exact moment you click "Allow for session", nothing is remembered.
-- A Claude branch keeps working if Claude gives the branch a different id than the one MonoCode asked for.
+- A Claude branch keeps working if Claude gives the branch a different id than the one Hari asked for.
 - The small provider icon on the "Branched from" line matches the provider named in its text.
 - No screen layout changes. The approval buttons keep their current size.
 
@@ -61,12 +61,12 @@ Facts confirmed in source at `b937b11`.
 
 **Fix C**
 - Codex: the grant is stored after `await live.rpc.respond(...)` (`codex.ts:1200–1209`). `stopCodexSession` (`:411–424`) removes the `Live` from `liveByThread` but keeps `mcpGrantsByThread`. `forgetCodexSession` (`:427–431`) deletes the grants and then stops. A response that finishes after either call still stores the grant.
-- Codex command, file and permission approvals store nothing in MonoCode (`codex.ts:1305–1385`), so they need no change.
+- Codex command, file and permission approvals store nothing in Hari (`codex.ts:1305–1385`), so they need no change.
 - Claude: the rules are stored after `await writeJson(...)` (`claude.ts:1169–1185`) through `addClaudeSessionRules` (`:1875–1897`). It has one caller.
 
 **Fix D**
-- `handleLine` adopts a reported session id only when `!live.forkPending` (`claude.ts:735`). During a pending fork, MonoCode keeps the id it passed as `--session-id` (`:506–516`) and binds it on the first result (`:995–998`).
-- That is correct only if Claude honours `--session-id` together with `--fork-session`. If it doesn't, MonoCode saves an id that doesn't exist, and the next resume fails. This is unverified, so the fix is defensive.
+- `handleLine` adopts a reported session id only when `!live.forkPending` (`claude.ts:735`). During a pending fork, Hari keeps the id it passed as `--session-id` (`:506–516`) and binds it on the first result (`:995–998`).
+- That is correct only if Claude honours `--session-id` together with `--fork-session`. If it doesn't, Hari saves an id that doesn't exist, and the next resume fails. This is unverified, so the fix is defensive.
 
 **Fix E**
 - `planBranch` sets `origin.harness` to `source.harness` (`branchPlan.ts:66`), but for `reason === "different-provider"` the divider text names the turn's provider (`:74`). `BranchOriginDivider` draws the icon from `origin.harness` (`AgentTranscript.tsx:3538`).
@@ -193,9 +193,9 @@ Work in this order. Each group is one commit.
 | AC-13 | unit | `branchPlan.test.ts` | Extend the different-provider case (`:23–31`) |
 
 ## Worker rules
-- Work in `E:\Developing\OpenSource\mono-clone` on `nakul/windows-support`. No worktrees, no new branches, no `npm install`.
+- Work in `E:\Developing\OpenSource\hari` on `nakul/windows-support`. No worktrees, no new branches, no `npm install`.
 - Start: `git branch --show-current` is `nakul/windows-support`, `git status --short` is empty, HEAD is `b937b11`. If not, stop and report.
-- Don't touch `mono-clone-hari`, `mono-clone-remote` or the stashes.
+- Don't touch `hari-hari`, `hari-remote` or the stashes.
 - Before any code: set this spec to Progress (heading, Workflow status line, and its row moved to Progress in `SPECS.md`).
 - Nakul authorized these commits on this branch. Stage only the files you changed (`git add <paths>`, never `-A`). Never stage anything under `docs/` or `.agents/`. Don't push, bump the version or build.
 - Commit messages:

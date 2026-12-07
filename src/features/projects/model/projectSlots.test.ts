@@ -107,11 +107,11 @@ describe("project slots (L-132)", () => {
     saveProjectSlots({ paths: [A, B], active: 1 });
     expect(loadProjectSlots()).toEqual({ paths: [A, B], active: 1 });
     localStorage.setItem(
-      "monocode.insetProjectSlots.v1",
+      "hari.insetProjectSlots.v1",
       JSON.stringify({ paths: [A, 3, B], active: 9 }),
     );
     expect(loadProjectSlots()).toEqual({ paths: [A, B], active: 1 });
-    localStorage.setItem("monocode.insetProjectSlots.v1", "{");
+    localStorage.setItem("hari.insetProjectSlots.v1", "{");
     expect(loadProjectSlots()).toEqual({ paths: [], active: 0 });
   });
 });

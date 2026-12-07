@@ -17,7 +17,7 @@ import {
  * the switch, the times and the clock; this file mirrors its state for the
  * bottom-bar button and Settings, and tells Rust whether this window has a
  * chat working. The countdown itself shows in its own window on top of every
- * app (`hibernate-countdown/`), so it is seen even with MonoCode hidden.
+ * app (`hibernate-countdown/`), so it is seen even with Hari hidden.
  */
 
 /** Only inside the desktop app (tests and the browser build have no Tauri). */

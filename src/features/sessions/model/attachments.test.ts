@@ -255,7 +255,7 @@ describe("attachmentsFromFiles", () => {
   it("persists pasted images to disk so previews survive reload", async () => {
     mockInvoke.mockImplementation((command: string) => {
       if (command === "write_attachment") {
-        return Promise.resolve("/tmp/monocode-attachments/1-image.png");
+        return Promise.resolve("/tmp/hari-attachments/1-image.png");
       }
       return Promise.reject(new Error(`unexpected invoke: ${command}`));
     });
@@ -267,7 +267,7 @@ describe("attachmentsFromFiles", () => {
     const [attached] = await attachmentsFromFiles([png]);
     expect(attached?.kind).toBe("image");
     expect(attached?.data).toBeTruthy();
-    expect(attached?.path).toBe("/tmp/monocode-attachments/1-image.png");
+    expect(attached?.path).toBe("/tmp/hari-attachments/1-image.png");
     expect(mockInvoke).toHaveBeenCalledWith(
       "write_attachment",
       expect.objectContaining({ name: "image.png" }),

@@ -6,18 +6,18 @@ Created: 2026-11-14 10:49 (IST)
 Tier: Large (new Settings page, new backend commands, deletes files)
 
 ## Idea
-Every pasted or attached file is saved by MonoCode and never cleaned up. Nakul asked
+Every pasted or attached file is saved by Hari and never cleaned up. Nakul asked
 for a place to see them and free the space: a gallery in Settings, grouped by chat or
 project, with delete for one image, a chat's files, a project's files, or all.
 
-- User story: As a MonoCode user, I want to see every image I pasted into chats, open
+- User story: As a Hari user, I want to see every image I pasted into chats, open
   the chat it came from, and delete the ones I no longer need, so the saved files do
   not grow without bound.
 - Fork-only (not in upstream).
 
 ## Research
 - Pasted files: `write_attachment` (`src-tauri/src/fs.rs`) saves to
-  `%TEMP%\monocode-attachments\<pid>-<nanos>-<name>`. Chats keep only the `path`
+  `%TEMP%\hari-attachments\<pid>-<nanos>-<name>`. Chats keep only the `path`
   (`persistableAttachment`), so old chats show their images from these files. On this
   computer: 449 files, 70 MB.
 - Interactive Claude copies: `claude_interactive_attachments` saves to

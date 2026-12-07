@@ -23,10 +23,10 @@ const ICON_BUTTON =
 const MENU_ITEM =
   "flex w-full items-center px-3 py-1.5 text-left text-[13px] text-content/90 transition-colors hover:bg-content/[0.08] disabled:text-content/40 disabled:hover:bg-transparent";
 
-export interface ClickupMonoChoice {
+export interface ClickupSakhaChoice {
   id: string;
   name: string;
-  /** A Mono that was never opened has no conversation to put a draft in. */
+  /** A Sakha that was never opened has no conversation to put a draft in. */
   started: boolean;
 }
 
@@ -42,11 +42,11 @@ export function ClickupTaskPanel({
   members,
   readOnly,
   saving,
-  monos,
+  sakhas,
   onClose,
   onSave,
   onNewSession,
-  onGiveToMono,
+  onGiveToSakha,
   project,
   sessionStatus,
   onContinueSession,
@@ -57,12 +57,12 @@ export function ClickupTaskPanel({
   members: readonly ClickupMember[];
   readOnly: boolean;
   saving: boolean;
-  monos: readonly ClickupMonoChoice[];
+  sakhas: readonly ClickupSakhaChoice[];
   onClose: () => void;
   onSave: (patch: ClickupTaskInput) => Promise<ClickupTask | null>;
   /** Both gather the task's details and files first, then hand them over. */
   onNewSession: () => Promise<void>;
-  onGiveToMono: (monoId: string) => Promise<void>;
+  onGiveToSakha: (sakhaId: string) => Promise<void>;
   /** Fork (L-389): the linked project, whose chats "Continue in a session" lists; null when none is linked. */
   project: string | null;
   sessionStatus?: (sessionId: string) => FocusChatInfo["status"];
@@ -248,24 +248,24 @@ export function ClickupTaskPanel({
             >
               Continue in a session…
             </button>
-            {monos.length === 0 ? (
+            {sakhas.length === 0 ? (
               <button type="button" role="menuitem" disabled className={MENU_ITEM}>
-                No Mono has this project
+                No Sakha has this project
               </button>
             ) : (
               <>
-                <p className="px-3 pb-0.5 pt-1.5 text-[11px] text-content/45">Give to a Mono</p>
-                {monos.map((mono) => (
+                <p className="px-3 pb-0.5 pt-1.5 text-[11px] text-content/45">Give to a Sakha</p>
+                {sakhas.map((sakha) => (
                   <button
-                    key={mono.id}
+                    key={sakha.id}
                     type="button"
                     role="menuitem"
-                    disabled={!mono.started}
+                    disabled={!sakha.started}
                     className={MENU_ITEM}
-                    onClick={() => startWith(() => onGiveToMono(mono.id))}
+                    onClick={() => startWith(() => onGiveToSakha(sakha.id))}
                   >
-                    <span className="min-w-0 flex-1 truncate">{mono.name}</span>
-                    {mono.started ? null : <span className="text-[11px] text-content/40">Not started yet</span>}
+                    <span className="min-w-0 flex-1 truncate">{sakha.name}</span>
+                    {sakha.started ? null : <span className="text-[11px] text-content/40">Not started yet</span>}
                   </button>
                 ))}
               </>

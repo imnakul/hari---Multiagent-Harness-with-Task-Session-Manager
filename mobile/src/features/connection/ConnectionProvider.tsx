@@ -14,7 +14,7 @@ import * as SecureStore from "expo-secure-store";
 import Storage from "expo-sqlite/kv-store";
 import type {
   Project,
-  Mono,
+  Sakha,
   SessionSummary,
   Message,
   QuestionPrompt,
@@ -36,17 +36,17 @@ import { forgetPlaceMemory } from "@/features/workspace/placeMemory";
 
 export type Catalog = {
   projects: Project[];
-  monos: Mono[];
+  sakhas: Sakha[];
   sessions: SessionSummary[];
   addresses?: Desktop["addresses"];
-  /** The desktop answers Mono profiles, editing, reset, delete and create;
+  /** The desktop answers Sakha profiles, editing, reset, delete and create;
    *  the older desktop app sends no such flag. */
-  monoTools?: boolean;
+  sakhaTools?: boolean;
   /** The desktop sends this phone push notifications once it registers;
    *  the older desktop app doesn't, and the phone posts its own. */
   push?: boolean;
-  /** The desktop reads and saves a Mono's soul and memory for the phone. */
-  monoFiles?: boolean;
+  /** The desktop reads and saves a Sakha's soul and memory for the phone. */
+  sakhaFiles?: boolean;
   /** Fork (Hari, L-236): the desktop answers Tasks, Notes and link previews. */
   phoneTools?: boolean;
   /** Fork (Hari, L-354): the desktop keeps the phone's bookmarks in its list. */
@@ -56,11 +56,11 @@ export type Catalog = {
   /** Its Link previews setting and card style, which the phone follows. */
   linkPreviews?: LinkPreviewSettings;
 };
-const EMPTY: Catalog = { projects: [], monos: [], sessions: [] };
-const PAIRING = "monocode.mobile.pairing";
-const IDENTITY = "monocode.mobile.identity";
+const EMPTY: Catalog = { projects: [], sakhas: [], sessions: [] };
+const PAIRING = "hari.mobile.pairing";
+const IDENTITY = "hari.mobile.identity";
 const key = (fingerprint: string, kind: string) =>
-  `monocode.mobile.${fingerprint}.${kind}`;
+  `hari.mobile.${fingerprint}.${kind}`;
 type Connection = {
   restoring: boolean;
   pairing: Pairing | null;
@@ -132,7 +132,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
       if (active.current !== value || version !== generation.current) return;
       if (
         !Array.isArray(next.projects) ||
-        !Array.isArray(next.monos) ||
+        !Array.isArray(next.sakhas) ||
         !Array.isArray(next.sessions)
       )
         throw new Error("Desktop sent an invalid workspace");
@@ -311,14 +311,14 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   return <Context value={value}>{children}</Context>;
 }
 /**
- * The new catalog, keeping the projects, monos and sessions that did not
+ * The new catalog, keeping the projects, sakhas and sessions that did not
  * change as they were, so rows memoized on them skip re-rendering.
  */
 function withUnchanged(previous: Catalog, next: Catalog): Catalog {
   return {
     ...next,
     projects: sameItems(previous.projects, next.projects),
-    monos: sameItems(previous.monos, next.monos),
+    sakhas: sameItems(previous.sakhas, next.sakhas),
     sessions: sameItems(previous.sessions, next.sessions),
   };
 }
@@ -357,13 +357,13 @@ function deviceName() {
   );
 }
 
-/** Whether the desktop can show and change a Mono's profile, reset or delete
+/** Whether the desktop can show and change a Sakha's profile, reset or delete
  *  it, and make new ones; where it can't, the phone leaves them out. */
-export function useMonoTools() {
-  return useConnection().catalog.monoTools === true;
+export function useSakhaTools() {
+  return useConnection().catalog.sakhaTools === true;
 }
 
-/** Whether the desktop lets the phone edit a Mono's soul and memory. */
-export function useMonoFiles() {
-  return useConnection().catalog.monoFiles === true;
+/** Whether the desktop lets the phone edit a Sakha's soul and memory. */
+export function useSakhaFiles() {
+  return useConnection().catalog.sakhaFiles === true;
 }

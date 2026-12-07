@@ -42,7 +42,7 @@ describe("shared Tasks filters", () => {
   const rows = [
     task("a", {
       tags: ["Windows", "bug"],
-      projectCwd: "C:\\Work\\Mono",
+      projectCwd: "C:\\Work\\Sakha",
       status: "blocked",
       updatedAt: 3,
     }),
@@ -63,7 +63,7 @@ describe("shared Tasks filters", () => {
       filterTasks(rows, {
         statuses: ["todo", "blocked"],
         tags: ["#BUG", "windows"],
-        projectCwd: "c:/work/mono/",
+        projectCwd: "c:/work/sakha/",
         query: "Markdown",
       }).map((row) => row.id),
     ).toEqual(["a"]);

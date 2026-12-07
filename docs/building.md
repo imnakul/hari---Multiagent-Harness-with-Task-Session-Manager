@@ -1,6 +1,6 @@
 # Build from source
 
-MonoCode supports macOS, Linux, and Windows. You need Node.js 20+ and a current stable Rust toolchain. Install and sign in to at least one agent CLI using [provider setup](providers.md).
+Hari builds on Windows (released), Linux and macOS. You need Node.js 20+ and a current stable Rust toolchain. Install and sign in to at least one agent CLI using [provider setup](providers.md).
 
 ## Platform prerequisites
 
@@ -44,7 +44,7 @@ On EL 10, the setup helper enables EPEL 10 and CRB automatically, since the deve
 The build emits a `.rpm` under `target/release/bundle/rpm/`, installable with:
 
 ```bash
-sudo dnf install ./target/release/bundle/rpm/MonoCode-*.rpm
+sudo dnf install ./target/release/bundle/rpm/Hari-*.rpm
 ```
 
 EL 9 and older are unsupported (`webkit2gtk4.1-devel` only exists in EPEL 10). The published release `.rpm` is built on Enterprise Linux 10 so it loads on Fedora and EL 10. See [Linux installation](install.md#fedora--enterprise-linux-packages) for release package installation and runtime repository setup.
@@ -70,6 +70,6 @@ Prerelease tags such as `v0.9.1-beta.1` publish to `beta/latest.json`, and beta 
 
 To trial AppImage updates, install a beta AppImage in a writable directory, publish a newer beta, and verify the update downloads, installs, and relaunches successfully before publishing a stable version.
 
-The [release workflow](../.github/workflows/release.yml) packages the platform builds and publishes the updater feed. [scripts/release-channel.cjs](../scripts/release-channel.cjs) selects the stable or beta feed.
+The [release workflow](../.github/workflows/hari-release.yml) runs on every push to `main`: it bumps the version ([scripts/bump-version.mjs](../scripts/bump-version.mjs)), builds the Windows installer and the Android APK, and publishes them with the updater feed (`latest.json`) to the GitHub release and a GitHub Pages mirror. Version rules and the secrets it needs are in [the migration record](../monocode2harimigration.md#9-versions-and-releases). [scripts/release-channel.cjs](../scripts/release-channel.cjs) selects the stable or beta feed.
 
 Read [CONTRIBUTING.md](../CONTRIBUTING.md) for contribution guidelines and checks. The experimental remote host has its own [build and packaging instructions](remote-access.md#release-packaging).

@@ -32,7 +32,7 @@ const build = (target, env = {}) => {
       "--locked",
       "--release",
       "-p",
-      "monocode-mobile-link",
+      "hari-mobile-link",
       "--target",
       target,
     ],
@@ -54,26 +54,26 @@ if (platform === "ios") {
     build(target, { IPHONEOS_DEPLOYMENT_TARGET: "16.4" });
   const artifacts = join(root, "target/mobile-link-frameworks");
   const framework = (variant, simulator) => {
-    const directory = join(artifacts, variant, "MonocodeLinkCore.framework");
+    const directory = join(artifacts, variant, "HariLinkCore.framework");
     rmSync(directory, { recursive: true, force: true });
     mkdirSync(join(directory, "Headers"), { recursive: true });
     mkdirSync(join(directory, "Modules"), { recursive: true });
     copyFileSync(
-      join(mobile, "modules/monocode-link/ios/MonocodeLink.h"),
-      join(directory, "Headers/MonocodeLink.h"),
+      join(mobile, "modules/hari-link/ios/HariLink.h"),
+      join(directory, "Headers/HariLink.h"),
     );
     writeFileSync(
       join(directory, "Modules/module.modulemap"),
-      'framework module MonocodeLinkCore { umbrella header "MonocodeLink.h" export * }\n',
+      'framework module HariLinkCore { umbrella header "HariLink.h" export * }\n',
     );
     writeFileSync(
       join(directory, "Info.plist"),
       `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleIdentifier</key><string>com.monocode.link.core</string>
-<key>CFBundleName</key><string>MonocodeLinkCore</string>
-<key>CFBundleExecutable</key><string>MonocodeLinkCore</string>
+<key>CFBundleIdentifier</key><string>com.imnakul.hari.link.core</string>
+<key>CFBundleName</key><string>HariLinkCore</string>
+<key>CFBundleExecutable</key><string>HariLinkCore</string>
 <key>CFBundlePackageType</key><string>FMWK</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundleShortVersionString</key><string>0.1.0</string>
@@ -85,8 +85,8 @@ if (platform === "ios") {
   };
   const device = framework("device", false);
   copyFileSync(
-    join(root, "target", targets[0], "release/libmonocode_mobile_link.a"),
-    join(device, "MonocodeLinkCore"),
+    join(root, "target", targets[0], "release/libhari_mobile_link.a"),
+    join(device, "HariLinkCore"),
   );
   const frameworks = ["-framework", device];
   if (targets.length > 1) {
@@ -97,16 +97,16 @@ if (platform === "ios") {
       ...targets
         .slice(1)
         .map((target) =>
-          join(root, "target", target, "release/libmonocode_mobile_link.a"),
+          join(root, "target", target, "release/libhari_mobile_link.a"),
         ),
       "-output",
-      join(simulator, "MonocodeLinkCore"),
+      join(simulator, "HariLinkCore"),
     ]);
     frameworks.push("-framework", simulator);
   }
   const output = join(
     mobile,
-    "modules/monocode-link/ios/MonocodeLinkCore.xcframework",
+    "modules/hari-link/ios/HariLinkCore.xcframework",
   );
   rmSync(output, { recursive: true, force: true });
   run("xcodebuild", ["-create-xcframework", ...frameworks, "-output", output]);
@@ -138,13 +138,13 @@ if (platform === "ios") {
     });
     const destination = join(
       mobile,
-      "modules/monocode-link/android/src/main/jniLibs",
+      "modules/hari-link/android/src/main/jniLibs",
       abi,
     );
     mkdirSync(destination, { recursive: true });
     copyFileSync(
-      join(root, "target", target, "release/libmonocode_mobile_link.so"),
-      join(destination, "libmonocode_mobile_link.so"),
+      join(root, "target", target, "release/libhari_mobile_link.so"),
+      join(destination, "libhari_mobile_link.so"),
     );
   }
 } else throw new Error("Choose ios or android.");

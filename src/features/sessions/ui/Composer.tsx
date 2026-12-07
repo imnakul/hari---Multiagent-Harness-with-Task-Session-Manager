@@ -763,7 +763,7 @@ export function Composer({
             ...(supportsBtwHarness(harness) ? [BTW_COMMAND] : []),
             ...skills.filter(
               (skill) =>
-                ![OPERATOR_COMMAND.name, TASKS_COMMAND.name, VISUAL_COMMAND.name, WHITEBOARD_COMMAND.name, "mono", "monocode"].includes(
+                ![OPERATOR_COMMAND.name, TASKS_COMMAND.name, VISUAL_COMMAND.name, WHITEBOARD_COMMAND.name, "sakha", "hari"].includes(
                   skill.name,
                 ) &&
                 (skill.kind === "native" ||
@@ -2555,7 +2555,7 @@ export function Composer({
               onManage={() => {
                 mcpInsertAt.current = null;
                 setMcpPickerOpen(false);
-                window.dispatchEvent(new Event("monocode:open-mcp-settings"));
+                window.dispatchEvent(new Event("hari:open-mcp-settings"));
               }}
               onDismiss={(reason) => {
                 mcpInsertAt.current = null;
@@ -2947,7 +2947,7 @@ export function Composer({
                         <span className="block truncate whitespace-nowrap text-[11px] leading-4 text-content/45">
                           {operatorThreadEnabled
                             ? "Enabled for this chat"
-                            : "Give this thread access to MonoCode"}
+                            : "Give this thread access to Hari"}
                         </span>
                       </span>
                       {operatorActive ? (

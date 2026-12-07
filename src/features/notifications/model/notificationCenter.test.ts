@@ -73,7 +73,7 @@ it("records automation runs with project, model and failure reason", () => {
 
 it("ignores malformed stored entries", () => {
   localStorage.setItem(
-    "monocode.notificationCenter.v1",
+    "hari.notificationCenter.v1",
     JSON.stringify([
       { id: "ok", kind: "question", title: "t", body: "b", at: 1, read: false },
       { id: "bad", kind: "nope", title: "t", body: "b", at: 1, read: false },
@@ -81,7 +81,7 @@ it("ignores malformed stored entries", () => {
     ]),
   );
   expect(centerNotificationsSnapshot().map((item) => item.id)).toEqual(["ok"]);
-  localStorage.setItem("monocode.notificationCenter.v1", "{not json");
+  localStorage.setItem("hari.notificationCenter.v1", "{not json");
   expect(centerNotificationsSnapshot()).toEqual([]);
 });
 

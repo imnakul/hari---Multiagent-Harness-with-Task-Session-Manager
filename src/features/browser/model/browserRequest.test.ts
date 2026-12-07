@@ -6,7 +6,7 @@ import {
   isWebUrl,
   loadLastBrowserUrl,
   nextBrowserRequest,
-  openInMonoBrowser,
+  openInSakhaBrowser,
   overlapsPage,
   saveLastBrowserUrl,
   subscribeOpenInBrowser,
@@ -41,10 +41,10 @@ describe("Browser tab requests (L-203)", () => {
   it("delivers web links to the subscriber and drops anything else", () => {
     const onOpen = vi.fn();
     const stop = subscribeOpenInBrowser(onOpen);
-    openInMonoBrowser("https://a.test/");
-    openInMonoBrowser("file:///etc/passwd");
+    openInSakhaBrowser("https://a.test/");
+    openInSakhaBrowser("file:///etc/passwd");
     stop();
-    openInMonoBrowser("https://b.test/");
+    openInSakhaBrowser("https://b.test/");
     expect(onOpen.mock.calls).toEqual([["https://a.test/"]]);
   });
 

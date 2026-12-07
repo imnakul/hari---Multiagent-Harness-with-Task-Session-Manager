@@ -282,7 +282,7 @@ impl Drop for Replacement {
 
 fn replace(target: &Path, text: &str) -> std::io::Result<()> {
     let mut name = target.as_os_str().to_owned();
-    name.push(format!(".monocode-trust-{}.tmp", uuid::Uuid::new_v4()));
+    name.push(format!(".hari-trust-{}.tmp", uuid::Uuid::new_v4()));
     let replacement = Replacement(PathBuf::from(name));
     std::fs::write(&replacement.0, text)?;
     std::fs::set_permissions(&replacement.0, std::fs::metadata(target)?.permissions())?;
@@ -344,8 +344,7 @@ mod tests {
     use super::*;
 
     fn temp_dir(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("monocode-trust-{name}-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("hari-trust-{name}-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }

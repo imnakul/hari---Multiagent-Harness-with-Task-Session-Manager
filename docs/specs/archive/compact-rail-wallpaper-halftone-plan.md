@@ -3,7 +3,7 @@
 - Workflow status: Done (historical spec, labeled at Nakul's request). Existing verification caveats below are preserved.
 
 
-- Temporary implementation worktrees: `E:\Developing\OpenSource\mono-clone-compact-rail-hover` and `E:\Developing\OpenSource\mono-clone-wallpaper-halftone` (used for isolated implementation; transfers are verified and the worktrees are removed)
+- Temporary implementation worktrees: `E:\Developing\OpenSource\hari-compact-rail-hover` and `E:\Developing\OpenSource\hari-wallpaper-halftone` (used for isolated implementation; transfers are verified and the worktrees are removed)
 - Feature branches: `feature/compact-rail-hover` and `feature/wallpaper-halftone` (used during isolated implementation; feature changes are now committed on `nakul/windows-support`)
 - Base commit of `nakul/windows-support`: `60cb05d` (planning snapshot and base used for both temporary implementation worktrees)
 
@@ -11,13 +11,13 @@
 
 - Installed verdict: user-confirmed pass for the corrected unsigned installer; this is Nakul's installed-app report, not an automated or agent-observed UI check.
 - Source/version: `9397898c923491a9ee1e9cd77c4bcc917634c888` / `0.1.55-local3-rail-wallpaper`.
-- Corrected installer: `E:\Developing\Installable versions\MonoCode_0.1.55-local3-rail-wallpaper_x64-setup.exe`; 10,577,371 bytes; SHA-256 `B768793BFD7B5EA7C3F0F67D2451D1CC1B2F0A7F942B23C9BBA6E9B104E1A30E`.
-- Push: fast-forward, without force, only to `personal/nakul/windows-support` (`https://github.com/imnakul/monocode-clone.git`). Remote started at `6f1d2f7851be7ea644e11f4daf2b2b9da29b7770`; 217 commits ahead, 0 behind; remote SHA now equals local HEAD `9397898c923491a9ee1e9cd77c4bcc917634c888`.
+- Corrected installer: `E:\Developing\Installable versions\Hari_0.1.55-local3-rail-wallpaper_x64-setup.exe`; 10,577,371 bytes; SHA-256 `B768793BFD7B5EA7C3F0F67D2451D1CC1B2F0A7F942B23C9BBA6E9B104E1A30E`.
+- Push: fast-forward, without force, only to `personal/nakul/windows-support` (`https://github.com/imnakul/hari.git`). Remote started at `6f1d2f7851be7ea644e11f4daf2b2b9da29b7770`; 217 commits ahead, 0 behind; remote SHA now equals local HEAD `9397898c923491a9ee1e9cd77c4bcc917634c888`.
 - The three protected WIP files remain modified and unstaged with their recorded starting hashes; neither installer was rebuilt, changed, or deleted during closeout.
 
 ## Initial Idea
 
-Add MonoCode's shared sliding hover background to the collapsed project rail. Give the Windows app wallpaper an independent Halftone on/off switch using the effect already available for chat backgrounds.
+Add Hari's shared sliding hover background to the collapsed project rail. Give the Windows app wallpaper an independent Halftone on/off switch using the effect already available for chat backgrounds.
 
 ## Research
 
@@ -125,7 +125,7 @@ UI has been opened.
 
 The feature commit is 4a57b5685cdeba325f7e7a1df5cbea74554f7980 and the release-version commit is 5948d47c15a95e17540561402129048500cba0cd. The release gates passed: web 326 files / 3,642 tests and TypeScript, Rust fmt + Clippy + 415 tests / 4 ignored with one Cargo job, production web build, and unsigned NSIS build. Existing CSS highlight, mixed-import, and large-chunk build warnings remain. ESLint was not attempted because the repository has no root eslint.config.*.
 
-Installer: E:\Developing\Installable versions\MonoCode_0.1.55-local3-rail-wallpaper_x64-setup.exe; 10,582,617 bytes; SHA-256 5E59FDF78B0B17AB46549BAB63F4209F387B83FF5B84ABB6ACAD98CE86A99663. It reports version 0.1.55-local3-rail-wallpaper and is NotSigned.
+Installer: E:\Developing\Installable versions\Hari_0.1.55-local3-rail-wallpaper_x64-setup.exe; 10,582,617 bytes; SHA-256 5E59FDF78B0B17AB46549BAB63F4209F387B83FF5B84ABB6ACAD98CE86A99663. It reports version 0.1.55-local3-rail-wallpaper and is NotSigned.
 
 The user reports the requested dev-mode pointers and earlier checks passed. This agent did not open Tauri UI. Installed-build behavior remains unverified; no push until the user confirms it works. The two systemBreakdown WIP files and src-tauri/Cargo.toml retain their starting SHA-256 values; the systemBreakdown changes are unstaged and excluded from both commits.
 

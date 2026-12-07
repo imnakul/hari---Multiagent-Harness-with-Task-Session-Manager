@@ -93,7 +93,7 @@ export function CloudSessionBody({
           className="flex flex-col gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[12px] text-content/80"
         >
           <p>
-            The cloud task was started, but MonoCode could not save its record.
+            The cloud task was started, but Hari could not save its record.
             It will not be started again. Keep this ID, or retry saving.
           </p>
           <p className="break-words text-content/60">{unsaved.message}</p>
@@ -149,7 +149,7 @@ export function CloudSessionBody({
         </button>
       </div>
       <p className="text-[12px] text-content/55">
-        MonoCode keeps this record and runs only the actions the installed{" "}
+        Hari keeps this record and runs only the actions the installed{" "}
         {label} CLI supports. It does not show a live transcript of the cloud
         task; continue the conversation in {label}.
       </p>
@@ -221,7 +221,7 @@ export function CloudSessionBody({
           >
             <p>
               Apply this task&apos;s changes to <span className="break-all font-mono">{record.cwd}</span>?
-              Your checkout must be clean; MonoCode will not stash, reset or
+              Your checkout must be clean; Hari will not stash, reset or
               commit anything for you.
             </p>
             <div className="flex gap-1.5">

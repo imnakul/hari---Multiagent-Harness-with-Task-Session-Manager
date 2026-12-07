@@ -4,9 +4,9 @@
  */
 export type ChatDock = "side" | "bottom";
 
-const TOOL_LOCK_KEY = "monocode.whiteboard.toolLock";
-const DOCK_KEY = "monocode.whiteboard.chatDock";
-const SIZE_KEY = "monocode.whiteboard.chatSize";
+const TOOL_LOCK_KEY = "hari.whiteboard.toolLock";
+const DOCK_KEY = "hari.whiteboard.chatDock";
+const SIZE_KEY = "hari.whiteboard.chatSize";
 
 export const CHAT_SIZE_LIMITS: Record<ChatDock, { min: number; max: number; initial: number }> = {
   side: { min: 260, max: 720, initial: 320 },
@@ -83,7 +83,7 @@ export type AgentChoice = {
   execution?: "interactive";
 };
 
-const CHOICE_KEY = "monocode.whiteboard.agentChoice";
+const CHOICE_KEY = "hari.whiteboard.agentChoice";
 
 export function loadAgentChoice(provider: string): AgentChoice {
   try {

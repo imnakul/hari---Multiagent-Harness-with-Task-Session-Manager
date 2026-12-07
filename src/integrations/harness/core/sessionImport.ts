@@ -51,7 +51,7 @@ export type ExternalWorkspace = {
 };
 
 /**
- * Which MonoCode harness natively resumes each external source.
+ * Which Hari harness natively resumes each external source.
  * ZCode has no harness (replay-only).
  */
 export const NATIVE_HARNESS: Partial<Record<ExternalSource, HarnessId>> = {
@@ -150,7 +150,7 @@ export type NativeImportOptions = {
 };
 
 /**
- * Build a MonoCode session that resumes an external session natively and
+ * Build a Hari session that resumes an external session natively and
  * bind the native id through the adapter's existing resume seam, so the
  * first send issues `--resume` (Claude) / `thread/resume` (Codex) /
  * `--conversation` (AGY) instead of starting fresh.

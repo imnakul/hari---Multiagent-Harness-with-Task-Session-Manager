@@ -1,13 +1,13 @@
 ## 2026-10-06 — Clarify MCP approval choices
 - What: MCP approvals keep one chat-scoped choice, "Allow MCP server for this chat", and hide the redundant tool-session button. Ordinary session approvals now say "Allow for this chat"; granted labels match. Transcript and notifications share the wording and retain existing permission scopes.
 - Files: `src/features/sessions/ui/{AgentTranscript,ApprovalToasts}.tsx` and adjacent tests; L-20.
-- Verified: TypeScript ✅ targeted approval tests ✅ (45 / 2 files) full web suite ✅ (5,630 / 518 files) diff check ✅. Manual: confirm one chat-scoped choice in both MCP approval locations on the updated desktop. Logs: `/tmp/monocode-mcp-labels-{targeted,tsc,web}.log`.
+- Verified: TypeScript ✅ targeted approval tests ✅ (45 / 2 files) full web suite ✅ (5,630 / 518 files) diff check ✅. Manual: confirm one chat-scoped choice in both MCP approval locations on the updated desktop. Logs: `/tmp/hari-mcp-labels-{targeted,tsc,web}.log`.
 - Commit: source commit containing this entry.
 
 ## 2026-10-06 — Publish schedule meaning, IST preview and CLI test handoff
 - What: Carried local schedule-meaning/IST edits and the selected Antigravity roadmap/test handoff onto remote `fda6d39`, retaining local5 metadata and release records. Conversation folders remain unchanged. The two pre-existing untracked upstream-sync specs remain untouched and excluded. No provider capability implementation or installer added.
 - Files: automation model/UI and regression tests; L-65, roadmap, changelog, spec index and the two new specs.
-- Verified: final-source TypeScript ✅ full web suite ✅ (5,630 / 518 files) production frontend build ✅ diff check ✅. Manual editor/real signed-in CLI checks remain in the specs. Logs: `/tmp/monocode-publication-oct6-{tsc,web,build}.log`.
+- Verified: final-source TypeScript ✅ full web suite ✅ (5,630 / 518 files) production frontend build ✅ diff check ✅. Manual editor/real signed-in CLI checks remain in the specs. Logs: `/tmp/hari-publication-oct6-{tsc,web,build}.log`.
 - Commit: source commit containing this entry.
 
 ## 2026-10-06 — Show automation timezone once
@@ -72,7 +72,7 @@
 
 ## 2026-10-05 00:40 IST — Windows 0.7.0-local4-upstream-sync installer
 - What: Built the current upstream-sync branch at `278e2c6` as an unsigned NSIS installer and archived it without replacing local2 or local3. Only version metadata and build records changed; no feature source, tests, commit, push or installation.
-- Files: `package.json` (line 4), `package-lock.json` (root metadata), `Cargo.toml` (line 7), `Cargo.lock` (monocode version), `src-tauri/tauri.conf.json` (line 4); [build record and logs](../notes/windows-070-local4-upstream-sync-build/README.md).
+- Files: `package.json` (line 4), `package-lock.json` (root metadata), `Cargo.toml` (line 7), `Cargo.lock` (hari version), `src-tauri/tauri.conf.json` (line 4); [build record and logs](../notes/windows-070-local4-upstream-sync-build/README.md).
 - Verified: TypeScript, Rust fmt/check, production frontend, native release and NSIS pass; six version fields agree; unsigned installer metadata and archive/source SHA-256 match. Full suite: 5,549 passed / 3 failed (two known Windows shortcut expectations; one CRLF staging timeout that passes isolated file run, cause unresolved). Lint unavailable; Rust tests/Clippy not rerun because Rust source did not change. Manual desktop checks pending.
 - Commit: uncommitted.
 
@@ -104,13 +104,13 @@
 - Commit: see git log for this entry
 ## 2026-10-04 23:20 IST — Windows 0.7.0 local3 installer
 - What: Rebuilt the unchanged current branch at `728ab243` as `0.7.0-local3-upstream-sync`, using the next local counter. Archived the unsigned NSIS installer alongside local2; earlier installers preserved. No feature changes, commit, push or installation; pre-existing Cargo.toml bytes preserved.
-- Files: `package.json` (line 4), `package-lock.json` (root metadata), `Cargo.toml` (line 7), `Cargo.lock` (monocode version), `src-tauri/tauri.conf.json` (line 4); [build record and logs](../notes/windows-070-local3-build/README.md).
+- Files: `package.json` (line 4), `package-lock.json` (root metadata), `Cargo.toml` (line 7), `Cargo.lock` (hari version), `src-tauri/tauri.conf.json` (line 4); [build record and logs](../notes/windows-070-local3-build/README.md).
 - Verified: TypeScript, Rust fmt/check, production frontend, native release and NSIS pass; installer version fields and archive/source SHA-256 match; diff check passes. Full web suite: 5,544 passed / 3 failed (two known Windows shortcuts plus a CRLF Git staging timeout); isolated CRLF file passes all 4 tests. Timeout cause unresolved; full-suite gate remains red. Lint unavailable; Rust tests/Clippy not rerun (no Rust source changes). Manual: installation/version, launch/window/history/providers and recent-feature spec checklists.
 - Commit: uncommitted.
 
 ## 2026-10-04 23:15 IST — Windows 0.7.0 local2 installer
 - What: Built the current `nakul/windows-support-upstream-0.7.0` branch at `728ab243` as `0.7.0-local2-upstream-sync`, assuming the next local build counter. Archived the unsigned NSIS installer in `E:\Developing\Installable versions`; earlier installers preserved. No feature changes, commit, push or installation. Preserved the original bytes of the pre-existing content-identical Cargo.toml modification.
-- Files: `package.json` (line 4), `package-lock.json` (root version metadata), `Cargo.toml` (line 7), `Cargo.lock` (monocode version), `src-tauri/tauri.conf.json` (line 4); [build record and logs](../notes/windows-070-local2-build/README.md).
+- Files: `package.json` (line 4), `package-lock.json` (root version metadata), `Cargo.toml` (line 7), `Cargo.lock` (hari version), `src-tauri/tauri.conf.json` (line 4); [build record and logs](../notes/windows-070-local2-build/README.md).
 - Verified: TypeScript, Rust fmt/check, production frontend and NSIS build pass; archive/source SHA-256 matches; FileVersion/ProductVersion match. Web tests: 5,545 passed / 2 documented existing Windows shortcut expectation failures. Full test gate remains red; tests unchanged. Lint unavailable; Rust tests/Clippy not rerun (no Rust source changes). Manual: install/version, launch/window controls/history/providers and existing recent-feature spec checklists.
 - Commit: uncommitted.
 
@@ -132,7 +132,7 @@ that did not have the docs; file lists name the main files only.
 - Verified: tsc ✅ tests ✅ (5,551) build ✅ | manual: + menus glide; Cloud session toggles the cloud panel; PC icon colours; Session Manager pane close
 - Commit: see git log for this entry
 ## 2026-10-04 — Provider paging, reversible Operator and live phone transcript routing
-- What: Provider folders initially show ten local chats across accounts; Show more adds ten and refresh preserves expansion. Removed folder-inline refresh, kept automatic/list refresh, and added confirmed/saved-intent Claude RC labels. Retained cloud icons stay scoped to MonoCode-created tasks. Operator cross/menu Off now revokes app access and saves an ordered marker after active work; ordinary follow-ups stay off until explicitly re-enabled. Claude phone turns stream through their own saved boundary with replay protection and independent completion. Session Manager diagnosis: direct SQLite histories lack run receipts; pinning is unrelated. CLI/instructions now require supported launch APIs.
+- What: Provider folders initially show ten local chats across accounts; Show more adds ten and refresh preserves expansion. Removed folder-inline refresh, kept automatic/list refresh, and added confirmed/saved-intent Claude RC labels. Retained cloud icons stay scoped to Hari-created tasks. Operator cross/menu Off now revokes app access and saves an ordered marker after active work; ordinary follow-ups stay off until explicitly re-enabled. Claude phone turns stream through their own saved boundary with replay protection and independent completion. Session Manager diagnosis: direct SQLite histories lack run receipts; pinning is unrelated. CLI/instructions now require supported launch APIs.
 - Files: provider `conversationStore.ts`, `conversationRemoteControl.ts`, `history.ts`, `ProviderConversationList.tsx`; `ProviderRail.tsx`; composer/Operator/storage/pane wiring; `src/app/App.tsx` (session event route, access revoke/submit gates, agent guidance); `src/integrations/harness/core/apply.ts`, `types.ts`, `providers/claude/claude.ts` (phone envelopes, batching, state isolation); `src-tauri/src/control.rs`, `control_cli.rs`, `lib.rs`; regression tests and L-62/L-64/L-66 records.
 - Verified: full npm run check ✅ (5,547 web / 511 files, TypeScript, fmt/Clippy, 612 Rust passed / 2 ignored), cargo check ✅, production build ✅, diff check ✅. Initial targeted tests ✅ (183 / 9 files), focused Rust control ✅ (7); final additions passed in full gates. Manual: ten-row paging, retained cloud/RC labels, phone stream/reopen/approvals/stop and Operator Off/re-enable in the spec. The Windows DB/actual phone CLI were not available; no invented Done outcome or database repair. No installer/version change.
 - Commit: `da14888b99ab9564b0a1d727fb2a4fb82e1488e1` (source and records pushed; remote verified); this documentation-only publication checkpoint follows.
@@ -173,19 +173,19 @@ that did not have the docs; file lists name the main files only.
 - Commit: see git log for this entry
 
 ## 2026-10-04 — Earlier history for opened provider conversations (frontend part D)
-- What: A chat bound to a native Claude/Codex conversation now shows that conversation's earlier messages above new turns, read-only from the provider's own transcript file, with an "Earlier in Claude Code / Codex" divider, collapsed tool-call rows, a Show earlier button (steps of 200 messages, then older 6 MB file chunks) and a clear Retry message when the file is missing or unreadable (resuming still works). History is display-only: it is composed in the pane, never in `session.blocks`, so it is not saved, not sent to the provider, and not counted as turns. Items at or after the chat's first MonoCode turn are trimmed so a continued chat never shows turns twice. The earlier "older transcript is not shown" note is removed.
+- What: A chat bound to a native Claude/Codex conversation now shows that conversation's earlier messages above new turns, read-only from the provider's own transcript file, with an "Earlier in Claude Code / Codex" divider, collapsed tool-call rows, a Show earlier button (steps of 200 messages, then older 6 MB file chunks) and a clear Retry message when the file is missing or unreadable (resuming still works). History is display-only: it is composed in the pane, never in `session.blocks`, so it is not saved, not sent to the provider, and not counted as turns. Items at or after the chat's first Hari turn are trimmed so a continued chat never shows turns twice. The earlier "older transcript is not shown" note is removed.
 - Files: `src-tauri/src/provider_sessions.rs` (`provider_sessions_history`, `read_history_at`; read-only, canonical-root check, tail/paged chunks) + `lib.rs` + tests; `src/features/provider-sessions/model/history.ts` (parsers, `NativeHistoryStore`, `trimHistoryBefore`, display blocks), `ui/useNativeHistory.ts`, `SessionProviderStrip.tsx`; `SessionPane.tsx` (history above `session.blocks`; Branch/Sidechat/Second opinion/Handoff ignore history turns); `App.tsx` (note state removed, history cache dropped on delete)
 - Verified: tsc ✅ tests ✅ (5,438 / 497 files) build ✅ cargo fmt ✅ cargo test --lib ✅ (609 passed, 2 ignored) | manual: real Claude/Codex transcripts (large file, moved file, Codex layouts without a JSONL rollout show the reason)
 - Commit: see git log for this entry
 
 ## 2026-10-04 — Provider conversations sidebar, Claude Remote Control UI (frontend parts A and B)
-- What: Enabled Claude/Codex get a folder-style row under the projects (provider mark and refresh at the right); selecting one lists its discovered local conversations in the secondary sidebar with loading/empty/error/diagnostics, paging, a Show archived filter and Archive/Unarchive (MonoCode-only, synced with the open chat). Opening a row reuses an existing chat or opens a metadata-only native view with a short "earlier messages are not shown yet" note. Native input is prepared before every send, compact and rewind; deleting a chat clears its native link and RC choice. Settings → Providers gets "Turn on Remote Control for new Claude chats"; local Claude chats get a Remote Control chip (Connecting / On / Paused / Needs setup / Failed, Retry, Copy link) fed by a per-session event route that never touches busy state.
+- What: Enabled Claude/Codex get a folder-style row under the projects (provider mark and refresh at the right); selecting one lists its discovered local conversations in the secondary sidebar with loading/empty/error/diagnostics, paging, a Show archived filter and Archive/Unarchive (Hari-only, synced with the open chat). Opening a row reuses an existing chat or opens a metadata-only native view with a short "earlier messages are not shown yet" note. Native input is prepared before every send, compact and rewind; deleting a chat clears its native link and RC choice. Settings → Providers gets "Turn on Remote Control for new Claude chats"; local Claude chats get a Remote Control chip (Connecting / On / Paused / Needs setup / Failed, Retry, Copy link) fed by a per-session event route that never touches busy state.
 - Files: `src/features/provider-sessions/model/conversationStore.ts` (request-generation list store), `conversationSummary.ts`, `providerActions.ts` (live-aware open deps, archive sync/rollback), `nativeInput.ts`, `remoteControlView.ts`; `ui/ProviderConversationList.tsx`, `useProviderConversations.ts`, `SessionProviderStrip.tsx`; `src/app/shell/ProviderRail.tsx`, `ProjectRail.tsx`, `Sidebar.tsx` (`providerPanel`); `src/app/App.tsx` (handlers, `routeRemoteControlEvent`, prepare wiring, delete cleanup); `SessionPane.tsx` (strip); `SettingsView.tsx`, `settings.ts` (search entry); `icons.tsx` (Cloud, RemoteControl); tests beside each new file
 - Verified: tsc ✅ tests ✅ (5,414 / 495 files) build ✅ | manual: pending (see frontend spec checklist); compact rail has no provider entry yet
 - Commit: see git log for this entry
 
 ## 2026-10-04 — Provider conversations, local Claude RC and cloud backend; UI handoff
-- What: New isolated branch from original 0.7.0 (`9effbed`). Read-only Claude/Codex discovery, durable native bindings/original cwd and MonoCode-only archive state, strict native continuation, local Claude RC lifecycle/remembered choices, and supported cloud launch/actions with retained IDs. Existing UI is unchanged; a frontend spec names exact APIs, components, placement and error/manual checks.
+- What: New isolated branch from original 0.7.0 (`9effbed`). Read-only Claude/Codex discovery, durable native bindings/original cwd and Hari-only archive state, strict native continuation, local Claude RC lifecycle/remembered choices, and supported cloud launch/actions with retained IDs. Existing UI is unchanged; a frontend spec names exact APIs, components, placement and error/manual checks.
 - Files: `src-tauri/src/provider_sessions.rs`, module tests, `lib.rs`, `session_store.rs`, scanner parser visibility; `src/features/provider-sessions/model/*`; session-store native metadata save; settings/session types and harness core/Claude/Codex adapters/tests; backend/frontend specs, index and L-61–L-63.
 - Verified: `npm run check` ✅ (5,365 web tests/488 files; 607 Rust passed/2 ignored; TypeScript/fmt/Clippy); cargo check ✅; production build ✅; host build/full tests ✅ (96 passed/5 skipped after one intermittent effort fixture failure; evidence in backend spec); diff check ✅. Manual: real provider resume, undocumented Claude RC account/phone protocol, cloud launch/actions, future desktop UI wiring. No installer.
 - Commit: `67eb8c4028ea87826bcb29ab80cb9a7a174ece7c` (backend/source); documentation checkpoint follows.
@@ -327,7 +327,7 @@ that did not have the docs; file lists name the main files only.
 - Verified: per commit messages (4,860 web tests, host tests)
 - Commit: 5e06791, f4aa072, 91b12ca
 
-## 2026-10-02 — Upstream MonoCode 0.7.0 merged
+## 2026-10-02 — Upstream 0.7.0 merged
 - What: Upstream main through `6bd432c` (0.7.0 plus its docs commit) merged into the Windows line. Kept: Tasks and Session board, Windows terminal replay and lazy startup, provider discovery, appearance, remaining-usage and email-masking defaults. Combined terminal teardown ordering; Explorer reveal keeps hidden launches and fixes paths with spaces. Version `0.7.0-local1-upstream-sync`.
 - Files: merge commit; see `git show --stat 3113550`
 - Verified: per merge message (5,160 web tests, TypeScript, build, 96 host tests, Rust fmt/clippy/575 tests) | manual: Windows-native build and smoke checks
@@ -339,7 +339,7 @@ that did not have the docs; file lists name the main files only.
 - Verified: full web suite and TypeScript at each merge
 - Commit: 72bd770, 656a6c1, ec385c7
 
-## 2026-10-01 — Upstream MonoCode 0.6.0 merged
+## 2026-10-01 — Upstream 0.6.0 merged
 - What: Upstream main through `1e97594` (v0.6.0 plus ten commits) merged, keeping both histories. Kept: shared Antigravity ACP runtime and Google sign-in, Cline, Windows discovery/console/appearance, durable queue and steer, provider forks and hot switching, helper isolation, quota/context details, CRLF and deleted-file handling. Upstream remote-host support adapted to the shared ACP runtime and Cline; SQLite migrations combined.
 - Files: merge commit; see `git show --stat 9dcc239`
 - Verified: per merge message (full web suite, TypeScript, build, host tests, Rust fmt/clippy/tests, Windows GNU cross-compile) | manual: native desktop and installer checks

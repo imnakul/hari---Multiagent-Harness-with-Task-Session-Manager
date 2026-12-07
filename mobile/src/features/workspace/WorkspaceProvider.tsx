@@ -25,7 +25,7 @@ import {
 import { selectedWorkspace } from "@/features/connection/selection";
 import type { ModelCatalog, ModelChoice } from "@/features/models/types";
 import { toWire, type Attachment } from "@/features/sessions/attachments";
-import type { DisplayedQuestionPrompt, Message, QueueAction, QueueState, UsageLimitState, Mono, MonoSubsessions, Project, QuestionPrompt, QuestionReply, SessionSummary, Turn, TurnItem } from "./types";
+import type { DisplayedQuestionPrompt, Message, QueueAction, QueueState, UsageLimitState, Sakha, SakhaSubsessions, Project, QuestionPrompt, QuestionReply, SessionSummary, Turn, TurnItem } from "./types";
 import { applyFrames, type WatchFrame } from "./watchUpdates";
 /**
  * The workspace: what the desktop has and what can be done with it. Changes
@@ -36,24 +36,24 @@ import { applyFrames, type WatchFrame } from "./watchUpdates";
  *  project's checkout: a new worktree off HEAD, or an existing one. */
 type StartChoice = Partial<ModelChoice> & { workspaceMode?: "worktree"; worktreePath?: string };
 
-export type MonoChange = {
+export type SakhaChange = {
   name?: string;
   mascot?: string;
   color?: string;
   addProject?: string;
   removeProject?: string;
   /** Null goes back to its own model and effort. */
-  subsessions?: MonoSubsessions | null;
+  subsessions?: SakhaSubsessions | null;
 };
-type MonoField = "name" | "mascot" | "color" | "projectIds" | "subsessions";
+type SakhaField = "name" | "mascot" | "color" | "projectIds" | "subsessions";
 /** A field changed here, with what the desktop had then: it shows only while
  *  the catalog still has that, so the desktop's own copy takes over. */
-type MonoEdits = Record<string, Partial<Record<MonoField, { value: unknown; from: unknown }>>>;
+type SakhaEdits = Record<string, Partial<Record<SakhaField, { value: unknown; from: unknown }>>>;
 const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 type Workspace = {
   projects: Project[];
-  monos: Mono[];
+  sakhas: Sakha[];
   sessions: SessionSummary[];
   /** Follows a conversation while its screen is open; call the result to let go. */
   watch: (id: string) => () => void;
@@ -97,13 +97,13 @@ type Workspace = {
   configureSession: (conversationId: string, choice: Partial<ModelChoice>) => Promise<void>;
   /** Renames a session as the desktop sidebar does; the new title shows at once. */
   renameSession: (session: SessionSummary, title: string) => Promise<void>;
-  /** Every project on the desktop, chosen for this phone or not, as a Mono can work in any. */
+  /** Every project on the desktop, chosen for this phone or not, as a Sakha can work in any. */
   allProjects: Project[];
   /**
-   * Changes a Mono's look or projects. Shown at once, as the desktop's catalog
+   * Changes a Sakha's look or projects. Shown at once, as the desktop's catalog
    * will have it; undone if the desktop refuses.
    */
-  editMono: (mono: Mono, change: MonoChange) => Promise<void>;
+  editSakha: (sakha: Sakha, change: SakhaChange) => Promise<void>;
   /** Deletes a session on the desktop. It leaves every list at once, and comes
    *  back if the desktop refuses. */
   deleteSession: (conversationId: string) => Promise<void>;
@@ -188,8 +188,8 @@ const StatusContext = createContext<Status | null>(null);
  *  again after a restart shows at once while its watch reopens. */
 const CACHED_CONVERSATIONS = 12;
 const cacheKey = (desktop: string, id: string) =>
-  `monocode.mobile.${desktop}.turns.${id}`;
-const cacheIndexKey = (desktop: string) => `monocode.mobile.${desktop}.turns`;
+  `hari.mobile.${desktop}.turns.${id}`;
+const cacheIndexKey = (desktop: string) => `hari.mobile.${desktop}.turns`;
 
 async function readCachedTurns(desktop: string, id: string): Promise<Turn[] | null> {
   try {
@@ -310,7 +310,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   // Renames and deletes made here, until the desktop's catalog catches up. A
   // rename holds only while the desktop still has the title it replaced.
   const [renamed, setRenamed] = useState<Record<string, { title: string; from: string }>>({});
-  const [monoEdits, setMonoEdits] = useState<MonoEdits>({});
+  const [sakhaEdits, setSakhaEdits] = useState<SakhaEdits>({});
   const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set());
   const [watching, setWatching] = useState<string | null>(null);
   // Fork (Hari, L-238): every open chat screen holds its conversation and the
@@ -572,9 +572,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           id,
           items: [
             userItem(id, text, at, attachments),
-            // A Mono's chat shows it thinking at once, as the desktop's turn
+            // A Sakha's chat shows it thinking at once, as the desktop's turn
             // will, so taking that turn over moves nothing on screen.
-            ...(conversationId.startsWith("mono:")
+            ...(conversationId.startsWith("sakha:")
               ? [{ type: "header" as const, id: `${id}:header`, live: true, label: "Thinking…", entries: [] }]
               : []),
           ],
@@ -738,34 +738,34 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     },
     [mutate, refresh],
   );
-  const editMono = useCallback(
-    async (mono: Mono, change: MonoChange) => {
-      const next: Partial<Record<MonoField, unknown>> = {};
+  const editSakha = useCallback(
+    async (sakha: Sakha, change: SakhaChange) => {
+      const next: Partial<Record<SakhaField, unknown>> = {};
       if (change.name !== undefined) next.name = change.name.trim();
       if (change.mascot !== undefined) next.mascot = change.mascot;
       if (change.color !== undefined) next.color = change.color;
       if (change.subsessions !== undefined) next.subsessions = change.subsessions;
       if (change.addProject || change.removeProject)
         next.projectIds = [
-          ...mono.projectIds.filter((id) => id !== change.removeProject),
-          ...(change.addProject && !mono.projectIds.includes(change.addProject) ? [change.addProject] : []),
+          ...sakha.projectIds.filter((id) => id !== change.removeProject),
+          ...(change.addProject && !sakha.projectIds.includes(change.addProject) ? [change.addProject] : []),
         ];
-      const fields = Object.keys(next) as MonoField[];
-      setMonoEdits((previous) => {
-        const edits = { ...previous[mono.id] };
+      const fields = Object.keys(next) as SakhaField[];
+      setSakhaEdits((previous) => {
+        const edits = { ...previous[sakha.id] };
         for (const field of fields)
-          edits[field] = { value: next[field], from: edits[field]?.from ?? mono[field] };
-        return { ...previous, [mono.id]: edits };
+          edits[field] = { value: next[field], from: edits[field]?.from ?? sakha[field] };
+        return { ...previous, [sakha.id]: edits };
       });
       try {
-        await command("mono.update", { monoId: mono.id, ...change });
+        await command("sakha.update", { sakhaId: sakha.id, ...change });
       } catch (reason) {
         // Undone, unless a later change has replaced it meanwhile.
-        setMonoEdits((previous) => {
-          const edits = { ...previous[mono.id] };
+        setSakhaEdits((previous) => {
+          const edits = { ...previous[sakha.id] };
           for (const field of fields)
             if (sameValue(edits[field]?.value, next[field])) delete edits[field];
-          return { ...previous, [mono.id]: edits };
+          return { ...previous, [sakha.id]: edits };
         });
         throw reason;
       }
@@ -858,12 +858,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return {
       projects: selected.projects,
       allProjects: catalog.projects,
-      monos: selected.monos.map((mono) => {
-        const edits = monoEdits[mono.id];
-        if (!edits) return mono;
-        const shown = { ...mono };
-        for (const [field, edit] of Object.entries(edits) as [MonoField, { value: unknown; from: unknown }][])
-          if (sameValue(mono[field], edit.from)) Object.assign(shown, { [field]: edit.value });
+      sakhas: selected.sakhas.map((sakha) => {
+        const edits = sakhaEdits[sakha.id];
+        if (!edits) return sakha;
+        const shown = { ...sakha };
+        for (const [field, edit] of Object.entries(edits) as [SakhaField, { value: unknown; from: unknown }][])
+          if (sameValue(sakha[field], edit.from)) Object.assign(shown, { [field]: edit.value });
         return shown;
       }),
       sessions: [
@@ -884,7 +884,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       listModels,
       configureSession,
       renameSession,
-      editMono,
+      editSakha,
       deleteSession,
       archiveSession,
       edited,
@@ -893,8 +893,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [
     watch,
     renamed,
-    monoEdits,
-    editMono,
+    sakhaEdits,
+    editSakha,
     deleted,
     catalog,
     selection,
@@ -996,8 +996,8 @@ export function useNativeTranscript(id: string) {
     onStatus: useCallback((status: NativeTranscriptStatus) => nativeTranscriptStatus(id, status), [id, nativeTranscriptStatus]),
   };
 }
-export function monoConversationId(monoId: string) {
-  return "mono:" + monoId;
+export function sakhaConversationId(sakhaId: string) {
+  return "sakha:" + sakhaId;
 }
 
 function countUserItems(turns: Turn[] | undefined) {

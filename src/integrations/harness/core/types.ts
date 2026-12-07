@@ -231,20 +231,20 @@ export type HarnessSessionInput = {
   modelSettings?: Record<string, string>;
   providerAccountId?: string;
   runtimeMode: RuntimeMode;
-  /** Keep provider context in memory; MonoCode owns the saved transcript. */
+  /** Keep provider context in memory; Hari owns the saved transcript. */
   ephemeral?: boolean;
-  /** Persist Codex context in MonoCode's private Mono store. */
-  codexStore?: "mono";
+  /** Persist Codex context in Hari's private Sakha store. */
+  codexStore?: "sakha";
   intent?: TurnIntent;
   /**
-   * This session drives MonoCode's control CLI, which reaches the app over
+   * This session drives Hari's control CLI, which reaches the app over
    * loopback. Sandboxes deny network by default, so a lead that cannot open
    * that socket cannot supervise its agents at all.
    */
   controlsAgents?: boolean;
   /** This session leads an orchestration run (control CLI, not the app CLI). */
   leadsAgents?: boolean;
-  /** Grants this normal turn access to MonoCode's scoped app CLI. */
+  /** Grants this normal turn access to Hari's scoped app CLI. */
   appAccess?: boolean;
   onEvent: (event: HarnessEvent) => void;
 };

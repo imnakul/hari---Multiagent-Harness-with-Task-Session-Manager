@@ -129,7 +129,7 @@ it("rejects clipboard files whose decoded bytes exceed the attachment limit", ()
       },
     ]),
   );
-  const html = `<div data-monocode-files="${payload}"></div>`;
+  const html = `<div data-hari-files="${payload}"></div>`;
 
   expect(
     messageFilesFromClipboard({
@@ -299,7 +299,7 @@ it("copies a context note's text instead of failing (L-410)", async () => {
     {
       id: "note-1",
       name: "Page feedback: 1 item",
-      mimeType: "application/x-monocode-context",
+      mimeType: "application/x-hari-context",
       kind: "file",
       size: 8,
       text: "1. asdas\n",

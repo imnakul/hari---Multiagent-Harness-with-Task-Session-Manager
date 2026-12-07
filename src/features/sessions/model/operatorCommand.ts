@@ -6,9 +6,9 @@ export const OPERATOR_COMMAND: BuiltinSkill = {
   name: "operator",
   invocation: "operator",
   description:
-    "Give this thread access to MonoCode sessions, Session Manager Todos, folders, notes, and Task Manager.",
+    "Give this thread access to Hari sessions, Session Manager Todos, folders, notes, and Task Manager.",
   scope: "builtin",
-  source: "monocode",
+  source: "hari",
 };
 
 /**
@@ -21,7 +21,7 @@ export const WHITEBOARD_COMMAND: BuiltinSkill = {
   invocation: "whiteboard",
   description: "Draw the answer as a visual on a new Whiteboard sheet.",
   scope: "builtin",
-  source: "monocode",
+  source: "hari",
 };
 
 /**
@@ -34,7 +34,7 @@ export const TASKS_COMMAND: BuiltinSkill = {
   invocation: "tasks",
   description: "Give this chat a task list that you and Claude both edit.",
   scope: "builtin",
-  source: "monocode",
+  source: "hari",
 };
 
 /**
@@ -47,7 +47,7 @@ export const VISUAL_COMMAND: BuiltinSkill = {
   invocation: "visual",
   description: "Let Claude add cards, tables and charts to its answers.",
   scope: "builtin",
-  source: "monocode",
+  source: "hari",
 };
 
 /** Activate app access with a leading composer command. */
@@ -58,7 +58,7 @@ export function consumeOperatorCommand(text: string): {
   whiteboard: boolean;
 } {
   // Keep the old spellings as unlisted aliases for existing drafts and threads.
-  const match = text.match(/^\s*\/(operator|mono|monocode|whiteboard)(?=\s|$)\s*/i);
+  const match = text.match(/^\s*\/(operator|sakha|hari|whiteboard)(?=\s|$)\s*/i);
   if (!match) return { text, matched: false, whiteboard: false };
   return {
     text: text.slice(match[0].length),
@@ -67,7 +67,7 @@ export function consumeOperatorCommand(text: string): {
   };
 }
 
-const LEGACY_COMMAND = /^\s*\/(?:mono|monocode)(?=\s|$)\s*/i;
+const LEGACY_COMMAND = /^\s*\/(?:sakha|hari)(?=\s|$)\s*/i;
 
 /** A submitted /operator turn keeps CLI access available in later turns. */
 export function isOperatorUserTurn(block: Block): boolean {
@@ -76,7 +76,7 @@ export function isOperatorUserTurn(block: Block): boolean {
     !block.draft &&
     !block.internal &&
     // This persisted field keeps its original name for saved session compatibility.
-    (block.monocode === true || LEGACY_COMMAND.test(block.text))
+    (block.hari === true || LEGACY_COMMAND.test(block.text))
   );
 }
 
@@ -86,7 +86,7 @@ export function operatorUserPrompt(block: Block): string {
   if (!legacy) return block.text;
   return (
     block.text.slice(legacy[0].length).trim() ||
-    "Explain what you can do in MonoCode with the app CLI."
+    "Explain what you can do in Hari with the app CLI."
   );
 }
 

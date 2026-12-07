@@ -219,9 +219,9 @@ function flagSetting(key: string, fallback: boolean, event: string) {
  * worker is stopped, ActivityWatch is never polled, and Activity leaves the rail.
  */
 const tracker = flagSetting(
-  "monocode.activityTrackerEnabled",
+  "hari.activityTrackerEnabled",
   true,
-  "monocode:activity-tracker-change",
+  "hari:activity-tracker-change",
 );
 export const loadTrackerEnabled = tracker.load;
 export const saveTrackerEnabled = tracker.save;
@@ -229,9 +229,9 @@ export const subscribeTrackerEnabled = tracker.subscribe;
 
 /** Antigravity notes. On by default: the always-on scribe was the product choice. */
 const aiNotes = flagSetting(
-  "monocode.activityNotesEnabled",
+  "hari.activityNotesEnabled",
   true,
-  "monocode:activity-notes-change",
+  "hari:activity-notes-change",
 );
 export const loadAiNotesEnabled = aiNotes.load;
 export const saveAiNotesEnabled = aiNotes.save;

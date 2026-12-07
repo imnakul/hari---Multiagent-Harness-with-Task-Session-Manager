@@ -81,7 +81,7 @@ describe("AgentMarkdown file link context menu", () => {
     const menu = openMenu(container.querySelector("a")!);
 
     expect(menu).not.toBeNull();
-    expect(menu!.textContent).toContain("Open in MonoCode");
+    expect(menu!.textContent).toContain("Open in Hari");
     expect(menu!.textContent).toContain("Open in Default App");
     expect(menu!.textContent).toMatch(
       /Reveal in Finder|Reveal in File Explorer|Open Containing Folder/,
@@ -91,7 +91,7 @@ describe("AgentMarkdown file link context menu", () => {
   });
 
   it("runs internal-open, external-open, reveal, and copy actions", async () => {
-    await pick("Open in MonoCode");
+    await pick("Open in Hari");
     expect(props.onOpenFile).toHaveBeenCalledWith("/repo/docs/guide.md");
 
     await pick("Open in Default App");
@@ -139,14 +139,14 @@ describe("AgentMarkdown file link context menu", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(actions.openUrl).toHaveBeenCalledWith("https://example.com/docs");
     expect(props.onOpenFile).not.toHaveBeenCalled();
-    saveTerminalLinkTarget("monocode");
+    saveTerminalLinkTarget("hari");
   });
 
-  it("opens external web links in MonoCode's Browser by default (L-220)", async () => {
-    saveTerminalLinkTarget("monocode");
+  it("opens external web links in Hari's Browser by default (L-220)", async () => {
+    saveTerminalLinkTarget("hari");
     const opened: unknown[] = [];
     const listen = (event: Event) => opened.push((event as CustomEvent).detail);
-    window.addEventListener("monocode:open-in-browser", listen);
+    window.addEventListener("hari:open-in-browser", listen);
     props = { text: "[Website](https://example.com/docs)", cwd: "/repo" };
     render();
 
@@ -154,7 +154,7 @@ describe("AgentMarkdown file link context menu", () => {
     await act(async () =>
       link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })),
     );
-    window.removeEventListener("monocode:open-in-browser", listen);
+    window.removeEventListener("hari:open-in-browser", listen);
 
     expect(opened).toEqual(["https://example.com/docs"]);
     expect(actions.openUrl).not.toHaveBeenCalled();
@@ -169,7 +169,7 @@ describe("AgentMarkdown file link context menu", () => {
     render();
 
     const menu = openMenu(container.querySelector("code")!);
-    expect(menu?.textContent).toContain("Open in MonoCode");
+    expect(menu?.textContent).toContain("Open in Hari");
   });
 
   it.each([
@@ -187,7 +187,7 @@ describe("AgentMarkdown file link context menu", () => {
       render();
       const link = container.querySelector(selector)!;
 
-      await pick("Open in MonoCode", link);
+      await pick("Open in Hari", link);
       expect(props.onOpenFile).toHaveBeenCalledWith(
         "/repo/src/main.ts",
         navigation,

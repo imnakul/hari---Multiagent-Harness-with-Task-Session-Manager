@@ -6,9 +6,9 @@
 
 ## Idea
 
-A Zen mode turns the MonoCode window into a narrow side panel: one chat (or two stacked),
+A Zen mode turns the Hari window into a narrow side panel: one chat (or two stacked),
 nothing else, so a browser, Figma or a Teams meeting gets most of the screen. A Target button
-beside Focus and Ctrl+Alt+Z enter and leave it. Tasks, Notes, Automations and Monos are
+beside Focus and Ctrl+Alt+Z enter and leave it. Tasks, Notes, Automations and Sakhas are
 reachable from its top bar as slim lists; a picked item opens in the bottom half.
 
 ## Locked decisions (Discuss round, 2026-11-01)
@@ -17,14 +17,14 @@ reachable from its top bar as slim lists; a picked item opens in the bottom half
    Zen size and place the user sets is remembered and reused when it still fits a screen.
 2. Both directions animate the real window, ~250 ms, ease-out; instant with reduced motion.
    Fallback to instant if Windows stutters (manual check).
-3. Slim top bar: Exit (far left), tool switcher (Chat, Tasks, Notes, Automations, Monos),
+3. Slim top bar: Exit (far left), tool switcher (Chat, Tasks, Notes, Automations, Sakhas),
    Split, Pin. Each chat pane has its own chat dropdown.
 4. Pin keeps the window on top; off by default, remembered.
 
 I'll-handle items: name "Zen mode" + Target icon; Ctrl+Alt+Z; exit restores the exact
 bounds and maximized state and returns to the view you were in (Focus included); the 800 px
 minimum width drops to 360 only in Zen; reuse Focus panes, sash, picker, Tasks List/Table
-(no Board), Notes/Automations lists, Mono chat.
+(no Board), Notes/Automations lists, Sakha chat.
 
 ## Research
 
@@ -51,7 +51,7 @@ minimum width drops to 360 only in Zen; reuse Focus panes, sash, picker, Tasks L
 - `src/features/zen/ui/ZenView.tsx`: top bar, panes with per-pane chat dropdown, row sash,
   tool host. `ZenSlimSplit.tsx`: list on top, item editor sliding up as bottom half.
 - Tasks/Notes/Automations: `slim` prop (no header, no board, toolbar wraps, editor below).
-- Monos: Zen-only list; a picked Mono's chat opens below.
+- Sakhas: Zen-only list; a picked Sakha's chat opens below.
 - App: `zenMode` state, enter/exit, shortcut, startup restore, button beside Focus.
 
 ## Todos
@@ -101,7 +101,7 @@ row has two chats and goes back after. Focus mode unchanged.
   `zenCanPlace`, `zenSplitPlace`, `zenPut`, `zenNormalize`); App's `setFocusGrid`
   tidies with `zenNormalize` instead of flattening.
 - Chats: `zenRecent.ts` merges history, open sessions and board cards (hidden,
-  archived, workers, hidden runs and Monos dropped; working spinner, waiting dot).
+  archived, workers, hidden runs and Sakhas dropped; working spinner, waiting dot).
 - Width: Rust `zen_window_widen` / `zen_window_narrow` keep the right edge; narrow
   only when the width is unchanged; leaving or a restart saves the one-column width
   (`narrowedZenBounds`, per-window widen record).
@@ -120,7 +120,7 @@ project and model on the second line; a folder-tree icon button groups them by p
 - Move/resize the Zen panel, exit, re-enter: same place.
 - Pin keeps it above a browser; exit clears it.
 - Split into two chats, dropdown per pane, drag the divider.
-- Tasks/Notes/Automations/Monos: list, item opens below, close slides back.
+- Tasks/Notes/Automations/Sakhas: list, item opens below, close slides back.
 - Close the app during Zen, reopen: normal size.
 - Accent line between chats both ways; brighter on hover and while dragging.
 - Dropdown: 12 recent chats by project, headings and lines, search finds older ones.

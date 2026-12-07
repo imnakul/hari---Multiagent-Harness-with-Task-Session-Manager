@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { isWebUrl, showMonoBrowser } from "./browserRequest";
+import { isWebUrl, showSakhaBrowser } from "./browserRequest";
 import { backgroundTab, browserShowing, selectTab } from "./browserTabs";
 
 /**
- * Fork (L-224): links opened in a background tab of MonoCode's Browser,
+ * Fork (L-224): links opened in a background tab of Hari's Browser,
  * whatever Settings → Web links says. The shown Browser loads them out of
  * sight; with no Browser on screen, a notice offers to show the newest one.
  */
@@ -33,7 +33,7 @@ export function openInBackgroundTab(url: string): void {
 export function showBackgroundTab(tab: number): void {
   setNotice(null);
   selectTab(tab);
-  showMonoBrowser();
+  showSakhaBrowser();
 }
 
 export function dismissBackgroundNotice(): void {

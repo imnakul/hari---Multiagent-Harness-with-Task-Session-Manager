@@ -5,7 +5,7 @@
  * sheet. Stored in localStorage; anything unreadable is an empty map.
  */
 
-export const WHITEBOARD_CHATS_KEY = "monocode.whiteboardChats.v1";
+export const WHITEBOARD_CHATS_KEY = "hari.whiteboardChats.v1";
 
 /** sheet id → chat (session) id. */
 export type WhiteboardChatMap = Readonly<Record<string, string>>;

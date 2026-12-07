@@ -290,7 +290,7 @@ async fn connect_with(
                     quinn::Endpoint::client(bind.parse().unwrap()).map_err(|e| e.to_string())?;
                 endpoint.set_default_client_config(config.clone());
                 let connecting = endpoint
-                    .connect(remote, "monocode.local")
+                    .connect(remote, "hari.local")
                     .map_err(|e| e.to_string())?;
                 if let Ok(Ok(connection)) = timeout(Duration::from_secs(4), connecting).await {
                     return Ok::<_, String>((endpoint, connection));
@@ -311,7 +311,7 @@ async fn connect_with(
     .ok()
     .flatten();
     attempts.abort_all();
-    winner.ok_or_else(|| "Cannot reach your desktop. Check that MonoCode is running and its remote address is reachable.".into())
+    winner.ok_or_else(|| "Cannot reach your desktop. Check that Hari is running and its remote address is reachable.".into())
 }
 
 /// A connection to the desktop held open between requests, so the next one
@@ -1067,7 +1067,7 @@ mod tests {
             tls::client(&phone, &desktop.fingerprint().unwrap()).unwrap(),
         );
         let connection = client
-            .connect(server.local_addr().unwrap(), "monocode.local")
+            .connect(server.local_addr().unwrap(), "hari.local")
             .unwrap()
             .await
             .unwrap();

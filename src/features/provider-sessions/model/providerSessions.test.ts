@@ -23,13 +23,13 @@ const row: ProviderConversation = {
   cwd: "/repo",
   updatedAt: 42,
   archived: false,
-  monocodeSessionId: null,
+  hariSessionId: null,
 };
 beforeEach(() => {
   vi.clearAllMocks();
   invoke.mockImplementation(async (command: string) => {
     if (command === "provider_sessions_validate_source") return "native-one";
-    if (command === "provider_sessions_bind") return "stable-mono";
+    if (command === "provider_sessions_bind") return "stable-sakha";
     if (command === "provider_sessions_for_session")
       return { key: row.key, cwd: row.cwd };
   });
@@ -84,7 +84,7 @@ describe("native provider conversations", () => {
   it("reuses and saves a provider-bound live chat before its first local message", async () => {
     const existing = {
       ...newSession("claude", "/repo"),
-      id: "live-mono",
+      id: "live-sakha",
       providerSessionId: "native-one",
     };
     invoke.mockImplementation(
@@ -104,7 +104,7 @@ describe("native provider conversations", () => {
     expect(saveSession).toHaveBeenCalledWith(existing);
     expect(bind).toHaveBeenCalledWith(
       "claude",
-      "live-mono",
+      "live-sakha",
       "native-one",
       "/repo",
       "default",
@@ -123,14 +123,14 @@ describe("native provider conversations", () => {
     const second = openProviderConversation(row, deps);
     expect(first).toBe(second);
     const result = await first;
-    expect(result.id).toBe("stable-mono");
+    expect(result.id).toBe("stable-sakha");
     expect(result.harness).toBe("claude");
     expect(result.blocks).toEqual([]);
     expect(result.providerSessionId).toBe("native-one");
     expect(result.composerSeed).toBeUndefined();
     expect(bind).toHaveBeenCalledWith(
       "claude",
-      "stable-mono",
+      "stable-sakha",
       "native-one",
       "/repo",
       "default",
@@ -153,7 +153,7 @@ describe("native provider conversations", () => {
     expect(saveSession).not.toHaveBeenCalled();
     expect(bind).not.toHaveBeenCalled();
   });
-  it("does not rebind a MonoCode chat that changed harness", async () => {
+  it("does not rebind a Hari chat that changed harness", async () => {
     const existing = newSession("codex", "/repo");
     await expect(
       openProviderConversation(row, {
@@ -165,7 +165,7 @@ describe("native provider conversations", () => {
   });
   it("restores strict native resume before send and prevents cross-provider continuation", async () => {
     const input = {
-      sessionId: "stable-mono",
+      sessionId: "stable-sakha",
       cwd: "/repo",
       model: "claude:sonnet",
       runtimeMode: "supervised" as const,
@@ -179,7 +179,7 @@ describe("native provider conversations", () => {
       "original provider",
     );
   });
-  it("archives only the MonoCode visibility record", async () => {
+  it("archives only the Hari visibility record", async () => {
     await setProviderConversationArchived(row.key, true);
     expect(invoke).toHaveBeenCalledWith("provider_sessions_set_archived", {
       key: row.key,
@@ -190,7 +190,7 @@ describe("native provider conversations", () => {
   it("rejects a changed folder after restoring a native source binding", async () => {
     await expect(
       prepareProviderNativeInput("claude", {
-        sessionId: "stable-mono",
+        sessionId: "stable-sakha",
         cwd: "/changed",
         model: "claude:sonnet",
         runtimeMode: "supervised",
@@ -208,10 +208,10 @@ describe("native provider conversations", () => {
       "Disk full",
     );
     const session = await openProviderConversation(row, deps);
-    expect(session.id).toBe("stable-mono");
+    expect(session.id).toBe("stable-sakha");
     expect(saveSession.mock.calls.map(([saved]) => saved.id)).toEqual([
-      "stable-mono",
-      "stable-mono",
+      "stable-sakha",
+      "stable-sakha",
     ]);
     expect(bind).toHaveBeenCalledOnce();
   });

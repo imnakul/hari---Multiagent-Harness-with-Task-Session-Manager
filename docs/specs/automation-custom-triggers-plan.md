@@ -97,7 +97,7 @@ when Monday). A regression failed with the eight-year bound, then passed with
 a bounded 400-year Gregorian calendar-cycle search (still skipping by day).
 The updated cron/model/UI tests passed (45 / 3 files). Full check and build
 were repeated successfully for that last source change; Rust source is unchanged.
-Final logs are in `/workspace/monocode-validation/automation-custom-full-check-final.log`,
+Final logs are in `/workspace/hari-validation/automation-custom-full-check-final.log`,
 `automation-custom-build-final.log` and `automation-custom-cargo-check.log`.
 Staged diff check and the new documents' relative-link check passed.
 Research is recorded in

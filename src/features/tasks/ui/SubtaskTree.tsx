@@ -19,7 +19,7 @@ import { TaskStatusMenu } from "./TaskStatusIcon";
  * from the parent, an elbow into each step, a rounded corner into the last.
  */
 
-const EXPANDED_KEY = "monocode.tasks.expandedSubtasks";
+const EXPANDED_KEY = "hari.tasks.expandedSubtasks";
 const listeners = new Set<() => void>();
 let expanded: ReadonlySet<string> = readExpanded();
 

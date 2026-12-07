@@ -17,7 +17,7 @@ The context-inspector accuracy findings from the Claude research are included
 in slice 4 for both Claude and Codex.
 
 - Goal: fewer repeated approvals, reliable native branching, truthful context information, and user-selected AI helper models.
-- User story: As a MonoCode user, I want these controls to work across my chosen providers so that routine work needs fewer interruptions and has clear state.
+- User story: As a Hari user, I want these controls to work across my chosen providers so that routine work needs fewer interruptions and has clear state.
 
 ## Research
 

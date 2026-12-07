@@ -171,25 +171,25 @@ describe("AgentTranscript collapsed work", () => {
 
   it("shows a /operator request without the command in its amber bubble", () => {
     const markup = render([
-      { id: "user", role: "user", text: "list my notes", monocode: true },
+      { id: "user", role: "user", text: "list my notes", hari: true },
     ]);
-    expect(markup).toContain('data-monocode="true"');
+    expect(markup).toContain('data-hari="true"');
     expect(markup).toContain("list my notes");
     expect(markup).not.toContain("/operator");
 
     const legacy = render([
-      { id: "old", role: "user", text: "/monocode list my notes" },
+      { id: "old", role: "user", text: "/hari list my notes" },
     ]);
-    expect(legacy).toContain('data-monocode="true"');
-    expect(legacy).not.toContain("/monocode");
+    expect(legacy).toContain('data-hari="true"');
+    expect(legacy).not.toContain("/hari");
   });
 
-  it("shows MonoCode CLI actions instead of their long shell commands", () => {
+  it("shows Hari CLI actions instead of their long shell commands", () => {
     const command =
-      "/repo/target/debug/MonoCode.app/Contents/MacOS/monocode";
+      "/repo/target/debug/Hari.app/Contents/MacOS/hari";
     const markup = render(
       [
-        { id: "user", role: "user", text: "/monocode list my notes" },
+        { id: "user", role: "user", text: "/hari list my notes" },
         {
           id: "help",
           role: "tool",
@@ -205,19 +205,19 @@ describe("AgentTranscript collapsed work", () => {
       ],
       true,
     );
-    expect(markup).toContain("Using MonoCode");
-    expect(markup).toContain('data-monocode-tool-call="--help"');
-    expect(markup).toContain('data-monocode-tool-call="notes.list"');
-    expect(markup).toContain("monocode app --help");
-    expect(markup).toContain("monocode app notes.list");
+    expect(markup).toContain("Using Hari");
+    expect(markup).toContain('data-hari-tool-call="--help"');
+    expect(markup).toContain('data-hari-tool-call="notes.list"');
+    expect(markup).toContain("hari app --help");
+    expect(markup).toContain("hari app notes.list");
     expect(markup).toContain("Ran");
     expect(markup).toContain("Running");
-    expect(markup).not.toContain("Contents/MacOS/monocode");
-    expect(markup).not.toContain("Show error details for MonoCode");
+    expect(markup).not.toContain("Contents/MacOS/hari");
+    expect(markup).not.toContain("Show error details for Hari");
   });
 
-  it("shows the full command before approving a MonoCode CLI call", () => {
-    const command = "monocode app sessions.send --json '{\"prompt\":\"private-marker\"}'";
+  it("shows the full command before approving a Hari CLI call", () => {
+    const command = "hari app sessions.send --json '{\"prompt\":\"private-marker\"}'";
     const markup = renderToStaticMarkup(
       createElement(AgentTranscript, {
         blocks: [
@@ -234,7 +234,7 @@ describe("AgentTranscript collapsed work", () => {
         onApproval: () => {},
       }),
     );
-    expect(markup).toContain('data-monocode-tool-call="sessions.send"');
+    expect(markup).toContain('data-hari-tool-call="sessions.send"');
     expect(markup).toContain("private-marker");
     expect(markup).toContain("Allow once</button>");
 
@@ -245,7 +245,7 @@ describe("AgentTranscript collapsed work", () => {
           {
             id: "call",
             role: "tool",
-            text: "monocode app notes.list && echo extra",
+            text: "hari app notes.list && echo extra",
             tool: { kind: "shell", status: "pending" },
             approval: { requestId: 2 },
           },
@@ -254,25 +254,25 @@ describe("AgentTranscript collapsed work", () => {
         onApproval: () => {},
       }),
     );
-    expect(compound).not.toContain("data-monocode-tool-call");
+    expect(compound).not.toContain("data-hari-tool-call");
     expect(compound).toContain("echo extra");
     expect(compound).toContain("Allow once</button>");
   });
 
-  it("keeps a failed MonoCode call compact until its error is opened", () => {
+  it("keeps a failed Hari call compact until its error is opened", () => {
     const markup = render([
-      { id: "user", role: "user", text: "/monocode list notes" },
+      { id: "user", role: "user", text: "/hari list notes" },
       {
         id: "notes",
         role: "tool",
-        text: "monocode app notes.list",
+        text: "hari app notes.list",
         tool: { kind: "shell", status: "failed", detail: "Connection refused" },
       },
     ]);
-    expect(markup).toContain('data-monocode-tool-call="notes.list"');
+    expect(markup).toContain('data-hari-tool-call="notes.list"');
     expect(markup).toContain("Ran");
-    expect(markup).toContain("monocode app notes.list");
-    expect(markup).toContain("Show error details for MonoCode: List notes");
+    expect(markup).toContain("hari app notes.list");
+    expect(markup).toContain("Show error details for Hari: List notes");
     expect(markup).not.toContain("Connection refused");
   });
 
@@ -599,7 +599,7 @@ describe("AgentTranscript collapsed work", () => {
     expect(markup).toContain(">Ran for 9s</span>");
   });
 
-  it("credits a Mono's turns to the Mono, whichever model ran them", () => {
+  it("credits a Sakha's turns to the Sakha, whichever model ran them", () => {
     const blocks: Block[] = [
       {
         id: "user",
@@ -617,17 +617,17 @@ describe("AgentTranscript collapsed work", () => {
     const markup = renderToStaticMarkup(
       createElement(AgentTranscript, {
         blocks,
-        agentName: "MonoCat",
+        agentName: "SakhaCat",
         harness: "claude",
         model: "claude:opus-5",
       }),
     );
 
-    expect(markup).toContain("MonoCat worked for 9s");
+    expect(markup).toContain("SakhaCat worked for 9s");
     expect(markup).not.toContain("Claude Sonnet 5 worked for 9s");
   });
 
-  it("marks when a Mono's messages were sent, and keeps its footer to copy, note and time", () => {
+  it("marks when a Sakha's messages were sent, and keeps its footer to copy, note and time", () => {
     const now = new Date(2026, 9, 5, 12).getTime();
     vi.setSystemTime(now);
     const turn = (id: string, startedAt: number): Block[] => [
@@ -649,7 +649,7 @@ describe("AgentTranscript collapsed work", () => {
     const markup = renderToStaticMarkup(
       createElement(AgentTranscript, {
         blocks,
-        agentName: "MonoCat",
+        agentName: "SakhaCat",
         daySeparators: true,
         hideTurnMetrics: true,
         onSaveNote: () => {},
@@ -1108,14 +1108,14 @@ describe("AgentTranscript collapsed work", () => {
   });
 });
 
-describe("Mono inline work", () => {
-  function renderMono(blocks: Block[], busy = false) {
+describe("Sakha inline work", () => {
+  function renderSakha(blocks: Block[], busy = false) {
     return renderToStaticMarkup(
       createElement(AgentTranscript, {
         blocks,
         busy,
         inlineWork: true,
-        agentName: "MonoCat",
+        agentName: "SakhaCat",
         onApproval: () => {},
       }),
     );
@@ -1152,16 +1152,16 @@ describe("Mono inline work", () => {
             ]
           : []),
       ];
-      const markup = renderMono(blocks, busy);
+      const markup = renderSakha(blocks, busy);
       const header = markup.indexOf(
-        busy ? "Running command…" : "MonoCat worked for 9s",
+        busy ? "Running command…" : "SakhaCat worked for 9s",
       );
-      expect(header).toBeGreaterThanOrEqual(markup.indexOf("MonoCat"));
+      expect(header).toBeGreaterThanOrEqual(markup.indexOf("SakhaCat"));
       expect(markup).not.toContain("I will check the first part.");
       expect(markup).not.toContain(
         "The first part passed. Checking the next part.",
       );
-      expect(markup.match(/data-mono-work/g)).toHaveLength(1);
+      expect(markup.match(/data-sakha-work/g)).toHaveLength(1);
       if (!busy)
         expect(markup.indexOf("Everything passed.")).toBeGreaterThan(header);
       expect(markup).not.toContain("hidden-detail-");
@@ -1174,7 +1174,7 @@ describe("Mono inline work", () => {
   it.each([true, false])(
     "keeps a single tool call in the activity trail (busy=%s)",
     (busy) => {
-      const markup = renderMono(
+      const markup = renderSakha(
         [
           { id: "user", role: "user", text: "Run this", durationMs: 1_000 },
           {
@@ -1185,7 +1185,7 @@ describe("Mono inline work", () => {
         busy,
       );
       expect(markup).toContain(
-        busy ? "Running command…" : "MonoCat worked for 1s",
+        busy ? "Running command…" : "SakhaCat worked for 1s",
       );
       expect(markup).not.toContain("hidden-detail-single");
       expect(markup).not.toContain("aria-expanded");
@@ -1200,13 +1200,13 @@ describe("Mono inline work", () => {
       durationMs: 1_000,
     };
     const approval = tool("approval", { requestId: 1 });
-    const waiting = renderMono([user, approval], true);
+    const waiting = renderSakha([user, approval], true);
     expect(waiting).toContain("hidden-detail-approval");
     expect(waiting).toContain("Allow once</button>");
     expect(waiting).toContain("Deny</button>");
     expect(waiting).toContain("Waiting for approval…");
     expect(waiting).not.toContain('aria-label="Show the steps');
-    const approved = renderMono([
+    const approved = renderSakha([
       user,
       {
         ...approval,
@@ -1214,13 +1214,13 @@ describe("Mono inline work", () => {
         tool: { kind: "shell", status: "completed" },
       },
     ]);
-    expect(approved).toContain("MonoCat worked for 1s");
+    expect(approved).toContain("SakhaCat worked for 1s");
     expect(approved).not.toContain("hidden-detail-approval");
     expect(approved).not.toContain("Allow once</button>");
   });
 
   it("keeps delegated tool work compact, including failed runs", () => {
-    const markup = renderMono([
+    const markup = renderSakha([
       { id: "user", role: "user", text: "Delegate this", durationMs: 1_000 },
       { id: "intro", role: "assistant", text: "I will ask for a review." },
       {
@@ -1260,7 +1260,7 @@ describe("worker assignment prompts", () => {
             id: "u1",
             role: "user",
             internal: true,
-            text: "Review the current branch against main.\n\n<monocode_assignment>\nYou are a worker managed by a MonoCode lead. Your assigned write scope is: src/App.tsx.\n</monocode_assignment>",
+            text: "Review the current branch against main.\n\n<hari_assignment>\nYou are a worker managed by a Hari lead. Your assigned write scope is: src/App.tsx.\n</hari_assignment>",
           },
           { id: "a1", role: "assistant", text: "Looking now" },
         ],
@@ -1268,8 +1268,8 @@ describe("worker assignment prompts", () => {
     );
     expect(markup).toContain("Review the current branch against main.");
     expect(markup).toContain("Looking now");
-    expect(markup).not.toContain("monocode_assignment");
-    expect(markup).not.toContain("You are a worker managed by a MonoCode lead");
+    expect(markup).not.toContain("hari_assignment");
+    expect(markup).not.toContain("You are a worker managed by a Hari lead");
   });
 });
 

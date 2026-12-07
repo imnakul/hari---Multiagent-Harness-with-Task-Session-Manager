@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProjectScreen } from "@/features/workspace/ProjectScreen";
-import MonoScreen from "@/app/mono/[monoId]";
+import SakhaScreen from "@/app/sakha/[sakhaId]";
 import type { UsageLimitState, Project } from "@/features/workspace/types";
 import type { Workspace } from "@/features/workspace/WorkspaceMenu";
 import { GlassBlurTarget } from "@/ui/LiquidView";
@@ -17,7 +17,7 @@ const desktop = vi.hoisted(() => ({
   os: "ios",
   usageLimit: undefined as UsageLimitState | undefined,
   cardMounts: 0,
-  monoId: "first",
+  sakhaId: "first",
   watched: null as string | null,
   headerTarget: undefined as unknown,
   header: {} as {
@@ -40,20 +40,20 @@ vi.mock("@/features/mascots/PixelMascot", () => ({ PixelMascot: () => null }));
 vi.mock("expo-haptics", () => ({}));
 vi.mock("expo-clipboard", () => ({ setStringAsync: vi.fn() }));
 vi.mock("@/ui/useNativeHeaderHeight", () => ({ useNativeHeaderHeight: () => 0 }));
-vi.mock("@/features/settings/monoOnly", () => ({ useMonoOnlyLayout: () => [false] }));
+vi.mock("@/features/settings/sakhaOnly", () => ({ useSakhaOnlyLayout: () => [false] }));
 vi.mock("@/features/connection/ConnectionProvider", () => ({
   useConnection: () => ({}),
-  useMonoTools: () => false,
+  useSakhaTools: () => false,
 }));
-vi.mock("@/features/models/useMonoModel", () => ({ useMonoModel: () => ({}) }));
-vi.mock("@/features/workspace/monoAccent", () => ({ useMonoAccent: () => "theme" }));
+vi.mock("@/features/models/useSakhaModel", () => ({ useSakhaModel: () => ({}) }));
+vi.mock("@/features/workspace/sakhaAccent", () => ({ useSakhaAccent: () => "theme" }));
 vi.mock("@/features/workspace/lastPlace", () => ({ rememberPlace: vi.fn() }));
-vi.mock("@/features/workspace/monoSeen", () => ({ markMonoSeen: vi.fn(), markMonoUnread: vi.fn() }));
-vi.mock("@/features/sessions/MonoCards", () => ({
-  MonoChoose: ({ children }: { children: ReactNode }) => children,
-  MonoMessageActions: ({ children }: { children: ReactNode }) => children,
+vi.mock("@/features/workspace/sakhaSeen", () => ({ markSakhaSeen: vi.fn(), markSakhaUnread: vi.fn() }));
+vi.mock("@/features/sessions/SakhaCards", () => ({
+  SakhaChoose: ({ children }: { children: ReactNode }) => children,
+  SakhaMessageActions: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("@/features/sessions/MonoMenu", () => ({ MonoMenu: () => null }));
+vi.mock("@/features/sessions/SakhaMenu", () => ({ SakhaMenu: () => null }));
 vi.mock("@/ui/Timed", () => ({ Timed: ({ children }: { children: ReactNode }) => children }));
 vi.mock("react-native-svg", () => ({ default: () => <svg />, Path: () => null }));
 vi.mock("react-native", () => ({
@@ -117,7 +117,7 @@ vi.mock("react-native-worklets", () => ({ scheduleOnRN: vi.fn() }));
 vi.mock("expo-router", () => ({
   router: { push: vi.fn() },
   Redirect: () => null,
-  useLocalSearchParams: () => ({ monoId: desktop.monoId }),
+  useLocalSearchParams: () => ({ sakhaId: desktop.sakhaId }),
   Stack: {
     Screen: ({ options }: { options: typeof desktop.header }) => {
       desktop.header = options;
@@ -261,9 +261,9 @@ vi.mock("@/features/workspace/WorkspaceProvider", () => ({
   useWorkspace: () => ({
     startSession: desktop.startSession,
     sendMessage: desktop.sendMessage,
-    monos: ["first", "second"].map(id => ({ id, name: id, mascot: "cat", color: "blue", status: "idle" })),
+    sakhas: ["first", "second"].map(id => ({ id, name: id, mascot: "cat", color: "blue", status: "idle" })),
   }),
-  monoConversationId: (id: string) => `mono:${id}`,
+  sakhaConversationId: (id: string) => `sakha:${id}`,
   useConversation: (id: string | null) => { desktop.watched = id; return { usageLimit: desktop.usageLimit }; },
   useConversationTurns: () => ({ turns: [], hasOlder: false }),
 }));
@@ -312,7 +312,7 @@ vi.mock("@/ui/ScenePager", () => ({
 vi.mock("@/ui/DitherLoading", () => ({ DitherLoading: () => null }));
 vi.mock("@/features/workspace/UnreadDot", () => ({
   UnreadDot: () => null,
-  useAnyUnreadMono: () => false,
+  useAnyUnreadSakha: () => false,
 }));
 vi.mock("@/ui/Icon", () => ({ Icon: () => null }));
 vi.mock("@/ui/LiquidView", async () => {
@@ -370,7 +370,7 @@ vi.mock("@/ui/usePushedIn", () => ({
 
 const project: Project = {
   id: "project",
-  name: "Monocode",
+  name: "Hari",
   path: "/repo",
   machine: "desktop",
   branch: "main",
@@ -410,7 +410,7 @@ describe("new session composer workspace", () => {
     desktop.os = "ios";
     desktop.usageLimit = undefined;
     desktop.cardMounts = 0;
-    desktop.monoId = "first";
+    desktop.sakhaId = "first";
     container = document.createElement("div");
     root = createRoot(container);
   });
@@ -430,14 +430,14 @@ describe("new session composer workspace", () => {
     render("second");
     expect(container.querySelector("[data-usage-card]")).toBeNull();
   });
-  it("wires usage cards into Mono sessions and remounts them when the Mono changes", () => {
+  it("wires usage cards into Sakha sessions and remounts them when the Sakha changes", () => {
     desktop.usageLimit = usageLimit;
-    act(() => root.render(<MonoScreen />));
-    expect(container.querySelector("[data-usage-card]")?.textContent).toBe("mono:first:paused");
-    expect(desktop.watched).toBe("mono:first");
-    desktop.monoId = "second";
-    act(() => root.render(<MonoScreen />));
-    expect(container.querySelector("[data-usage-card]")?.textContent).toBe("mono:second:paused");
+    act(() => root.render(<SakhaScreen />));
+    expect(container.querySelector("[data-usage-card]")?.textContent).toBe("sakha:first:paused");
+    expect(desktop.watched).toBe("sakha:first");
+    desktop.sakhaId = "second";
+    act(() => root.render(<SakhaScreen />));
+    expect(container.querySelector("[data-usage-card]")?.textContent).toBe("sakha:second:paused");
     expect(desktop.cardMounts).toBe(2);
   });
 
@@ -459,7 +459,7 @@ describe("new session composer workspace", () => {
     desktop.os = "android";
     render();
     // The drawer's button, where the project switcher was.
-    for (const label of ["Projects and monos", "Settings"]) {
+    for (const label of ["Projects and sakhas", "Settings"]) {
       expect(button(label).style.borderRadius).toBe("22px");
       expect(button(label).hasAttribute("data-glass")).toBe(true);
     }
@@ -471,7 +471,7 @@ describe("new session composer workspace", () => {
         />,
       ),
     );
-    expect(button("Projects and monos").style.borderRadius).toBe("22px");
+    expect(button("Projects and sakhas").style.borderRadius).toBe("22px");
     expect(button("Settings").hasAttribute("data-glass")).toBe(true);
     expect(desktop.header.headerTitleAlign).toBe("center");
   });
@@ -490,7 +490,7 @@ describe("new session composer workspace", () => {
     const renderAvatar = desktop.header.headerRight as () => ReactNode;
     act(() => root.render(<>{renderAvatar()}</>));
     expect(desktop.headerTarget).toBe(target);
-    expect(button("Projects and monos").hasAttribute("data-glass")).toBe(true);
+    expect(button("Projects and sakhas").hasAttribute("data-glass")).toBe(true);
   });
 
   it("keeps Android session titles next to the back target and actions on the right", () => {

@@ -81,7 +81,7 @@ describe("independent phone transcript", () => {
       newSession("claude", "/tmp"),
       "Enable app access",
       [],
-      { monocode: true },
+      { hari: true },
     );
     session = {
       ...session,
@@ -96,7 +96,7 @@ describe("independent phone transcript", () => {
       ],
     };
     const saved = sanitizeSessionForPersist(session);
-    expect(saved.blocks[0]?.monocode).toBe(true);
+    expect(saved.blocks[0]?.hari).toBe(true);
     expect(saved.blocks[1]?.operatorAccess).toBe(false);
     expect(operatorEnabledInThread(saved.blocks)).toBe(false);
   });

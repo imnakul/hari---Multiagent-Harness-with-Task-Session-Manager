@@ -142,7 +142,7 @@ export default function TasksScreen() {
       picked.map(async (task) => {
         const saved = await updateTask(run, task.id, { focusDate, today });
         if ((saved.focusDate ?? null) !== focusDate)
-          throw new Error("Update MonoCode on the desktop to change Focus from the phone.");
+          throw new Error("Update Hari on the desktop to change Focus from the phone.");
       }),
     );
     const failed = picked.filter((_, index) => results[index].status === "rejected");

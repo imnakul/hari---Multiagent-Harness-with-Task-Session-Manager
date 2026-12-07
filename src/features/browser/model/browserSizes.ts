@@ -13,7 +13,7 @@ export type SizePreset = PageSize & { id: string; name: string; custom?: boolean
 export const MIN_SIZE = 200;
 export const MAX_SIZE = 4000;
 export const MAX_CUSTOM_SIZES = 12;
-const CUSTOM_KEY = "monocode.browser.sizes";
+const CUSTOM_KEY = "hari.browser.sizes";
 
 /** Fork (L-222): real device shapes, so Phone no longer fills the height. */
 export const BUILT_IN_SIZES: SizePreset[] = [

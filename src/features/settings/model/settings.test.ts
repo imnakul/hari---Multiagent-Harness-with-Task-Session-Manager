@@ -94,26 +94,26 @@ import {
   SHIFT,
 } from "../../../platform/tauri/platform";
 
-const KEY = "monocode.composerRunner";
-const MODEL_CONTROLS_KEY = "monocode.modelControls";
-const LEGACY_EFFORT_VISIBLE_KEY = "monocode.composerEffortVisible";
-const NOTES_KEY = "monocode.notesEnabled";
-const KEYBINDING_OVERRIDES_KEY = "monocode.keybindingOverrides";
-const QUICK_COMPOSER_SHORTCUT_KEY = "monocode.quickComposerShortcut";
-const LIVE_AGENTS_KEY = "monocode.liveAgentsEnabled";
-const GRID_ARCADE_KEY = "monocode.gridArcadeEnabled";
-const DIFF_VIEWER_KEY = "monocode.diffViewer";
-const FORMAT_ON_SAVE_KEY = "monocode.formatOnSave";
-const AUTOSAVE_KEY = "monocode.autosave";
-const FILE_TAB_MODE_KEY = "monocode.fileTabMode";
-const FOLLOW_UP_BEHAVIOR_KEY = "monocode.followUpBehavior";
-const DETAILED_CONTEXT_KEY = "monocode.detailedContext";
-const REMAINING_QUOTA_KEY = "monocode.remainingQuota";
-const COMPACT_MODEL_LABELS_KEY = "monocode.compactModelLabels";
-const ALL_ACCOUNTS_USAGE_KEY = "monocode.allAccountsUsage";
-const TAB_ANIMATIONS_KEY = "monocode.tabAnimationsEnabled";
-const COLLAPSED_PROJECT_RAIL_MODE_KEY = "monocode.collapsedProjectRailMode";
-const AI_HELPER_KEY = "monocode.aiHelper";
+const KEY = "hari.composerRunner";
+const MODEL_CONTROLS_KEY = "hari.modelControls";
+const LEGACY_EFFORT_VISIBLE_KEY = "hari.composerEffortVisible";
+const NOTES_KEY = "hari.notesEnabled";
+const KEYBINDING_OVERRIDES_KEY = "hari.keybindingOverrides";
+const QUICK_COMPOSER_SHORTCUT_KEY = "hari.quickComposerShortcut";
+const LIVE_AGENTS_KEY = "hari.liveAgentsEnabled";
+const GRID_ARCADE_KEY = "hari.gridArcadeEnabled";
+const DIFF_VIEWER_KEY = "hari.diffViewer";
+const FORMAT_ON_SAVE_KEY = "hari.formatOnSave";
+const AUTOSAVE_KEY = "hari.autosave";
+const FILE_TAB_MODE_KEY = "hari.fileTabMode";
+const FOLLOW_UP_BEHAVIOR_KEY = "hari.followUpBehavior";
+const DETAILED_CONTEXT_KEY = "hari.detailedContext";
+const REMAINING_QUOTA_KEY = "hari.remainingQuota";
+const COMPACT_MODEL_LABELS_KEY = "hari.compactModelLabels";
+const ALL_ACCOUNTS_USAGE_KEY = "hari.allAccountsUsage";
+const TAB_ANIMATIONS_KEY = "hari.tabAnimationsEnabled";
+const COLLAPSED_PROJECT_RAIL_MODE_KEY = "hari.collapsedProjectRailMode";
+const AI_HELPER_KEY = "hari.aiHelper";
 
 describe("AI helper setting", () => {
   beforeEach(mockLocalStorage);
@@ -994,8 +994,8 @@ describe("compact model labels setting", () => {
 describe("focused pane settings (L-184)", () => {
   beforeEach(mockLocalStorage);
   afterEach(() => {
-    localStorage.removeItem("monocode.activePaneStyle");
-    localStorage.removeItem("monocode.inactivePaneDim");
+    localStorage.removeItem("hari.activePaneStyle");
+    localStorage.removeItem("hari.inactivePaneDim");
   });
 
   it("default to today's static border with no dimming", () => {
@@ -1006,14 +1006,14 @@ describe("focused pane settings (L-184)", () => {
   it("persist a choice", () => {
     saveActivePaneStyle("status");
     saveInactivePaneDim("strong");
-    expect(localStorage.getItem("monocode.activePaneStyle")).toBe("status");
+    expect(localStorage.getItem("hari.activePaneStyle")).toBe("status");
     expect(loadActivePaneStyle()).toBe("status");
     expect(loadInactivePaneDim()).toBe("strong");
   });
 
   it("ignore unknown stored values", () => {
-    localStorage.setItem("monocode.activePaneStyle", "gradient");
-    localStorage.setItem("monocode.inactivePaneDim", "max");
+    localStorage.setItem("hari.activePaneStyle", "gradient");
+    localStorage.setItem("hari.inactivePaneDim", "max");
     expect(loadActivePaneStyle()).toBe("static");
     expect(loadInactivePaneDim()).toBe("off");
   });
@@ -1028,8 +1028,8 @@ describe("focused pane settings (L-184)", () => {
 describe("session metadata settings (L-181)", () => {
   beforeEach(mockLocalStorage);
   afterEach(() => {
-    localStorage.removeItem("monocode.sessionLabels");
-    localStorage.removeItem("monocode.sessionMetadataHover");
+    localStorage.removeItem("hari.sessionLabels");
+    localStorage.removeItem("hari.sessionMetadataHover");
   });
 
   it("both default on and persist their values", () => {
@@ -1037,7 +1037,7 @@ describe("session metadata settings (L-181)", () => {
     expect(loadSessionMetadataHover()).toBe(true);
     saveSessionLabels(false);
     saveSessionMetadataHover(false);
-    expect(localStorage.getItem("monocode.sessionLabels")).toBe("0");
+    expect(localStorage.getItem("hari.sessionLabels")).toBe("0");
     expect(loadSessionLabels()).toBe(false);
     expect(loadSessionMetadataHover()).toBe(false);
   });
@@ -1151,7 +1151,7 @@ describe("settings navigation", () => {
       "mcp",
       "skills",
       "prompts",
-      "monos",
+      "sakhas",
       "inbox",
       "archive",
       "storage",

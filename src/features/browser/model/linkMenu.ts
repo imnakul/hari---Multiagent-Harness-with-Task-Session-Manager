@@ -1,5 +1,5 @@
 /**
- * Fork (L-202): which right-clicks get MonoCode's link menu. Web links do;
+ * Fork (L-202): which right-clicks get Hari's link menu. Web links do;
  * file links keep their own menu (it claims the click first), and editors
  * and terminals keep the text menu.
  */
@@ -10,7 +10,7 @@ const TEXT_SURFACES = [
   "input",
   '[contenteditable]:not([contenteditable="false"])',
   ".cm-editor",
-  ".monocode-terminal",
+  ".hari-terminal",
   ".xterm",
 ].join(", ");
 
@@ -33,7 +33,7 @@ export function webLinkAt(
 }
 
 export const LINK_MENU_ITEMS = [
-  { id: "open-mono", label: "Open in MonoCode browser" },
+  { id: "open-sakha", label: "Open in Hari browser" },
   { id: "open-background", label: "Open in background tab" },
   { id: "open-default", label: "Open in default browser" },
   { id: "copy-link", label: "Copy link" },

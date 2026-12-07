@@ -53,7 +53,7 @@ export function refreshCommandCodeCatalog(): Promise<void> {
       if (models.length > 0) setHarnessModels("command-code", models);
     })
     .catch((error: unknown) => {
-      console.debug("[monocode] command-code catalog", error);
+      console.debug("[hari] command-code catalog", error);
     })
     .finally(() => {
       inflight = null;

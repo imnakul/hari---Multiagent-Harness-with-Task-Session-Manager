@@ -25,15 +25,15 @@ const SECTION_IDS: readonly SidebarSectionId[] = [
 ];
 
 const FLAG_KEYS = {
-  grid: "monocode.sidebarNav.grid.v1",
-  collapsed: "monocode.sidebarNav.collapsed.v1",
-  chats: "monocode.sidebarChats.shown.v1",
+  grid: "hari.sidebarNav.grid.v1",
+  collapsed: "hari.sidebarNav.collapsed.v1",
+  chats: "hari.sidebarChats.shown.v1",
 } as const;
 type Flag = keyof typeof FLAG_KEYS;
 const FLAGS: readonly Flag[] = ["grid", "collapsed", "chats"];
-const FOLDED_KEY = "monocode.sidebarSections.folded.v1";
+const FOLDED_KEY = "hari.sidebarSections.folded.v1";
 
-const CHANGE_EVENT = "monocode:sidebar-nav-layout-change";
+const CHANGE_EVENT = "hari:sidebar-nav-layout-change";
 const DEFAULT: SidebarNavLayout = {
   grid: false,
   collapsed: false,

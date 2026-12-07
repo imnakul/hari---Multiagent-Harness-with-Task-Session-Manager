@@ -8,7 +8,7 @@
 - Snapshot: `9397898` on `nakul/windows-support`, 2026-09-25
 - Status: implementation ready
 - 28 September update: the separate lead checkout chooser described in the follow-up notes was later tried and reverted at Nakul's request. Treat that follow-up as historical, not as active implementation scope.
-- Checkout: `E:\Developing\OpenSource\mono-clone`; work directly in this checkout. Do not create a branch or worktree for this change. Preserve the current unrelated Hari, Cargo, and `systemBreakdown` edits. Recheck the snapshot and dirty paths before implementation because another agent may still be editing Hari files.
+- Checkout: `E:\Developing\OpenSource\hari`; work directly in this checkout. Do not create a branch or worktree for this change. Preserve the current unrelated Hari, Cargo, and `systemBreakdown` edits. Recheck the snapshot and dirty paths before implementation because another agent may still be editing Hari files.
 
 ## Goal and user story
 
@@ -32,7 +32,7 @@ As a user, I can stop an expensive lead turn and resume it manually or let a mea
 
 ## Current behavior and root causes
 
-- The composer Stop button calls `SessionPane.onStop` (`src/features/sessions/ui/SessionPane.tsx:577`), which calls `App.onStop` (`src/app/App.tsx:7626`). For an orchestrator lead, `stopForSession` calls `stopRun` (`src/features/orchestration/model/orchestration.ts:1906`), cancelling its tasks and disabling the control grant (`:1838-1904`). The next lead turn has no control environment; `src-tauri/src/control_cli.rs:186-191` reports “No MonoCode connection.” This is why changing from Sol to Luna after pressing the input-area Stop could not continue the run.
+- The composer Stop button calls `SessionPane.onStop` (`src/features/sessions/ui/SessionPane.tsx:577`), which calls `App.onStop` (`src/app/App.tsx:7626`). For an orchestrator lead, `stopForSession` calls `stopRun` (`src/features/orchestration/model/orchestration.ts:1906`), cancelling its tasks and disabling the control grant (`:1838-1904`). The next lead turn has no control environment; `src-tauri/src/control_cli.rs:186-191` reports “No Hari connection.” This is why changing from Sol to Luna after pressing the input-area Stop could not continue the run.
 - The lead's control endpoint and token are injected into a child process only when its session has a grant (`src-tauri/src/control.rs:391-405`). The grant is associated with the lead session, not the model. Preserve it when stopping only a lead turn.
 - `copy_checkout_state` seeds an isolated worker using `git_diff_files_for` (`src-tauri/src/worktrees.rs:246-281`). That index uses `git ls-files -o --exclude-standard` for untracked files (`src-tauri/src/fs.rs:1490-1555,1657-1675`), so an ignored local spec is not seeded into a later worker checkout.
 - The checkpoint can capture a file's before and after states from structured edit events (`src-tauri/src/checkpoint.rs:89-185`), but an ignored file written through a shell command can miss that pre-edit boundary. `verified_worker_delta` refuses unprepared or unattributed changes (`:736-812`). Adding the file to Git or changing `.gitignore` after it was written does not reconstruct the missing pre-edit state. Review currently calls checkpoint integration before accepting a completed isolated task (`src/features/orchestration/model/orchestration.ts:1249-1299`; `src/app/App.tsx:8025-8060`). A dependent task waits for acceptance (`orchestration.ts:1454-1481`).

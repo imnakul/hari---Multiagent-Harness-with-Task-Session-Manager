@@ -1437,7 +1437,7 @@ describe("claude model switching", () => {
     const request = requestMessage?.request as
       Record<string, unknown> | undefined;
     expect(request).toEqual({ subtype: "set_model", model: "claude-opus-5" });
-    expect(requestMessage?.request_id).toMatch(/^monocode_\d+$/);
+    expect(requestMessage?.request_id).toMatch(/^hari_\d+$/);
     expect(spawned).toHaveLength(1);
     expect(parse().filter((message) => message.type === "user")).toHaveLength(
       userCount,
@@ -2770,7 +2770,7 @@ describe("claude subagents", () => {
       summary: "Found the tokens",
     });
     // The notification wakes Claude for a follow-up turn; that turn's result
-    // is what ends the MonoCode turn.
+    // is what ends the Hari turn.
     await new Promise((r) => setTimeout(r, 30));
     expect(settled).toBe(false);
     emitFollowUpTurn("The explorer found the tokens.");

@@ -35,7 +35,7 @@ function note(kind: "prompts" | "hourly", id: number): ActivityNote {
 describe("activity sources", () => {
   beforeEach(() => localStorage.clear());
 
-  it("defaults to MonoCode, Browser and Other apps", () => {
+  it("defaults to Hari, Browser and Other apps", () => {
     expect(loadSources()).toEqual([...DEFAULT_SOURCES]);
     localStorage.setItem(ACTIVITY_SOURCES_KEY, "{bad");
     expect(loadSources()).toEqual([...DEFAULT_SOURCES]);
@@ -44,14 +44,14 @@ describe("activity sources", () => {
   });
 
   it("saves and reloads, ignoring unknown names", () => {
-    saveSources(["phone", "monocode"]);
-    expect(loadSources()).toEqual(["monocode", "phone"]);
+    saveSources(["phone", "hari"]);
+    expect(loadSources()).toEqual(["hari", "phone"]);
   });
 
   it("keeps at least one source on", () => {
     expect(toggleSource(["phone"], "phone")).toEqual(["phone"]);
-    expect(toggleSource(["monocode", "phone"], "phone")).toEqual(["monocode"]);
-    expect(toggleSource(["monocode"], "phone")).toEqual(["monocode", "phone"]);
+    expect(toggleSource(["hari", "phone"], "phone")).toEqual(["hari"]);
+    expect(toggleSource(["hari"], "phone")).toEqual(["hari", "phone"]);
   });
 
   it("spots browsers by name", () => {
@@ -74,15 +74,15 @@ describe("activity sources", () => {
     expect(onlyOther.meetingMs).toBe(1);
   });
 
-  it("filters the log: events and prompt notes by MonoCode, hourly notes by desktop sources", () => {
+  it("filters the log: events and prompt notes by Hari, hourly notes by desktop sources", () => {
     const log: ActivityLog = {
       events: [{ id: 1 } as unknown as ActivityLog["events"][number]],
       notes: [note("prompts", 1), note("hourly", 2)],
     };
-    expect(filterLog(log, ["monocode"]).notes.map((n) => n.id)).toEqual([1]);
+    expect(filterLog(log, ["hari"]).notes.map((n) => n.id)).toEqual([1]);
     expect(filterLog(log, ["browser"]).notes.map((n) => n.id)).toEqual([2]);
     expect(filterLog(log, ["browser"]).events).toEqual([]);
     expect(filterLog(log, ["phone"]).notes).toEqual([]);
-    expect(filterLog(log, ["monocode", "other"]).notes).toHaveLength(2);
+    expect(filterLog(log, ["hari", "other"]).notes).toHaveLength(2);
   });
 });

@@ -21,14 +21,14 @@ export type NativeHistoryView = {
 /**
  * Read-only earlier history for a chat bound to a native Claude/Codex
  * conversation. Refreshes when the chat is shown; nothing here
- * writes MonoCode turns or reaches the provider.
+ * writes Hari turns or reaches the provider.
  */
 export function useNativeHistory(input: {
   sessionId: string;
   harness: HarnessId;
   providerAccountId?: string;
   enabled: boolean;
-  /** Epoch ms of the chat's first MonoCode turn; earlier provider items only. */
+  /** Epoch ms of the chat's first Hari turn; earlier provider items only. */
   cutoffMs?: number;
   representedNativeIds?: ReadonlySet<string>;
   localBlocks?: Block[];

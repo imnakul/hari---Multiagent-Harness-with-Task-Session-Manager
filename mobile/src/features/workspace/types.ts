@@ -1,4 +1,4 @@
-// Trimmed-down versions of the desktop shapes (RecentProject, Mono, SessionSummary).
+// Trimmed-down versions of the desktop shapes (RecentProject, Sakha, SessionSummary).
 // These will be filled from the paired desktop once sync exists.
 
 import type { MascotStatus } from "@/features/mascots/PixelMascot";
@@ -98,7 +98,7 @@ export type FileContents = {
 /** One of a project's other working copies, named by its branch. */
 export type Worktree = { path: string; name: string };
 
-export type Mono = {
+export type Sakha = {
   id: string;
   name: string;
   mascot: string;
@@ -106,17 +106,17 @@ export type Mono = {
   projectIds: string[];
   unread: number;
   status: MascotStatus;
-  /** Latest line in the mono's conversation, for its drawer row. */
+  /** Latest line in the sakha's conversation, for its drawer row. */
   lastMessage: string;
   lastActiveAt: number;
   harness?: Harness;
   model?: string;
   /** What sessions it starts run on when it names no model; unset parts
    *  are its own. Missing on desktops that predate it. */
-  subsessions?: MonoSubsessions | null;
+  subsessions?: SakhaSubsessions | null;
 };
 
-export type MonoSubsessions = {
+export type SakhaSubsessions = {
   harness?: Harness;
   model?: string;
   effort?: string;
@@ -128,7 +128,7 @@ export type RuntimeMode = "supervised" | "auto-accept-edits" | "auto" | "full-ac
 export type SessionSummary = {
   id: string;
   projectId: string;
-  monoId?: string;
+  sakhaId?: string;
   title: string;
   /** Fork (L-450): the label the user gave it on the desktop, shown in the accent; absent when none or from an older desktop. */
   label?: string;
@@ -223,17 +223,17 @@ export type TurnItem =
     }
   | { type: "work"; id: string; live: boolean; phases: WorkPhase[] }
   | { type: "notice"; id: string; text: string; error?: boolean }
-  /** Sessions a Mono started, as cards under the reply after the launch. */
+  /** Sessions a Sakha started, as cards under the reply after the launch. */
   | { type: "sessions"; id: string; sessions: LaunchedSession[] }
-  /** A Mono's suggested replies; `chosen` is the reply sent after them. */
+  /** A Sakha's suggested replies; `chosen` is the reply sent after them. */
   | { type: "choices"; id: string; options: string[]; chosen?: string }
-  /** A document a Mono wrote, opened in the reader. */
+  /** A document a Sakha wrote, opened in the reader. */
   | { type: "document"; id: string; documentId: string; title: string; kind: string };
 
-// The desktop's LaunchedSessionState (src/features/monos/model/monoSpawnedSessions.ts).
+// The desktop's LaunchedSessionState (src/features/sakhas/model/sakhaSpawnedSessions.ts).
 export type LaunchedSessionState = "working" | "input" | "draft" | "failed" | "stopped" | "done";
 
-/** A session a Mono started, as its card in the Mono's chat. */
+/** A session a Sakha started, as its card in the Sakha's chat. */
 export type LaunchedSession = {
   id: string;
   projectId: string;
@@ -252,7 +252,7 @@ export type Turn = {
   footer?: boolean;
   /** What the footer's copy button copies: the turn's replies, as on desktop. */
   copyText?: string;
-  /** Token accounting for the footer's metrics button; Monos leave it out. */
+  /** Token accounting for the footer's metrics button; Sakhas leave it out. */
   metrics?: TurnMetrics;
   durationMs?: number;
 };
@@ -288,7 +288,7 @@ export type QueueState = {
   status: "active" | "paused" | "resuming" | "steering" | "held";
   holdReason?: string;
   sendingId?: string;
-  /** What send now does; null where the phone offers none (a Mono). */
+  /** What send now does; null where the phone offers none (a Sakha). */
   steer: "steer" | "send-now" | null;
   messages: {
     id: string;

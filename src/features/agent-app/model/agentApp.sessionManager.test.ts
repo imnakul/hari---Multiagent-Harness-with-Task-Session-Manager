@@ -35,9 +35,9 @@ beforeEach(() => {
 afterEach(resetHarnessModelOverlays);
 function fixture() {
   const source = {
-    ...newSession("codex", "C:/Work/Mono", "codex:test"),
+    ...newSession("codex", "C:/Work/Sakha", "codex:test"),
     id: "source",
-    worktreeCwd: "C:/Work/Mono-feature",
+    worktreeCwd: "C:/Work/Sakha-feature",
   };
   const stored = {
     id: "todo",
@@ -77,7 +77,7 @@ function fixture() {
     clear: vi.fn(async () => ({ removed: 2 })),
   };
   const host = {
-    isMono: (): boolean => false,
+    isSakha: (): boolean => false,
     sessionManager,
     worktrees: vi.fn(async () => ({
       worktrees: [{ path: source.worktreeCwd, missing: false }],
@@ -223,9 +223,9 @@ it.each([
   "session_manager.delete",
   "session_manager.remove",
   "session_manager.write",
-])("blocks Mono %s on an unassigned project", async (action) => {
+])("blocks Sakha %s on an unassigned project", async (action) => {
   const { host, source, sessionManager, run } = fixture();
-  host.monoOf = () => ({ id: "mono", projects: [source.cwd] });
+  host.sakhaOf = () => ({ id: "sakha", projects: [source.cwd] });
   await expect(
     run(action, {
       id: "todo",
@@ -238,9 +238,9 @@ it.each([
   expect(sessionManager.remove).not.toHaveBeenCalled();
   expect(sessionManager.write).not.toHaveBeenCalled();
 });
-it("limits Mono list/clear to assigned projects while Operator keeps cross-project access", async () => {
+it("limits Sakha list/clear to assigned projects while Operator keeps cross-project access", async () => {
   const { host, source, sessionManager, run } = fixture();
-  host.monoOf = () => ({ id: "mono", projects: [source.cwd] });
+  host.sakhaOf = () => ({ id: "sakha", projects: [source.cwd] });
   await run("session_manager.list", {});
   expect(sessionManager.list).toHaveBeenLastCalledWith(
     expect.objectContaining({ projectCwd: source.cwd }),
@@ -250,7 +250,7 @@ it("limits Mono list/clear to assigned projects while Operator keeps cross-proje
   ).rejects.toThrow("not assigned");
   await run("session_manager.clear", { status: "done" });
   expect(sessionManager.clear).toHaveBeenLastCalledWith("done", source.cwd);
-  host.monoOf = () => undefined;
+  host.sakhaOf = () => undefined;
   await run("session_manager.clear", {
     status: "done",
     projectCwd: "D:/Other",

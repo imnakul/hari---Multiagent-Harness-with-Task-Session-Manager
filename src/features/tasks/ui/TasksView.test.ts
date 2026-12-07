@@ -1455,10 +1455,10 @@ describe("focus, archive and the task menu", () => {
     await click(focus);
     expect(focus.getAttribute("aria-pressed")).toBe("true");
     expect(listTitles()).toEqual(["Personal reminder"]);
-    expect(localStorage.getItem("monocode.tasks.focus")).toBe("true");
+    expect(localStorage.getItem("hari.tasks.focus")).toBe("true");
     await click(focus);
     expect(listTitles()).toHaveLength(3);
-    expect(localStorage.getItem("monocode.tasks.focus")).toBe("false");
+    expect(localStorage.getItem("hari.tasks.focus")).toBe("false");
   });
 
   it("selecting another strip day shows Focus off and groups the list", async () => {

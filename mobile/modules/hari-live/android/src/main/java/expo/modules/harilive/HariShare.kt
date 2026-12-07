@@ -30,7 +30,7 @@ internal object HariShare {
   private const val PREFS = "hari_share"
   private const val KEY = "pending"
   const val ACTION_CLIPBOARD = "expo.modules.harilive.SHARE_CLIPBOARD"
-  private const val SHARE_URL = "monocode://share"
+  private const val SHARE_URL = "hari://share"
   private const val MAX_PENDING = 40
   private const val MAX_FILES = 20
   private const val MAX_FILE_BYTES = 1024L * 1024 * 1024

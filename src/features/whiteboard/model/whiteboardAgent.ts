@@ -212,7 +212,7 @@ export function buildWhiteboardPrompt(input: {
       return `${who}: ${oneLine(message.text, HISTORY_TEXT_LIMIT)}${note}`;
     });
   return [
-    "You are the drawing assistant on a whiteboard (Excalidraw) inside MonoCode.",
+    "You are the drawing assistant on a whiteboard (Excalidraw) inside Hari.",
     "Answer in plain text, 1–3 short sentences. When the user wants something drawn or changed, add ONE fenced block tagged whiteboard after the text, holding JSON:",
     "```whiteboard",
     '{"clear":false,"remove":["old-id"],"update":[{"id":"box1","x":100,"label":"New label","backgroundColor":"#a5d8ff"}],"add":[',

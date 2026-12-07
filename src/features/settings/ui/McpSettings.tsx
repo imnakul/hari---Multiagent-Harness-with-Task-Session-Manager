@@ -438,7 +438,7 @@ function McpConnections({
         cwd,
         name: row.name,
         scope: selectedScope,
-        // Fork (L-272): the backend removes a MonoCode account's row from that account.
+        // Fork (L-272): the backend removes a Hari account's row from that account.
         configPath: row.configPath || null,
       });
       await refresh();

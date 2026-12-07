@@ -3,7 +3,7 @@
 - Model: GPT-6 based Codex; exact model variant and reasoning setting not exposed. No sub-agents.
 - Verified start: 2026-10-01 18:46 IST (`Get-Date -Format "yyyy-MM-dd HH:mm"`).
 - Scope: stages 0–8 sequentially; only files authorized by trial rule 2 may be written. No code checks or main-checkout Git mutations.
-- Scratch: `E:\Developing\OpenSource\mono-clone-scratch\intake-trial-20261001-1849`. Created once with the rule 3 recipe; both SHAs matched. Do not delete.
+- Scratch: `E:\Developing\OpenSource\hari-scratch\intake-trial-20261001-1849`. Created once with the rule 3 recipe; both SHAs matched. Do not delete.
 
 ## Stage 0
 - Start 18:46; end 18:51 IST, 2026-10-01 (PowerShell clock).

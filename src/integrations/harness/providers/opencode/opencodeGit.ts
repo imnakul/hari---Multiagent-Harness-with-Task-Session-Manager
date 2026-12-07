@@ -66,7 +66,7 @@ export async function generateOpenCodePrContent(
     });
     parsed = parsePrContent(output);
   } catch (error) {
-    console.debug("[monocode] pr content", error);
+    console.debug("[hari] pr content", error);
   }
   const fallback = fallbackPrContent(range);
   return {
@@ -90,7 +90,7 @@ export async function generateOpenCodeBranchName(
     });
     return parseBranchName(output);
   } catch (error) {
-    console.debug("[monocode] branch name", error);
+    console.debug("[hari] branch name", error);
     return null;
   }
 }

@@ -46,8 +46,8 @@ export const VISUAL_COMPONENT_SIGNATURES: readonly string[] = [
  */
 export function visualModeContext(): string {
   return [
-    "<monocode_visual_answers>",
-    "Visual answers are on in this chat. MonoCode draws fenced ```openui blocks as UI next to your text.",
+    "<hari_visual_answers>",
+    "Visual answers are on in this chat. Hari draws fenced ```openui blocks as UI next to your text.",
     "Use visuals generously: whenever an answer has structure (comparisons, numbers, steps, status, options, tasks, API routes and schemas, file layouts, dates), add one or more blocks. Skip them for code changes, short answers or when text is enough. Keep the key facts in your text too.",
     "For diagrams with branches (sequence, ER, architecture), write a ```mermaid block instead.",
     "Syntax (OpenUI Lang): one statement per line, `name = Expression`. The first line is `root = Stack([...])`. Arguments are positional, never `key: value`; trailing optional ones may be left out. Strings use double quotes. Every name you define must be used under root.",
@@ -60,11 +60,11 @@ export function visualModeContext(): string {
     'stats = Stack([Stat("Tests", "412", "+18"), Stat("Failing", "0")], "row")',
     'flow = Flow(["Parse", "Validate", "Render"])',
     "```",
-    "</monocode_visual_answers>",
+    "</hari_visual_answers>",
   ].join("\n");
 }
 
-const RECEIPTS_KEY = "monocode.visualContext";
+const RECEIPTS_KEY = "hari.visualContext";
 
 /** What a chat's native session was already told about Visual answers. */
 export type VisualContextReceipt = {

@@ -12,7 +12,7 @@ import { themedStyles, useColors } from "@/ui/theme";
 import { CodeHeaderTitle, HeaderBlur, HeaderButton } from "./codeScreen";
 import { FileMissing } from "./FileMissing";
 
-type MonoDocument = {
+type SakhaDocument = {
   title: string;
   kind: string;
   body: string;
@@ -22,7 +22,7 @@ type MonoDocument = {
 };
 
 /**
- * A document a Mono wrote, read from the desktop as it opens and rendered as
+ * A document a Sakha wrote, read from the desktop as it opens and rendered as
  * the file sheet renders Markdown. A visual needs the desktop's renderer, so
  * it says so rather than show its source.
  */
@@ -33,17 +33,17 @@ export function DocumentScreen({
 }: {
   documentId: string;
   title?: string;
-  /** Pushed inside another sheet, as a Mono's profile: it goes back, not closes. */
+  /** Pushed inside another sheet, as a Sakha's profile: it goes back, not closes. */
   stacked?: boolean;
 }) {
   const styles = useStyles();
   const colors = useColors();
   const { command } = useConnection();
-  const [document, setDocument] = useState<MonoDocument | null>(null);
+  const [document, setDocument] = useState<SakhaDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let disposed = false;
-    command<MonoDocument>("mono.document", { documentId })
+    command<SakhaDocument>("sakha.document", { documentId })
       .then((value) => {
         if (!disposed) setDocument(value);
       })

@@ -10,7 +10,7 @@ use crate::session_store::{now_millis, validate_id, SessionStore};
 
 /// Every window refreshes its prompt list on this event (the floating
 /// composer is a separate window).
-pub(crate) const CHANGED: &str = "monocode:prompts-changed";
+pub(crate) const CHANGED: &str = "hari:prompts-changed";
 const TITLE_MAX: usize = 200;
 const BODY_MAX: usize = 100_000;
 

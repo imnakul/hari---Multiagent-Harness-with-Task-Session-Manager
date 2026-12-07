@@ -282,7 +282,7 @@ export function ResourcePressureNotice({
               </p>
             ) : !processes.length && !error ? (
               <p className="py-6 text-center text-[12px] leading-relaxed text-content/50">
-                No running work found in MonoCode.
+                No running work found in Hari.
                 {pressure.active
                   ? " Other apps may be using these resources."
                   : ""}

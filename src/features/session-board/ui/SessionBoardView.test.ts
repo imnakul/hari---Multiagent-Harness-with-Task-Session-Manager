@@ -241,7 +241,7 @@ it("hides the session pane without removing its card and supports keyboard resiz
     ),
   );
   expect(divider.getAttribute("aria-valuenow")).toBe("43");
-  expect(localStorage.getItem("monocode.boardWidth")).toBe("43");
+  expect(localStorage.getItem("hari.boardWidth")).toBe("43");
   act(() =>
     [...container.querySelectorAll("button")]
       .find((button) => button.getAttribute("aria-label") === "Close session")!
@@ -283,51 +283,51 @@ it("lists known sidebar and current projects even before any board cards exist",
   props.cwd = "E:/Projects/Current";
   props.recents = [
     { path: "E:/Projects/Teacher", openedAt: 2 },
-    { path: "E:/Projects/MonoCode", openedAt: 1 },
+    { path: "E:/Projects/Hari", openedAt: 1 },
   ];
   render();
   expect(await projectOptionLabels()).toEqual([
     "All projects",
     "Current",
     "Teacher",
-    "MonoCode",
+    "Hari",
   ]);
 });
 
 it("deduplicates Windows project paths and filters persisted cards using the known project option", async () => {
-  props.cwd = "E:/Projects/MonoCode";
+  props.cwd = "E:/Projects/Hari";
   props.recents = [
     { path: "E:/Projects/Teacher", openedAt: 2 },
-    { path: "E:/Projects/MonoCode", openedAt: 1 },
+    { path: "E:/Projects/Hari", openedAt: 1 },
   ];
   props.cards = [
-    row("running", "in_progress", "e:\\projects\\monocode\\"),
+    row("running", "in_progress", "e:\\projects\\hari\\"),
     row("old", "done", "E:/Other/Archived"),
   ];
   render();
   expect(await projectOptionLabels()).toEqual([
     "All projects",
     "Teacher",
-    "MonoCode",
+    "Hari",
     "Archived",
   ]);
-  await pick("Board project", "MonoCode");
+  await pick("Board project", "Hari");
   expect(card("running")).not.toBeNull();
   expect(container.querySelector('[data-board-card="old"]')).toBeNull();
 });
 
 it("keeps the selected Windows project when its display path changes slash style or casing", async () => {
-  props.recents = [{ path: "E:/Projects/MonoCode", openedAt: 1 }];
+  props.recents = [{ path: "E:/Projects/Hari", openedAt: 1 }];
   props.cards = [
-    row("running", "in_progress", "e:/projects/monocode"),
+    row("running", "in_progress", "e:/projects/hari"),
     row("other", "done"),
   ];
   render();
-  await pick("Board project", "MonoCode");
-  props.recents = [{ path: "e:\\Projects\\MONOCODE\\", openedAt: 2 }];
+  await pick("Board project", "Hari");
+  props.recents = [{ path: "e:\\Projects\\HARI\\", openedAt: 2 }];
   render();
   expect(projectTrigger().getAttribute("aria-label")).toBe(
-    "Board project: MONOCODE",
+    "Board project: HARI",
   );
   expect(card("running")).not.toBeNull();
   expect(container.querySelector('[data-board-card="other"]')).toBeNull();
@@ -477,7 +477,7 @@ it("keeps the time and the card actions in one slot so they never overlap", () =
 });
 
 it("has no per-column resize handles and ignores an old saved column width", () => {
-  localStorage.setItem("monocode.sessionBoard.columnWidth", "520");
+  localStorage.setItem("hari.sessionBoard.columnWidth", "520");
   render();
   expect(container.querySelector('[aria-label^="Resize "]')).toBeNull();
   const done = container.querySelector<HTMLElement>('[aria-label="Done column"]')!;

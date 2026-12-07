@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import type { Block } from "./session";
+import { sakhaWorkStatus } from "./sakhaWorkStatus";
+
+const tool = (kind: string): Block => ({
+  id: kind,
+  role: "tool",
+  text: "Private activity details",
+  tool: { kind, status: "in_progress" },
+});
+
+describe("Sakha work status", () => {
+  it.each([
+    ["shell", "Running command…"],
+    ["edit", "Editing file…"],
+    ["search", "Exploring project…"],
+    ["read", "Reading file…"],
+    ["agent", "Running agent…"],
+    ["other", "Using tool…"],
+  ])("uses a short label for %s work", (kind, label) => {
+    expect(sakhaWorkStatus([tool(kind)], true).label).toBe(label);
+  });
+
+  it("follows the latest narration and varies labels between messages, not chunks", () => {
+    const first: Block = {
+      id: "first",
+      role: "assistant",
+      text: "Private progress note",
+      streaming: true,
+    };
+    const firstStatus = sakhaWorkStatus([tool("shell"), first], true);
+    expect(firstStatus.label).toBe("Thinking…");
+    expect(
+      sakhaWorkStatus(
+        [tool("shell"), { ...first, text: `${first.text} with another chunk` }],
+        true,
+      ),
+    ).toEqual(firstStatus);
+    expect(
+      sakhaWorkStatus(
+        [
+          first,
+          tool("shell"),
+          { id: "second", role: "reasoning", text: "Private reasoning" },
+        ],
+        true,
+      ).label,
+    ).toBe("Pondering…");
+  });
+
+  it("prioritizes an unresolved approval over later narration", () => {
+    expect(
+      sakhaWorkStatus(
+        [
+          { ...tool("edit"), approval: { requestId: 1 } },
+          { id: "note", role: "assistant", text: "Waiting" },
+        ],
+        true,
+      ).label,
+    ).toBe("Waiting for approval…");
+  });
+
+  it("keeps the finished summary and failed delegation visible", () => {
+    expect(
+      sakhaWorkStatus([tool("shell"), { ...tool("shell"), id: "second" }], false)
+        .label,
+    ).toBe("Ran 2 commands");
+    const failed = {
+      ...tool("agent"),
+      tool: { kind: "agent", status: "failed" },
+    };
+    expect(sakhaWorkStatus([failed], false).label).toBe("Subagent failed");
+  });
+});

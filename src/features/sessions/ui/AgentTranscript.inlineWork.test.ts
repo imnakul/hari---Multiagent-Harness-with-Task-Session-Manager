@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { copyMessage } from "../../../platform/tauri/clipboard";
 import type { Block } from "../model/session";
-import { AgentTranscript, MonoActivityTrail } from "./AgentTranscript";
+import { AgentTranscript, SakhaActivityTrail } from "./AgentTranscript";
 import { PACED_REVEAL_KEY, WORD_FADE_MS } from "./wordFade";
 
 vi.mock("../../../platform/tauri/clipboard", () => ({
@@ -89,7 +89,7 @@ function render(
 }
 
 function status() {
-  return container.querySelector('[data-mono-work] [role="status"] .sr-only')
+  return container.querySelector('[data-sakha-work] [role="status"] .sr-only')
     ?.textContent;
 }
 
@@ -143,14 +143,14 @@ it("shows launched sessions as cards with live status, only in their turn", () =
   const onOpenSession = vi.fn();
   const launches = [
     {
-      sessionId: "app-mono-review",
+      sessionId: "app-sakha-review",
       cwd: "/repo/web",
       title: "PR review",
       harness: "codex" as const,
       model: "gpt-6",
     },
     {
-      sessionId: "app-mono-fix",
+      sessionId: "app-sakha-fix",
       cwd: "/repo/api",
       title: "Fix the build",
       harness: "claude" as const,
@@ -165,13 +165,13 @@ it("shows launched sessions as cards with live status, only in their turn", () =
       role: "user",
       text: "Review",
       durationMs: 1000,
-      monoSpawnedSessions: launches,
+      sakhaSpawnedSessions: launches,
     },
     { id: "answer", role: "assistant", text: "Started your reviewer." },
   ];
   const launchedSessions = new Map([
-    ["app-mono-review", { state: "working" as const, title: "Review #42" }],
-    ["app-mono-fix", { state: "done" as const, title: "Fix the build" }],
+    ["app-sakha-review", { state: "working" as const, title: "Review #42" }],
+    ["app-sakha-fix", { state: "done" as const, title: "Fix the build" }],
   ]);
   render(blocks, {
     onOpenSession,
@@ -201,23 +201,23 @@ it("shows launched sessions as cards with live status, only in their turn", () =
   expect(onOpenSession).toHaveBeenCalledWith(
     "user",
     blocks.slice(2),
-    "app-mono-fix",
+    "app-sakha-fix",
   );
   render(blocks, {
     onOpenSession,
     launchedSessions,
-    openSessionId: "app-mono-fix",
+    openSessionId: "app-sakha-fix",
   });
   expect(
     container
-      .querySelector('[data-launched-session="app-mono-fix"]')
+      .querySelector('[data-launched-session="app-sakha-fix"]')
       ?.getAttribute("aria-pressed"),
   ).toBe("true");
 });
 
-it("keeps launched sessions under the reply that started them when the Mono reports back", () => {
+it("keeps launched sessions under the reply that started them when the Sakha reports back", () => {
   const launch = {
-    sessionId: "app-mono-article",
+    sessionId: "app-sakha-article",
     cwd: "/repo",
     title: "Write an article",
     harness: "codex" as const,
@@ -230,24 +230,24 @@ it("keeps launched sessions under the reply that started them when the Mono repo
       text: "Write two articles",
       startedAt: 1000,
       durationMs: 1000,
-      monoSpawnedSessions: [launch],
+      sakhaSpawnedSessions: [launch],
     },
     tool("start"),
     { id: "started", role: "assistant", text: "Both are running." },
-    // The app's hidden prompt when the session finishes; the Mono's report
+    // The app's hidden prompt when the session finishes; the Sakha's report
     // back joins the same message.
     {
       id: "completion",
       role: "user",
       text: "Session finished",
       internal: true,
-      appRequestId: "mono-completion-app-mono-article",
+      appRequestId: "sakha-completion-app-sakha-article",
       startedAt: 5000,
     },
     tool("read"),
     { id: "report", role: "assistant", text: "Both finished." },
   ];
-  render(blocks, { onOpenSession: vi.fn(), agentName: "MonoSkull" });
+  render(blocks, { onOpenSession: vi.fn(), agentName: "SakhaSkull" });
   expect(container.querySelectorAll("[data-transcript-turn]")).toHaveLength(1);
   const started = container.querySelector('[data-chat-message="started"]')!;
   const cards = container.querySelector("[data-launched-sessions]")!;
@@ -263,9 +263,9 @@ it("keeps launched sessions under the reply that started them when the Mono repo
   ).toBeTruthy();
 });
 
-it("keeps launched session cards in place while the Mono's report back arrives", () => {
+it("keeps launched session cards in place while the Sakha's report back arrives", () => {
   const launch = {
-    sessionId: "app-mono-article",
+    sessionId: "app-sakha-article",
     cwd: "/repo",
     title: "Write an article",
     harness: "codex" as const,
@@ -276,7 +276,7 @@ it("keeps launched session cards in place while the Mono's report back arrives",
     role: "user",
     text: "Write two articles",
     startedAt: 1000,
-    monoSpawnedSessions: [launch],
+    sakhaSpawnedSessions: [launch],
   };
   const started: Block = {
     id: "started",
@@ -288,10 +288,10 @@ it("keeps launched session cards in place while the Mono's report back arrives",
     role: "user",
     text: "Session finished",
     internal: true,
-    appRequestId: "mono-completion-app-mono-article",
+    appRequestId: "sakha-completion-app-sakha-article",
     startedAt: 5000,
   };
-  const props = { onOpenSession: vi.fn(), agentName: "MonoCrab" };
+  const props = { onOpenSession: vi.fn(), agentName: "SakhaCrab" };
   const cards = () => container.querySelector("[data-launched-sessions]");
 
   // While the reply streams, the cards wait under it.
@@ -305,7 +305,7 @@ it("keeps launched session cards in place while the Mono's report back arrives",
   expect(shown).not.toBeNull();
 
   // The session finishing reopens the same message: the cards stay put
-  // through the hidden prompt, the Mono's work and its report.
+  // through the hidden prompt, the Sakha's work and its report.
   const reopened = [{ ...user, durationMs: 2000 }, tool("start"), started];
   render([...reopened, completion], { ...props, busy: true });
   expect(cards()).toBe(shown);
@@ -331,16 +331,16 @@ it("keeps launched session cards in place while the Mono's report back arrives",
   ).toBeTruthy();
 });
 
-it("shows reused sessions in the requesting Mono after its handoff reply, before its completion report", () => {
+it("shows reused sessions in the requesting Sakha after its handoff reply, before its completion report", () => {
   const launches = [
     {
-      id: "app-other-mono-one",
+      id: "app-other-sakha-one",
       title: "Meaning in everyday life",
       harness: "codex",
       model: "gpt-6",
     },
     {
-      id: "app-other-mono-two",
+      id: "app-other-sakha-two",
       title: "Growth through change",
       harness: "codex",
       model: "gpt-6",
@@ -348,7 +348,7 @@ it("shows reused sessions in the requesting Mono after its handoff reply, before
   ];
   const receipt = (id: string, action: string, result: unknown): Block => ({
     ...tool(id),
-    text: `monocode app ${action}`,
+    text: `hari app ${action}`,
     tool: { status: "completed", detail: JSON.stringify({ ok: true, result }) },
   });
   const blocks: Block[] = [
@@ -388,14 +388,14 @@ it("shows reused sessions in the requesting Mono after its handoff reply, before
       role: "user",
       text: "Both finished",
       internal: true,
-      appRequestId: "mono-completion-batch-articles",
+      appRequestId: "sakha-completion-batch-articles",
       startedAt: 5000,
       durationMs: 1000,
     },
     { id: "report", role: "assistant", text: "Both articles are finished." },
   ];
   const onOpenSession = vi.fn();
-  render(blocks, { onOpenSession, agentName: "MonoShroom" });
+  render(blocks, { onOpenSession, agentName: "SakhaShroom" });
   expect(container.querySelectorAll("[data-transcript-turn]")).toHaveLength(2);
   const cards = container.querySelector("[data-launched-sessions]")!;
   expect(cards).not.toBeNull();
@@ -433,7 +433,7 @@ it("waits for the final reply's reveal, then shows its artifact before the actio
     text: "Review",
     startedAt: 1000,
     artifactCards: [{ id: "review", kind: "document", title: "PR review" }],
-    monoSpawnedSessions: [
+    sakhaSpawnedSessions: [
       {
         sessionId: "app-review",
         cwd: "/repo",
@@ -446,7 +446,7 @@ it("waits for the final reply's reveal, then shows its artifact before the actio
   const actions = {
     onOpenSession: vi.fn(),
     onShowWork: vi.fn(),
-    agentName: "MonoInvader",
+    agentName: "SakhaInvader",
   };
   render([user, tool("call", "in_progress")], { ...actions, busy: true });
   expect(container.querySelector("[data-turn-actions]")).toBeNull();
@@ -454,7 +454,7 @@ it("waits for the final reply's reveal, then shows its artifact before the actio
   // Session cards wait for the reply, so it never lands above them.
   expect(container.querySelector("[data-launched-sessions]")).toBeNull();
   expect(
-    container.querySelector('[data-mono-work] [aria-label="Show activity"]'),
+    container.querySelector('[data-sakha-work] [aria-label="Show activity"]'),
   ).not.toBeNull();
 
   const reply: Block = {
@@ -529,10 +529,10 @@ it("waits for the final reply's reveal, then shows its artifact before the actio
   ).toBeTruthy();
 });
 
-it("keeps a Mono reply's action bar visible without hover, inside the gap (L-379)", () => {
+it("keeps a Sakha reply's action bar visible without hover, inside the gap (L-379)", () => {
   const css = readFileSync("src/styles/index.css", "utf8");
   const bar = css.match(/\.turn-actions-hover\s*\{[^}]+\}/)!;
-  const gap = css.match(/\.transcript-turn-mono\s*\{[^}]+\}/)!;
+  const gap = css.match(/\.transcript-turn-sakha\s*\{[^}]+\}/)!;
   const hoverStyles = document.createElement("style");
   hoverStyles.textContent = `${bar[0]}\n${gap[0]}`;
   document.head.append(hoverStyles);
@@ -545,7 +545,7 @@ it("keeps a Mono reply's action bar visible without hover, inside the gap (L-379
   expect(actions.classList.contains("turn-actions-hover")).toBe(true);
   expect(getComputedStyle(actions).opacity).toBe("1");
   expect(getComputedStyle(actions).position).toBe("absolute");
-  const turn = actions.closest<HTMLElement>(".transcript-turn-mono")!;
+  const turn = actions.closest<HTMLElement>(".transcript-turn-sakha")!;
   // L-386: the slot keeps a gap under the always-visible bar, so the next
   // message does not sit on it.
   expect(getComputedStyle(turn).paddingBottom).toBe("36px");
@@ -565,14 +565,14 @@ it("shows only the final reply, with no separate work summary or opening narrati
     { id: "answer", role: "assistant", text: "Everything passed." },
   ]);
   expect(status()).toBeUndefined();
-  const work = container.querySelector("[data-mono-work]")!;
+  const work = container.querySelector("[data-sakha-work]")!;
   expect(work.querySelector("button")).toBeNull();
   act(() => work.dispatchEvent(new MouseEvent("click", { bubbles: true })));
   expect(container.textContent).not.toContain("Trying another approach.");
   expect(container.textContent).not.toContain("Inspect first");
   expect(container.textContent).not.toContain("I will inspect the files.");
   expect(container.textContent).toContain("Everything passed.");
-  expect(container.querySelectorAll("[data-mono-work]")).toHaveLength(1);
+  expect(container.querySelectorAll("[data-sakha-work]")).toHaveLength(1);
 });
 
 it("opens the full turn activity from the footer beside copy and notes", () => {
@@ -611,7 +611,7 @@ it("opens the full turn activity from the footer beside copy and notes", () => {
     "Save as note",
     "Copy response",
   ]);
-  expect(turn.querySelector("[data-mono-work] button")).toBeNull();
+  expect(turn.querySelector("[data-sakha-work] button")).toBeNull();
   act(() =>
     turn
       .querySelector<HTMLButtonElement>('[aria-label="Show activity"]')!
@@ -641,7 +641,7 @@ it("keeps streamed progress inside the status row and reveals the final reply wh
     { id: "intro", role: "assistant", text: "I will inspect the files." },
   ];
   render([...opening, tool("first", "in_progress")], { busy: true });
-  const group = container.querySelector("[data-mono-work]");
+  const group = container.querySelector("[data-sakha-work]");
   expect(status()).toBe("Running command…");
   const narrated: Block[] = [
     ...opening,
@@ -670,7 +670,7 @@ it("keeps streamed progress inside the status row and reveals the final reply wh
   render(worked, { busy: true });
   settleTicker();
   expect(status()).toBe("Considering…");
-  expect(container.querySelector("[data-mono-work]")).toBe(group);
+  expect(container.querySelector("[data-sakha-work]")).toBe(group);
   expect(container.querySelector('[data-chat-message="answer"]')).toBeNull();
   render(worked.map((block) => ({ ...block, streaming: false })));
   settleTicker();
@@ -725,7 +725,7 @@ it("opens live activity from the header ticker before any tool, while a direct a
     onShowWork: vi.fn(),
   };
   render([user], props);
-  const header = container.querySelector("[data-mono-work]")!;
+  const header = container.querySelector("[data-sakha-work]")!;
   expect(header.querySelector(".pixel-mascot")).not.toBeNull();
   expect(header.textContent).toContain("Captain");
   expect(status()).toBe("Thinking…");
@@ -751,7 +751,7 @@ it("opens live activity from the header ticker before any tool, while a direct a
   };
   render([user, answer], props);
   settleTicker();
-  expect(container.querySelector("[data-mono-work]")).toBe(header);
+  expect(container.querySelector("[data-sakha-work]")).toBe(header);
   expect(container.textContent).not.toContain(answer.text);
   expect(container.querySelector('[aria-label="Copy response"]')).toBeNull();
   act(() => activity.click());
@@ -800,11 +800,11 @@ it("copies and saves only the final answer while the activity trail retains ever
   expect(container.textContent).not.toContain("Weighing the options.");
   expect(container.textContent).not.toContain("Checking more files.");
 
-  act(() => root.render(createElement(MonoActivityTrail, { blocks })));
+  act(() => root.render(createElement(SakhaActivityTrail, { blocks })));
   expect(
     [
-      ...container.querySelectorAll<HTMLElement>("[data-mono-activity-block]"),
-    ].map((row) => row.dataset.monoActivityBlock),
+      ...container.querySelectorAll<HTMLElement>("[data-sakha-activity-block]"),
+    ].map((row) => row.dataset.sakhaActivityBlock),
   ).toEqual([
     "intro",
     "reasoning",
@@ -884,12 +884,12 @@ it("marks the compact group for search without expanding its commands or narrati
     '[data-transcript-search-current="true"]',
   );
   expect(current).toHaveLength(1);
-  expect(current[0].hasAttribute("data-mono-work")).toBe(true);
+  expect(current[0].hasAttribute("data-sakha-work")).toBe(true);
   expect(container.textContent).not.toContain("Trying another approach.");
-  expect(container.querySelector("[data-mono-work] button")).toBeNull();
+  expect(container.querySelector("[data-sakha-work] button")).toBeNull();
 });
 
-it("keeps interrupted Mono messages together above one working indicator", () => {
+it("keeps interrupted Sakha messages together above one working indicator", () => {
   const blocks: Block[] = [
     {
       id: "first-message",
@@ -919,12 +919,12 @@ it("keeps interrupted Mono messages together above one working indicator", () =>
     ),
   ).toEqual(["first-message", "second-message", "third-message"]);
   expect(turn.querySelectorAll('[data-message-stack="true"]')).toHaveLength(2);
-  expect(turn.querySelectorAll("[data-mono-work]")).toHaveLength(1);
+  expect(turn.querySelectorAll("[data-sakha-work]")).toHaveLength(1);
   const rows = [...turn.querySelectorAll("[data-transcript-search-item]")];
   expect(
     rows.slice(0, 3).every((row) => row.querySelector("[data-prompt-anchor]")),
   ).toBe(true);
-  expect(rows[3].hasAttribute("data-mono-work")).toBe(true);
+  expect(rows[3].hasAttribute("data-sakha-work")).toBe(true);
   render([...blocks, { id: "answer", role: "assistant", text: "Done" }], {
     ...props,
     busy: false,
@@ -942,7 +942,7 @@ it("keeps interrupted Mono messages together above one working indicator", () =>
   expect(container.querySelectorAll(".transcript-turn")).toHaveLength(2);
 });
 
-it("stacks the next message onto one the Mono only reacted to", () => {
+it("stacks the next message onto one the Sakha only reacted to", () => {
   const props = {
     agentName: "Captain",
     agentMascot: { mascot: "cat" as const, color: "#6ba" },
@@ -959,7 +959,7 @@ it("stacks the next message onto one the Mono only reacted to", () => {
   expect([...stacked].map((row) => row.dataset.promptAnchor)).toEqual([
     "thanks",
   ]);
-  expect(container.querySelector('[data-mono-reaction="😊"]')).not.toBeNull();
+  expect(container.querySelector('[data-sakha-reaction="😊"]')).not.toBeNull();
   // It opens a turn, but sits as close as a message sent mid-turn.
   expect(
     container
@@ -971,7 +971,7 @@ it("stacks the next message onto one the Mono only reacted to", () => {
 });
 
 it("shows answers to mid-turn follow-ups immediately and retains them during later work", () => {
-  const props = { busy: true, agentName: "MonoInvader" };
+  const props = { busy: true, agentName: "SakhaInvader" };
   const blocks: Block[] = [
     { id: "user", role: "user", text: "Review the PR", startedAt: 1000 },
     { id: "intro", role: "assistant", text: "I will inspect the files." },
@@ -1006,7 +1006,7 @@ it("shows answers to mid-turn follow-ups immediately and retains them during lat
   expect(container.textContent).toContain("I am checking browser security.");
   expect(container.textContent).toContain("Stopping the review now.");
   expect(container.textContent).not.toContain("Inspect second");
-  expect(container.querySelectorAll("[data-mono-work]")).toHaveLength(1);
+  expect(container.querySelectorAll("[data-sakha-work]")).toHaveLength(1);
   render(continued, { ...props, busy: false });
   expect(container.textContent).toContain("I am checking browser security.");
   expect(container.textContent).toContain("Stopping the review now.");
@@ -1087,7 +1087,7 @@ it.each(["Follow up", "👍"])(
 it("does not repeat a thought's first paragraph above it once opened", () => {
   act(() =>
     root.render(
-      createElement(MonoActivityTrail, {
+      createElement(SakhaActivityTrail, {
         blocks: [
           tool("before"),
           {
@@ -1118,7 +1118,7 @@ it("shows sessions beside the footer actions only for the turn that launched the
   const onShowSessions = vi.fn();
   const launches = [
     {
-      sessionId: "app-mono-review",
+      sessionId: "app-sakha-review",
       cwd: "/repo",
       title: "PR review",
       harness: "codex" as const,
@@ -1133,7 +1133,7 @@ it("shows sessions beside the footer actions only for the turn that launched the
       role: "user",
       text: "Review",
       durationMs: 1000,
-      monoSpawnedSessions: launches,
+      sakhaSpawnedSessions: launches,
     },
     { id: "answer", role: "assistant", text: "Started your reviewer." },
   ];
@@ -1175,7 +1175,7 @@ it("shows sessions beside the footer actions only for the turn that launched the
   ).toBe("true");
 });
 
-it("offers Send now on a message waiting for the Mono's reply (L-386)", () => {
+it("offers Send now on a message waiting for the Sakha's reply (L-386)", () => {
   const onSendMessageNow = vi.fn();
   render(
     [

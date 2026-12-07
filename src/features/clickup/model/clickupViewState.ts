@@ -80,7 +80,7 @@ export const DEFAULT_CLICKUP_VIEW_STATE: ClickupViewState = {
   panelWidth: CLICKUP_PANEL_DEFAULT,
 };
 
-export const CLICKUP_VIEW_KEY = "monocode.clickup.view";
+export const CLICKUP_VIEW_KEY = "hari.clickup.view";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

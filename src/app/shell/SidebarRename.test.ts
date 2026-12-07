@@ -15,9 +15,9 @@ import {
 import { useProjectDiffStats } from "../../features/source-control/hooks/useProjectDiffStats";
 import { copyText } from "../../platform/tauri/clipboard";
 import {
-  createMono,
-  saveMonoSessionId,
-} from "../../features/monos/model/mono";
+  createSakha,
+  saveSakhaSessionId,
+} from "../../features/sakhas/model/sakha";
 
 // Keep native services out of these menu/input interaction tests.
 vi.mock("../../features/source-control/hooks/useProjectDiffStats", () => ({
@@ -256,7 +256,7 @@ describe("inset session previews", () => {
       title: "Review hover previews",
       harness: "claude",
       model: "claude:sonnet-4.6",
-      repo: "monocode",
+      repo: "hari",
       branch: "feature/session-preview",
       worktreeCwd: "/workspace/worktrees/session-preview",
       additions: 42,
@@ -292,7 +292,7 @@ describe("inset session previews", () => {
       ...props.sessions[0],
       harness: "claude",
       model: "claude:sonnet-4.6",
-      repo: "monocode",
+      repo: "hari",
       branch: "feature/session-card",
     };
     act(() => render());
@@ -389,7 +389,7 @@ describe("inset session previews", () => {
 });
 
 it("leaves the resident agent and its description out of the session list", () => {
-  saveMonoSessionId(createMono(["/workspace/project"]).id, "resident");
+  saveSakhaSessionId(createSakha(["/workspace/project"]).id, "resident");
   props.sessions = [
     ...props.sessions,
     {
@@ -401,7 +401,7 @@ it("leaves the resident agent and its description out of the session list", () =
   act(() => render());
   expect(card()).not.toBeNull();
   expect(container.querySelector('[data-session-card="resident"]')).toBeNull();
-  expect(container.querySelector("[data-mono]")).toBeNull();
+  expect(container.querySelector("[data-sakha]")).toBeNull();
   expect(container.textContent).not.toContain("Resident agent description");
 });
 
@@ -420,11 +420,11 @@ it("reads title, then branch, then model on a session card", () => {
   expect(modelAt).toBeGreaterThan(branchAt);
 });
 
-it("omits hidden Mono launches from history, open sessions and folders", () => {
+it("omits hidden Sakha launches from history, open sessions and folders", () => {
   const hidden = {
     ...props.sessions[0],
     id: "hidden-launch",
-    title: "Mono background work",
+    title: "Sakha background work",
     sidebarHidden: true,
   };
   props.sessions = [...props.sessions, hidden];
@@ -517,23 +517,23 @@ describe("worktree explorer visibility", () => {
   });
 });
 
-describe.each([false, true])("Mono rail selection (compact: %s)", (compact) => {
+describe.each([false, true])("Sakha rail selection (compact: %s)", (compact) => {
   it.each([
     ["Inbox", "inboxActive", "onOpenInbox"],
     ["Notes", "notesActive", "onOpenNotes"],
     ["Automations", "automationsActive", "onOpenAutomations"],
     ["Search", "searchActive", "onSearch"],
-  ] as const)("selects only %s while it covers a Mono", async (label, active, open) => {
-    const mono = createMono();
+  ] as const)("selects only %s while it covers a Sakha", async (label, active, open) => {
+    const sakha = createSakha();
     props = {
       ...props,
       projectRailOpen: !compact,
       compactProjectRail: compact,
       onSelectProject: vi.fn(),
       onOpenProject: vi.fn(),
-      monoViewActive: true,
-      monos: {
-        activeId: mono.id,
+      sakhaViewActive: true,
+      sakhas: {
+        activeId: sakha.id,
         states: new Map(),
         onOpen: vi.fn(),
         onCreate: vi.fn(),
@@ -545,25 +545,25 @@ describe.each([false, true])("Mono rail selection (compact: %s)", (compact) => {
       },
     };
     await act(async () => render());
-    const monoSelected = () => compact
+    const sakhaSelected = () => compact
       ? container.querySelector('[aria-label^="Switch project"]')!
-          .getAttribute("aria-label")!.includes("current mono")
-      : !!container.querySelector('[data-mono-rail] [aria-current="true"]');
-    expect(monoSelected()).toBe(true);
+          .getAttribute("aria-label")!.includes("current sakha")
+      : !!container.querySelector('[data-sakha-rail] [aria-current="true"]');
+    expect(sakhaSelected()).toBe(true);
 
     await act(async () =>
       container.querySelector<HTMLButtonElement>(`button[aria-label^="${label}"]`)!.click(),
     );
     expect(container.querySelector(`button[aria-label^="${label}"]`)!.classList)
       .toContain("bg-selection");
-    expect(monoSelected()).toBe(false);
-    expect(container.querySelector('[data-mono-rail] [data-selected="true"]')).toBeNull();
-    expect(props.monos?.activeId).toBe(mono.id);
+    expect(sakhaSelected()).toBe(false);
+    expect(container.querySelector('[data-sakha-rail] [data-selected="true"]')).toBeNull();
+    expect(props.sakhas?.activeId).toBe(sakha.id);
 
     // Back reveals the same conversation and restores its rail selection.
     props = { ...props, [active]: false };
     await act(async () => render());
-    expect(monoSelected()).toBe(true);
+    expect(sakhaSelected()).toBe(true);
   });
 });
 
@@ -916,27 +916,27 @@ describe("sidebar session IDs", () => {
     await act(async () => copyHarnessId.click());
     expect(copyText).toHaveBeenNthCalledWith(1, "harness-session-2");
 
-    const monocodeMenu = openCopyIdMenu("session-2");
-    const copyMonoCodeId = Array.from(
-      monocodeMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
-    ).find((item) => item.textContent === "MonoCode session ID")!;
-    expect(copyMonoCodeId.disabled).toBe(false);
-    await act(async () => copyMonoCodeId.click());
+    const hariMenu = openCopyIdMenu("session-2");
+    const copyHariId = Array.from(
+      hariMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
+    ).find((item) => item.textContent === "Hari session ID")!;
+    expect(copyHariId.disabled).toBe(false);
+    await act(async () => copyHariId.click());
     expect(copyText).toHaveBeenNthCalledWith(2, "session-2");
   });
 
-  it("keeps the MonoCode ID available before the harness supplies an ID", async () => {
+  it("keeps the Hari ID available before the harness supplies an ID", async () => {
     act(() => render());
     const copyMenu = openCopyIdMenu("session-1");
     const copyHarnessId = Array.from(
       copyMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
     ).find((item) => item.textContent === "Harness session ID")!;
-    const copyMonoCodeId = Array.from(
+    const copyHariId = Array.from(
       copyMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
-    ).find((item) => item.textContent === "MonoCode session ID")!;
+    ).find((item) => item.textContent === "Hari session ID")!;
     expect(copyHarnessId.disabled).toBe(true);
-    expect(copyMonoCodeId.disabled).toBe(false);
-    await act(async () => copyMonoCodeId.click());
+    expect(copyHariId.disabled).toBe(false);
+    await act(async () => copyHariId.click());
     expect(copyText).toHaveBeenCalledExactlyOnceWith("session-1");
   });
 });
@@ -992,7 +992,7 @@ describe("sidebar session rename", () => {
   });
 
   it("opens a new tab on Shift+click under Both when nothing is selected", () => {
-    localStorage.setItem("monocode.sessionOpeningBehavior", "both");
+    localStorage.setItem("hari.sessionOpeningBehavior", "both");
     try {
       act(() => render());
       act(() =>
@@ -1007,7 +1007,7 @@ describe("sidebar session rename", () => {
         container.querySelectorAll('[data-session-selected="true"]'),
       ).toHaveLength(0);
     } finally {
-      localStorage.removeItem("monocode.sessionOpeningBehavior");
+      localStorage.removeItem("hari.sessionOpeningBehavior");
     }
   });
 
@@ -1175,7 +1175,7 @@ describe("sidebar reorder affordances", () => {
       },
     ];
     localStorage.setItem(
-      "monocode.sessionFolders",
+      "hari.sessionFolders",
       JSON.stringify({
         "/workspace/project": [
           {
@@ -1309,7 +1309,7 @@ describe("sidebar pinned sessions", () => {
     expect(group.querySelector('[data-session-card="session-1"]')).toBeNull();
     expect(
       JSON.parse(
-        localStorage.getItem("monocode.pinnedSessionsCollapsed") ?? "{}",
+        localStorage.getItem("hari.pinnedSessionsCollapsed") ?? "{}",
       ),
     ).toEqual({ "/workspace/project": true });
   });

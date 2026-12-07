@@ -244,7 +244,7 @@ async function ensureLive(input: SendTurnInput): Promise<Live> {
       emit({ type: "session.ended", code });
     },
     (line) => {
-      console.debug("[monocode] cline stderr", line);
+      console.debug("[hari] cline stderr", line);
       if (/not authenticated|auth|login|credential|api key/i.test(line)) {
         emit({ type: "session.error", message: line.trim() });
       }
@@ -267,7 +267,7 @@ async function ensureLive(input: SendTurnInput): Promise<Live> {
         {
           protocolVersion: 1,
           clientCapabilities: CLIENT_CAPABILITIES,
-          clientInfo: { name: "monocode", version: "0.1.0" },
+          clientInfo: { name: "hari", version: "0.1.0" },
         },
         INIT_TIMEOUT_MS,
       );
@@ -460,7 +460,7 @@ async function prompt(live: Live, input: SendTurnInput): Promise<void> {
 }
 
 function ignoreUnsupportedControl(method: string, error: unknown): void {
-  console.debug(`[monocode] cline ${method} failed`, error);
+  console.debug(`[hari] cline ${method} failed`, error);
   const detail = error instanceof Error ? error.message : String(error);
   if (/timed out|not running|exited|closed|pipe/i.test(detail)) throw error;
 }

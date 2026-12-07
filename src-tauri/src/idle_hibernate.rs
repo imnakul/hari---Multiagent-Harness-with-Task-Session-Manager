@@ -9,7 +9,7 @@
 //! times are saved, so it stays on after hibernating and after a restart.
 //!
 //! Rust owns the clock, so every window and the phone show the same countdown:
-//! changes go out as the `monocode-idle-hibernate` event and the phone's
+//! changes go out as the `hari-idle-hibernate` event and the phone's
 //! `idle.hibernate` signal, each with the time the countdown ends.
 
 use std::collections::HashSet;
@@ -24,7 +24,7 @@ use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder, Window,
 };
 
-pub const EVENT: &str = "monocode-idle-hibernate";
+pub const EVENT: &str = "hari-idle-hibernate";
 /// The phone's signal (see `mobile_events::signal`).
 const SIGNAL: &str = "idle.hibernate";
 const FILE: &str = "idle-hibernate.json";
@@ -91,7 +91,9 @@ enum Phase {
     Off,
     Waiting,
     /// Epoch ms when the computer hibernates.
-    Countdown { ends_at: u64 },
+    Countdown {
+        ends_at: u64,
+    },
 }
 
 struct State {
@@ -184,10 +186,10 @@ fn save(app: &AppHandle, settings: &Settings) {
     match serde_json::to_vec_pretty(settings) {
         Ok(bytes) => {
             if let Err(error) = std::fs::write(&path, bytes) {
-                eprintln!("monocode: auto-hibernate settings: {error}");
+                eprintln!("hari: auto-hibernate settings: {error}");
             }
         }
-        Err(error) => eprintln!("monocode: auto-hibernate settings: {error}"),
+        Err(error) => eprintln!("hari: auto-hibernate settings: {error}"),
     }
 }
 
@@ -208,7 +210,11 @@ pub fn init(app: &AppHandle) {
             settings,
             busy: HashSet::new(),
             quiet_since: now,
-            phase: if settings.on { Phase::Waiting } else { Phase::Off },
+            phase: if settings.on {
+                Phase::Waiting
+            } else {
+                Phase::Off
+            },
             last_tick: now,
         });
     }
@@ -259,7 +265,7 @@ fn tick(app: &AppHandle) {
     }
     if hibernate {
         if let Err(error) = crate::mobile_pc_extra::hibernate() {
-            eprintln!("monocode: auto-hibernate: {error}");
+            eprintln!("hari: auto-hibernate: {error}");
         }
     }
 }
@@ -358,7 +364,11 @@ pub(crate) fn phone(app: &AppHandle, params: &Value) -> Result<Value, String> {
     if params["snooze"].as_bool() == Some(true) {
         return Ok(snooze(app));
     }
-    let number = |key: &str| params[key].as_u64().map(|n| n.min(u64::from(u32::MAX)) as u32);
+    let number = |key: &str| {
+        params[key]
+            .as_u64()
+            .map(|n| n.min(u64::from(u32::MAX)) as u32)
+    };
     let patch = Patch {
         on: params["on"].as_bool().or_else(|| params["armed"].as_bool()),
         idle_minutes: number("idleMinutes"),
@@ -386,7 +396,7 @@ fn show_countdown(app: &AppHandle, visible: bool) {
             None if visible => match build(&handle) {
                 Ok(window) => window,
                 Err(error) => {
-                    eprintln!("monocode: auto-hibernate countdown: {error}");
+                    eprintln!("hari: auto-hibernate countdown: {error}");
                     return;
                 }
             },
@@ -494,14 +504,23 @@ mod tests {
     #[test]
     fn off_stays_off() {
         let off = Settings { on: false, ..ON };
-        assert_eq!(next_phase(&off, false, u64::MAX, Phase::Waiting, 0), (Phase::Off, false));
+        assert_eq!(
+            next_phase(&off, false, u64::MAX, Phase::Waiting, 0),
+            (Phase::Off, false)
+        );
     }
 
     #[test]
     fn counts_down_only_after_the_idle_time_with_no_chat_working() {
         let idle = 10 * 60_000;
-        assert_eq!(next_phase(&ON, false, idle - 1, Phase::Waiting, 0).0, Phase::Waiting);
-        assert_eq!(next_phase(&ON, true, idle * 2, Phase::Waiting, 0).0, Phase::Waiting);
+        assert_eq!(
+            next_phase(&ON, false, idle - 1, Phase::Waiting, 0).0,
+            Phase::Waiting
+        );
+        assert_eq!(
+            next_phase(&ON, true, idle * 2, Phase::Waiting, 0).0,
+            Phase::Waiting
+        );
         assert_eq!(
             next_phase(&ON, false, idle, Phase::Waiting, 5_000),
             (Phase::Countdown { ends_at: 65_000 }, false),
@@ -512,15 +531,27 @@ mod tests {
     fn the_countdown_keeps_its_end_then_hibernates_once() {
         let idle = 10 * 60_000;
         let counting = Phase::Countdown { ends_at: 65_000 };
-        assert_eq!(next_phase(&ON, false, idle + 30_000, counting, 30_000), (counting, false));
-        assert_eq!(next_phase(&ON, false, idle + 60_000, counting, 65_000), (Phase::Waiting, true));
+        assert_eq!(
+            next_phase(&ON, false, idle + 30_000, counting, 30_000),
+            (counting, false)
+        );
+        assert_eq!(
+            next_phase(&ON, false, idle + 60_000, counting, 65_000),
+            (Phase::Waiting, true)
+        );
     }
 
     #[test]
     fn input_or_a_working_chat_cancels_the_countdown() {
         let counting = Phase::Countdown { ends_at: 65_000 };
-        assert_eq!(next_phase(&ON, false, 200, counting, 30_000), (Phase::Waiting, false));
-        assert_eq!(next_phase(&ON, true, u64::MAX, counting, 30_000), (Phase::Waiting, false));
+        assert_eq!(
+            next_phase(&ON, false, 200, counting, 30_000),
+            (Phase::Waiting, false)
+        );
+        assert_eq!(
+            next_phase(&ON, true, u64::MAX, counting, 30_000),
+            (Phase::Waiting, false)
+        );
     }
 
     #[test]

@@ -10,19 +10,19 @@
 - Position in the batch: fifth of six (umbrella slice 5). Order: slice 1 approvals → slice 2 Claude live controls → slice 4 context → slice 3 native branch → slice 5 AI helpers → slice 6 forms. Implement and integrate one slice at a time: each slice is merged into `nakul/windows-support` and verified before the next worktree is cut.
 - Prerequisite baseline: the `nakul/windows-support` commit that contains the umbrella baseline checkpoint and slices 1, 2, 4 and 3 integrated and verified. Nakul gives its SHA in the handoff prompt as `<BASELINE_SHA>`, and the checkpoint SHA recorded in the umbrella plan as `a65bd4e4b0c2742cd0fc54a4087358471efc3888`.
 - Dependencies: No code dependency on another slice's new APIs. File overlap: slice 1 adds `allowedTools` to `buildClaudeSpawnArgs`; this slice adds `noTools` beside it, so build on slice 1's version. Antigravity stays gated as described under Remaining blockers.
-- Verify before starting: `git -C E:\Developing\OpenSource\mono-clone cat-file -e <BASELINE_SHA>^{commit}` succeeds; `git -C E:\Developing\OpenSource\mono-clone merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 <BASELINE_SHA>` succeeds; `git -C E:\Developing\OpenSource\mono-clone merge-base --is-ancestor <BASELINE_SHA> nakul/windows-support` succeeds; the SPECS.md rows for slices 1, 2, 3 and 4 read Done. If any check fails, or either SHA is missing from the handoff, stop and report Blocked. Don't pick a baseline yourself.
-- Worktree: once this spec is Todo, you are authorized to create this slice's worktree yourself, from the verified baseline only: `git -C E:\Developing\OpenSource\mono-clone worktree add E:\Developing\OpenSource\mono-clone-ai-helper-model-settings -b feature/ai-helper-model-settings <BASELINE_SHA>`. Run the storage check first; the worktree needs its own `npm install` (about 400 MB). Don't create any other branch or worktree. If the path or branch already exists, stop and ask.
-- Local docs and profile: `docs/` is ignored by the committed `.gitignore`, and `.agents/` by `.git/info/exclude`, which every worktree shares. The new worktree therefore has neither. Read them by absolute path from the main checkout: `E:\Developing\OpenSource\mono-clone\docs\...` and `E:\Developing\OpenSource\mono-clone\.agents\PROFILE.local.md`. Write status, retro and changelog updates to those main-checkout files only. Don't copy them into the worktree; never `git add -f` them.
-- Shared resources: don't edit source, run installs or write build output (`node_modules`, `dist`, Cargo `target`) in the main checkout or any other worktree. Leave `mono-clone-hari`, `mono-clone-remote` and the stashes untouched.
+- Verify before starting: `git -C E:\Developing\OpenSource\hari cat-file -e <BASELINE_SHA>^{commit}` succeeds; `git -C E:\Developing\OpenSource\hari merge-base --is-ancestor a65bd4e4b0c2742cd0fc54a4087358471efc3888 <BASELINE_SHA>` succeeds; `git -C E:\Developing\OpenSource\hari merge-base --is-ancestor <BASELINE_SHA> nakul/windows-support` succeeds; the SPECS.md rows for slices 1, 2, 3 and 4 read Done. If any check fails, or either SHA is missing from the handoff, stop and report Blocked. Don't pick a baseline yourself.
+- Worktree: once this spec is Todo, you are authorized to create this slice's worktree yourself, from the verified baseline only: `git -C E:\Developing\OpenSource\hari worktree add E:\Developing\OpenSource\hari-ai-helper-model-settings -b feature/ai-helper-model-settings <BASELINE_SHA>`. Run the storage check first; the worktree needs its own `npm install` (about 400 MB). Don't create any other branch or worktree. If the path or branch already exists, stop and ask.
+- Local docs and profile: `docs/` is ignored by the committed `.gitignore`, and `.agents/` by `.git/info/exclude`, which every worktree shares. The new worktree therefore has neither. Read them by absolute path from the main checkout: `E:\Developing\OpenSource\hari\docs\...` and `E:\Developing\OpenSource\hari\.agents\PROFILE.local.md`. Write status, retro and changelog updates to those main-checkout files only. Don't copy them into the worktree; never `git add -f` them.
+- Shared resources: don't edit source, run installs or write build output (`node_modules`, `dist`, Cargo `target`) in the main checkout or any other worktree. Leave `hari-hari`, `hari-remote` and the stashes untouched.
 
 ## In plain words
-Today MonoCode quietly picks which AI writes your chat titles, commit messages and pull request descriptions. Titles use the chat's own provider, while commit and PR text uses the first installed provider it finds. You can't choose the model, and a bad reply is silently dropped or replaced. After this change, Settings → Chat gets an **AI helper** section. You can leave it on **Automatic**, which keeps today's behavior, or pick a main provider, account and model, plus an optional backup. The choice is independent of the chat's provider: a Claude chat can use a Codex helper, for example. Claude, Codex and OpenCode can be chosen. Antigravity appears in the list too, but stays unavailable, with the reason shown, until its isolation is verified (see Remaining blockers). Helpers run with their tools switched off, and a helper that tries to use a tool is stopped. MonoCode checks each reply. If a reply is malformed, it asks the same model to fix it once, then tries your backup once. It never falls back after a sign-in problem, a permission problem, a tool attempt or a cancel. In the chosen-model mode, if the pull request description can't be written, MonoCode no longer creates the PR with a stand-in description. It opens a small dialog where you can try again, or edit a draft and create the PR yourself. If your branch was already pushed, the dialog says so. A generated commit message no longer overwrites text you typed while it was generating.
+Today Hari quietly picks which AI writes your chat titles, commit messages and pull request descriptions. Titles use the chat's own provider, while commit and PR text uses the first installed provider it finds. You can't choose the model, and a bad reply is silently dropped or replaced. After this change, Settings → Chat gets an **AI helper** section. You can leave it on **Automatic**, which keeps today's behavior, or pick a main provider, account and model, plus an optional backup. The choice is independent of the chat's provider: a Claude chat can use a Codex helper, for example. Claude, Codex and OpenCode can be chosen. Antigravity appears in the list too, but stays unavailable, with the reason shown, until its isolation is verified (see Remaining blockers). Helpers run with their tools switched off, and a helper that tries to use a tool is stopped. Hari checks each reply. If a reply is malformed, it asks the same model to fix it once, then tries your backup once. It never falls back after a sign-in problem, a permission problem, a tool attempt or a cancel. In the chosen-model mode, if the pull request description can't be written, Hari no longer creates the PR with a stand-in description. It opens a small dialog where you can try again, or edit a draft and create the PR yourself. If your branch was already pushed, the dialog says so. A generated commit message no longer overwrites text you typed while it was generating.
 
 ## Storage-full hard blocker (mandatory)
 Before installs, builds or large test runs, check free space on every required drive, including TEMP/TMP, caches and Cargo/build outputs. If storage is full, a write fails with ENOSPC, disk-full or insufficient space, or the verified space cannot support the operation, stop task work immediately. Do not retry, keep editing, relocate temp/cache/output directories or delete anything automatically. Safely cancel task-owned operations and preserve existing work. Report the affected drive/path, the measured space or error, the last completed step and the remaining work. Mark this spec and its index row Blocked only if that is safe to write; otherwise report Blocked without further writes. Resume only after space is restored and rechecked and partial outputs are assessed. Any cleanup needs Nakul's explicit authorization.
 
 ## Goal and user story
-As a MonoCode user, I want to choose which provider, account and model writes my titles, commit messages and PR descriptions, and to name a backup, so that helper text is written by a model I trust and pay for. It should also keep working when one provider misbehaves.
+As a Hari user, I want to choose which provider, account and model writes my titles, commit messages and PR descriptions, and to name a backup, so that helper text is written by a model I trust and pay for. It should also keep working when one provider misbehaves.
 
 ## Scope
 1. A persisted helper setting: either `automatic`, or `custom` with a primary target and an optional fallback target. A target is a provider, an optional account and an optional model.
@@ -89,7 +89,7 @@ As a MonoCode user, I want to choose which provider, account and model writes my
     - It has no account support. `PROVIDER_ACCOUNT_PROVIDERS = ["claude", "codex"]` (`providerAccounts.ts:23-26`).
   - Antigravity: no text runner. `antigravityAdapter.ts` has only live-chat methods (`sendTurn`, `steer`, `cancel`, `respondApproval`, `respondQuestion`, `stop`, `forget`, `bindSession`).
     - All Antigravity sessions share one ACP runtime process (`acquireAntigravityRuntime`, `antigravityRuntimeHost.ts:54`). It is a PyInstaller onefile that extracts about 500 MB per launch, so a helper must never retire or relaunch it.
-    - `initialize` declares `clientCapabilities: {fs: {readTextFile: false, writeTextFile: false}, terminal: false}` (`antigravityRuntimeHost.ts:202`). MonoCode provides no file or terminal access, so the agent uses its own built-in tools.
+    - `initialize` declares `clientCapabilities: {fs: {readTextFile: false, writeTextFile: false}, terminal: false}` (`antigravityRuntimeHost.ts:202`). Hari provides no file or terminal access, so the agent uses its own built-in tools.
     - Sessions are created with `session/new {cwd, mcpServers: []}` (`antigravity.ts:438`, `antigravityCatalog.ts:62`).
     - Mode is a config option with id `"mode"`: `"default"` (Ask), `"auto_edit"` or `"yolo"` (`antigravityMode`, `antigravityAcpProtocol.ts:31`), set with `session/set_config_option`.
     - The agent can change its own mode or model mid-session (`antigravity.ts:478`).
@@ -108,7 +108,7 @@ As a MonoCode user, I want to choose which provider, account and model writes my
   - PR: `openCreatedPr` (`GitChangesPanel.tsx:613-626`) generates content, calls `gitPrCreate(cwd, title, body, base, head)` immediately, then `recordPrActivity` and `openUrl`. There is no PR edit surface. `createPr` (`GitChangesPanel.tsx:628-643`) runs `canCreatePr` → `confirmDefault("pr")` → `setBusy("pr")` → `gitPush` when the branch is ahead → `openCreatedPr` → `onMutated` → `reloadPr`; errors go to `fail`.
   - Dialog pattern to reuse: `CreateBranchDialog.tsx` uses `Modal` from `src/shared/ui/Modal` (`title`, `description`, `size="sm"`, `onClose`), a form with labelled inputs, autofocus via `requestAnimationFrame`, and a `role="alert"` error line. It is opened from `BranchPicker.tsx:338`.
 - **Settings.**
-  - `src/features/settings/model/settings.ts` follows a pattern: a `monocode.*` localStorage key, a hand-written guard in `load*`, `save*` dispatching a `CustomEvent`. Example: `MODEL_CONTROLS_KEY` at 533, `MODEL_CONTROLS_CHANGE_EVENT` at 667 and `loadModelControls` at 669.
+  - `src/features/settings/model/settings.ts` follows a pattern: a `hari.*` localStorage key, a hand-written guard in `load*`, `save*` dispatching a `CustomEvent`. Example: `MODEL_CONTROLS_KEY` at 533, `MODEL_CONTROLS_CHANGE_EVENT` at 667 and `loadModelControls` at 669.
   - Search entries live in the array around `settings.ts:320-350`, for example `id: "model-controls", section: "chat"`.
   - `ChatPage` is at `SettingsView.tsx:945`. It uses the `Group`, `Row`, `Segmented` and `Toggle` components, and `Select` is exported at `SettingsView.tsx:4155`.
   - There is no Zod in the repo; guards are hand-written.
@@ -132,7 +132,7 @@ export type AiHelperSettings =
   | { mode: "automatic" }
   | { mode: "custom"; primary: AiHelperTarget; fallback: AiHelperTarget | null };
 ```
-- Storage key: `monocode.aiHelper`. Change event: `AI_HELPER_CHANGE_EVENT = "monocode:ai-helper-change"`.
+- Storage key: `hari.aiHelper`. Change event: `AI_HELPER_CHANGE_EVENT = "hari:ai-helper-change"`.
 - `parseAiHelperSettings(raw: unknown): AiHelperSettings` is exported, pure and a hand-written guard. `loadAiHelperSettings()` reads the storage key, parses the JSON inside a try/catch, and passes the result through the guard.
 - The guard returns `{mode: "automatic"}` for:
   - anything that isn't an object;
@@ -196,15 +196,15 @@ A helper must not be able to modify project files, run commands, change the acti
 | OpenCode | Keep the session deny-all permission rule. | Any message part of type `tool` fails with `HelperToolAttemptError` and aborts the session (`session.abort`, already used for cancel). | open |
 | Antigravity | See Antigravity helper path. | Any `session/request_permission`, `tool_call` or `tool_call_update` update, or a mode change away from `"default"`, fails with `HelperToolAttemptError`. | closed (`ANTIGRAVITY_HELPER_ISOLATION_VERIFIED = false`) |
 
-- Codex residual: an MCP tool that its server annotates read-only can run without an approval request, and only the watchdog stops the turn afterwards. The read-only claim comes from the MCP server. MonoCode cannot unload the user's MCP servers for the helper (Current behavior, MCP gap). Automatic mode already runs this same runner today, so custom mode adds no new exposure. This residual is listed in Remaining blockers for Nakul to accept or reject before Todo.
-- The active chat is never touched. Claude and Codex helpers run in their own child processes, and OpenCode in its own server. The Antigravity helper uses its own ACP session, which is never bound to a MonoCode session. None of them read or write the chat's live state, model, account or approvals.
-- Gate: `src/integrations/harness/core/helperIsolation.ts` exports `HELPER_ISOLATION: Record<AiHelperProvider, { verified: boolean; reason?: string }>`. Claude, Codex and OpenCode are `{verified: true}`. Antigravity is `{verified: false, reason: "MonoCode can't switch off Antigravity's built-in tools yet, so it can't be used as an AI helper."}`. `isAvailable` returns false when `verified` is false. Opening the gate is a one-line change made only after Nakul approves the runtime check in Remaining blockers.
+- Codex residual: an MCP tool that its server annotates read-only can run without an approval request, and only the watchdog stops the turn afterwards. The read-only claim comes from the MCP server. Hari cannot unload the user's MCP servers for the helper (Current behavior, MCP gap). Automatic mode already runs this same runner today, so custom mode adds no new exposure. This residual is listed in Remaining blockers for Nakul to accept or reject before Todo.
+- The active chat is never touched. Claude and Codex helpers run in their own child processes, and OpenCode in its own server. The Antigravity helper uses its own ACP session, which is never bound to a Hari session. None of them read or write the chat's live state, model, account or approvals.
+- Gate: `src/integrations/harness/core/helperIsolation.ts` exports `HELPER_ISOLATION: Record<AiHelperProvider, { verified: boolean; reason?: string }>`. Claude, Codex and OpenCode are `{verified: true}`. Antigravity is `{verified: false, reason: "Hari can't switch off Antigravity's built-in tools yet, so it can't be used as an AI helper."}`. `isAvailable` returns false when `verified` is false. Opening the gate is a one-line change made only after Nakul approves the runtime check in Remaining blockers.
 - Failure kind: a `HelperToolAttemptError` is classified as `tool-attempt`. A tool attempt never triggers repair or fallback; the output of that run is discarded.
 
 ### Antigravity helper path
 New `runAntigravityHelperPrompt(input: HelperPromptInput): Promise<string>` in `src/integrations/harness/core/antigravityHelper.ts`. It uses the shared runtime and never retires it.
 1. `acquireAntigravityRuntime()`. If the runtime isn't ready, fail with `unavailable`. Never launch a second runtime and never call the runtime's retire or restart path from the helper.
-2. Create a MonoCode-owned empty helper folder, `<app data>/antigravity-helper/` (create if missing; it must contain no project files). Call `session/new {cwd: <helper folder>, mcpServers: []}`. The project path never becomes the helper's cwd; the prompt already carries the needed context.
+2. Create a Hari-owned empty helper folder, `<app data>/antigravity-helper/` (create if missing; it must contain no project files). Call `session/new {cwd: <helper folder>, mcpServers: []}`. The project path never becomes the helper's cwd; the prompt already carries the needed context.
 3. Call `session/set_config_option {configId: "mode", value: "default"}` explicitly, even if the current value is already `"default"`. Read `currentValue` from the response. If it isn't `"default"`, fail with `unavailable` ("Antigravity couldn't start in Ask mode.").
 4. If `input.model` is set, set the `"model"` config option the same way `applyModelSelection` does (`antigravity.ts:543-556`), with the same unavailable-model error.
 5. Send the prompt with `session/prompt` and collect agent message text only.
@@ -310,7 +310,7 @@ Reply again with only ${describeExpected}. No prose, no code fences.
     - `describeExpected = 'JSON {"title": string, "workItem": null | {"kind": "issue" | "pr", "number": integer}}'`,
     - `perCallTimeoutMs 45_000`, `deadlineMs 60_000`.
 
-    It returns `value` on ok. On failure it returns null and logs `console.debug("[monocode] helper title", {kind, provider, calls})`, with no message text or prompt in the log.
+    It returns `value` on ok. On failure it returns null and logs `console.debug("[hari] helper title", {kind, provider, calls})`, with no message text or prompt in the log.
 - `generateHelperCommitMessage(cwd: string, preferred?: HarnessId, signal?: AbortSignal): Promise<string>`
   - `automatic`: `generateCommitMessage(cwd, preferred)`, exactly as today.
   - `custom`:
@@ -332,7 +332,7 @@ Reply again with only ${describeExpected}. No prose, no code fences.
     - Run the pipeline with `buildPrContentPrompt(…)`, `parsePrContent`, `PR_OUTPUT_SCHEMA`, `describeExpected = 'JSON {"title": string, "body": string}'`, `90_000` and `180_000`.
     - Ok: `{status: "ready", content: {...value, base: range.base, head: range.head}}`.
     - Failure of kind `cancelled`: `{status: "cancelled"}`.
-    - Any other failure: `{status: "needs-review", draft: {...fallbackPrContent(range), base: range.base, head: range.head}, failure}`. Log `console.debug("[monocode] helper pr", {kind, provider, calls})`. The draft is only a prefill for the dialog; it is never sent to `gitPrCreate` without a user click.
+    - Any other failure: `{status: "needs-review", draft: {...fallbackPrContent(range), base: range.base, head: range.head}, failure}`. Log `console.debug("[hari] helper pr", {kind, provider, calls})`. The draft is only a prefill for the dialog; it is never sent to `gitPrCreate` without a user click.
     - `fallbackPrContent(range)`: the title is the commit summary's first line, otherwise `Update ${range.head}`, and the body is `range.commitSummary.trim()`. This is today's per-provider code (`claudeGit.ts:59-66`). Move it into a shared exported helper in `gitText.ts` and have `claudeGit`, `codexGit` and `opencodeGit` call it, with no change to their output.
 - `run` for the pipeline: `(target, prompt, opts) => runHarnessHelperPrompt(target.provider, {cwd, prompt, timeoutMs: opts.timeoutMs, providerAccountId: target.accountId, model: target.model, outputSchema: target.provider === "codex" ? opts.outputSchema : undefined})`.
 - `isAvailable(target)` is `HELPER_ISOLATION[target.provider].verified && isHarnessAvailable(target.provider) && (target.accountId === undefined || (supportsProviderAccounts(target.provider) && providerAccountExists(target.provider, target.accountId)))`. A model missing from `modelsFor` does not make a target unavailable, because the provider decides. The settings UI shows a warning instead.
@@ -381,7 +381,7 @@ Settings UI:
 | Custom | "Add backup" | Custom with fallback = first provider other than the primary, otherwise the same provider | Fallback row appears |
 | Custom | "Remove backup" | fallback null | Fallback row disappears |
 | Custom | pick "Automatic" | Automatic | Rows hidden; saved targets are discarded |
-| Custom | saved account deleted elsewhere (`subscribeProviderAccounts`) | unchanged storage | Row shows the warning "This account was removed. MonoCode will skip it." |
+| Custom | saved account deleted elsewhere (`subscribeProviderAccounts`) | unchanged storage | Row shows the warning "This account was removed. Hari will skip it." |
 | Custom | saved model not in `modelsFor` | unchanged storage | Row shows "Not in the current model list. The provider will decide if it works." |
 | Custom | open the provider select | unchanged | "Antigravity" is listed but disabled, with the gate reason as its description |
 | Custom | saved target is Antigravity (gate closed) | unchanged storage | Row shows the gate reason; runs skip it as unavailable |
@@ -564,12 +564,12 @@ When custom, show these rows:
   - Account: Claude and Codex only. "Default account", then `providerAccounts(p)` labels.
   - Model: "Automatic model", then `modelsFor(p)` by `name`, with the value `nativeId ?? id`.
 - "Backup model" (`id="ai-helper-fallback"`): the same three selects plus a "Remove backup" text button. When there is no fallback, show only an "Add backup" button.
-- Helper copy under the rows: "If the main model's reply is unusable, MonoCode asks it to fix the reply once, then tries the backup once. Sign-in or permission errors never switch to the backup. Helpers run without tools and can't change your files."
+- Helper copy under the rows: "If the main model's reply is unusable, Hari asks it to fix the reply once, then tries the backup once. Sign-in or permission errors never switch to the backup. Helpers run without tools and can't change your files."
 
 Warnings (small muted text under the affected row):
-- "This account was removed. MonoCode will skip it."
+- "This account was removed. Hari will skip it."
 - "Not in the current model list. The provider will decide if it works."
-- "Not installed. MonoCode will skip it."
+- "Not installed. Hari will skip it."
 
 Error copy for commit failures, `HelperFailedError.message`, where `<Provider>` is the display label of the failing target:
 
@@ -580,7 +580,7 @@ Error copy for commit failures, `HelperFailedError.message`, where `<Provider>` 
 | timeout | "Couldn't write a commit message: <Provider> took too long. Write one yourself or try again." |
 | unavailable | "Couldn't write a commit message: the chosen AI helper isn't available. Check Settings → Chat → AI helper." |
 | failed | "Couldn't write a commit message with <Provider>. Write one yourself or try again." |
-| tool-attempt | "Couldn't write a commit message: <Provider> tried to use a tool, so MonoCode stopped it. Nothing was changed. Try again or write one yourself." |
+| tool-attempt | "Couldn't write a commit message: <Provider> tried to use a tool, so Hari stopped it. Nothing was changed. Try again or write one yourself." |
 | cancelled | no message |
 
 Edited-field copy: "A commit message was generated, but you edited the field, so it wasn't applied."
@@ -594,7 +594,7 @@ PR details dialog alert copy (the same kinds; the dialog replaces "commit messag
 | timeout | "Couldn't write the pull request description: <Provider> took too long. Edit the draft below or try again." |
 | unavailable | "Couldn't write the pull request description: the chosen AI helper isn't available. Edit the draft below, or check Settings → Chat → AI helper." |
 | failed | "Couldn't write the pull request description with <Provider>. Edit the draft below or try again." |
-| tool-attempt | "Couldn't write the pull request description: <Provider> tried to use a tool, so MonoCode stopped it. Nothing was changed. Edit the draft below or try again." |
+| tool-attempt | "Couldn't write the pull request description: <Provider> tried to use a tool, so Hari stopped it. Nothing was changed. Edit the draft below or try again." |
 
 Pushed line: "Your branch was pushed to origin/<head>. No pull request was created." Draft note: "Draft from your commit messages. Edit it before creating the pull request." Retry edited notice: "A new description was generated, but you edited the fields, so it wasn't applied." Buttons: "Try again" / "Trying again…", "Create pull request", "Cancel".
 
@@ -695,18 +695,18 @@ Use only after Nakul approves this contract, moves it to Todo and fills in `<BAS
 ```text
 Implement umbrella slice 5 of the provider batch: AI helper model settings.
 
-Spec: E:\Developing\OpenSource\mono-clone\docs\specs\ai-helper-model-settings.md
+Spec: E:\Developing\OpenSource\hari\docs\specs\ai-helper-model-settings.md
 
 1. Read, by absolute path from the main checkout (they are git-ignored, so the new worktree won't have them; don't copy them and never git add -f them):
-   E:\Developing\OpenSource\mono-clone\.agents\PROFILE.local.md, E:\Developing\OpenSource\mono-clone\AGENTS.md, E:\Developing\OpenSource\mono-clone\docs\WORKING-AGREEMENT.md,
-   E:\Developing\OpenSource\mono-clone\docs\changelog\CHANGELOG.md (then its Current numbered file), E:\Developing\OpenSource\mono-clone\docs\specs\SPECS.md,
-   E:\Developing\OpenSource\mono-clone\docs\WINDOWS-CHANGES.md, then the spec above.
+   E:\Developing\OpenSource\hari\.agents\PROFILE.local.md, E:\Developing\OpenSource\hari\AGENTS.md, E:\Developing\OpenSource\hari\docs\WORKING-AGREEMENT.md,
+   E:\Developing\OpenSource\hari\docs\changelog\CHANGELOG.md (then its Current numbered file), E:\Developing\OpenSource\hari\docs\specs\SPECS.md,
+   E:\Developing\OpenSource\hari\docs\WINDOWS-CHANGES.md, then the spec above.
 2. Baseline: <BASELINE_SHA> on nakul/windows-support, containing the umbrella baseline checkpoint and slices 1, 2, 4 and 3 integrated and verified.
    Checkpoint: a65bd4e4b0c2742cd0fc54a4087358471efc3888. Dependencies: see "Baseline, dependencies and worktree" in the spec.
    Run every check in that section. If one fails, stop and report Blocked.
 3. Storage-full hard blocker (mandatory): Before installs, builds or large test runs, check free space on every required drive, including TEMP/TMP, caches and Cargo/build outputs. If storage is full, a write fails with ENOSPC, disk-full or insufficient space, or the verified space cannot support the operation, stop task work immediately. Do not retry, keep editing, relocate temp/cache/output directories or delete anything automatically. Safely cancel task-owned operations and preserve existing work. Report the affected drive/path, the measured space or error, the last completed step and the remaining work. Mark this spec and its index row Blocked only if that is safe to write; otherwise report Blocked without further writes. Resume only after space is restored and rechecked and partial outputs are assessed. Any cleanup needs Nakul's explicit authorization.
 4. After the storage check, you are authorized to create exactly one worktree from the verified baseline:
-   git -C E:\Developing\OpenSource\mono-clone worktree add E:\Developing\OpenSource\mono-clone-ai-helper-model-settings -b feature/ai-helper-model-settings <BASELINE_SHA>
+   git -C E:\Developing\OpenSource\hari worktree add E:\Developing\OpenSource\hari-ai-helper-model-settings -b feature/ai-helper-model-settings <BASELINE_SHA>
    If the path or branch already exists, stop and ask. Run npm install inside that worktree only. Work only there.
 5. Load the skills listed in the spec and the spec-implement skill.
 6. Set this spec's status to Progress (its heading and its row in the main-checkout SPECS.md) when you start, Review when you finish,
@@ -714,7 +714,7 @@ Spec: E:\Developing\OpenSource\mono-clone\docs\specs\ai-helper-model-settings.md
 7. Implement the spec exactly. Run its Verification commands in the worktree.
 8. Add the changelog entry to the Current numbered changelog file in the main checkout (Commit: uncommitted).
 9. Don't commit, push, merge, build a package, run native desktop or smoke tests, or drive the Tauri window.
-   Don't touch the main checkout's source, mono-clone-hari, mono-clone-remote or the stashes.
+   Don't touch the main checkout's source, hari-hari, hari-remote or the stashes.
 10. Report in the spec's Implementer report format. Copy the spec's Manual checks unchanged as a separate follow-up for Nakul;
     they are not your task.
 ```

@@ -33,8 +33,8 @@ vi.mock("expo-sqlite/kv-store", () => ({
 vi.mock("@/features/connection/ConnectionProvider", () => ({
   useConnection: () => ({
     pairing: link.pairing,
-    catalog: { projects: [{ id: "project" }], monos: [], sessions: [] },
-    selection: { projectIds: ["project"], monoIds: [] },
+    catalog: { projects: [{ id: "project" }], sakhas: [], sessions: [] },
+    selection: { projectIds: ["project"], sakhaIds: [] },
     command: link.command,
     refresh: link.refresh,
   }),
@@ -231,8 +231,8 @@ describe("starting mobile sessions", () => {
     render();
     await act(async () => { await workspace.startSession("project", "Hello"); });
     await act(async () => { render("session"); });
-    await frame([{ error: "Update Monocode on both devices" }]);
-    expect(conversation.error).toBe("Update Monocode on both devices");
+    await frame([{ error: "Update Hari on both devices" }]);
+    expect(conversation.error).toBe("Update Hari on both devices");
   });
 
   it("keeps a streaming watch's turns when sending, rather than the whole conversation (L-235)", async () => {
@@ -263,7 +263,7 @@ describe("starting mobile sessions", () => {
 
   it("shows a conversation's cached turns at once and keeps the latest for next time", async () => {
     const cached: Turn = { id: "old", items: [{ type: "user", id: "old", text: "Before" }] };
-    link.storage.set("monocode.mobile.desktop.turns.existing", JSON.stringify([cached]));
+    link.storage.set("hari.mobile.desktop.turns.existing", JSON.stringify([cached]));
     await act(async () => { render("existing"); });
     expect(conversation.turns).toEqual([cached]);
     // Fork (Hari, L-341): shown as updating until the desktop's copy lands.
@@ -278,8 +278,8 @@ describe("starting mobile sessions", () => {
     expect(conversation.turns).toEqual([latest]);
     expect(conversation.updating).toBe(false);
     await act(async () => { render(null); });
-    expect(JSON.parse(link.storage.get("monocode.mobile.desktop.turns.existing")!)).toEqual([latest]);
-    expect(JSON.parse(link.storage.get("monocode.mobile.desktop.turns")!)).toEqual(["existing"]);
+    expect(JSON.parse(link.storage.get("hari.mobile.desktop.turns.existing")!)).toEqual([latest]);
+    expect(JSON.parse(link.storage.get("hari.mobile.desktop.turns")!)).toEqual(["existing"]);
   });
 
   const question = (requestId: number) => ({
