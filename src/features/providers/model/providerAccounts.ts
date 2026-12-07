@@ -3,6 +3,8 @@ import type { HarnessId } from "../../sessions/model/session";
 
 const ACCOUNTS_KEY = "monocode.providerAccounts.v1";
 const SELECTIONS_KEY = "monocode.providerAccountSelections.v1";
+/** Fork (L-481): the account new chats use where a project has no pick. */
+const PREFERRED_KEY = "monocode.providerAccountDefault.v1";
 const CHANGE_EVENT = "monocode-provider-accounts-changed";
 
 export const DEFAULT_PROVIDER_ACCOUNT_ID = "default";
@@ -217,7 +219,65 @@ export function selectedProviderAccountId(
   const id = selections[selectionKey(project)]?.[provider];
   return providerAccounts(provider).some((account) => account.id === id)
     ? id!
+    : preferredProviderAccountId(provider);
+}
+
+/**
+ * Fork (L-481): the account chosen as Default in Settings. The CLI's own
+ * login (`isDefault`) until another is chosen; a removed one falls back to it.
+ */
+export function preferredProviderAccountId(
+  provider: ProviderAccountProvider,
+): string {
+  const id = readRecord<Partial<Record<ProviderAccountProvider, string>>>(
+    PREFERRED_KEY,
+  )[provider];
+  return id && providerAccounts(provider).some((account) => account.id === id)
+    ? id
     : DEFAULT_PROVIDER_ACCOUNT_ID;
+}
+
+export function setPreferredProviderAccount(
+  provider: ProviderAccountProvider,
+  accountId: string,
+): void {
+  if (!providerAccounts(provider).some((account) => account.id === accountId))
+    return;
+  const stored = readRecord<Partial<Record<ProviderAccountProvider, string>>>(
+    PREFERRED_KEY,
+  );
+  if (accountId === DEFAULT_PROVIDER_ACCOUNT_ID) delete stored[provider];
+  else stored[provider] = accountId;
+  writeJson(PREFERRED_KEY, stored);
+  announceChange();
+}
+
+/** The accounts with the chosen Default first, the rest in their order. */
+export function providerAccountsDefaultFirst(
+  provider: ProviderAccountProvider,
+): ProviderAccount[] {
+  const preferred = preferredProviderAccountId(provider);
+  const accounts = providerAccounts(provider);
+  return [
+    ...accounts.filter((account) => account.id === preferred),
+    ...accounts.filter((account) => account.id !== preferred),
+  ];
+}
+
+/**
+ * Fork (L-481): the account a provider's model list is read with: the chosen
+ * Default, so its plan's models show. Undefined is the CLI's own login.
+ */
+export function catalogProviderAccount(
+  provider: "claude" | "codex",
+): { provider: "claude" | "codex"; id: string } | undefined {
+  const id = preferredProviderAccountId(provider);
+  return id === DEFAULT_PROVIDER_ACCOUNT_ID ? undefined : { provider, id };
+}
+
+/** Signals a change made outside this module (a fresh sign-in). */
+export function announceProviderAccountsChange(): void {
+  announceChange();
 }
 
 export function selectProviderAccount(
@@ -248,7 +308,12 @@ export function providerAccountLabel(
 export function subscribeProviderAccounts(listener: () => void): () => void {
   const local = () => listener();
   const storage = (event: StorageEvent) => {
-    if (event.key === ACCOUNTS_KEY || event.key === SELECTIONS_KEY) listener();
+    if (
+      event.key === ACCOUNTS_KEY ||
+      event.key === SELECTIONS_KEY ||
+      event.key === PREFERRED_KEY
+    )
+      listener();
   };
   window.addEventListener(CHANGE_EVENT, local);
   window.addEventListener("storage", storage);

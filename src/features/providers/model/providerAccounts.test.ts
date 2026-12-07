@@ -1,8 +1,12 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  catalogProviderAccount,
   DEFAULT_PROVIDER_ACCOUNT_ID,
   newProviderAccount,
+  preferredProviderAccountId,
+  providerAccountsDefaultFirst,
+  setPreferredProviderAccount,
   providerAccountLabel,
   providerAccountExists,
   providerAccounts,
@@ -216,5 +220,62 @@ describe("provider accounts", () => {
     removeProviderAccount("claude", "account-work");
 
     expect(providerAccounts("claude")[0]?.label).toBe("Primary");
+  });
+});
+
+describe("default account (L-481)", () => {
+  it("uses the chosen default for new chats without a project pick", () => {
+    const work = { id: "account-work", provider: "claude" as const, label: "Work" };
+    const home = { id: "account-home", provider: "claude" as const, label: "Home" };
+    saveProviderAccount(work);
+    saveProviderAccount(home);
+    expect(preferredProviderAccountId("claude")).toBe(DEFAULT_PROVIDER_ACCOUNT_ID);
+
+    setPreferredProviderAccount("claude", home.id);
+    expect(preferredProviderAccountId("claude")).toBe(home.id);
+    expect(selectedProviderAccountId("claude", "/repo/one")).toBe(home.id);
+    expect(providerAccountsDefaultFirst("claude").map((a) => a.id)).toEqual([
+      home.id,
+      DEFAULT_PROVIDER_ACCOUNT_ID,
+      work.id,
+    ]);
+    // Other providers keep their own default.
+    expect(preferredProviderAccountId("codex")).toBe(DEFAULT_PROVIDER_ACCOUNT_ID);
+
+    // A project's own pick still wins.
+    selectProviderAccount("claude", "/repo/one", work.id);
+    expect(selectedProviderAccountId("claude", "/repo/one")).toBe(work.id);
+    expect(selectedProviderAccountId("claude", "/repo/two")).toBe(home.id);
+  });
+
+  it("ignores unknown accounts and falls back when the default is removed", () => {
+    const work = { id: "account-work", provider: "codex" as const, label: "Work" };
+    saveProviderAccount(work);
+    setPreferredProviderAccount("codex", "missing");
+    expect(preferredProviderAccountId("codex")).toBe(DEFAULT_PROVIDER_ACCOUNT_ID);
+
+    setPreferredProviderAccount("codex", work.id);
+    removeProviderAccount("codex", work.id);
+    expect(preferredProviderAccountId("codex")).toBe(DEFAULT_PROVIDER_ACCOUNT_ID);
+    expect(providerAccountsDefaultFirst("codex")[0].id).toBe(DEFAULT_PROVIDER_ACCOUNT_ID);
+  });
+
+  it("choosing the CLI login again clears the stored default", () => {
+    const work = { id: "account-work", provider: "codex" as const, label: "Work" };
+    saveProviderAccount(work);
+    setPreferredProviderAccount("codex", work.id);
+    setPreferredProviderAccount("codex", DEFAULT_PROVIDER_ACCOUNT_ID);
+    expect(localStorage.getItem("monocode.providerAccountDefault.v1")).toBe("{}");
+    expect(preferredProviderAccountId("codex")).toBe(DEFAULT_PROVIDER_ACCOUNT_ID);
+  });
+});
+
+describe("model list account (L-481)", () => {
+  it("reads models with the chosen Default, or the CLI login", () => {
+    expect(catalogProviderAccount("codex")).toBeUndefined();
+    saveProviderAccount({ id: "account-pro", provider: "codex", label: "Pro" });
+    setPreferredProviderAccount("codex", "account-pro");
+    expect(catalogProviderAccount("codex")).toEqual({ provider: "codex", id: "account-pro" });
+    expect(catalogProviderAccount("claude")).toBeUndefined();
   });
 });

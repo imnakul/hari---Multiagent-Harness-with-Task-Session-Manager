@@ -2433,21 +2433,28 @@ describe("sidebar working agents", () => {
     const preview = container.querySelector<HTMLElement>(
       '[data-live-agents-preview="full"]',
     )!;
-    expect(preview.querySelectorAll("[data-live-agent-card]")).toHaveLength(2);
+    expect(preview.querySelector("[data-live-agents-counts]")!.textContent).toBe(
+      "2 running",
+    );
+    act(() =>
+      preview.querySelector<HTMLButtonElement>("[data-live-agents-open]")!.click(),
+    );
+    const overlay = document.querySelector<HTMLElement>("[data-working-overlay]")!;
+    expect(overlay.querySelectorAll("[data-live-agent-card]")).toHaveLength(2);
     expect(
-      preview.querySelector('[data-live-agent-card="agent-a"]')!.textContent,
+      overlay.querySelector('[data-live-agent-card="agent-a"]')!.textContent,
     ).toContain("alpha");
     expect(
-      preview.querySelector('[data-live-agent-card="agent-b"]')!.textContent,
+      overlay.querySelector('[data-live-agent-card="agent-b"]')!.textContent,
     ).toContain("beta");
-    expect(preview.querySelector(".mascot-active")).not.toBeNull();
+    expect(overlay.querySelector(".mascot-active")).not.toBeNull();
 
     act(() =>
-      preview
+      overlay
         .querySelector<HTMLButtonElement>('[data-live-agent-card="agent-b"]')!
         .click(),
     );
-    expect(props.onSelectAgent).toHaveBeenCalledExactlyOnceWith("agent-b");
+    expect(props.onSelectAgent).toHaveBeenCalledExactlyOnceWith("agent-b", undefined);
 
     props.projectRailOpen = true;
     act(() => render());

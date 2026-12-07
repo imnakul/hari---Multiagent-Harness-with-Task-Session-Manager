@@ -19,7 +19,7 @@ function ruleBody(selector: string): { body: string; index: number } {
 describe("inset layout over a Windows wallpaper (L-126)", () => {
   it("tints the card only by Glass strength, after the upstream panel fills", () => {
     const card = ruleBody("html.is-windows.has-app-wallpaper .inset-card");
-    expect(card.body).toContain("var(--window-glass-tint-opacity)");
+    expect(card.body).toContain("var(--window-glass-tint-cards)");
     expect(card.body).toContain("var(--inset-panel)");
     // Equal specificity, so it must come later to win.
     expect(card.index).toBeGreaterThan(

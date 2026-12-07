@@ -11,6 +11,10 @@ import { transferProviderSession } from "./child";
 import type { GeneratedSessionTitle } from "../../../features/sessions/model/sessionTitle";
 import type { PrContent } from "../../../features/source-control/model/gitText";
 import { hasLiveCatalog } from "../../../features/sessions/model/models";
+import {
+  preferredProviderAccountId,
+  subscribeProviderAccounts,
+} from "../../../features/providers/model/providerAccounts";
 import type { UserQuestionReply } from "../../../features/sessions/model/userQuestion";
 import type { McpFormReply } from "../../../features/sessions/model/mcpForm";
 import type { NativeCommandProvider } from "./nativeCommands";
@@ -659,11 +663,34 @@ export async function transferHarnessSessionAccount(input: {
  * Boot used to refresh every adapter; that spawned unused CLIs (Pi with
  * extensions can sit at ~1GB) even when the workspace never touched them.
  */
+/**
+ * Fork (L-481): model lists are read with each provider's Default account, so
+ * choosing another Default re-reads that provider's list. Set up on the first
+ * catalog read, once.
+ */
+let followingDefaults = false;
+function followDefaultAccounts(): void {
+  if (followingDefaults || typeof window === "undefined") return;
+  followingDefaults = true;
+  const providers = ["claude", "codex"] as const;
+  const seen = new Map(providers.map((p) => [p, preferredProviderAccountId(p)]));
+  subscribeProviderAccounts(() => {
+    const changed = providers.filter((provider) => {
+      const id = preferredProviderAccountId(provider);
+      if (seen.get(provider) === id) return false;
+      seen.set(provider, id);
+      return true;
+    });
+    if (changed.length) void refreshHarnessCatalogs(changed, { force: true });
+  });
+}
+
 /** `force` re-reads a catalog that already loaded, e.g. after a CLI update. */
 export async function refreshHarnessCatalogs(
   ids: Iterable<HarnessId>,
   options?: { force?: boolean },
 ): Promise<void> {
+  followDefaultAccounts();
   const wanted = new Set(ids);
   if (wanted.size === 0) return;
   await Promise.all(

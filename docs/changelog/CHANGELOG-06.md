@@ -1,5 +1,71 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-07 13:35 IST — Plan: scheduled prompts from the phone and desktop
+- Type: docs
+- What: a phase 1 plan in PLANNED.md: schedule a prompt from Hari (project, existing or new session, provider, model, account, time); at that time Hari runs it on the computer, waking it with Wake-on-LAN first if it is hibernating; a Scheduled drop-down beside the phone icon on the desktop title bar with +, Edit and Delete. Runs once, no retries.
+- Why: user wants work lined up for when the 5-hour limit resets overnight.
+- Files: [PLANNED.md](docs/PLANNED.md)
+- Decision: the phone wakes the computer in phase 1; the computer's own wake timer, "at limit reset" and check-ins come later. Checked: this PC supports hibernate with wake timers on; the Airtel Nokia Beacon router has no Wake-on-LAN.
+- Commit: desktop features commit after daff38e4
+- Verified: docs only
+
+## 2026-12-07 00:53 IST — Glass by screen, and areas that fade into each other (L-483)
+- Type: feature
+- What: Glass by area gets a By area / By screen switch. By screen sets glass at six points (four corners, middle of the top and bottom edges) on a small screen preview with one slider, plus looks (Even, Frosted top, Frosted bottom, Frosted corners). In both modes, over an image wallpaper, stronger and weaker glass now fade smoothly into each other instead of meeting at a straight edge.
+- Why: user wanted control by screen position, and a smooth fade between areas.
+- How: a strength map drawn as a tint layer and two extra-blurred wallpaper copies, each masked by the map; the wallpaper keeps the weakest blur. Off (no layers) while the glass is even.
+- Files: [glassField.ts](src/features/settings/model/glassField.ts), [GlassField.tsx](src/app/shell/GlassField.tsx), [App.tsx](src/app/App.tsx), [index.css](src/styles/index.css), [appearance.ts](src/features/settings/model/appearance.ts), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx) (`GlassByArea`, `GlassByScreen`); test [glassField.test.ts](src/features/settings/model/glassField.test.ts)
+- Decision: over a video, By screen varies only the tint (three video copies would be too heavy) and By area keeps each surface's own blur; By screen needs a custom wallpaper.
+- Commit: desktop features commit after daff38e4
+- Verified: tsc ✅ vitest settings, styles, app 1,360 ✅ — desktop check pending
+
+## 2026-12-07 00:31 IST — Glass by area also blurs each area (L-483)
+- Type: fix
+- What: over a custom wallpaper each area slider now sets that area's blur as well as its tint, so Frosted sidebar gives a frosted sidebar over a clear chat. Without a wallpaper only the tint changes (the blur is Windows' own), and the row says so.
+- Why: user found the area sliders only dimmed the background instead of changing the glass.
+- Root cause: the first build changed only each area's tint; the wallpaper blur was one value for the whole window.
+- Files: [appearance.ts](src/features/settings/model/appearance.ts) (`applyWindowGlassAreaTints`, `windowGlassAreaStrengths`), [index.css](src/styles/index.css) (`glass-blur-*`), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx) (`GlassByArea` `blurs`); test [appearance.glassAreas.test.ts](src/features/settings/model/appearance.glassAreas.test.ts)
+- Decision: the wallpaper blurs to the weakest area; frostier areas add only the difference, and no blur layer exists while every area agrees.
+- Commit: desktop features commit after daff38e4
+- Verified: tsc ✅ vitest settings + styles 570 ✅ — desktop check pending
+
+## 2026-12-07 00:15 IST — Glass strength by area (L-483)
+- Type: feature
+- What: Appearance → Glass & menus gets "Glass by area" under Glass strength: looks (Even, Frosted sidebar, Frosted chat) and a tint slider for the Sidebar, the Main area and Cards and panels. Each area follows Glass strength until moved; Reset puts it back.
+- Why: user wanted more glass in one area and less in another.
+- Files: [appearance.ts](src/features/settings/model/appearance.ts), [index.css](src/styles/index.css), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx) (`GlassByArea`), [settings.ts](src/features/settings/model/settings.ts); tests [appearance.glassAreas.test.ts](src/features/settings/model/appearance.glassAreas.test.ts), [insetWallpaper.test.ts](src/styles/insetWallpaper.test.ts), [settings.test.ts](src/features/settings/model/settings.test.ts)
+- Decision: areas (not screen corners), tint only per area with one shared wallpaper blur, the main slider kept with detail behind a disclosure.
+- Commit: desktop features commit after daff38e4
+- Verified: tsc ✅ vitest settings + styles 568 ✅ — desktop check pending
+
+## 2026-12-06 22:53 IST — Model lists follow the Default account (L-481)
+- Type: fix
+- What: Codex and Claude read their list of models with the account starred as Default, so a Pro account's models show (Codex showed only the Free login's 2). Choosing another Default, or signing the Default in again, re-reads the list.
+- Why: user starred a Pro Codex account and the picker still showed the Free login's models.
+- Root cause: the background model-list read started the CLI with its own login and never used the chosen account.
+- Files: [providerAccounts.ts](src/features/providers/model/providerAccounts.ts) (`catalogProviderAccount`), [codexCatalog.ts](src/integrations/harness/providers/codex/codexCatalog.ts), [claudeCatalog.ts](src/integrations/harness/providers/claude/claudeCatalog.ts), [registry.ts](src/integrations/harness/core/registry.ts) (`followDefaultAccounts`), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx) (Sign in again); tests [codexCatalog.test.ts](src/integrations/harness/providers/codex/codexCatalog.test.ts), [providerAccounts.test.ts](src/features/providers/model/providerAccounts.test.ts)
+- Decision: one model list per provider, read with the Default. A project that picked a different account still sees the Default's models (per-account lists left for later).
+- Commit: desktop features commit after daff38e4
+- Verified: tsc ✅ vitest 4,318 ✅ (integrations, providers, settings, sessions) — desktop check pending
+
+## 2026-12-06 21:25 IST — Default account, Sign in again, and a Working card that opens a Working panel (L-481, L-482)
+- Type: feature
+- What: Settings → Accounts gets a star to make an account the Default for new chats (in projects without their own pick; the CLI's login is untouched), and the list reshuffles with the Default on top. Sign in again re-runs one account's login, warning first (on the CLI's own account it also changes the terminal's login; old chats may not continue). The model picker's account choice is now a horizontal switch, and the model button names the account ("Opus 5.5 · Interactive · imnakul") when a provider has two or more. The sidebar's Working list becomes one card, shown from one agent: counts, Dismiss all done, an open icon, and a "Needs you" line with an amber dot. Clicking it grows a Working panel (about 900 px by 60% of the window) with Running, Needs attention and Done columns, Dismiss all done and a collapse button; Esc or a click outside closes it, and opening a chat closes it too.
+- Why: user has two Claude accounts and wanted to choose which one new chats use and re-login an account in place; the Working cards filled the sidebar.
+- Files: [providerAccounts.ts](src/features/providers/model/providerAccounts.ts:225), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [useFlipOrder.ts](src/shared/hooks/useFlipOrder.ts:1), [ModelPicker.tsx](src/features/sessions/ui/ModelPicker.tsx), [LiveAgentsPreview.tsx](src/features/sessions/ui/LiveAgentsPreview.tsx:1), [icons.tsx](src/shared/ui/icons.tsx:298); tests [providerAccounts.test.ts](src/features/providers/model/providerAccounts.test.ts), [LiveAgentsPreview.test.ts](src/features/sessions/ui/LiveAgentsPreview.test.ts), [SidebarRename.test.ts](src/app/shell/SidebarRename.test.ts)
+- Decision: the chosen Default is an app setting, separate from the CLI login, so "default" still means the account that can't be deleted. The panel reuses the sidebar's agent cards inside columns.
+- Commit: desktop features commit after daff38e4
+- Verified: tsc ✅ vitest 8,721 ✅ (iconCatalog timed out under the full run, passes alone) — desktop checks pending
+
+## 2026-12-06 19:46 IST — Hari: pair with several computers and switch between them (L-480)
+- Type: feature
+- What: Hari can now stay paired with more than one computer, such as a PC at home and a laptop for travel, and works with one at a time. Settings → Computers (tap the computer card at the top of Settings) lists them: pick one to use it, and its own projects, sessions, Share history and choices come back at once; add another by scanning its code or pasting its link; remove one, and Hari moves to the next. Shares from other apps go to the computer in use. "Connect another desktop" on the project picker opens this page instead of unpairing.
+- Why: user works on a laptop for days away from the PC, and the phone could only follow one computer, so switching meant unpairing.
+- Files: [computers.ts](mobile/src/features/connection/computers.ts:1), [ConnectionProvider.tsx](mobile/src/features/connection/ConnectionProvider.tsx:60), [PairingScanner.tsx](mobile/src/features/connection/PairingScanner.tsx:1), [computers.tsx](mobile/src/app/settings/computers.tsx:1), settings index and layout, ConnectScreen.tsx, WorkspacePicker.tsx, [computers.test.ts](mobile/tests/computers.test.ts:1), WorkspacePicker.test.tsx (router mock)
+- Decision: one computer at a time, not a merged view; the active pairing keeps its old storage key so the share sheet and every per-computer store work unchanged. Spec: [hari-multiple-computers.md](docs/specs/hari-multiple-computers.md)
+- Commit: daff38e4
+- Verified: Hari tsc ✅ lint ✅ (changed files) vitest 461 ✅ (4 ProjectScreen and a watchFrames failure, pre-existing) — phone checks pending
+
 ## 2026-12-06 19:38 IST — Release 0.16.0-local92
 - Type: chore
 - Why: user asked to push and release after the visual answers and Hari Recent work.
