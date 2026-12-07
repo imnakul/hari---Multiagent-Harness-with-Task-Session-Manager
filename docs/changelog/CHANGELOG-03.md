@@ -49,7 +49,7 @@
 - Commit: included in the repair publication on `nakul/windows-support-upstream-0.10.0`; SHA reported in the delivery message.
 
 ## 2026-10-16 — Separate local development profile
-- What: `npm run tauri:dev-profile` runs Hari Dev with app identifier `com.imnakul.hari.desktop.dev`, separating its app data and webview storage from the installed app. Default provider-owned Claude/Codex accounts and transcripts remain shared.
+- What: `npm run tauri:dev-profile` runs Hari Dev with app identifier `com.nakulsrivastava.hari.desktop.dev`, separating its app data and webview storage from the installed app. Default provider-owned Claude/Codex accounts and transcripts remain shared.
 - Files: `package.json`; `src-tauri/tauri.dev-profile.conf.json`; L-82 register and interactive-mode handoff.
 - Verified: JSON parsed; script/config identifier checked against the production config. Full pre-commit web/TypeScript check recorded in the interactive handoff. Native desktop verification remains manual.
 - Commit: included with the user-authorized 0.10.0 publication.

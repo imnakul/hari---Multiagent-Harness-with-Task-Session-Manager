@@ -182,7 +182,7 @@
 - Share panel: `SharePanel.tsx` (`ShareView = "share" | "notifications" | "files" | "settings"` at
   60, `useState<ShareView>("share")` at 242). Open state store: `src/features/mobile/model/shareView.ts`.
 - Phone side: `HariNotifications.kt:97` already skips Hari's own package. Packages:
-  `com.imnakul.hari` (Android), `com.imnakul.hari` (iOS).
+  `com.nakulsrivastava.hari.phone` (Android), `com.nakulsrivastava.hari.phone` (iOS).
 
 ## Proposed behavior and invariants
 
@@ -192,7 +192,7 @@
   behaviour is exactly as today.
 - B2. The pane shows only GitHub items of `repoRoot`'s GitHub repo. A response for an earlier repo
   never shows under a later one.
-- C1. The ClickUp token is stored only in the OS keychain (service `com.imnakul.hari.clickup`, account
+- C1. The ClickUp token is stored only in the OS keychain (service `com.nakulsrivastava.hari.clickup`, account
   `personal-token`). No command returns it; it is never written to localStorage, logs, error
   messages, transcripts or agent results.
 - C2. Only the lists configured in the panel are reachable, from the UI and from agents.
@@ -399,7 +399,7 @@
   `title: "Hari-Phone · WhatsApp"`, `subtitle: "Asha"`, `body: "Running late"`, `sound: false`.
 - AC-F4. Given a notice where `looksLikeCode` is true, then `subtitle` is `maskCodes(title)` and
   `body` is "Code hidden — open to see".
-- AC-F5. Given a notice from a package starting with `com.imnakul.hari`, then no banner.
+- AC-F5. Given a notice from a package starting with `com.nakulsrivastava.hari.phone`, then no banner.
 - AC-F6. Given three WhatsApp notices 2 s apart, then the first shows at once; the other two show as
   one banner when the 10 s window ends: `subtitle: "2 new notifications"`, `body: <latest title>`
   (masked if it looks like a code).
@@ -493,7 +493,7 @@ and a changelog entry.
   - `flushPhoneBanners(state, pkg, now) → {state, show}`.
   - `phoneBannerText(notice) → {title, subtitle, body}` and `phoneFoldText(count, latest)`; clip each
     line to 240 characters (reuse the `clip` approach from notifications.ts; export it if needed).
-  - `isHariPackage(pkg) = pkg.startsWith("com.imnakul.hari")`.
+  - `isHariPackage(pkg) = pkg.startsWith("com.nakulsrivastava.hari.phone")`.
 - New `src/features/mobile/model/usePhoneNotificationBanners.ts`: mounted once in App. Owns the
   listener, the fetch sequence, flush timers, and checks `loadNotificationsEnabled()` and whether
   Share is open on Notifications (add `readShareView()` / `setShareView()` to `shareView.ts`, set by
@@ -541,7 +541,7 @@ Rust:
   Base `https://api.clickup.com/api/v2`, timeout 20 s, header `Authorization: <token>`. Run the
   blocking calls off the main thread the way `linear.rs` does.
 - Keychain helpers: `read_token() -> Result<Option<String>>`, `write_token`, `delete_token` (service
-  `com.imnakul.hari.clickup`, account `personal-token`; `NoEntry` → `None`).
+  `com.nakulsrivastava.hari.clickup`, account `personal-token`; `NoEntry` → `None`).
 - Error type, serialized with `#[serde(tag = "kind", rename_all = "camelCase")]`:
   `notConnected`, `auth` (401), `forbidden` (403), `notFound` (404), `rateLimited {retryAfterSeconds}`
   (429, from `X-RateLimit-Reset` minus now, minimum 1, default 60), `invalid {message}` (400, from
@@ -691,7 +691,7 @@ Nakul checks these on the desktop; the implementer doesn't drive the window.
 3. ClickUp: connect with the real token; add the three lists (Knoarc Labs, Bugs, Tickets) by link;
    create a task with two assignees and dates and see it in ClickUp; edit it in ClickUp and refresh;
    mark done; New session and Give to a Sakha fill the composer; a Sakha creates a task with
-   `clickup.create`; Windows Credential Manager shows `com.imnakul.hari.clickup`.
+   `clickup.create`; Windows Credential Manager shows `com.nakulsrivastava.hari.clickup`.
 4. A Sakha starts a Claude session: it runs Interactive; the Sakha is told when it finishes and can read
    it; a question shows "Need approval".
 5. A finished chat in the background shows the Hari-Desktop banner with reply and model · account.

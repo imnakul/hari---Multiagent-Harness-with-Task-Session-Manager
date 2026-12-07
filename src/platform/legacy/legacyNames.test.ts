@@ -12,7 +12,7 @@ describe("renameLegacyName", () => {
     ["MonoCodexStore", "SakhaCodexStore"],
     ["railMonosPinned", "railSakhasPinned"],
     ["monocode:railmonospinnedchange", "hari:railsakhaspinnedchange"],
-    ["com.monocode.desktop", "com.imnakul.hari.desktop"],
+    ["com.monocode.desktop", "com.nakulsrivastava.hari.desktop"],
     ["MONOS_ENABLED", "SAKHAS_ENABLED"],
   ])("renames %s", (from, to) => {
     expect(renameLegacyName(from)).toBe(to);

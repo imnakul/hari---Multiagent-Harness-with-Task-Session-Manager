@@ -53,7 +53,7 @@ The first Hari install copies Nakul's existing Hari data (sessions, settings, ap
 ## Current behavior (facts confirmed in source at `4466f8c`)
 
 **Identity**
-- `src-tauri/tauri.conf.json:3-5`: `productName` is "Hari" and `identifier` is "com.imnakul.hari.desktop".
+- `src-tauri/tauri.conf.json:3-5`: `productName` is "Hari" and `identifier` is "com.nakulsrivastava.hari.desktop".
 - `tauri.conf.json:15`: the window title is "Hari".
 - `tauri.conf.json:72-77`: updater `pubkey: ""` and `endpoints: []`.
 - `tauri.conf.json:52`: `bundle.createUpdaterArtifacts: true`.
@@ -90,7 +90,7 @@ The first Hari install copies Nakul's existing Hari data (sessions, settings, ap
   - `antigravity-helper/` (`antigravity_acp.rs:26-35`);
   - the window-state file.
 - The WebView2 user data (localStorage, IndexedDB) is in `%LOCALAPPDATA%\<identifier>\EBWebView`. This is uncertain: it is the Tauri/wry default and is not confirmed in this repo; the implementer verifies it in Phase 3 on Windows.
-- `persist_wallpaper` returns an absolute path inside `app_data_dir`, and the frontend stores it. Stored paths therefore contain `com.imnakul.hari.desktop`.
+- `persist_wallpaper` returns an absolute path inside `app_data_dir`, and the frontend stores it. Stored paths therefore contain `com.nakulsrivastava.hari.desktop`.
 - `~/.hari/` (scratch, Antigravity profile; `fs.rs:5474-5498`, `antigravity_acp.rs:132`) does not depend on the identifier.
 
 **Rust entry**
@@ -131,7 +131,7 @@ Invariants:
 - I-5: Hari versions strictly increase: `<X.Y.Z of the source>-hari.<run_number of build.yml>`.
 - I-6: updates install only after a click. The app never installs or restarts by itself, because a restart would end running agent sessions.
 - I-7: the data copy never modifies or deletes Hari's folders. It copies, and it only renames folders aside; it never deletes Hari folders.
-- I-8: in Hari builds (`identifier == "com.imnakul.hari.desktop"`) the copy code and the path rewrite do nothing. Dev mode in `hari` therefore keeps using Hari's own data and never touches Hari's.
+- I-8: in Hari builds (`identifier == "com.nakulsrivastava.hari.desktop"`) the copy code and the path rewrite do nothing. Dev mode in `hari` therefore keeps using Hari's own data and never touches Hari's.
 - I-9: secrets (signing key, tokens) never appear in logs, in the repo, or in this spec.
 
 ## Rebrand rules (exact)
@@ -236,12 +236,12 @@ Lowercase internal tokens (`hari.boardWidth`, `hari:ui-ready`, `<hari_assignment
 New Rust module `src-tauri/src/brand_migration.rs`. It is called from `lib.rs` `run()` before `tauri::Builder::default()`. Restructure `run()` to build the context first (`let context = tauri::generate_context!();`), read `context.config().identifier`, run the copy, then call `.run(context)`. Windows only (`#[cfg(windows)]`); other platforms skip it.
 
 Constants:
-- `OLD_ID = "com.imnakul.hari.desktop"`;
+- `OLD_ID = "com.nakulsrivastava.hari.desktop"`;
 - `MARKER = ".brand-migration.json"`, written inside the new roaming folder.
 
 Paths:
-- `oldRoaming = %APPDATA%\com.imnakul.hari.desktop`, `newRoaming = %APPDATA%\<id>`;
-- `oldLocal = %LOCALAPPDATA%\com.imnakul.hari.desktop`, `newLocal = %LOCALAPPDATA%\<id>`.
+- `oldRoaming = %APPDATA%\com.nakulsrivastava.hari.desktop`, `newRoaming = %APPDATA%\<id>`;
+- `oldLocal = %LOCALAPPDATA%\com.nakulsrivastava.hari.desktop`, `newLocal = %LOCALAPPDATA%\<id>`.
 
 Read them from the `APPDATA` and `LOCALAPPDATA` environment variables (no hardcoded user paths).
 
@@ -482,7 +482,7 @@ All other brand text comes from R-2.
 ## Manual checks (Nakul, Windows desktop)
 
 - M-1: Close Hari. Install `Hari_<v>_x64-setup.exe` from `hari-releases`. The app is named Hari in the Start menu, taskbar, window title, About and installer, with the new icon, splash and favicon.
-- M-2: Sessions, settings, appearance, Session Manager board and wallpaper are all present. `%APPDATA%\com.imnakul.hari.desktop` is unchanged.
+- M-2: Sessions, settings, appearance, Session Manager board and wallpaper are all present. `%APPDATA%\com.nakulsrivastava.hari.desktop` is unchanged.
 - M-3: Confirm that `%LOCALAPPDATA%\com.nakul.hari\EBWebView` exists. This checks the uncertain WebView2 location fact; if it lives elsewhere, report it before anything else.
 - M-4: Push a trivial code change to `nakul/hari-kripa`. After CI is green, restart Hari: the sidebar shows `Update to …-hari.N+1`; click it, and Hari installs in passive mode and relaunches with What's New.
 - M-5: Start Hari's first run with Hari open: the Retry message appears; close Hari, click Retry, and the copy succeeds.

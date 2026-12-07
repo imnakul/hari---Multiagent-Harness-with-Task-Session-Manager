@@ -16,7 +16,7 @@ const PHONE_BANNERS_EVENT = "hari-phone-banners-changed";
 /** At most one banner per app package in this window. */
 export const PHONE_BANNER_WINDOW_MS = 10_000;
 const LINE_MAX = 240;
-const HARI_PACKAGE_PREFIX = "com.imnakul.hari";
+const HARI_PACKAGE_PREFIX = "com.nakulsrivastava.hari.phone";
 
 export function loadPhoneBanners(): boolean {
   try {

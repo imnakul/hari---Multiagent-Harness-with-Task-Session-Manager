@@ -61,7 +61,7 @@ Install the completed development build, then run `npm start` to connect it to M
 
 ## Hari Dev
 
-Fork (L-413). Hari Dev is a debug build named "Hari Dev" (package `com.imnakul.hari.dev`, link scheme `hari-dev`). It installs next to Hari, has its own storage (pair it with the desktop once, like a new phone) and loads JavaScript from Metro on the PC, so a saved file shows on the phone in seconds. It never offers an update, and its Live Update cards open Hari Dev.
+Fork (L-413). Hari Dev is a debug build named "Hari Dev" (package `com.nakulsrivastava.hari.phone.dev`, link scheme `hari-dev`). It installs next to Hari, has its own storage (pair it with the desktop once, like a new phone) and loads JavaScript from Metro on the PC, so a saved file shows on the phone in seconds. It never offers an update, and its Live Update cards open Hari Dev.
 
 One time:
 

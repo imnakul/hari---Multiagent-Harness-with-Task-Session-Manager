@@ -7,7 +7,7 @@ Created 2026-10-21 16:47 IST. Tier: Medium. Windows only for the recovery; draft
 On Windows the Hari window sometimes goes blank and stays blank, and any unsent prompt is
 lost. Evidence on Nakul's PC (21 Oct 2026):
 
-- WebView2 crash dumps in `%LOCALAPPDATA%\com.imnakul.hari.desktop\EBWebView\Crashpad\reports`
+- WebView2 crash dumps in `%LOCALAPPDATA%\com.nakulsrivastava.hari.desktop\EBWebView\Crashpad\reports`
   (20 Oct 11:15, 20:24; 21 Oct 11:22).
 - Windows Application log: `msedgewebview2.exe` and `hari.exe` faulting with exception
   `0xe0000008` (Chromium's out-of-memory code) on 20 Oct; one `0xc00000fd` (stack overflow)
@@ -99,4 +99,4 @@ itself with my unsent prompt still in the composer, so a crash costs seconds, no
 3. Kill the WebView2 renderer for the main window in Task Manager (the `msedgewebview2.exe`
    child with the largest memory, "renderer" in Details > command line): the window reloads
    within a few seconds, the notice shows, and the unsent text is back.
-4. `%APPDATA%\com.imnakul.hari.desktop\webview-crashes.log` has a line for step 3.
+4. `%APPDATA%\com.nakulsrivastava.hari.desktop\webview-crashes.log` has a line for step 3.

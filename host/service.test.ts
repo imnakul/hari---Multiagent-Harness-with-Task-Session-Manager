@@ -42,7 +42,7 @@ it.skipIf(process.platform === "win32").each(["darwin", "linux"] as const)(
     try {
       const service =
         platform === "darwin"
-          ? join(home, "Library/LaunchAgents/com.imnakul.hari.host.plist")
+          ? join(home, "Library/LaunchAgents/com.nakulsrivastava.hari.host.plist")
           : join(home, ".config/systemd/user/hari-host.service");
       const data = join(home, ".hari-host/host.db");
       for (const file of [service, data]) {

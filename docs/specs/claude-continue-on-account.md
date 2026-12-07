@@ -7,7 +7,7 @@ Created: 2026-10-18 13:53 IST · Tier: Medium · Claude only (Codex deliberately
 
 ## Background
 
-- Claude Code keeps each chat in its config folder: `<config>/projects/<cwd-slug>/<sessionId>.jsonl`, plus a same-named folder next to it (sub-agent and tool-output files). The default account uses `~/.claude`; added accounts use `AppData/Roaming/com.imnakul.hari.desktop/provider-accounts/claude/<accountId>/` (`provider_account_path`, `provider_sessions::root_for`).
+- Claude Code keeps each chat in its config folder: `<config>/projects/<cwd-slug>/<sessionId>.jsonl`, plus a same-named folder next to it (sub-agent and tool-output files). The default account uses `~/.claude`; added accounts use `AppData/Roaming/com.nakulsrivastava.hari.desktop/provider-accounts/claude/<accountId>/` (`provider_account_path`, `provider_sessions::root_for`).
 - `claude --resume <id>` with `CLAUDE_CONFIG_DIR` pointing at a folder looks for the chat in that folder only. Copying the files to the other account's folder lets that account resume the identical chat: 100% of what the CLI had.
 - Today (L-96, `onProviderAccountChange` in `App.tsx`) picking another account on a chat with history opens a new, empty chat.
 

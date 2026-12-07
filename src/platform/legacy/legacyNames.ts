@@ -10,9 +10,9 @@
 
 /** Literal renames applied before the word rules (most specific first). */
 const LITERALS: ReadonlyArray<readonly [string, string]> = [
-  ["com.hardbeat920.monocode-mobile", "com.imnakul.hari"],
-  ["com.hardbeat920.monocodemobile", "com.imnakul.hari"],
-  ["com.monocode.", "com.imnakul.hari."],
+  ["com.hardbeat920.monocode-mobile", "com.nakulsrivastava.hari.phone"],
+  ["com.hardbeat920.monocodemobile", "com.nakulsrivastava.hari.phone"],
+  ["com.monocode.", "com.nakulsrivastava.hari."],
   ["railmonospinnedchange", "railsakhaspinnedchange"],
   ["monoartifact", "sakhaartifact"],
   ["--mono-", "--sakha-"],

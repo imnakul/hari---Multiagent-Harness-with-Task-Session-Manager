@@ -84,7 +84,7 @@ SSH setup names each device credential after the desktop's computer name. Removi
 
 The machine must remain awake. Manual `start` launches a detached process. `service install` installs a user service; SSH setup runs it automatically. Only one host may own a data directory. Restart the host after changing its provider installation or PATH. Service installs preserve an already-running host, including one previously started manually.
 
-SSH-installed hosts have a launcher at `~/.hari-host/bin/hari-host`; use it in place of `node build/host/hari-host.mjs` in management commands. Linux services are named `hari-host.service`; macOS uses `com.imnakul.hari.host`. A service manager can restart a stopped process, so use `service uninstall` rather than `stop` to keep the host stopped.
+SSH-installed hosts have a launcher at `~/.hari-host/bin/hari-host`; use it in place of `node build/host/hari-host.mjs` in management commands. Linux services are named `hari-host.service`; macOS uses `com.nakulsrivastava.hari.host`. A service manager can restart a stopped process, so use `service uninstall` rather than `stop` to keep the host stopped.
 
 On Windows, the launcher is `%USERPROFILE%\.hari-host\bin\hari-host.cmd`. The scheduled task is named `Hari Host-<user SID>`; `service uninstall` unregisters it and stops the host. Normal cancellation and shutdown stop the provider's process tree. A plain manual `start` is detached, but use `service install` for SSH-hosted Windows sessions so Task Scheduler owns the process independently of the SSH login.
 

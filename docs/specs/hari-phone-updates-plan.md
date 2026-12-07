@@ -32,7 +32,7 @@ Tasks, Notes and Automations on the phone are a separate discussion later.
   - Upstream fills both in at CI time (`release.yml` windows job, `scripts/release-channel.cjs`).
   - `RELEASES_URL` points at upstream's repo.
 - **Phone versioning:**
-  - `mobile/app.json` has name "Hari", version `1.0.0`, `runtimeVersion` fingerprint, `updates.url` (upstream's EAS project) and package `com.imnakul.hari`.
+  - `mobile/app.json` has name "Hari", version `1.0.0`, `runtimeVersion` fingerprint, `updates.url` (upstream's EAS project) and package `com.nakulsrivastava.hari.phone`.
   - It has no `versionCode`, so every build is 1 and Android can't tell builds apart.
 - **Phone install:**
   - `expo-file-system` (`File.downloadFileAsync`, `File.contentUri`), `expo-constants` and `expo-application` are installed.

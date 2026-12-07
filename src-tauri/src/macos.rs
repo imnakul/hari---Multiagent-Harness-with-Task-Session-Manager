@@ -967,7 +967,7 @@ const DEV_BUNDLE_DEFAULT_NAME: &str = "Hari";
 #[cfg(debug_assertions)]
 const DEV_BUNDLE_NAME_ENV: &str = "HARI_DEV_APP_NAME";
 #[cfg(debug_assertions)]
-const DEV_BUNDLE_ID: &str = "com.imnakul.hari.desktop";
+const DEV_BUNDLE_ID: &str = "com.nakulsrivastava.hari.desktop";
 #[cfg(debug_assertions)]
 const DEV_ICNS: &[u8] = include_bytes!("../icons/icon.icns");
 #[cfg(debug_assertions)]
@@ -1036,7 +1036,7 @@ fn dev_bundle_plist(app_name: &str, version: &str, bundle_version: &str) -> Vec<
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.imnakul.hari.desktop</string>
+	<string>com.nakulsrivastava.hari.desktop</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>

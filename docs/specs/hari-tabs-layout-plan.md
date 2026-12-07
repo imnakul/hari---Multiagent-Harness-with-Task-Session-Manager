@@ -91,7 +91,7 @@ in seconds, without a release.
   - `expo-router/build/layouts/Tabs.js` exposes `Tabs`.
 - **Build:**
   - `app.config.js` sets name "Hari", the version code and the plugins. `app.json` sets scheme `hari`
-    and package `com.imnakul.hari`.
+    and package `com.nakulsrivastava.hari.phone`.
   - `expo-dev-client ~57.0.20` is already a dependency.
   - `mobile/android` is generated and not tracked.
   - Release APKs are built in `.github/workflows/hari-release.yml` (`expo prebuild`, then
@@ -108,7 +108,7 @@ in seconds, without a release.
 
 - When `APP_VARIANT=dev`, `app.config.js` produces:
   - name `Hari Dev`
-  - Android package `com.imnakul.hari.dev`
+  - Android package `com.nakulsrivastava.hari.phone.dev`
   - scheme `hari-dev`
   - `extra.hari.variant: "dev"`
 - With no `APP_VARIANT`, the config is byte-for-byte what it is today, so release builds don't change.
@@ -188,9 +188,9 @@ in seconds, without a release.
 
 - **AC-0.1:**
   - Given `APP_VARIANT` is unset, when `app.config.js` is evaluated, then the result deep-equals the output
-    at snapshot `c70ef78c` (name "Hari", package `com.imnakul.hari`, scheme `hari`).
+    at snapshot `c70ef78c` (name "Hari", package `com.nakulsrivastava.hari.phone`, scheme `hari`).
   - Given `APP_VARIANT=dev`, then the name is "Hari Dev", the package is
-    `com.imnakul.hari.dev`, the scheme is `hari-dev` and `extra.hari.variant === "dev"`.
+    `com.nakulsrivastava.hari.phone.dev`, the scheme is `hari-dev` and `extra.hari.variant === "dev"`.
 - **AC-0.2:** Given Hari Dev is running, when `HariUpdatePrompt` checks for updates, then it never shows a
   prompt.
 - **AC-0.3:** Given the app's scheme is `hari-dev`, when `sessionUrl(session)` and `HOME_URL` are built, then

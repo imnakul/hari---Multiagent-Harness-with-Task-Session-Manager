@@ -263,7 +263,7 @@
 - Why: install failed with INSTALL_FAILED_VERSION_DOWNGRADE (160073 < 160076).
 - Files: [android-dev.mjs](../../mobile/scripts/android-dev.mjs:1)
 - Commit: 7943089b (in 0.16.0-local77)
-- Verified: dev prebuild gives package com.imnakul.hari.dev, name Hari Dev, scheme hari-dev ✅ | manual: install on phone pending
+- Verified: dev prebuild gives package com.nakulsrivastava.hari.phone.dev, name Hari Dev, scheme hari-dev ✅ | manual: install on phone pending
 
 ## 2026-11-27 19:33 IST — Hari Dev build (L-413) and Tabs layout, phases 1 and 4 (L-412)
 

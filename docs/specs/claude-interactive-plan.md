@@ -245,7 +245,7 @@ git pull --ff-only
 npm ci
 npm run tauri:dev-profile
 ```
-This uses `com.imnakul.hari.desktop.dev` / Hari Dev for app data and webview
+This uses `com.nakulsrivastava.hari.desktop.dev` / Hari Dev for app data and webview
 storage. Default Claude/Codex login, native transcripts and quota are provider-owned
 and remain shared. Select Claude Code — Interactive in the composer. On Windows,
 use the native `claude.exe` and have the Rust/MSVC desktop build prerequisites installed.

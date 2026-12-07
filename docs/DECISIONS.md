@@ -18,6 +18,10 @@ changelog (`Decision:` line) when a change follows from it.
 - Rejected: keeping the old ids for data compatibility (leaves the name in storage and on
   disk); a clean break with no import (users lose their data); renaming the feature to "Hari
   agents" (clashes with the product name).
+- Ids: `com.nakulsrivastava.hari.desktop` and `com.nakulsrivastava.hari.phone` (dev builds add
+  `.dev`), from the domain Nakul owns. Rejected `com.hari.*` (someone else's domain; Play Store and
+  Windows data-folder clashes) and `com.imnakul.hari.*` (no `imnakul.com`; the phone also lacked a
+  `.phone` suffix, so the two apps were not named alike).
 - Versions: MAJOR.MINOR.BUILD from 0.16.93, BUILD raised on every push to `main`. Rejected
   `0.16.0-93`: semver sorts a `-93` pre-release below `0.16.0`, so the updater would see newer
   builds as older. Android `versionCode` = MAJOR·1e6 + MINOR·1e4 + BUILD stays above 160092.

@@ -11,7 +11,7 @@
   "userInterfaceStyle": "automatic",
   "ios": {
     "icon": "./assets/app.icon",
-    "bundleIdentifier": "com.imnakul.hari",
+    "bundleIdentifier": "com.nakulsrivastava.hari.phone",
     "infoPlist": {
       "CFBundleDisplayName": "Hari",
       "NSLocalNetworkUsageDescription": "Connect securely to your paired Hari desktop.",
@@ -40,7 +40,7 @@
       "android.permission.FOREGROUND_SERVICE",
       "android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
     ],
-    "package": "com.imnakul.hari",
+    "package": "com.nakulsrivastava.hari.phone",
     "versionCode": 160076
   },
   "web": {

@@ -18,7 +18,7 @@ Android fixes for the phone app (header, segmented switch, workspace menu, compo
 | File | Ours | Theirs | Decision |
 |---|---|---|---|
 | — | — | — | No textual conflicts. No fork commit since `v0.16.0` touches a merged path except the round-16 merge itself. |
-| `mobile/app.json` (working tree only) | Uncommitted local WIP: Android `permissions` (RECORD_AUDIO, MODIFY_AUDIO_SETTINGS, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK) and `package` `com.imnakul.hari` | `blockedPermissions` for the same audio/foreground-service permissions, a camera prompt for QR pairing, `enableBackgroundPlayback: false` | Not part of the commit (this file is never committed from the fork). User decision (22 Oct): keep upstream's version, so its `blockedPermissions` win. Only the local `package` id `com.imnakul.hari` was re-added in the working tree. The old WIP stays in `git stash` as "local mobile/app.json before round 17". |
+| `mobile/app.json` (working tree only) | Uncommitted local WIP: Android `permissions` (RECORD_AUDIO, MODIFY_AUDIO_SETTINGS, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK) and `package` `com.nakulsrivastava.hari.phone` | `blockedPermissions` for the same audio/foreground-service permissions, a camera prompt for QR pairing, `enableBackgroundPlayback: false` | Not part of the commit (this file is never committed from the fork). User decision (22 Oct): keep upstream's version, so its `blockedPermissions` win. Only the local `package` id `com.nakulsrivastava.hari.phone` was re-added in the working tree. The old WIP stays in `git stash` as "local mobile/app.json before round 17". |
 
 ## Post-merge repairs
 

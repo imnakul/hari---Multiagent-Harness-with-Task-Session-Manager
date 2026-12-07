@@ -137,8 +137,8 @@ fn identity(host: &MobileHost) -> Result<Identity, String> {
         return Ok(identity.clone());
     }
     let account = format!("desktop:{}", host.path.display());
-    let entry =
-        keyring::Entry::new("com.imnakul.hari.mobile", &account).map_err(|e| e.to_string())?;
+    let entry = keyring::Entry::new("com.nakulsrivastava.hari.mobile", &account)
+        .map_err(|e| e.to_string())?;
     let identity = match entry.get_password() {
         Ok(value) => {
             serde_json::from_str(&value).map_err(|_| "Saved desktop mobile identity is invalid")?

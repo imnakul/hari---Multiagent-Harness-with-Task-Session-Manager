@@ -2,7 +2,7 @@
 //! `clickup.*` agent actions.
 //!
 //! The personal token lives only in the OS keychain (service
-//! `com.imnakul.hari.clickup`, account `personal-token`). No command returns it,
+//! `com.nakulsrivastava.hari.clickup`, account `personal-token`). No command returns it,
 //! and error values never carry it or any request header. Commands take plain
 //! arguments (no window), so a workspace window can call them (L-218).
 
@@ -15,7 +15,7 @@ use serde_json::{json, Map, Value};
 
 const API: &str = "https://api.clickup.com/api/v2";
 const HTTP_TIMEOUT: Duration = Duration::from_secs(20);
-const KEYCHAIN_SERVICE: &str = "com.imnakul.hari.clickup";
+const KEYCHAIN_SERVICE: &str = "com.nakulsrivastava.hari.clickup";
 const KEYCHAIN_ACCOUNT: &str = "personal-token";
 const MAX_TOKEN_LEN: usize = 200;
 /// A comment longer than this is refused before the network.

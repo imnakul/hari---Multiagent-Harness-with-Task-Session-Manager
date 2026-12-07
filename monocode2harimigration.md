@@ -64,17 +64,17 @@ What we did:
 | What | Old | New |
 | --- | --- | --- |
 | Desktop product name | MonoCode (Hari in the fork's release config) | Hari |
-| Desktop identifier (app data folder, WebView profile) | `com.monocode.desktop` (`.dev` for dev) | `com.imnakul.hari.desktop` (`.dev` for dev) |
+| Desktop identifier (app data folder, WebView profile) | `com.monocode.desktop` (`.dev` for dev) | `com.nakulsrivastava.hari.desktop` (`.dev` for dev) |
 | Desktop binary | `monocode.exe` | `hari.exe` |
 | Rust crate / lib | `monocode` / `monocode_lib` | `hari` / `hari_lib` |
 | Rust crate (phone link) | `monocode-mobile-link` | `hari-mobile-link` |
 | npm packages | `monocode-desktop`, `monocode-mobile` | `hari-desktop`, `hari-mobile` |
 | Main database | `monocode.db` | `hari.db` |
 | Home folders | `~/.monocode`, `~/.monocode-host` | `~/.hari`, `~/.hari-host` |
-| Keyring services | `com.monocode.clickup`, `com.monocode.mobile` | `com.imnakul.hari.clickup`, `com.imnakul.hari.mobile` |
+| Keyring services | `com.monocode.clickup`, `com.monocode.mobile` | `com.nakulsrivastava.hari.clickup`, `com.nakulsrivastava.hari.mobile` |
 | Phone link scheme | `monocode://` | `hari://` (`hari-dev://` for Hari Dev) |
-| Phone app id (Android package) | `com.hardbeat920.monocodemobile` | `com.imnakul.hari` (`com.imnakul.hari.dev` for Hari Dev) |
-| Phone app id (iOS bundle) | `com.hardbeat920.monocode-mobile` | `com.imnakul.hari` |
+| Phone app id (Android package) | `com.hardbeat920.monocodemobile` | `com.nakulsrivastava.hari.phone` (`com.nakulsrivastava.hari.phone.dev` for Hari Dev) |
+| Phone app id (iOS bundle) | `com.hardbeat920.monocode-mobile` | `com.nakulsrivastava.hari.phone` |
 | Phone app slug | `monocode-mobile` | `hari-mobile` |
 | Phone link handshake | ALPN `monocode-mobile/1`, enrollment message `monocode-mobile-enroll/v1`, certificate name `monocode.local` | `hari-mobile/1`, `hari-mobile-enroll/v1`, `hari.local` (`crates/mobile-link/src/lib.rs`; the test fixture's proof was re-signed, the keys are unchanged) |
 | Phone native module | `mobile/modules/monocode-link`, Kotlin `expo.modules.monocodelink.MonocodeLinkModule` | `mobile/modules/hari-link`, `expo.modules.harilink.HariLinkModule` |
@@ -87,6 +87,13 @@ What we did:
 | Repo and links | `hardbeat920/monocode`, `imnakul/monocode-clone`, `imnakul/hari---Multiagent-Harness-with-Task-Session-Manager`, `usemono.dev` | `imnakul/hari`, `https://github.com/imnakul/hari` |
 | Updater feed | old repo's `releases/latest/download/latest.json` | `https://github.com/imnakul/hari/releases/latest/download/latest.json` (`src-tauri/tauri.hari.conf.json`) |
 | Release tags | `hari-v0.16.0-localN` | `hari-v<MAJOR.MINOR.BUILD>` |
+
+Why `com.nakulsrivastava.hari`: these ids are a domain written backwards, and
+`nakulsrivastava.com` (with Hari's landing page on `hari.nakulsrivastava.com`) is the domain Nakul
+owns, so no other app can rightly claim the prefix. Shorter forms such as `com.hari.*` would point at
+`hari.com`, which we do not own: the Play Store or another Windows app could already use them. The
+phone id is permanent once released (Android only updates an app signed with the same key under the
+same package), and the desktop id names the data folder, so neither should change again.
 
 ### 3.3 Logo and pictures
 
@@ -139,7 +146,7 @@ data on the first launch (**L-480**):
 What it does, once:
 
 1. Skips if Hari already has data (`.legacy-import.json` marker or `hari.db`) or no old folder exists.
-2. Copies `com.monocode.desktop` (roaming, local and config folders) to `com.imnakul.hari.desktop`,
+2. Copies `com.monocode.desktop` (roaming, local and config folders) to `com.nakulsrivastava.hari.desktop`,
    renaming files and folders that carry the old names. Browser profiles (`EBWebView`, `WebKit`,
    `webkitgtk`) are copied byte for byte.
 3. Copies each SQLite database with `VACUUM INTO` (a consistent snapshot even while the old app runs),
@@ -164,7 +171,7 @@ See §9 for the version rules. Old installs do not find Hari's releases on their
 - **Desktop**: the old build's updater reads the old repo's feed. Install `Hari_<version>_x64-setup.exe`
   from `imnakul/hari` once; it installs beside the old app (new identifier), and the importer copies
   the data. Uninstall the old app afterwards.
-- **Phone**: the Android package changed (`com.hardbeat920.monocodemobile` → `com.imnakul.hari`), so
+- **Phone**: the Android package changed (`com.hardbeat920.monocodemobile` → `com.nakulsrivastava.hari.phone`), so
   Android treats Hari as a new app, and the link handshake changed (§3.2), so an old phone
   app cannot talk to the new desktop. Install the APK, pair again from the desktop
   (**Settings → Mobile → Pair device**), then uninstall the old app. Phone-only data (offline Tasks and
@@ -227,7 +234,7 @@ Done once in this move; repeat only if upstream brings the same thing back.
 - Two tests whose query text matched the old name: `quickComposer.test.ts` (`"sakha"` → `"har"`),
   `FilePicker.test.ts` (`"> rmc"` → `"> rlh"`).
 - `justfile`: `fork_remote := "origin"`, `fork_repo := "imnakul/hari"`, phone packages
-  `com.imnakul.hari(.dev)`, `release` pushes `main`.
+  `com.nakulsrivastava.hari.phone(.dev)`, `release` pushes `main`.
 - `docs/NOTES.md`, `docs/WORKING-AGREEMENT.md`, `AGENTS.md`, `docs/building.md`: remotes are
   `origin` (Hari) and `upstream`; branches are `main` and `feature-development-local16`.
 - `README.md` rewritten (every feature), `LICENSE`, `NOTICE`, `src-tauri/Cargo.toml` authors.

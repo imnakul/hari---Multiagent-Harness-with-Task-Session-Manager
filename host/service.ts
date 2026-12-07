@@ -11,7 +11,7 @@ import {
 } from "./windows";
 
 const exec = promisify(execFile);
-const LABEL = "com.imnakul.hari.host";
+const LABEL = "com.nakulsrivastava.hari.host";
 type ServiceOptions = {
   directory: string;
   port: number;

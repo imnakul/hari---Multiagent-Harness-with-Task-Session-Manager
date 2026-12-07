@@ -33,18 +33,18 @@ use std::path::{Path, PathBuf};
 /// The desktop app's identifier before the rename. A build whose identifier
 /// starts with `IDENTIFIER` imports from the one that starts with this.
 const LEGACY_IDENTIFIER: &str = "com.monocode.desktop";
-const IDENTIFIER: &str = "com.imnakul.hari.desktop";
+const IDENTIFIER: &str = "com.nakulsrivastava.hari.desktop";
 /// Folders in the home folder: (former, current).
 const HOME_DIRS: [(&str, &str); 2] = [(".monocode", ".hari"), (".monocode-host", ".hari-host")];
 /// Keyring service of the ClickUp token: (former, current, account).
 const KEYRING_CLICKUP: (&str, &str, &str) = (
     "com.monocode.clickup",
-    "com.imnakul.hari.clickup",
+    "com.nakulsrivastava.hari.clickup",
     "personal-token",
 );
 /// Keyring service of the phone-link identity; its account names the
 /// `mobile-access.json` path in the app data folder.
-const KEYRING_MOBILE: (&str, &str) = ("com.monocode.mobile", "com.imnakul.hari.mobile");
+const KEYRING_MOBILE: (&str, &str) = ("com.monocode.mobile", "com.nakulsrivastava.hari.mobile");
 /// Aside's models.json keys that builds before L-283 wrote.
 const LEGACY_ASIDE_PREFIX: &str = "monocode-";
 /// Written to Hari's app data folder once the import has run.
@@ -56,9 +56,15 @@ const VERBATIM_DIRS: [&str; 3] = ["EBWebView", "WebKit", "webkitgtk"];
 
 /// Literal renames applied before the word rules (most specific first).
 const LITERALS: [(&str, &str); 6] = [
-    ("com.hardbeat920.monocode-mobile", "com.imnakul.hari"),
-    ("com.hardbeat920.monocodemobile", "com.imnakul.hari"),
-    ("com.monocode.", "com.imnakul.hari."),
+    (
+        "com.hardbeat920.monocode-mobile",
+        "com.nakulsrivastava.hari.phone",
+    ),
+    (
+        "com.hardbeat920.monocodemobile",
+        "com.nakulsrivastava.hari.phone",
+    ),
+    ("com.monocode.", "com.nakulsrivastava.hari."),
     ("railmonospinnedchange", "railsakhaspinnedchange"),
     ("monoartifact", "sakhaartifact"),
     ("--mono-", "--sakha-"),
@@ -811,7 +817,10 @@ mod tests {
         assert_eq!(rename("MonoCodexStore"), "SakhaCodexStore");
         assert_eq!(rename("codex-monos"), "codex-sakhas");
         assert_eq!(rename("mono-chat:abc"), "sakha-chat:abc");
-        assert_eq!(rename("com.monocode.desktop"), "com.imnakul.hari.desktop");
+        assert_eq!(
+            rename("com.monocode.desktop"),
+            "com.nakulsrivastava.hari.desktop"
+        );
         assert_eq!(rename("MONOS_ENABLED"), "SAKHAS_ENABLED");
     }
 
@@ -837,7 +846,7 @@ mod tests {
         let mut ctx = Context::default();
         ctx.add_move(
             Path::new("/home/me/.local/share/com.monocode.desktop"),
-            Path::new("/home/me/.local/share/com.imnakul.hari.desktop"),
+            Path::new("/home/me/.local/share/com.nakulsrivastava.hari.desktop"),
         );
         ctx
     }
@@ -848,7 +857,7 @@ mod tests {
         assert_eq!(
             ctx.string("/home/me/.local/share/com.monocode.desktop/monos/pip/memory.md")
                 .as_deref(),
-            Some("/home/me/.local/share/com.imnakul.hari.desktop/sakhas/pip/memory.md")
+            Some("/home/me/.local/share/com.nakulsrivastava.hari.desktop/sakhas/pip/memory.md")
         );
         assert_eq!(ctx.string("/home/me/code/mono-clone"), None);
         assert_eq!(ctx.string("Ask Mono about monocode"), None);
@@ -902,7 +911,7 @@ mod tests {
     fn copies_a_folder_with_renamed_names_and_rewritten_files() {
         let root = std::env::temp_dir().join(format!("hari-legacy-{}", uuid::Uuid::new_v4()));
         let from = root.join("com.monocode.desktop");
-        let to = root.join("com.imnakul.hari.desktop");
+        let to = root.join("com.nakulsrivastava.hari.desktop");
         fs::create_dir_all(from.join("monos/pip")).unwrap();
         fs::create_dir_all(from.join("EBWebView/monos")).unwrap();
         fs::write(from.join("monos/pip/memory.md"), "Mono's notes").unwrap();

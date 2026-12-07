@@ -14,8 +14,8 @@ pc_ip := env("PC_IP", "192.168.1.7")
 metro_port := env("METRO_PORT", "8082")
 
 adb := if phone == "" { "adb" } else { "adb -s " + phone }
-dev_package := "com.imnakul.hari.dev"
-release_package := "com.imnakul.hari"
+dev_package := "com.nakulsrivastava.hari.phone.dev"
+release_package := "com.nakulsrivastava.hari.phone"
 fork_remote := "origin"
 fork_repo := "imnakul/hari"
 
@@ -321,7 +321,7 @@ backup-db dest=env("HARI_BACKUP_DIR", ""):
     import { join } from "node:path";
     const dest = String.raw`{{dest}}`;
     if (!dest) throw new Error("Give a folder: just backup-db D:\\Backups\\Hari (or set HARI_BACKUP_DIR)");
-    const source = join(process.env.APPDATA, "com.imnakul.hari.desktop");
+    const source = join(process.env.APPDATA, "com.nakulsrivastava.hari.desktop");
     const pad = (n) => String(n).padStart(2, "0");
     const now = new Date();
     const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
@@ -352,7 +352,7 @@ backup-config:
     $ErrorActionPreference = "Stop"
     # winget tools (chezmoi) live on the user PATH, which a Hari terminal may not have.
     $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')
-    $base = Join-Path $env:APPDATA "com.imnakul.hari.desktop"
+    $base = Join-Path $env:APPDATA "com.nakulsrivastava.hari.desktop"
     $account = Get-ChildItem (Join-Path $base "provider-accounts\claude") -Directory | Select-Object -First 1
     # Sign-in files are never added: .credentials.json, .claude.json, Codex auth.json, aside-link.json, mobile-access.json.
     $paths = @(

@@ -31,14 +31,14 @@ describe("app.config.js variants (L-413)", () => {
     expect(JSON.parse(JSON.stringify(release))).toEqual(expectedRelease());
     expect(release.name).toBe("Hari");
     expect(release.scheme).toBe("hari");
-    expect(release.android.package).toBe("com.imnakul.hari");
+    expect(release.android.package).toBe("com.nakulsrivastava.hari.phone");
     expect(release.extra.hari.variant).toBeUndefined();
   });
 
   it("makes Hari Dev with its own name, package and scheme", () => {
     const dev = buildConfig(structuredClone(expo), "dev");
     expect(dev.name).toBe("Hari Dev");
-    expect(dev.android.package).toBe("com.imnakul.hari.dev");
+    expect(dev.android.package).toBe("com.nakulsrivastava.hari.phone.dev");
     expect(dev.scheme).toBe("hari-dev");
     expect(dev.extra.hari.variant).toBe("dev");
     expect(dev.android.versionCode).toBe(versionCode(version));

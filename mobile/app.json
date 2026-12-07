@@ -12,7 +12,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/app.icon",
-      "bundleIdentifier": "com.imnakul.hari",
+      "bundleIdentifier": "com.nakulsrivastava.hari.phone",
       "infoPlist": {
         "CFBundleDisplayName": "Hari",
         "NSLocalNetworkUsageDescription": "Connect securely to your paired Hari desktop.",
@@ -39,7 +39,7 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
-      "package": "com.imnakul.hari"
+      "package": "com.nakulsrivastava.hari.phone"
     },
     "web": {
       "output": "static",
