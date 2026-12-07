@@ -8,8 +8,8 @@ changelog (`Decision:` line) when a change follows from it.
 
 - Chose: a separate private repo `imnakul/hari` (full history, not a GitHub fork) with two
   branches, `main` (release) and `feature-development-local16` (development). Every former
-  name changes, including ids, data folders, the database, env vars and the logo; Monos become
-  **Sakhas**. One isolated importer (`legacy_import.rs`, `src/platform/legacy/`) copies the old
+  name changes, including ids, data folders, the database, env vars and the logo; the cross-project
+  agents are now called **Sakhas**. One isolated importer (`legacy_import.rs`, `src/platform/legacy/`) copies the old
   data on the first launch and is, with `scripts/rebrand.mjs` and the migration record, the
   only code that knows the former names.
 - Why: the user wanted no trace of the former name in code or packages, while keeping existing
