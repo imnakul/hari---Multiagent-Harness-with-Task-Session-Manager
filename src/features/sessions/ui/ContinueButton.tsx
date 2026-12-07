@@ -39,6 +39,8 @@ type Props = {
   operatorOn?: boolean;
   estimate: (choice: ContinueChoice) => ContinueEstimate;
   onContinue: (choice: ContinueChoice) => void;
+  /** Show this text beside the icon, for a call to action (L-484). */
+  label?: string;
 };
 
 const PANEL_WIDTH = 300;
@@ -81,6 +83,7 @@ export function ContinueButton({
   operatorOn = false,
   estimate,
   onContinue,
+  label,
 }: Props): ReactElement {
   const availabilityVersion = useSyncExternalStore(
     subscribeHarnessAvailability,
@@ -170,14 +173,17 @@ export function ContinueButton({
         aria-label="Continue in a new chat"
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={`rounded-md p-1 ${
+        className={`rounded-md ${label ? "inline-flex items-center gap-1.5 px-2 py-1 text-[12px]" : "p-1"} ${
           open
             ? "bg-content/8 text-content/70"
-            : "text-content/40 hover:bg-content/8 hover:text-content/70"
+            : label
+              ? "bg-content/5 text-content/70 hover:bg-content/8 hover:text-content"
+              : "text-content/40 hover:bg-content/8 hover:text-content/70"
         }`}
         onClick={toggle}
       >
         <CornerDownRight aria-hidden className="size-3.5" strokeWidth={1.75} />
+        {label ? <span>{label}</span> : null}
       </button>
       {open ? (
         <Popover

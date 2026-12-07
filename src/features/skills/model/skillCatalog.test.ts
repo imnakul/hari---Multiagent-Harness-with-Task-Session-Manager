@@ -600,4 +600,35 @@ describe("Interactive Claude skills", () => {
     expect(structured.match(/Long instructions\./g)).toHaveLength(2);
     expect(structured).not.toContain("Skill tool");
   });
+
+  /** Regression (L-474): /animate lives in ~/.agents with a link in ~/.claude. */
+  it("points Claude Code at a home skill linked into its own folder", async (): Promise<void> => {
+    const agentsPath = "C:/Users/me/.agents/skills/animate/SKILL.md";
+    mocks.listSkills.mockResolvedValue([
+      {
+        name: "animate",
+        description: "Motion",
+        path: agentsPath,
+        scope: "user",
+        source: "agents",
+        claudeVisible: true,
+      },
+    ]);
+    mocks.readTextFile.mockReset();
+    mocks.readTextFile.mockResolvedValue("# Body\n\nLong instructions.");
+    const context = { harness: "claude", cwd: "/repo-linked" } satisfies Parameters<
+      typeof applySkillsToTurn
+    >[1];
+
+    const turn = await applySkillsToTurn("/animate the panel", context, {
+      claudeLoadsSkills: true,
+    });
+    expect(mocks.readTextFile).not.toHaveBeenCalled();
+    expect(turn).toContain('Load it with your Skill tool ("animate")');
+    expect(turn).not.toContain("Long instructions.");
+
+    // Other providers still get the full text.
+    const structured = await applySkillsToTurn("/animate the panel", context);
+    expect(structured).toContain("Long instructions.");
+  });
 });

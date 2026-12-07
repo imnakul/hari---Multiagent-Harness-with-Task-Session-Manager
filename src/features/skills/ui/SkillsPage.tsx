@@ -754,7 +754,7 @@ export function SkillsPage({
                   Edited outside MonoCode
                 </h3>
                 <p className="text-[12px] text-content/50">
-                  MonoCode did not overwrite these copies:{" "}
+                  These differ from ~/.agents/skills, so MonoCode kept them as separate copies instead of links:{" "}
                   {syncReport.editedOutside.join(", ")}.
                 </p>
               </section>

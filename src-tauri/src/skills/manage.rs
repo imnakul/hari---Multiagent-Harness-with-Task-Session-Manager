@@ -628,8 +628,12 @@ pub struct SyncReport {
     pub ran: bool,
     /// Skills copied into the home folder by adopt.
     pub adopted: Vec<String>,
-    /// Skills copied or refreshed in a provider folder.
+    /// Skills copied or refreshed in a provider folder (only when a link could not be made).
     pub copied: Vec<String>,
+    /// Fork: provider folders that now link to the home copy, new or replacing an old copy.
+    pub linked: Vec<String>,
+    /// Fork: links in a provider folder whose home skill is gone (deleted or turned off).
+    pub removed_links: Vec<String>,
     /// Targets left alone because they were edited outside MonoCode.
     pub edited_outside: Vec<String>,
     /// Names with differing copies that adopt could not choose between.
@@ -698,8 +702,70 @@ fn adopt_into_home(home: &Path, report: &mut SyncReport) -> Result<(), String> {
     Ok(())
 }
 
+/// Fork: a folder link. A junction on Windows (no Administrator rights or
+/// Developer Mode needed), a symlink elsewhere.
+fn link_dir(source: &Path, link: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        junction::create(source, link)
+    }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(source, link)
+    }
+}
+
+pub(crate) fn is_link(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
+}
+
+/// Removes the link only, never what it points to.
+fn remove_link(path: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        std::fs::remove_dir(path)
+    }
+    #[cfg(unix)]
+    {
+        std::fs::remove_file(path)
+    }
+}
+
+/// Compares where they really are: a junction's stored text can be spelled
+/// differently from the folder it points to.
+fn same_place(a: &Path, b: &Path) -> bool {
+    match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => false,
+    }
+}
+
+/// Swaps an old copy for a link. The copy is moved aside first, so a link
+/// that cannot be made puts it back untouched. False when no link was made.
+fn replace_with_link(source: &Path, target: &Path) -> Result<bool, String> {
+    let parent = target.parent().ok_or_else(|| "No parent folder".to_owned())?;
+    let aside = parent.join(format!(".monocode-link-{}", uuid::Uuid::new_v4()));
+    std::fs::rename(target, &aside).map_err(|error| error.to_string())?;
+    match link_dir(source, target) {
+        Ok(()) => {
+            let _ = std::fs::remove_dir_all(&aside);
+            Ok(true)
+        }
+        Err(_) => {
+            std::fs::rename(&aside, target).map_err(|error| error.to_string())?;
+            Ok(false)
+        }
+    }
+}
+
+/// Fork (L-474): one real copy lives in `~/.agents/skills`; each provider
+/// folder gets a link to it, so an edit in one place is seen everywhere.
+/// Old copies that match home (or that MonoCode wrote) become links; copies
+/// edited elsewhere stay and are reported. Copying is the fallback when a
+/// link cannot be made.
 fn sync_to_targets(home: &Path, report: &mut SyncReport) -> Result<(), String> {
     let mut manifest = read_manifest(home);
+    let home_root = home.join(".agents/skills");
     // A provider copy the user turned off must not come back through sync.
     let off: HashSet<String> = read_index(home)
         .iter()
@@ -709,30 +775,77 @@ fn sync_to_targets(home: &Path, report: &mut SyncReport) -> Result<(), String> {
                 .map(norm)
         })
         .collect();
-    for (folder, dir) in skill_folders(&home.join(".agents/skills")) {
-        let home_hash = folder_hash(&dir)?;
+    for (folder, dir) in skill_folders(&home_root) {
         for relative in SYNC_TARGETS {
             let target = home.join(relative).join(&folder);
             let key = norm(&target);
             if off.contains(&key) {
                 continue;
             }
-            if !target.exists() {
-                copy_dir_replacing(&dir, &target)?;
-                manifest.insert(key, home_hash.clone());
-                report.copied.push(folder.clone());
+            if is_link(&target) {
+                if same_place(&target, &dir) {
+                    manifest.remove(&key);
+                    continue;
+                }
+                if std::fs::metadata(&target).is_ok() {
+                    // A link the user pointed somewhere else: theirs to keep.
+                    continue;
+                }
+                // Points nowhere: make it again below.
+                remove_link(&target).map_err(|error| error.to_string())?;
+            }
+            if std::fs::symlink_metadata(&target).is_err() {
+                if let Some(parent) = target.parent() {
+                    std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+                }
+                if link_dir(&dir, &target).is_ok() {
+                    manifest.remove(&key);
+                    report.linked.push(folder.clone());
+                } else {
+                    copy_dir_replacing(&dir, &target)?;
+                    manifest.insert(key, folder_hash(&dir)?);
+                    report.copied.push(folder.clone());
+                }
                 continue;
             }
+            let home_hash = folder_hash(&dir)?;
             let current = folder_hash(&target)?;
-            if current == home_hash {
-                manifest.insert(key, home_hash.clone());
-            } else if manifest.get(&key) == Some(&current) {
-                // Still what MonoCode wrote last time: the home copy changed.
-                copy_dir_replacing(&dir, &target)?;
-                manifest.insert(key, home_hash.clone());
-                report.copied.push(folder.clone());
+            // Same as home, or still what MonoCode wrote last time.
+            if current == home_hash || manifest.get(&key) == Some(&current) {
+                if replace_with_link(&dir, &target)? {
+                    manifest.remove(&key);
+                    report.linked.push(folder.clone());
+                } else if current != home_hash {
+                    copy_dir_replacing(&dir, &target)?;
+                    manifest.insert(key, home_hash);
+                    report.copied.push(folder.clone());
+                } else {
+                    manifest.insert(key, home_hash);
+                }
             } else {
                 report.edited_outside.push(folder.clone());
+            }
+        }
+    }
+    // Links MonoCode made whose home skill is gone (deleted, or turned off and
+    // moved away). Links into anywhere else are the user's own.
+    let home_prefix = format!("{}/", norm(&home_root));
+    for relative in SYNC_TARGETS {
+        let Ok(reader) = std::fs::read_dir(home.join(relative)) else {
+            continue;
+        };
+        for entry in reader.flatten() {
+            let path = entry.path();
+            if !is_link(&path) || std::fs::metadata(&path).is_ok() {
+                continue;
+            }
+            let into_home = std::fs::read_link(&path)
+                .is_ok_and(|points_to| norm(&points_to).starts_with(&home_prefix));
+            if into_home && remove_link(&path).is_ok() {
+                manifest.remove(&norm(&path));
+                report
+                    .removed_links
+                    .push(entry.file_name().to_string_lossy().into_owned());
             }
         }
     }
@@ -877,7 +990,12 @@ fn duplicate_copy(copy: &SkillCopy) -> DuplicateCopy {
 }
 
 pub(crate) fn duplicates_in(project: &Path, home: &Path) -> DuplicateReport {
-    let copies = list_skill_copies_from(project, Some(home));
+    // Fork (L-474): a provider folder that links to home holds the same files,
+    // so it is not a duplicate.
+    let copies: Vec<SkillCopy> = list_skill_copies_from(project, Some(home))
+        .into_iter()
+        .filter(|copy| !Path::new(&copy.path).parent().is_some_and(is_link))
+        .collect();
     let manifest = read_manifest(home);
     let mut report = DuplicateReport::default();
 

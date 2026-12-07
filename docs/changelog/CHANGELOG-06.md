@@ -1,5 +1,31 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-08 01:52 IST — Continue a chat whose history was deleted (L-484)
+- Type: feat
+- Why: an old Claude chat failed with "Session … was not found in this local provider account" because Claude Code had deleted its history file (it removes chats not opened in 30 days by default). User chose to keep that default and get a way to carry on instead.
+- What: under that error the chat explains the provider lost the history and shows a labelled "Continue in a new chat" button (the existing Continue picker). The new chat gets a context card from MonoCode's saved messages; the same-provider native fork is skipped for these turns because it would fail again.
+- Files: `src/features/sessions/model/missingHistory.ts`, `missingHistory.test.ts`, `src/features/sessions/ui/AgentTranscript.tsx`, `src/features/sessions/ui/ContinueButton.tsx`, `src/app/App.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Decision: `cleanupPeriodDays` left at Claude Code's default (user's call).
+- Commit: feature commit before the 0.16.0-local94 release
+- Verified: tsc ✅ vitest 8,740 ✅ (unhandled Tauri-mock rejections in TasksView, Settings and Notes tests are pre-existing) — desktop check pending
+
+## 2026-12-08 01:34 IST — Skills: one copy with links, and /animate no longer pasted in full (L-474, L-251)
+- Type: fix
+- Why: /animate pasted its whole SKILL.md into Interactive Claude chats, and each skill had two copies (`~/.agents/skills` and `~/.claude/skills`) that could drift apart.
+- What: sync now links `~/.claude/skills/<skill>` to the `~/.agents/skills` copy (a junction on Windows, no admin rights needed) instead of copying. Copies that match home or that MonoCode wrote become links on the next sync; copies edited elsewhere stay and are listed on the Skills page; links to a home skill that is gone are removed; copying is the fallback when a link fails. Skills only in `~/.claude/skills` are left alone. Skill listing marks a home skill Claude Code can also see (`claudeVisible`), and Interactive Claude gets the one-line "load it with your Skill tool" pointer for it; other providers still get the full text. Linked copies no longer count as duplicates.
+- Files: `src-tauri/src/skills/manage.rs`, `manage/tests.rs`, `src-tauri/src/skills.rs`, `src/features/skills/model/skills.ts`, `skillCatalog.test.ts`, `src/features/skills/ui/SkillsPage.tsx`, `src/platform/tauri/fs.ts`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Decision: one real copy in `~/.agents/skills` with links (user's pick 1A); Claude-only skills untouched (2A).
+- Commit: feature commit before the 0.16.0-local94 release
+- Verified: cargo test skills 54 ✅ clippy ✅ tsc ✅ vitest skills + prompt preparation 129 ✅ — the 24 existing identical copies convert on the app's first sync after install
+
+## 2026-12-08 01:25 IST — Working row like Session Manager, panel opens in place (L-482)
+- Type: feat
+- Why: user wanted the Working card to look like the Session Manager row and its panel to open from the card, not as a centred modal.
+- What: the card is now one row (icon, "Working", coloured numbers from `BoardCountPills`); the whole row opens and closes the panel; the dismiss-all icon and the "Needs you" line left the card (the amber number shows it). The panel sits just above the row and grows upward over the sidebar and the chats column beside it, with no dimming; a press outside, Esc or a window resize closes it.
+- Files: `src/features/sessions/ui/LiveAgentsPreview.tsx`, `LiveAgentsPreview.test.ts`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: feature commit before the 0.16.0-local94 release
+- Verified: tsc ✅ vitest sessions + shell 2,387 ✅ — desktop check pending
+
 ## 2026-12-07 13:47 IST — Release 0.16.0-local93
 - Type: chore
 - Why: user asked to release everything done so far.

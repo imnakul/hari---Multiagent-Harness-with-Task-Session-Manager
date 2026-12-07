@@ -76,12 +76,9 @@ describe("LiveAgentsPreview (L-482)", () => {
     const counts = container.querySelector("[data-live-agents-counts]")!;
     expect(counts.textContent).toBe("1 running");
     expect(container.querySelector("[data-live-agent-card]")).toBeNull();
-    expect(container.querySelector("[data-live-agents-needs-you]")).toBeNull();
   });
 
-  it("counts running, waiting and done, and names the chat that needs you", () => {
-    const onSelect = vi.fn();
-    labels.set("w", "Scoring policy");
+  it("shows running, waiting and done as coloured numbers, like Session Manager", () => {
     render({
       agents: [
         agent("a", "/repo/a"),
@@ -89,34 +86,55 @@ describe("LiveAgentsPreview (L-482)", () => {
         agent("w", "/repo/w", { needsApproval: true }),
         agent("d", "/repo/d", { done: true }),
       ],
-      onSelect,
       ...plain,
     });
     expect(container.querySelector("[data-live-agents-counts]")!.textContent).toBe(
       "2 running · 1 needs you · 1 done",
     );
-    const needsYou = container.querySelector<HTMLButtonElement>(
-      '[data-live-agents-needs-you="w"]',
-    )!;
-    expect(needsYou.textContent).toBe("Needs you: Scoring policy");
-    act(() => needsYou.click());
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith("w");
+    const chips = Array.from(container.querySelectorAll<HTMLElement>("[data-board-count]")).map(
+      (chip) => [chip.dataset.boardCount, chip.textContent],
+    );
+    expect(chips).toEqual([
+      ["inProgress", "2"],
+      ["needsAttention", "1"],
+      ["done", "1"],
+    ]);
   });
 
-  it("dismisses every done agent from the card, and nothing else", () => {
+  it("has no dismiss button on the card; the whole row opens and closes the panel", () => {
     const onDismiss = vi.fn();
-    const onSelect = vi.fn();
-    const d1 = agent("d1", "/repo/a", { done: true });
-    const d2 = agent("d2", "/repo/b", { done: true });
-    render({ agents: [agent("a", "/repo/a"), d1, d2], onDismiss, onSelect, ...plain });
-    act(() =>
-      container
-        .querySelector<HTMLButtonElement>('button[aria-label="Dismiss 2 done from Working"]')!
-        .click(),
-    );
-    expect(onDismiss.mock.calls.map(([a]) => a)).toEqual([d1, d2]);
-    expect(onSelect).not.toHaveBeenCalled();
-    expect(document.querySelector("[data-working-overlay]")).toBeNull();
+    render({
+      agents: [agent("a", "/repo/a"), agent("d", "/repo/b", { done: true })],
+      onDismiss,
+      ...plain,
+    });
+    expect(container.querySelectorAll("button")).toHaveLength(1);
+    const trigger = container.querySelector<HTMLButtonElement>("[data-live-agents-open]")!;
+    act(() => trigger.click());
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    act(() => trigger.click());
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("opens in place, not as a modal, and closes on a press outside", () => {
+    render({ agents: [agent("a", "/repo/a")], ...plain });
+    const overlay = openPanel();
+    expect(overlay.getAttribute("role")).toBe("dialog");
+    expect(overlay.getAttribute("aria-modal")).toBeNull();
+    expect(overlay.style.bottom).not.toBe("");
+    act(() => {
+      overlay.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+    expect(
+      container.querySelector("[data-live-agents-open]")!.getAttribute("aria-expanded"),
+    ).toBe("true");
+    act(() => {
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+    expect(
+      container.querySelector("[data-live-agents-open]")!.getAttribute("aria-expanded"),
+    ).toBe("false");
   });
 
   it("opens a panel with Running, Needs attention and Done columns", () => {

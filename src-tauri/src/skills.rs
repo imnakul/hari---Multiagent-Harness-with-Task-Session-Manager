@@ -19,6 +19,9 @@ pub struct DiscoveredSkill {
     pub path: String,
     pub scope: String,
     pub source: String,
+    /// Fork (L-474): Claude Code loads this skill itself: it lives in a Claude
+    /// folder, or a home skill has a copy or link in the Claude folder beside it.
+    pub claude_visible: bool,
 }
 
 struct DisabledFilter {
@@ -184,8 +187,30 @@ pub(crate) fn list_skills_from(
     }
 
     let mut out: Vec<DiscoveredSkill> = by_name.into_values().collect();
+    for skill in &mut out {
+        if skill.source == "agents" {
+            skill.claude_visible = has_claude_copy(skill, project, home);
+        }
+    }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     out
+}
+
+/// Fork (L-474): a `.agents` skill that Claude Code also finds in its own
+/// `.claude/skills` folder, as a real folder or a link.
+fn has_claude_copy(skill: &DiscoveredSkill, project: &Path, home: Option<&Path>) -> bool {
+    let Some(folder) = Path::new(&skill.path).parent().and_then(Path::file_name) else {
+        return false;
+    };
+    let root = if skill.scope == "project" {
+        project.join(".claude/skills")
+    } else {
+        match home {
+            Some(home) => home.join(".claude/skills"),
+            None => return false,
+        }
+    };
+    skill_md_path(&root.join(folder)).is_some()
 }
 
 fn add_namespaced_root(
@@ -415,6 +440,7 @@ fn scan_root(root: &Path, scope: &str, source: &str) -> Vec<DiscoveredSkill> {
             path: crate::fs::path_to_js(&skill_md),
             scope: scope.to_string(),
             source: source.to_string(),
+            claude_visible: source == "claude",
         });
     }
     out
@@ -678,6 +704,28 @@ mod tests {
         let skills = list_skills_from(&project.0, Some(&home.0), None);
         let skill = skills.iter().find(|s| s.name == "big-cyrillic").unwrap();
         assert_eq!(skill.description, "Big skill");
+    }
+
+    #[test]
+    fn agents_skill_is_claude_visible_only_with_a_claude_copy() {
+        let tmp = std::env::temp_dir().join(format!("skills-vis-{}", uuid::Uuid::new_v4()));
+        let project = tmp.join("project");
+        let home = tmp.join("home");
+        write_skill(&home.join(".agents/skills"), "shared", "Shared");
+        write_skill(&home.join(".claude/skills"), "shared", "Shared");
+        write_skill(&home.join(".agents/skills"), "agents-only", "Only home");
+        write_skill(&home.join(".claude/skills"), "claude-only", "Claude");
+        let skills = list_skills_from(&project, Some(&home), None);
+        let visible = |name: &str| {
+            skills
+                .iter()
+                .find(|skill| skill.name == name)
+                .map(|skill| (skill.source.as_str(), skill.claude_visible))
+        };
+        assert_eq!(visible("shared"), Some(("agents", true)));
+        assert_eq!(visible("agents-only"), Some(("agents", false)));
+        assert_eq!(visible("claude-only"), Some(("claude", true)));
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]

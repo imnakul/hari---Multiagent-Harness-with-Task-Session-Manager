@@ -1,4 +1,5 @@
 import { HarnessNeedsAttentionError } from "../integrations/harness/core/types";
+import { turnLostHistory } from "../features/sessions/model/missingHistory";
 import { nextSubmissionIdentity, recordTrace, sessionContext } from "../features/debug-inspector/model/trace";
 import {
   loadTasks,
@@ -14503,8 +14504,10 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       const title = display === "New session" ? HANDOFF_TITLE : display;
 
       // Same provider and account: a native fork keeps the full history, so no
-      // card is needed. Another account has its own history store.
+      // card is needed. Another account has its own history store. A chat
+      // whose provider history was deleted (L-484) can only carry a card.
       if (
+        !turnLostHistory(turn) &&
         harness === source.harness &&
         (accountId === undefined ||
           sameProviderAccountId(accountId, source.providerAccountId))

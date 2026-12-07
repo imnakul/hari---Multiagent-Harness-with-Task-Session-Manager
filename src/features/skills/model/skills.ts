@@ -87,6 +87,10 @@ export type SkillsSyncReport = {
   ran: boolean;
   adopted: string[];
   copied: string[];
+  /** Fork (L-474): provider folders now linked to the home copy. */
+  linked?: string[];
+  /** Fork (L-474): links removed because their home skill is gone. */
+  removedLinks?: string[];
   editedOutside: string[];
   conflicts: string[];
 };
@@ -357,6 +361,8 @@ export type FileSkill = SkillCommon & {
   path: string;
   scope: Exclude<SkillScope, "builtin">;
   source: SkillSource;
+  /** Fork (L-474): Claude Code loads it itself, so a turn can just name it. */
+  claudeVisible?: boolean;
 };
 
 export type BuiltinSkill = SkillCommon & {
@@ -612,6 +618,7 @@ function asSkill(skill: DiscoveredSkill): FileSkill {
     path: skill.path,
     scope: skill.scope === "user" ? "user" : "project",
     source: skill.source === "monocode" ? "monocode" : skill.source,
+    ...(skill.claudeVisible ? { claudeVisible: true } : {}),
   };
 }
 
@@ -742,9 +749,11 @@ export async function applySkillsToTurn(
   await Promise.all(
     picked.map(async (skill) => {
       bodies[skill.name] =
+        // Fork (L-474): a home skill linked into ~/.claude/skills is Claude's
+        // too, so it gets the short pointer instead of its full text.
         options.claudeLoadsSkills &&
         skill.kind === "file" &&
-        skill.source === "claude"
+        (skill.source === "claude" || skill.claudeVisible === true)
           ? claudeSkillPointer(skill)
           : await readSkillBody(skill);
     }),

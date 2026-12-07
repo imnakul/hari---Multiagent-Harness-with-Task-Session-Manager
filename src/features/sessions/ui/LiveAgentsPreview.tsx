@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { usePresence } from "../../../shared/hooks/usePresence";
 import { useLockOverscroll } from "../../../shared/hooks/useLockOverscroll";
@@ -14,7 +14,8 @@ import {
   resolveTabGroupLabel,
   resolveTabGroupMascot,
 } from "../../workspace/model/tabGroups";
-import { Check, CircleAlert, Clean, Maximize2, Minimize2, X } from "../../../shared/ui/icons";
+import { Activity, Check, CircleAlert, Clean, Minimize2, X } from "../../../shared/ui/icons";
+import { BoardCountPills } from "../../session-board/ui/BoardCountPills";
 import { GlassBackdrop } from "../../../app/shell/GlassBackdrop";
 import { HarnessIcon } from "./HarnessIcon";
 import { ProjectMascot } from "../../projects/ui/ProjectMascot";
@@ -66,9 +67,9 @@ function countsLabel({ running, waiting, done }: Groups): string {
 }
 
 /**
- * Fork (L-482): the sidebar's Working card. One summary card (counts, a
- * "Needs you" line when a chat waits); opening it grows a Working panel with
- * Running, Needs attention and Done columns over the app.
+ * Fork (L-482): the sidebar's Working row. Styled like Session Manager (icon,
+ * label, coloured counts); pressing it grows a Working panel upward from the
+ * row, over the sidebar, with Running, Needs attention and Done columns.
  */
 export function LiveAgentsPreview({
   agents,
@@ -103,7 +104,6 @@ export function LiveAgentsPreview({
 
   const groups = groupAgents(agents);
   const counts = countsLabel(groups);
-  const firstWaiting = groups.waiting[0];
   const dismissDone = onDismiss && groups.done.length
     ? () => groups.done.forEach((agent) => onDismiss(agent))
     : undefined;
@@ -121,54 +121,42 @@ export function LiveAgentsPreview({
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {agents.length} working agents
       </span>
-      <div className="relative rounded-lg bg-content/5 transition-colors duration-100 hover:bg-content/8">
-        <button
-          ref={trigger}
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-label={`Open Working: ${counts}`}
-          title={counts}
-          data-live-agents-open
-          onClick={(event) => setOrigin(event.currentTarget.getBoundingClientRect())}
-          className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      {/* Fork (L-482): one row like Session Manager; the whole row opens Working. */}
+      <button
+        ref={trigger}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`Open Working: ${counts}`}
+        title={counts}
+        data-live-agents-open
+        onClick={(event) =>
+          open ? close() : setOrigin(event.currentTarget.getBoundingClientRect())
+        }
+        className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-left transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+          open
+            ? "bg-selection text-content"
+            : "text-content/50 hover:bg-content/10 hover:text-content"
+        }`}
+      >
+        <Activity aria-hidden className="size-4 shrink-0 opacity-70" strokeWidth={1.75} />
+        <span className="min-w-0 flex-1 truncate text-sm font-medium leading-tight">
+          Working
+        </span>
+        <span data-live-agents-counts className="sr-only">
+          {counts}
+        </span>
+        <BoardCountPills
+          counts={{
+            inProgress: groups.running.length,
+            needsAttention: groups.waiting.length,
+            done: groups.done.length,
+          }}
         />
-        <div className="pointer-events-none relative flex items-center gap-2 px-3.5 py-2">
-          <span
-            aria-hidden
-            className={`size-1.5 shrink-0 rounded-full motion-safe:animate-pulse ${
-              firstWaiting
-                ? "bg-amber-400 shadow-[0_0_8px_var(--color-amber-400)]"
-                : "bg-accent shadow-[0_0_8px_var(--color-accent)]"
-            }`}
-          />
-          <span className="shrink-0 text-xs text-content/50">Working</span>
-          <span className="min-w-0 flex-1" />
-          {dismissDone ? (
-            <button
-              type="button"
-              aria-label={`Dismiss ${groups.done.length} done from Working`}
-              title="Dismiss all done"
-              onClick={dismissDone}
-              className="pointer-events-auto relative z-[1] grid size-5 shrink-0 place-items-center rounded-md text-content/45 transition-[background-color,color,scale] duration-100 hover:bg-content/10 hover:text-content active:scale-96 motion-reduce:active:scale-100"
-            >
-              <Clean className="size-3" strokeWidth={1.75} />
-            </button>
-          ) : null}
-          <span
-            data-live-agents-counts
-            className="min-w-0 truncate text-[11px] tabular-nums text-content/40"
-          >
-            {counts}
-          </span>
-          <Maximize2 aria-hidden className="size-3 shrink-0 text-content/40" strokeWidth={1.75} />
-        </div>
-        {firstWaiting ? (
-          <NeedsYouLine agent={firstWaiting} onSelect={onSelect} />
-        ) : null}
-      </div>
+      </button>
       <WorkingOverlay
         origin={origin}
+        trigger={trigger}
         groups={groups}
         activeSessionId={activeSessionId}
         onClose={close}
@@ -187,36 +175,41 @@ export function LiveAgentsPreview({
   );
 }
 
-function NeedsYouLine({
-  agent,
-  onSelect,
-}: {
-  agent: LiveAgent;
-  onSelect?: (sessionId: string, intent?: { altKey?: boolean }) => void;
-}) {
-  const label = useSessionLabel(agent.id);
-  const name = label ?? agent.title;
-  return (
-    <button
-      type="button"
-      data-live-agents-needs-you={agent.id}
-      title={`Needs you: ${name}`}
-      onClick={() => onSelect?.(agent.id)}
-      className="relative z-[1] -mt-1 flex w-full min-w-0 items-center gap-1.5 rounded-b-lg px-3.5 pb-2 pt-0.5 text-left text-[11px] leading-tight text-amber-400 hover:text-amber-300"
-    >
-      <CircleAlert aria-hidden className="size-3 shrink-0" strokeWidth={1.75} />
-      <span className="min-w-0 truncate">Needs you: {name}</span>
-    </button>
-  );
-}
+/** Space between the card and the panel, and the panel and the window's edges. */
+const PANEL_GAP = 6;
+/** Narrower than this, three columns stop fitting their cards. */
+const PANEL_MIN_WIDTH = 560;
+const PANEL_MAX_HEIGHT = 720;
+/** Keeps the panel below the title bar. */
+const PANEL_TOP_INSET = 52;
 
-/** Where the panel sits once open: centred, as its CSS sizes it. */
-function panelBox(): { left: number; top: number; width: number; height: number } {
+/**
+ * Fork (L-482): the panel sits just above the card and grows upward over the
+ * sidebar it lives in, plus the chats column right beside it when there is
+ * one (the rail and its chats list are separate columns).
+ */
+function panelBox(
+  card: DOMRect,
+  trigger: HTMLElement | null,
+): { left: number; bottom: number; width: number; height: number } {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const width = Math.min(900, vw - 32);
-  const height = Math.min(Math.max(vh * 0.6, 360), vh - 32);
-  return { left: (vw - width) / 2, top: (vh - height) / 2, width, height };
+  const host = trigger?.closest("nav, aside")?.getBoundingClientRect();
+  let left = host?.left ?? card.left;
+  let right = host?.right ?? card.right;
+  for (const column of Array.from(document.querySelectorAll("aside"))) {
+    const rect = column.getBoundingClientRect();
+    if (rect.width > 0 && Math.abs(rect.left - right) <= 8) right = rect.right;
+  }
+  left = Math.max(PANEL_GAP, left + PANEL_GAP);
+  const room = Math.max(0, vw - left - PANEL_GAP);
+  const width = Math.min(Math.max(right - PANEL_GAP - left, PANEL_MIN_WIDTH), room);
+  const bottom = Math.max(PANEL_GAP, vh - card.top + PANEL_GAP);
+  const height = Math.max(
+    Math.min(card.top - PANEL_GAP - PANEL_TOP_INSET, PANEL_MAX_HEIGHT),
+    Math.min(280, vh - bottom - PANEL_GAP),
+  );
+  return { left, bottom, width, height };
 }
 
 function prefersReducedMotion(): boolean {
@@ -235,6 +228,7 @@ const COLUMNS = [
 
 function WorkingOverlay({
   origin,
+  trigger,
   groups,
   activeSessionId,
   onClose,
@@ -247,6 +241,7 @@ function WorkingOverlay({
   groupMascots,
 }: {
   origin: DOMRect | null;
+  trigger: RefObject<HTMLButtonElement | null>;
   groups: Groups;
   activeSessionId?: string;
   onClose: () => void;
@@ -264,6 +259,7 @@ function WorkingOverlay({
   const lastOrigin = useRef<DOMRect | null>(origin);
   if (origin) lastOrigin.current = origin;
   const collapseRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
   const ticking = open && groups.running.some((agent) => agent.startedAt != null);
   const onCloseRef = useRef(onClose);
@@ -285,91 +281,100 @@ function WorkingOverlay({
       event.stopPropagation();
       onCloseRef.current();
     };
+    // Not a modal: a press anywhere outside the panel and its card folds it away.
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (panelRef.current?.contains(target) || trigger.current?.contains(target)) return;
+      onCloseRef.current();
+    };
+    // Its place comes from the card's spot when it opened; a resize moves that.
+    const onResize = () => onCloseRef.current();
     window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [open]);
+    window.addEventListener("pointerdown", onPointer, true);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [open, trigger]);
 
   if (!mounted) return null;
 
   const from = lastOrigin.current;
-  const box = panelBox();
+  if (!from) return null;
+  const box = panelBox(from, trigger.current);
   const reduced = prefersReducedMotion();
-  // Grow out of the card: scale around the card's centre, as seen from the panel.
+  // Grow upward out of the card: anchored at its bottom-left corner.
   const style: CSSProperties = {
-    transformOrigin: from
-      ? `${from.left + from.width / 2 - box.left}px ${from.top + from.height / 2 - box.top}px`
-      : "center",
-    transform: shown || reduced ? "none" : "scale(0.2)",
+    left: box.left,
+    bottom: box.bottom,
+    width: box.width,
+    height: box.height,
+    zIndex: LAYER.popover,
+    transformOrigin: `${Math.max(0, from.left + from.width / 2 - box.left)}px 100%`,
+    transform: shown || reduced ? "none" : "translateY(8px) scale(0.96)",
     opacity: shown ? 1 : 0,
     transition: `transform ${OVERLAY_MS}ms var(--motion-ease-out), opacity ${Math.round(OVERLAY_MS * 0.7)}ms var(--motion-ease-out)`,
   };
 
   return createPortal(
     <div
-      className="fixed inset-0 flex items-center justify-center p-4"
-      style={{ zIndex: LAYER.dialog }}
+      ref={panelRef}
+      role="dialog"
+      aria-label="Working"
+      style={style}
       data-working-overlay
+      className="fixed isolate flex flex-col overflow-hidden rounded-2xl border border-content/7 shadow-2xl"
     >
-      <div
-        aria-hidden
-        onMouseDown={onClose}
-        className={`absolute inset-0 bg-black/20 transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Working"
-        style={style}
-        className="relative isolate flex h-[clamp(360px,60vh,calc(100vh-32px))] w-[min(900px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-content/7 shadow-2xl"
-      >
-        <GlassBackdrop className="modal-surface bg-background-base dark:bg-background-base/55" />
-        <header className="relative z-[1] flex shrink-0 items-center gap-2 px-4 pb-2 pt-3">
-          <h2 className="min-w-0 flex-1 truncate text-md font-semibold tracking-tight text-content">
-            Working
-            <span className="ml-2 text-[12px] font-normal tabular-nums text-content/45">
-              {countsLabel(groups)}
-            </span>
-          </h2>
-          {onDismissDone ? (
-            <button
-              type="button"
-              onClick={onDismissDone}
-              className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12px] text-content/60 transition-[background-color,color,scale] duration-100 hover:bg-content/8 hover:text-content active:scale-96 motion-reduce:active:scale-100"
-            >
-              <Clean aria-hidden className="size-3.5" strokeWidth={1.75} />
-              Dismiss all done
-            </button>
-          ) : null}
+      <GlassBackdrop className="modal-surface bg-background-base dark:bg-background-base/55" />
+      <header className="relative z-[1] flex shrink-0 items-center gap-2 px-4 pb-2 pt-3">
+        <h2 className="min-w-0 flex-1 truncate text-md font-semibold tracking-tight text-content">
+          Working
+          <span className="ml-2 text-[12px] font-normal tabular-nums text-content/45">
+            {countsLabel(groups)}
+          </span>
+        </h2>
+        {onDismissDone ? (
           <button
-            ref={collapseRef}
             type="button"
-            aria-label="Collapse Working"
-            title="Collapse (Esc)"
-            onClick={onClose}
-            className="grid size-7 shrink-0 place-items-center rounded-md text-content/45 hover:bg-content/8 hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            onClick={onDismissDone}
+            className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12px] text-content/60 transition-[background-color,color,scale] duration-100 hover:bg-content/8 hover:text-content active:scale-96 motion-reduce:active:scale-100"
           >
-            <Minimize2 className="size-3.5" strokeWidth={1.75} />
+            <Clean aria-hidden className="size-3.5" strokeWidth={1.75} />
+            Dismiss all done
           </button>
-        </header>
-        <div className="relative z-[1] grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto px-3 pb-3 sm:grid-cols-3 sm:overflow-hidden">
-          {COLUMNS.map((column) => (
-            <WorkingColumn
-              key={column.key}
-              columnKey={column.key}
-              title={column.title}
-              emptyText={column.empty}
-              agents={groups[column.key]}
-              now={now}
-              activeSessionId={activeSessionId}
-              onSelect={onSelect}
-              onDismiss={onDismiss}
-              groupLabels={groupLabels}
-              groupColors={groupColors}
-              groupCustomColors={groupCustomColors}
-              groupMascots={groupMascots}
-            />
-          ))}
-        </div>
+        ) : null}
+        <button
+          ref={collapseRef}
+          type="button"
+          aria-label="Collapse Working"
+          title="Collapse (Esc)"
+          onClick={onClose}
+          className="grid size-7 shrink-0 place-items-center rounded-md text-content/45 hover:bg-content/8 hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Minimize2 className="size-3.5" strokeWidth={1.75} />
+        </button>
+      </header>
+      <div className="relative z-[1] grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto px-3 pb-3 sm:grid-cols-3 sm:overflow-hidden">
+        {COLUMNS.map((column) => (
+          <WorkingColumn
+            key={column.key}
+            columnKey={column.key}
+            title={column.title}
+            emptyText={column.empty}
+            agents={groups[column.key]}
+            now={now}
+            activeSessionId={activeSessionId}
+            onSelect={onSelect}
+            onDismiss={onDismiss}
+            groupLabels={groupLabels}
+            groupColors={groupColors}
+            groupCustomColors={groupCustomColors}
+            groupMascots={groupMascots}
+          />
+        ))}
       </div>
     </div>,
     document.body,

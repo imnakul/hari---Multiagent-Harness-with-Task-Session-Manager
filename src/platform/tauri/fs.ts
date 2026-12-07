@@ -178,6 +178,8 @@ export type DiscoveredSkill = {
     | "antigravity"
     | "devin"
     | "monocode";
+  /** Fork (L-474): Claude Code loads it itself (a Claude folder, or a copy or link there). */
+  claudeVisible?: boolean;
 };
 
 export function listSkills(
