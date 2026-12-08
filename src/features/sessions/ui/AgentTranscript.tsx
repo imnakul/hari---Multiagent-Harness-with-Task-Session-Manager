@@ -2170,7 +2170,7 @@ function IdleBackgroundTasks({
   onStop,
 }: {
   tasks: string[];
-  /** Fork (L-365): asks Claude to stop the task, as its own task list does. */
+  /** Fork (L-365, L-490): ends the task on this computer, asking Claude only as a fallback. */
   onStop?: (task: string) => void;
 }) {
   return (
@@ -2193,7 +2193,7 @@ function IdleBackgroundTasks({
           {onStop ? (
             <button
               type="button"
-              title={`Ask Claude to stop "${task}"`}
+              title={`Stop "${task}"`}
               aria-label={`Stop background task ${task}`}
               onClick={() => onStop(task)}
               className="grid size-4 shrink-0 place-items-center rounded text-content/40 transition-colors hover:bg-content/10 hover:text-content/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent/60"

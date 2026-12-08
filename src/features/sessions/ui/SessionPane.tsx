@@ -33,6 +33,7 @@ import {
 } from "react";
 import { Composer } from "./Composer";
 import { isInteractiveClaudeSession } from "../model/steerSupport";
+import { stopInteractiveBackgroundTask } from "../../../integrations/harness/providers/claude/claudeInteractive";
 import type { Worktree } from "../../source-control/model/worktrees";
 import {
   orchestrationCheckoutCwd,
@@ -1560,10 +1561,17 @@ const LocalSessionPane = memo(function LocalSessionPane({
                     onStopBackgroundTask={
                       isInteractiveClaudeSession(session) && !session.worktreeRemoved
                         ? (task) =>
-                            onSubmit(
-                              session.id,
-                              `Stop the background task "${task}" now. Don't start anything else.`,
-                              [],
+                            // Fork (L-490): end it here directly; ask Claude
+                            // only when its process can't be matched.
+                            void stopInteractiveBackgroundTask(session.id, task).then(
+                              (stopped) => {
+                                if (!stopped)
+                                  onSubmit(
+                                    session.id,
+                                    `Stop the background task "${task}" now. Don't start anything else.`,
+                                    [],
+                                  );
+                              },
                             )
                         : undefined
                     }

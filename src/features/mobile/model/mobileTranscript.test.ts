@@ -28,6 +28,25 @@ const reply = (id: string, text: string, extra: Partial<Block> = {}) =>
   ({ id, role: "assistant", text, ...extra }) as Block;
 
 describe("mobile transcript", () => {
+  it("puts what Claude left running under the last settled turn (L-490)", () => {
+    const blocks = [
+      prompt("u1", "Start the server"),
+      reply("a1", "Started."),
+      prompt("u2", "Thanks"),
+      reply("a2", "Any time."),
+    ];
+    const tasks = ["npx expo start"];
+    const [first, last] = mobileTranscript(session(blocks), {
+      busy: false,
+      backgroundTasks: tasks,
+    });
+    expect(first.backgroundTasks).toBeUndefined();
+    expect(last.backgroundTasks).toEqual(tasks);
+    // While a turn runs, its live line says so instead.
+    const busy = mobileTranscript(session(blocks), { busy: true, backgroundTasks: tasks });
+    expect(busy.at(-1)?.backgroundTasks).toBeUndefined();
+  });
+
   it("folds a settled session turn's work behind its status line", () => {
     const [turn] = mobileTranscript(
       session([

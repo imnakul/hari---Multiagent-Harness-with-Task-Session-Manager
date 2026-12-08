@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   interactivePromptMatches,
   interactivePromptNearlyMatches,
+  withoutControlChars,
 } from "./claudeInteractivePrompt";
 
 const wrap = (text: string, id = "faa9"): string =>
@@ -163,5 +164,14 @@ describe("near-match after a repaste (L-187)", () => {
     expect(interactivePromptNearlyMatches("?!", "?!?!")).toBe(false);
     expect(interactivePromptNearlyMatches("C", "")).toBe(false);
     expect(interactivePromptNearlyMatches("C", "CC")).toBe(true);
+  });
+});
+
+describe("pasted control characters (L-489)", () => {
+  it("drops a raw error code byte and keeps tabs and line breaks", () => {
+    const pasted = "Caused by: Error code \x05: database is locked\n\tat x\x1b";
+    expect(withoutControlChars(pasted)).toBe(
+      "Caused by: Error code : database is locked\n\tat x",
+    );
   });
 });

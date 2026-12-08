@@ -4183,7 +4183,7 @@ function AppearancePage({ appearance }: { appearance: AppearanceSettings }) {
         <Row
           id="accent-color"
           label="Accent color"
-          description="Used for the send button, your message bubbles and switches."
+          description="Used across the app: the send button, your message bubbles, switches, selected items, Accent hover, badges and links."
         >
           <AccentColorPicker
             value={appearance.accentColor}

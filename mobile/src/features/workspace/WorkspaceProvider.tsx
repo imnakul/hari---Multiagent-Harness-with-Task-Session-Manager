@@ -65,6 +65,8 @@ type Workspace = {
   ) => Promise<string>;
   sendMessage: (conversationId: string, text: string, attachments?: Attachment[]) => Promise<void>;
   stop: (conversationId: string) => Promise<void>;
+  /** Fork (Hari, L-490): ends a task left running on the computer, as the desktop's ×. */
+  stopBackgroundTask: (conversationId: string, task: string) => Promise<void>;
   recoverUsage: (conversationId: string, state: UsageLimitState, automatic?: boolean) => Promise<void>;
   /** Edits, deletes or sends now a queued message, or resumes the queue (L-238). */
   changeQueue: (
@@ -665,6 +667,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     },
     [mutate, read],
   );
+  const stopBackgroundTask = useCallback(
+    async (conversationId: string, task: string) => {
+      const result = await mutate<{ stopped?: boolean } | undefined>("session.stopBackground", {
+        conversationId,
+        task,
+      });
+      // The desktop couldn't match its process: ask Claude, as it does there.
+      if (!result?.stopped)
+        await sendMessage(conversationId, `Stop the background task "${task}" now. Don't start anything else.`);
+      else if (!hasNativeTranscript) await read(conversationId);
+    },
+    [mutate, read, sendMessage],
+  );
   const recoverUsage = useCallback(async (conversationId: string, state: UsageLimitState, automatic?: boolean) => {
     if (usagePending.current.has(conversationId)) return;
     usagePending.current.add(conversationId);
@@ -874,6 +889,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       startSession,
       sendMessage,
       stop,
+      stopBackgroundTask,
       answerQuestion,
       keepQuestionOpen,
       recoverUsage,
@@ -902,6 +918,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     startSession,
     sendMessage,
     stop,
+    stopBackgroundTask,
     answerQuestion,
     keepQuestionOpen,
     recoverUsage,

@@ -122,6 +122,11 @@ export type MobileTurn = {
   /** Token accounting for the footer's metrics button; Monos leave it out. */
   metrics?: TurnMetrics;
   durationMs?: number;
+  /**
+   * Fork (Hari, L-490): what the agent left running after its reply (a dev
+   * server, a watcher), for the row with a stop button under the last turn.
+   */
+  backgroundTasks?: string[];
 };
 
 const MAX_TURNS = 30;
@@ -383,6 +388,12 @@ export function mobileTranscript(
               ? { metrics: userBlock.turnMetrics }
               : {}),
           }
+        : {}),
+      ...(!inlineWork &&
+      settled &&
+      index === activeTurnIndex &&
+      options.backgroundTasks?.length
+        ? { backgroundTasks: options.backgroundTasks }
         : {}),
     };
   });

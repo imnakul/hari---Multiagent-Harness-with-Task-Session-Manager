@@ -866,6 +866,7 @@ pub fn run() {
             claude_interactive::claude_interactive_attachments,
             process_stats::process_monitor_stats,
             process_stop::process_stop_tool,
+            process_stop::claude_interactive_stop_background,
             pty::pty_replay,
             pty::pty_write,
             pty::pty_resize,

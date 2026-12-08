@@ -46,10 +46,12 @@ import {
   type InteractiveReadiness,
 } from "./claudeInteractiveTerminal";
 import {
+  CONTROL_CHARS,
   INTERACTIVE_ATTACHMENTS_HEADER,
   interactiveNotesText,
   interactivePromptMatches,
   interactivePromptNearlyMatches,
+  withoutControlChars,
 } from "./claudeInteractivePrompt";
 
 type Binding = { nativeId: string; cwd: string; accountId?: string };
@@ -109,7 +111,9 @@ type Live = {
   uncertainBackground: boolean;
   /** Shell/monitor tasks to show as running in the chat, with their labels (L-265). */
   shownBackground: Map<string, string>;
-  shownBackgroundKey: string;
+  shownBackgroundKey: string | undefined;
+  /** The command each shown task runs, to stop it directly (L-490). */
+  backgroundCommands: Map<string, string>;
   seenMessages: Set<string>;
   lastParkCheck: number;
   continuation?: string;
@@ -382,11 +386,23 @@ function showBackground(live: Live, key: string, label: unknown): void {
 function syncBackground(live: Live): void {
   for (const key of live.shownBackground.keys())
     if (!live.background.has(key)) live.shownBackground.delete(key);
+  for (const key of live.backgroundCommands.keys())
+    if (!live.background.has(key)) live.backgroundCommands.delete(key);
   const tasks = [...live.shownBackground.values()];
   const key = tasks.join("\n");
   if (key === live.shownBackgroundKey || live.stopped) return;
   live.shownBackgroundKey = key;
   live.onEvent({ type: "background.updated", tasks });
+}
+
+/**
+ * Fork (L-489): hands the current list to a new listener. A send that failed
+ * before taking over left the old one in place, so an "all done" update could
+ * be lost and the chat kept showing a finished task.
+ */
+function resendBackground(live: Live): void {
+  live.shownBackgroundKey = undefined;
+  syncBackground(live);
 }
 
 function hookEvent(live: Live, row: Record<string, unknown>): void {
@@ -404,6 +420,8 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
   const backgroundId = asRecord(row.tool_response)?.backgroundTaskId;
   if (event === "PostToolUse" && typeof backgroundId === "string") {
     live.background.add(`task:${backgroundId}`);
+    if (typeof toolInput?.command === "string")
+      live.backgroundCommands.set(`task:${backgroundId}`, toolInput.command);
     showBackground(
       live,
       `task:${backgroundId}`,
@@ -877,6 +895,7 @@ async function ensureLive(
       sameProjectAndAccount(live.key, key)
     ) {
       live.onEvent = input.onEvent;
+      resendBackground(live);
       emit(live, {
         type: "status",
         text: `${backgroundBlocker(live)} so this message was sent with the settings it is running on (${launchSummary(live.key)}). Your new model, effort or permission settings apply to the first message after it finishes.`,
@@ -901,6 +920,7 @@ async function ensureLive(
   }
   if (live) {
     live.onEvent = input.onEvent;
+    resendBackground(live);
     return { live, launched: false };
   }
   if (hasHeadlessChildBackend() || !isTauri())
@@ -968,6 +988,7 @@ async function ensureLive(
     uncertainBackground: false,
     shownBackground: new Map(),
     shownBackgroundKey: "",
+    backgroundCommands: new Map(),
     seenMessages: new Set(),
     lastParkCheck: 0,
   };
@@ -1041,6 +1062,14 @@ export async function sendInteractiveClaude(
       { ...input, text: input.text.replace(/\r\n?/g, "\n") },
       epoch,
     );
+  // Fork (L-489): pasted errors can carry a stray control byte (SQLite's
+  // busy code printed raw). It would act as a key press in the terminal, so
+  // drop it and send the rest instead of refusing the whole message.
+  if (CONTROL_CHARS.test(input.text))
+    return sendInteractiveClaude(
+      { ...input, text: withoutControlChars(input.text) },
+      epoch,
+    );
   if (input.fork?.forkPoint)
     throw new NativeForkError(
       "Interactive Claude only forks full native history. Use copied context for a selected earlier turn. No prompt was sent.",
@@ -1052,14 +1081,14 @@ export async function sendInteractiveClaude(
       "Interactive mode needs native transcript storage. Use Structured for orchestration turns. No prompt was sent.",
     );
   }
+  if (!input.text.trim())
+    throw new Error("There's nothing to send. No prompt was sent.");
   if (
-    !input.text.trim() ||
     (input.text.trimStart().startsWith("/") &&
-      input.text.trim() !== "/compact") ||
-    /[\x00-\x08\x0b-\x1f\x7f]/.test(input.text)
+      input.text.trim() !== "/compact")
   ) {
     throw new Error(
-      "Use the native terminal for slash commands and control characters. No prompt was sent.",
+      "Use the native terminal for slash commands. No prompt was sent.",
     );
   }
   const submissionId = input.diagnostic?.submissionId ?? crypto.randomUUID();
@@ -1576,6 +1605,31 @@ export async function forgetInteractiveClaude(id: string): Promise<void> {
   if (lives.has(id)) await stopInteractiveClaude(id);
   bindings.delete(id);
   stoppedDiagnostics.delete(id);
+}
+
+/**
+ * Fork (L-490): ends a background task's process on this computer, like
+ * Claude desktop's stop, with no prompt and no tokens. False when it can't be
+ * matched to exactly one process under this chat's Claude; the caller then
+ * asks Claude as before.
+ */
+export async function stopInteractiveBackgroundTask(
+  id: string,
+  task: string,
+): Promise<boolean> {
+  const live = lives.get(id);
+  if (!live || live.stopped || !isTauri()) return false;
+  const key = [...live.shownBackground].find(([, label]) => label === task)?.[0];
+  const command = key ? live.backgroundCommands.get(key) : undefined;
+  if (!key || !command) return false;
+  const stopped = await invoke<boolean>("claude_interactive_stop_background", {
+    sessionId: id,
+    command,
+  }).catch(() => false);
+  if (!stopped) return false;
+  live.background.delete(key);
+  syncBackground(live);
+  return true;
 }
 
 export function rejectInteractiveSteer(): never {

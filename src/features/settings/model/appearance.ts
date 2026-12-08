@@ -386,6 +386,7 @@ export function applyAccentColor(value: string | null) {
   if (next == null) {
     document.documentElement.style.removeProperty("--user-accent-color");
     document.documentElement.style.removeProperty("--user-accent-foreground");
+    document.documentElement.style.removeProperty("--color-accent");
     return next;
   }
   document.documentElement.style.setProperty("--user-accent-color", next);
@@ -393,7 +394,22 @@ export function applyAccentColor(value: string | null) {
     "--user-accent-foreground",
     accentForeground(next),
   );
+  // Fork (L-491): the picked accent is the app-wide accent, so selections,
+  // Accent hover, badges, links and focus rings follow it. A grey or white
+  // pick keeps the theme's accent, so those stay readable.
+  if (isNeutralColor(next)) {
+    document.documentElement.style.removeProperty("--color-accent");
+  } else {
+    document.documentElement.style.setProperty("--color-accent", next);
+  }
   return next;
+}
+
+function isNeutralColor(color: string): boolean {
+  const channels = [1, 3, 5].map((offset) =>
+    Number.parseInt(color.slice(offset, offset + 2), 16),
+  );
+  return Math.max(...channels) - Math.min(...channels) < 24;
 }
 
 export function loadThemeHue(): number {

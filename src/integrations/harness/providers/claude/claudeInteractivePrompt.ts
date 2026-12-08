@@ -4,6 +4,15 @@ type InputPart = { text: string; pasted: boolean };
 export const INTERACTIVE_ATTACHMENTS_HEADER =
   "\n\nRead these attached files using your tools:\n";
 
+/** Control characters the native input refuses; tab and line feed pass. */
+export const CONTROL_CHARS = /[\x00-\x08\x0b-\x1f\x7f]/;
+const CONTROL_CHARS_ALL = new RegExp(CONTROL_CHARS.source, "g");
+
+/** Fork (L-489): the text without stray control bytes (a pasted error's raw code). */
+export function withoutControlChars(text: string): string {
+  return text.replace(CONTROL_CHARS_ALL, "");
+}
+
 /**
  * Fork (L-410): context notes (Browser page feedback, picks and the like) are
  * text, not files. Interactive pastes them after the prompt, each in its own

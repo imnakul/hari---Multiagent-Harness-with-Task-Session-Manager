@@ -36,6 +36,8 @@ import {
   hasTurnMetrics,
 } from "./transcriptFormat";
 import { SelectTextSheet } from "./SelectTextSheet";
+import { TranscriptConversation } from "./transcriptConversation";
+import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 import { TurnMetricsSheet } from "./TurnMetricsSheet";
 
 /** Who a Mono's turns are by, in place of the model and provider mark. */
@@ -130,9 +132,58 @@ export const TranscriptTurn = memo(function TranscriptTurn({
         }
       })}
       {turn.footer ? <TurnFooter turn={turn} /> : null}
+      {turn.backgroundTasks?.length ? <BackgroundTasks tasks={turn.backgroundTasks} /> : null}
     </View>
   );
 });
+
+/**
+ * Fork (Hari, L-490): what Claude left running after its reply (a dev server,
+ * a watcher), as the desktop's row under the chat. The × ends it on the
+ * computer; the desktop asks Claude only when it can't find the process.
+ */
+function BackgroundTasks({ tasks }: { tasks: string[] }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const conversationId = use(TranscriptConversation);
+  const { stopBackgroundTask } = useWorkspace();
+  const [stopping, setStopping] = useState<string[]>([]);
+  const stop = (task: string) => {
+    if (!conversationId || stopping.includes(task)) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setStopping((current) => [...current, task]);
+    stopBackgroundTask(conversationId, task)
+      .catch((reason) => Alert.alert("Could not stop", String(reason)))
+      .finally(() => setStopping((current) => current.filter((name) => name !== task)));
+  };
+  return (
+    <View style={styles.background} accessibilityRole="summary">
+      <Shimmer style={styles.backgroundLabel} duration={1}>
+        {`${tasks.length === 1 ? "1 task" : `${tasks.length} tasks`} running in background`}
+      </Shimmer>
+      {tasks.map((task, index) => (
+        <View key={`${index}:${task}`} style={styles.backgroundTask}>
+          <Text style={styles.backgroundTaskText} numberOfLines={1}>
+            · {task}
+          </Text>
+          <Pressable
+            onPress={() => stop(task)}
+            disabled={!conversationId || stopping.includes(task)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={`Stop background task ${task}`}
+            style={({ pressed }) => [
+              styles.footerButton,
+              (pressed || stopping.includes(task)) && styles.footerButtonActive,
+            ]}
+          >
+            <Icon name="close" size={14} color={withAlpha(colors.content, 0.4)} />
+          </Pressable>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 function ErrorNotice({ item, onPress }: { item: SessionErrorNotice; onPress: () => void }) {
   const colors = useColors();
@@ -907,6 +958,28 @@ const useStyles = themedStyles((colors) => ({
   },
   footerButtonActive: {
     backgroundColor: withAlpha(colors.content, 0.08),
+  },
+  background: {
+    paddingLeft: GUTTER,
+    paddingRight: GUTTER - 4,
+    paddingBottom: 12,
+    gap: 2,
+  },
+  backgroundLabel: {
+    color: withAlpha(colors.content, 0.55),
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  backgroundTask: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  backgroundTaskText: {
+    flexShrink: 1,
+    color: withAlpha(colors.content, 0.4),
+    fontSize: 14,
+    lineHeight: 20,
   },
   footerTime: {
     color: withAlpha(colors.content, 0.35),

@@ -11,7 +11,9 @@ over adb, checks, release). Recipes run in Windows PowerShell.
 
 Every feature or fix that exists only in this fork (not in upstream MonoCode) gets a row in
 `docs/LOCAL-FEATURES.md` in the same task, plus its one-line Index entry. Every change gets a
-short entry in the Current changelog file.
+short entry in the Current changelog file. A push that ships a user-visible feature also adds
+it to the landing site's changelog (`hari-landing/src/data/changelog.json`); format in
+`docs/WORKING-AGREEMENT.md` → Records.
 
 ## Docs map — what to open, and when
 

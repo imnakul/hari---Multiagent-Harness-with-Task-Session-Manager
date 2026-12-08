@@ -638,6 +638,7 @@ import {
   hasInteractiveClaude,
   interactiveClaudeExternalTurn,
   returnInteractiveClaudeToChat,
+  stopInteractiveBackgroundTask,
 } from "../integrations/harness/providers/claude/claudeInteractive";
 import {
   interactiveTerminalSnapshot,
@@ -11071,6 +11072,12 @@ function Workspace({
                     routeRemoteControlEvent(sessionId, event);
                     return;
                   }
+                  // Fork (L-489): which tasks run in the background belongs to the chat,
+                  // not to one turn. A newer (even failed) send must not drop it.
+                  if (event.type === "background.updated") {
+                    enqueueHarnessEvent(sessionId, event);
+                    return;
+                  }
                   if (turnGen.current.get(sessionId) !== gen) return;
                   enqueueHarnessEvent(sessionId, event);
                 },
@@ -11145,6 +11152,12 @@ function Workspace({
                     event.type.startsWith("externalTurn.")
                   ) {
                     routeRemoteControlEvent(sessionId, event);
+                    return;
+                  }
+                  // Fork (L-489): which tasks run in the background belongs to the chat,
+                  // not to one turn. A newer (even failed) send must not drop it.
+                  if (event.type === "background.updated") {
+                    enqueueHarnessEvent(sessionId, event);
                     return;
                   }
                   if (
@@ -12442,6 +12455,13 @@ function Workspace({
       if (method === "session.terminalReturn") {
         await returnInteractiveClaudeToChat(session.id);
         return { sessionId: session.id };
+      }
+      if (method === "session.stopBackground") {
+        // Fork (Hari, L-490): the × on the phone's background row ends the
+        // process here; the phone asks Claude when it can't be matched.
+        const task = String(params.task ?? "");
+        if (!task) throw new Error("Missing background task");
+        return { sessionId: session.id, stopped: await stopInteractiveBackgroundTask(session.id, task) };
       }
       if (method === "session.cancel") {
         await onStop(session.id);
@@ -14266,6 +14286,12 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                   event.type.startsWith("externalTurn.")
                 ) {
                   routeRemoteControlEvent(sessionId, event);
+                  return;
+                }
+                // Fork (L-489): which tasks run in the background belongs to the chat,
+                // not to one turn. A newer (even failed) send must not drop it.
+                if (event.type === "background.updated") {
+                  enqueueHarnessEvent(sessionId, event);
                   return;
                 }
                 if (turnGen.current.get(sessionId) !== gen) return;

@@ -255,6 +255,8 @@ export type Turn = {
   /** Token accounting for the footer's metrics button; Monos leave it out. */
   metrics?: TurnMetrics;
   durationMs?: number;
+  /** Fork (Hari, L-490): what Claude left running after its reply, with a stop button. */
+  backgroundTasks?: string[];
 };
 
 // The desktop's TurnMetrics (src/features/sessions/model/session.ts).

@@ -117,6 +117,20 @@ so keep them short and factual. Newest first, in the file marked **Current** in
 - Commit: <hash or "uncommitted">
 ```
 
+**Public changelog (every push with a new or changed feature).** When a push ships a
+user-visible feature (a new or changed `L-` row), add it to the landing site's changelog in the
+same push: `E:\Developing\OpenSource\hari-landing\src\data\changelog.json`, newest first, one
+object per feature, next id after the current top one:
+
+```
+{ "id": "f480", "title": "<short plain title>", "date": "YYYY-MM-DD", "area": "<an existing area>",
+  "group": "<an existing group>", "summary": "<one plain line, or empty if the title says it all>" }
+```
+
+Reuse an existing `area` and `group` (see the file). Skip fixes nobody would notice, releases and
+docs-only changes. Commit and push hari-landing too, and mention it in the changelog entry's
+`Commit:` line.
+
 **Windows learnings** go to `docs/WINDOWS-CHANGES.md` only when there is something
 Windows-specific worth remembering. Add a row to its index table at the top and the section
 below it; never rewrite older sections.
