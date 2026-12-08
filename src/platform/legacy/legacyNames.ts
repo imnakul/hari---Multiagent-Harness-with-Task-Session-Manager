@@ -1,5 +1,5 @@
 /**
- * Fork (Hari, L-480): the names that builds released under the app's former
+ * Fork (Hari, L-489): the names that builds released under the app's former
  * name stored, and how they map to Hari's. Used once, to bring localStorage
  * from such a build over (see `importLegacyStorage.ts`).
  *

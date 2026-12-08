@@ -1,4 +1,5 @@
 import { HarnessNeedsAttentionError } from "../integrations/harness/core/types";
+import { turnLostHistory } from "../features/sessions/model/missingHistory";
 import { nextSubmissionIdentity, recordTrace, sessionContext } from "../features/debug-inspector/model/trace";
 import {
   loadTasks,
@@ -245,6 +246,7 @@ import {
 import { UsageFooter } from "./shell/UsageFooter";
 import { IdleHibernateWatcher } from "./shell/IdleHibernate";
 import { WallpaperVideo } from "./shell/WallpaperVideo";
+import { GlassField } from "./shell/GlassField";
 import { useProjectBranches } from "../features/source-control/hooks/useProjectBranches";
 import { useInboxActivity } from "../features/inbox/hooks/useInboxUnseen";
 import {
@@ -3083,6 +3085,11 @@ function Workspace({
       new Map(current).set(agent.id, agent.startedAt ?? -1),
     );
   }, []);
+  // Fork (L-485): chats seen working in this app run. Once finished and
+  // opened they leave Done for Completed instead of vanishing.
+  const [workedIds, setWorkedIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const liveAgentRows = useMemo(
     () =>
       liveAgentsEnabled
@@ -3094,6 +3101,7 @@ function Workspace({
                 sakha.sessionId ? [sakha.sessionId] : [],
               ),
             ),
+            workedIds,
           ).filter(
             (agent) =>
               dismissedLiveRuns.get(agent.id) !== (agent.startedAt ?? -1),
@@ -3105,10 +3113,19 @@ function Workspace({
       unseenFinishedIds,
       sakhasSnap,
       dismissedLiveRuns,
+      workedIds,
     ],
   );
   // Rebuilt for every streamed batch; identity only moves when a row does.
   const liveAgents = useStableValue(liveAgentRows);
+  useEffect(() => {
+    if (liveAgents.every((agent) => workedIds.has(agent.id))) return;
+    setWorkedIds((current) => {
+      const next = new Set(current);
+      for (const agent of liveAgents) next.add(agent.id);
+      return next;
+    });
+  }, [liveAgents, workedIds]);
 
   const hiddenApprovalToasts = useMemo(
     () =>
@@ -14502,8 +14519,10 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       const title = display === "New session" ? HANDOFF_TITLE : display;
 
       // Same provider and account: a native fork keeps the full history, so no
-      // card is needed. Another account has its own history store.
+      // card is needed. Another account has its own history store. A chat
+      // whose provider history was deleted (L-484) can only carry a card.
       if (
+        !turnLostHistory(turn) &&
         harness === source.harness &&
         (accountId === undefined ||
           sameProviderAccountId(accountId, source.providerAccountId))
@@ -19103,6 +19122,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           }`}
         >
           <WallpaperVideo />
+          <GlassField />
           {titleBarSpansWindow && !focusMode ? workspaceTitleBar : null}
           <SavePromptDialogHost />
           <IdleHibernateWatcher busy={sessions.some(isSessionWorking)} />

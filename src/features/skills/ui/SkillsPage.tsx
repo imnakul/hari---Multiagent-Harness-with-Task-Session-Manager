@@ -754,7 +754,7 @@ export function SkillsPage({
                   Edited outside Hari
                 </h3>
                 <p className="text-[12px] text-content/50">
-                  Hari did not overwrite these copies:{" "}
+                  These differ from ~/.agents/skills, so Hari kept them as separate copies instead of links:{" "}
                   {syncReport.editedOutside.join(", ")}.
                 </p>
               </section>

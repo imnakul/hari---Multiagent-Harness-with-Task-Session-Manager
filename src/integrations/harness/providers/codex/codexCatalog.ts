@@ -1,4 +1,5 @@
 import { homeDir } from "../../../../platform/tauri/fs";
+import { catalogProviderAccount } from "../../../../features/providers/model/providerAccounts";
 import {
   setHarnessModels,
   type AgentModel,
@@ -35,12 +36,17 @@ const REASONING_LABELS: Record<string, string> = {
 };
 
 let inflight: Promise<void> | null = null;
+/** Which account the in-flight read uses; a new Default starts a fresh one. */
+let inflightAccount: string | undefined;
 
 export function refreshCodexCatalog(): Promise<void> {
-  if (inflight) return inflight;
-  inflight = discoverCodexModels()
+  const account = catalogProviderAccount("codex");
+  if (inflight && inflightAccount === account?.id) return inflight;
+  inflightAccount = account?.id;
+  const run: Promise<void> = discoverCodexModels()
     .then((models) => {
-      if (models.length > 0) setHarnessModels("codex", models);
+      // A newer read for another account replaces this one.
+      if (models.length > 0 && inflight === run) setHarnessModels("codex", models);
     })
     .catch((error: unknown) => {
       // Warn, not debug: the health probe already passed at this point, so a
@@ -52,9 +58,10 @@ export function refreshCodexCatalog(): Promise<void> {
       );
     })
     .finally(() => {
-      inflight = null;
+      if (inflight === run) inflight = null;
     });
-  return inflight;
+  inflight = run;
+  return run;
 }
 
 export async function discoverCodexModels(
@@ -87,7 +94,15 @@ export async function discoverCodexModels(
   );
 
   try {
-    await spawnChild(probeId, path, ["app-server"], cwd, undefined, "codex");
+    await spawnChild(
+      probeId,
+      path,
+      ["app-server"],
+      cwd,
+      // Fork (L-481): the Default account's plan decides which models exist.
+      catalogProviderAccount("codex"),
+      "codex",
+    );
     return await withTimeout(
       DISCOVERY_TIMEOUT_MS,
       async () => {

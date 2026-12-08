@@ -68,6 +68,7 @@ import { OrchestrationPreview } from "../../orchestration/ui/OrchestrationPrevie
 import { TaskListPreview } from "./TaskListPreview";
 import { HandoffButton, SecondOpinionButton } from "./SecondOpinionButton";
 import { ContinueButton } from "./ContinueButton";
+import { turnLostHistory } from "../model/missingHistory";
 import type { ContinueChoice, ContinueEstimate } from "../model/continueCard";
 import type { SessionBlockKind } from "../model/sessionPanel";
 import { useContinueMode } from "../../settings/model/displayPrefs";
@@ -1953,6 +1954,34 @@ function AgentTranscriptComponent({
                   would sit at the bottom, far from that reply. */}
               {isLastTurn && !busy && !externalTurnId && backgroundTasks?.length ? (
                 <IdleBackgroundTasks tasks={backgroundTasks} onStop={onStopBackgroundTask} />
+              ) : null}
+              {/* Fork (L-484): the provider deleted this chat's history, so
+                  offer to carry the saved messages into a new chat. */}
+              {isLastTurn &&
+              !busy &&
+              turnHarness &&
+              onContinue &&
+              continueEstimate &&
+              continueProjectCwd &&
+              turnLostHistory(turn) ? (
+                <div
+                  data-missing-history
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 pb-3 font-sans text-[13px] text-content/60"
+                >
+                  <span className="min-w-0 text-pretty">
+                    {HARNESS_TITLE[turnHarness]} no longer has this chat's history,
+                    so it can't continue here. Hari still has the messages.
+                  </span>
+                  <ContinueButton
+                    from={turnHarness}
+                    fromModel={turnModel?.id}
+                    projectCwd={continueProjectCwd}
+                    operatorOn={continueOperatorOn}
+                    estimate={continueEstimate}
+                    onContinue={(choice) => onContinue(choice, turn)}
+                    label="Continue in a new chat"
+                  />
+                </div>
               ) : null}
             </HistoryTurn>
           );

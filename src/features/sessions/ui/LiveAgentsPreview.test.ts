@@ -27,6 +27,7 @@ function agent(
     startedAt: 1_000,
     needsApproval: false,
     done: false,
+    seen: false,
     ...patch,
   };
 }
@@ -56,95 +57,187 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("LiveAgentsPreview", () => {
-  it("shows a chat's saved label in accent in place of its title (L-454)", () => {
-    labels.set("a-1", "Scoring policy");
-    render({ agents: [agent("a-1", "/repo/a"), agent("a-2", "/repo/a")] });
-    const first = container.querySelector('[data-live-agent-card="a-1"]');
-    const second = container.querySelector('[data-live-agent-card="a-2"]');
-    expect(first?.textContent).toContain("Scoring policy");
-    expect(first?.textContent).not.toContain("Agent a-1");
-    expect(first?.querySelector(".session-label-text")).not.toBeNull();
-    expect(second?.textContent).toContain("Agent a-2");
-    expect(second?.querySelector(".session-label-text")).toBeNull();
+const plain = {
+  groupLabels: {},
+  groupColors: {},
+  groupCustomColors: {},
+  groupMascots: {},
+};
+
+function openPanel() {
+  act(() =>
+    container.querySelector<HTMLButtonElement>("[data-live-agents-open]")!.click(),
+  );
+  return document.querySelector<HTMLElement>("[data-working-overlay]")!;
+}
+
+describe("LiveAgentsPreview (L-482)", () => {
+  it("shows one summary card even for a single agent", () => {
+    render({ agents: [agent("a", "/repo/a")], ...plain });
+    const counts = container.querySelector("[data-live-agents-counts]")!;
+    expect(counts.textContent).toBe("1 running");
+    expect(container.querySelector("[data-live-agent-card]")).toBeNull();
   });
 
-  it("keeps the incoming activity order and the global four-agent cap", () => {
+  it("shows running, waiting and done as coloured numbers, like Session Manager", () => {
     render({
       agents: [
-        agent("a-1", "/repo/a"),
-        agent("b-1", "/repo/b", { needsApproval: true }),
-        agent("a-2", "/repo/a"),
-        agent("b-2", "/repo/b"),
-        agent("c-1", "/repo/c"),
+        agent("a", "/repo/a"),
+        agent("b", "/repo/b"),
+        agent("w", "/repo/w", { needsApproval: true }),
+        agent("d", "/repo/d", { done: true }),
       ],
-      groupLabels: { "/repo/a": "Alpha", "/repo/b": "Beta" },
-      groupColors: {},
-      groupCustomColors: {},
-      groupMascots: {},
+      ...plain,
     });
-
-    const cards = Array.from(
-      container.querySelectorAll<HTMLElement>("[data-live-agent-card]"),
+    expect(container.querySelector("[data-live-agents-counts]")!.textContent).toBe(
+      "2 running · 1 needs you · 1 done",
     );
-    expect(cards.map((card) => card.dataset.liveAgentCard)).toEqual([
-      "a-1",
-      "b-1",
-      "a-2",
-      "b-2",
+    const chips = Array.from(container.querySelectorAll<HTMLElement>("[data-board-count]")).map(
+      (chip) => [chip.dataset.boardCount, chip.textContent],
+    );
+    expect(chips).toEqual([
+      ["inProgress", "2"],
+      ["needsAttention", "1"],
+      ["done", "1"],
     ]);
-    expect(cards[0].textContent).toContain("Alpha");
-    expect(cards[1].textContent).toContain("Beta");
-    expect(cards[0].querySelector(".mascot-active")).not.toBeNull();
-    expect(container.textContent).toContain("1 more");
-
-    const more = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent?.includes("1 more"),
-    )!;
-    act(() => more.click());
-    expect(container.querySelectorAll("[data-live-agent-card]")).toHaveLength(
-      5,
-    );
   });
 
-  it("selects an agent from the activity list", () => {
-    const onSelect = vi.fn();
+  it("has no dismiss button on the card; the whole row opens and closes the panel", () => {
+    const onDismiss = vi.fn();
     render({
-      agents: [agent("a", "/repo/a"), agent("b", "/repo/b")],
-      onSelect,
-      groupLabels: {},
-      groupColors: {},
-      groupCustomColors: {},
-      groupMascots: {},
+      agents: [agent("a", "/repo/a"), agent("d", "/repo/b", { done: true })],
+      onDismiss,
+      ...plain,
     });
-
-    act(() =>
-      container
-        .querySelector<HTMLButtonElement>('[data-live-agent-card="b"]')!
-        .click(),
-    );
-    expect(onSelect).toHaveBeenCalledExactlyOnceWith("b");
+    expect(container.querySelectorAll("button")).toHaveLength(1);
+    const trigger = container.querySelector<HTMLButtonElement>("[data-live-agents-open]")!;
+    act(() => trigger.click());
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    act(() => trigger.click());
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 
-  it("dismisses a card without opening it (L-150)", () => {
+  it("opens in place, not as a modal, and closes on a press outside", () => {
+    render({ agents: [agent("a", "/repo/a")], ...plain });
+    const overlay = openPanel();
+    expect(overlay.getAttribute("role")).toBe("dialog");
+    expect(overlay.getAttribute("aria-modal")).toBeNull();
+    expect(overlay.style.bottom).not.toBe("");
+    act(() => {
+      overlay.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+    expect(
+      container.querySelector("[data-live-agents-open]")!.getAttribute("aria-expanded"),
+    ).toBe("true");
+    act(() => {
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+    expect(
+      container.querySelector("[data-live-agents-open]")!.getAttribute("aria-expanded"),
+    ).toBe("false");
+  });
+
+  it("opens a panel with Running, Needs attention and Done columns", () => {
+    render({
+      agents: [
+        agent("a", "/repo/a"),
+        agent("w", "/repo/b", { needsApproval: true }),
+        agent("d", "/repo/c", { done: true }),
+      ],
+      ...plain,
+    });
+    const overlay = openPanel();
+    const column = (key: string) =>
+      Array.from(
+        overlay.querySelectorAll<HTMLElement>(
+          `[data-working-column="${key}"] [data-live-agent-card]`,
+        ),
+      ).map((card) => card.dataset.liveAgentCard);
+    expect(column("running")).toEqual(["a"]);
+    expect(column("waiting")).toEqual(["w"]);
+    expect(column("done")).toEqual(["d"]);
+    expect(
+      container.querySelector("[data-live-agents-open]")!.getAttribute("aria-expanded"),
+    ).toBe("true");
+  });
+
+  it("opens a chat from the panel and closes it", () => {
+    const onSelect = vi.fn();
+    render({ agents: [agent("a", "/repo/a"), agent("b", "/repo/b")], onSelect, ...plain });
+    const overlay = openPanel();
+    act(() =>
+      overlay.querySelector<HTMLButtonElement>('[data-live-agent-card="b"]')!.click(),
+    );
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("b", undefined);
+    expect(
+      container.querySelector("[data-live-agents-open]")!.getAttribute("aria-expanded"),
+    ).toBe("false");
+  });
+
+  it("closes on Escape and returns focus to the card", () => {
+    render({ agents: [agent("a", "/repo/a")], ...plain });
+    openPanel();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    const trigger = container.querySelector<HTMLButtonElement>("[data-live-agents-open]")!;
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("clears done and completed agents from the panel's header", () => {
+    const onDismiss = vi.fn();
+    const done = agent("d", "/repo/a", { done: true });
+    const completed = agent("c", "/repo/a", { done: true, seen: true });
+    render({ agents: [agent("a", "/repo/a"), done, completed], onDismiss, ...plain });
+    const overlay = openPanel();
+    const button = Array.from(overlay.querySelectorAll("button")).find(
+      (b) => b.textContent === "Clear finished",
+    )!;
+    act(() => button.click());
+    expect(onDismiss.mock.calls).toEqual([[done], [completed]]);
+  });
+
+  it("puts an opened finished run in Completed, not Done (L-485)", () => {
+    render({
+      agents: [
+        agent("d", "/repo/a", { done: true }),
+        agent("c", "/repo/b", { done: true, seen: true }),
+      ],
+      ...plain,
+    });
+    const overlay = openPanel();
+    const ids = (key: string) =>
+      Array.from(
+        overlay.querySelectorAll<HTMLElement>(`[data-working-column="${key}"] [data-live-agent-card]`),
+      ).map((card) => card.dataset.liveAgentCard);
+    expect(ids("done")).toEqual(["d"]);
+    expect(ids("completed")).toEqual(["c"]);
+    expect(overlay.querySelector('[data-live-agent-card="c"]')?.textContent).toContain("Completed");
+  });
+
+  it("shows a chat's saved label in accent in the panel (L-454)", () => {
+    labels.set("a-1", "Scoring policy");
+    render({ agents: [agent("a-1", "/repo/a"), agent("a-2", "/repo/a")], ...plain });
+    const overlay = openPanel();
+    const first = overlay.querySelector('[data-live-agent-card="a-1"]');
+    expect(first?.textContent).toContain("Scoring policy");
+    expect(first?.querySelector(".session-label-text")).not.toBeNull();
+    expect(overlay.querySelector('[data-live-agent-card="a-2"]')?.textContent).toContain(
+      "Agent a-2",
+    );
+  });
+
+  it("dismisses one card without opening it (L-150)", () => {
     const onSelect = vi.fn();
     const onDismiss = vi.fn();
     const done = agent("b", "/repo/b", { done: true, activity: "Done" });
-    render({
-      agents: [agent("a", "/repo/a"), done],
-      onSelect,
-      onDismiss,
-      groupLabels: {},
-      groupColors: {},
-      groupCustomColors: {},
-      groupMascots: {},
-    });
-
+    render({ agents: [agent("a", "/repo/a"), done], onSelect, onDismiss, ...plain });
+    const overlay = openPanel();
     act(() =>
-      container
-        .querySelector<HTMLButtonElement>(
-          'button[aria-label="Dismiss Agent b from Working"]',
-        )!
+      overlay
+        .querySelector<HTMLButtonElement>('button[aria-label="Dismiss Agent b from Working"]')!
         .click(),
     );
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith(done);
@@ -158,42 +251,37 @@ describe("LiveAgentsPreview", () => {
         agent("a", "/repo/a"),
         agent("b", "/repo/b", { done: true, activity: "Done", durationMs: 96_000, finishedAt }),
       ],
-      groupLabels: {},
-      groupColors: {},
-      groupCustomColors: {},
-      groupMascots: {},
+      ...plain,
     });
-    const card = container.querySelector<HTMLButtonElement>('[data-live-agent-card="b"]')!;
+    const overlay = openPanel();
+    const card = overlay.querySelector<HTMLButtonElement>('[data-live-agent-card="b"]')!;
     expect(card.textContent).toContain("Today, 5am");
     expect(card.textContent).toContain("1m 36s");
     expect(card.getAttribute("aria-label")).toContain("Finished Today, 5am");
-    const working = container.querySelector<HTMLButtonElement>('[data-live-agent-card="a"]')!;
+    const working = overlay.querySelector<HTMLButtonElement>('[data-live-agent-card="a"]')!;
     expect(working.getAttribute("aria-label")).not.toContain("Finished");
   });
 
-  it("has no dismiss button without a handler", () => {
+  it("has no dismiss buttons without a handler", () => {
     render({
-      agents: [agent("a", "/repo/a"), agent("b", "/repo/b")],
-      groupLabels: {},
-      groupColors: {},
-      groupCustomColors: {},
-      groupMascots: {},
+      agents: [agent("a", "/repo/a"), agent("b", "/repo/b", { done: true })],
+      ...plain,
     });
+    const overlay = openPanel();
     expect(container.querySelector('button[aria-label^="Dismiss"]')).toBeNull();
+    expect(overlay.querySelector('button[aria-label^="Dismiss"]')).toBeNull();
+    expect(overlay.textContent).not.toContain("Clear finished");
   });
 
   it("keeps elapsed timers out of its live region", () => {
-    render({
-      agents: [agent("a", "/repo/a"), agent("b", "/repo/b")],
-      groupLabels: {},
-      groupColors: {},
-      groupCustomColors: {},
-      groupMascots: {},
-    });
-
+    render({ agents: [agent("a", "/repo/a"), agent("b", "/repo/b")], ...plain });
     const liveRegion = container.querySelector('[aria-live="polite"]')!;
     expect(liveRegion.textContent).toBe("2 working agents");
-    expect(liveRegion.textContent).not.toMatch(/\d+s/);
     expect(container.querySelector("[role=status]")).toBeNull();
+  });
+
+  it("renders nothing without agents", () => {
+    render({ agents: [], ...plain });
+    expect(container.querySelector("[data-live-agents-preview]")).toBeNull();
   });
 });

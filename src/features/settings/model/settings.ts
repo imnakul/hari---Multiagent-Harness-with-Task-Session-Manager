@@ -557,6 +557,12 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     keywords: "glass tint blur wallpaper acrylic strength",
   },
   {
+    id: "glass-by-area",
+    section: "appearance",
+    label: "Glass by area",
+    keywords: "glass tint sidebar main chat cards panels frosted area preset",
+  },
+  {
     id: "windows-wallpaper",
     section: "appearance",
     label: "Windows wallpaper",

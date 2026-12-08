@@ -1016,6 +1016,8 @@ function ShareBubble({
  * Fork (Hari, L-301): under every message, as under a chat reply. L-330: Copy
  * and Save only (Add to notes, Add task and Pin are in the hold menu), with
  * the day and time beside them, on the message's own side.
+ * L-488: under the computer's messages the time is at the left and the
+ * buttons at the right, Copy last at the edge.
  */
 function MessageActions({
   row,
@@ -1057,22 +1059,25 @@ function MessageActions({
     }
   };
   const time = (
-    <Text style={styles.meta} numberOfLines={1}>
+    <Text style={[styles.meta, !mine && styles.metaTheirs]} numberOfLines={1}>
       {stamp}
     </Text>
   );
+  const copy = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={copied ? "Copied" : "Copy"}
+      hitSlop={6}
+      onPress={() => void copyAll()}
+      style={({ pressed }) => [styles.messageAction, pressed && styles.messageActionPressed]}
+    >
+      <Icon name={copied ? "check" : "copy"} size={16} color={tint} />
+    </Pressable>
+  );
   return (
     <View style={[styles.messageActions, mine && styles.messageActionsMine]}>
-      {mine ? time : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={copied ? "Copied" : "Copy"}
-        hitSlop={6}
-        onPress={() => void copyAll()}
-        style={({ pressed }) => [styles.messageAction, pressed && styles.messageActionPressed]}
-      >
-        <Icon name={copied ? "check" : "copy"} size={16} color={tint} />
-      </Pressable>
+      {time}
+      {mine ? copy : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={saved ? "Unsave" : "Save"}
@@ -1086,7 +1091,7 @@ function MessageActions({
       >
         <Icon name="bookmark" size={16} color={saved ? colors.accent : tint} />
       </Pressable>
-      {mine ? null : time}
+      {mine ? null : copy}
     </View>
   );
 }
@@ -1415,6 +1420,8 @@ const useStyles = themedStyles((colors) => ({
   messageAction: { padding: 4, borderRadius: 6 },
   // Fork (Hari, L-330): under the message, on its side.
   messageActionsMine: { justifyContent: "flex-end" },
+  // L-488: the computer's message: time at the left, its buttons pushed right.
+  metaTheirs: { marginRight: "auto", paddingLeft: 8 },
   directions: {
     flexDirection: "row",
     alignItems: "center",

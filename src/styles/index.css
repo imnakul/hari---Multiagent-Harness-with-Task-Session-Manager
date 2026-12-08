@@ -214,6 +214,13 @@ html.popover-highlight-invert
   --popover-highlight-opacity: 10%;
   --app-wallpaper-opacity: 0.4;
   --window-glass-tint-opacity: 0%;
+  /* Fork (L-483): per-area tints, set from Glass strength by area. */
+  --window-glass-tint-sidebar: var(--window-glass-tint-opacity);
+  --window-glass-tint-main: var(--window-glass-tint-opacity);
+  --window-glass-tint-cards: var(--window-glass-tint-opacity);
+  --window-glass-blur-sidebar: 0px;
+  --window-glass-blur-main: 0px;
+  --window-glass-blur-cards: 0px;
   --window-wallpaper-blur: 0px;
   --window-wallpaper-scale: 1;
   --motion-reorder-duration: 160ms;
@@ -702,12 +709,12 @@ html.is-windows .sidebar-glass {
     linear-gradient(
       color-mix(
         in srgb,
-        var(--color-background-base) var(--window-glass-tint-opacity),
+        var(--color-background-base) var(--window-glass-tint-sidebar),
         transparent
       ),
       color-mix(
         in srgb,
-        var(--color-background-base) var(--window-glass-tint-opacity),
+        var(--color-background-base) var(--window-glass-tint-sidebar),
         transparent
       )
     ),
@@ -925,7 +932,7 @@ html.is-windows.has-app-wallpaper.layout-inset.has-native-glass:not(.theme-light
 html.is-windows.has-app-wallpaper .inset-card {
   background: color-mix(
     in srgb,
-    var(--inset-panel) var(--window-glass-tint-opacity),
+    var(--inset-panel) var(--window-glass-tint-cards),
     transparent
   );
   box-shadow: none;
@@ -2360,12 +2367,12 @@ html.is-windows.glass-body .body-glass {
     linear-gradient(
       color-mix(
         in srgb,
-        var(--color-background-base) var(--window-glass-tint-opacity),
+        var(--color-background-base) var(--window-glass-tint-main),
         transparent
       ),
       color-mix(
         in srgb,
-        var(--color-background-base) var(--window-glass-tint-opacity),
+        var(--color-background-base) var(--window-glass-tint-main),
         transparent
       )
     ),
@@ -2383,11 +2390,93 @@ html.is-windows.has-app-wallpaper .sidebar-glass,
 html.is-windows.has-app-wallpaper.glass-body .body-glass {
   background: color-mix(
     in srgb,
-    var(--color-background-base) var(--window-glass-tint-opacity),
+    var(--color-background-base) var(--window-glass-tint-sidebar),
     transparent
   );
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+html.is-windows.has-app-wallpaper.glass-body .body-glass {
+  background: color-mix(
+    in srgb,
+    var(--color-background-base) var(--window-glass-tint-main),
+    transparent
+  );
+}
+
+/* Fork (L-483): an area frostier than the weakest one blurs the wallpaper
+   behind it a little more. The class is on only while that area's extra blur
+   is above zero, so no blur layer exists when every area agrees. */
+html.is-windows.has-app-wallpaper.glass-blur-sidebar:not(.glass-field) .sidebar-glass {
+  -webkit-backdrop-filter: blur(var(--window-glass-blur-sidebar));
+  backdrop-filter: blur(var(--window-glass-blur-sidebar));
+}
+
+html.is-windows.has-app-wallpaper.glass-body.glass-blur-main:not(.glass-field) .body-glass {
+  -webkit-backdrop-filter: blur(var(--window-glass-blur-main));
+  backdrop-filter: blur(var(--window-glass-blur-main));
+}
+
+html.is-windows.has-app-wallpaper.glass-blur-cards:not(.glass-field) .inset-card {
+  -webkit-backdrop-filter: blur(var(--window-glass-blur-cards));
+  backdrop-filter: blur(var(--window-glass-blur-cards));
+}
+
+/* Fork (L-483): the glass field. When glass varies across the window over a
+   custom wallpaper, `GlassField` draws the tint and two extra-blurred
+   wallpaper copies, each masked by the strength map, so stronger and weaker
+   glass fade into each other. The surfaces then stay clear so the tint is not
+   applied twice. */
+.app-glass-field {
+  display: none;
+}
+
+html.is-windows.has-app-wallpaper .app-shell > .app-glass-field {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.app-glass-field-blur,
+.app-glass-field-tint {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.app-glass-field-blur {
+  background-image: var(--app-wallpaper-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: var(--app-wallpaper-opacity);
+  transform: scale(var(--window-wallpaper-scale));
+  transform-origin: center;
+}
+
+/* A live wallpaper is a video: copying it would decode it three times, so
+   over a video only the tint varies. */
+html.has-wallpaper-video .app-glass-field-blur {
+  display: none;
+}
+
+.app-glass-field-tint {
+  background: var(--color-background-base);
+}
+
+html.glass-field.is-windows.has-app-wallpaper .sidebar-glass,
+html.glass-field.is-windows.has-app-wallpaper.glass-body .body-glass,
+html.glass-field.is-windows.has-app-wallpaper .inset-card {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* In-app surfaces (board columns, cards, sticky table headers) reuse the
@@ -5225,7 +5314,8 @@ html.layout-inset.theme-light .dialog-scrim {
 /* ── Fork (L-443): look experiments, each behind html.fx-<key> ── */
 @keyframes fx-drift { from { transform: scale(calc(var(--window-wallpaper-scale) * 1.04)) translate3d(-1%, -1%, 0); } to { transform: scale(calc(var(--window-wallpaper-scale) * 1.1)) translate3d(1%, 1%, 0); } }
 html.fx-wallpaperDrift.is-windows.has-app-wallpaper .app-shell::after,
-html.fx-wallpaperDrift.is-windows.has-app-wallpaper .app-shell > .app-wallpaper-video { animation: fx-drift 90s ease-in-out infinite alternate; will-change: transform; }
+html.fx-wallpaperDrift.is-windows.has-app-wallpaper .app-shell > .app-wallpaper-video,
+html.fx-wallpaperDrift.is-windows.has-app-wallpaper .app-glass-field-blur { animation: fx-drift 90s ease-in-out infinite alternate; will-change: transform; }
 /* Slideshow cross-fade (L-448): the outgoing picture is copied into a layer
    just under ::after (same z-index, earlier in the tree), ::after hides at
    once behind it, takes the new picture, then both fade at the same time. No

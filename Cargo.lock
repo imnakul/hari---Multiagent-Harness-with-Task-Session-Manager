@@ -1986,7 +1986,7 @@ dependencies = [
 
 [[package]]
 name = "hari"
-version = "0.16.93"
+version = "0.16.96"
 dependencies = [
  "arboard",
  "base64 0.22.1",

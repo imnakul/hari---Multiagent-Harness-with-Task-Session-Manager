@@ -3,6 +3,7 @@ import {
   persistWallpaper,
   retainManagedWallpaper,
 } from "../../../platform/tauri/fs";
+import { loadGlassMode, notifyGlassChange } from "./glassField";
 import { HAS_NATIVE_GLASS, IS_LINUX, IS_MAC, IS_WINDOWS } from "../../../platform/tauri/platform";
 import { hslToRgb, isHexColor, type Rgb } from "../../../shared/lib/colorUtils";
 import { readFlag, writeFlag } from "./storageFlags";
@@ -1328,6 +1329,10 @@ export function applyWindowGlassStrength(value: number): number {
     "--window-glass-tint-opacity",
     `${Math.round(next * 0.3)}%`,
   );
+  applyWindowGlassAreaTints(
+    next,
+    loadGlassMode() === "area" ? loadWindowGlassAreas() : WINDOW_GLASS_AREAS_FOLLOW,
+  );
   root.style.setProperty(
     "--window-wallpaper-blur",
     `${Math.round(next * 0.36)}px`,
@@ -1337,6 +1342,121 @@ export function applyWindowGlassStrength(value: number): number {
     String(1 + next * 0.0005),
   );
   return next;
+}
+
+/* Fork (L-483): Glass strength by area. Each area (sidebar, main area, cards)
+   either follows the main Glass strength slider (null) or keeps its own
+   strength, which sets both its tint and its blur. The wallpaper itself is
+   blurred to the weakest area; a frostier area adds its own backdrop blur on
+   top, and only while it is frostier (no blur layer when every area agrees).
+   Without a custom wallpaper the blur is Windows' own, so only tint varies. */
+export type WindowGlassArea = "sidebar" | "main" | "cards";
+export type WindowGlassAreas = Record<WindowGlassArea, number | null>;
+export const WINDOW_GLASS_AREAS: readonly WindowGlassArea[] = [
+  "sidebar",
+  "main",
+  "cards",
+];
+export const WINDOW_GLASS_AREAS_FOLLOW: WindowGlassAreas = {
+  sidebar: null,
+  main: null,
+  cards: null,
+};
+export type WindowGlassPreset = "even" | "frosted-sidebar" | "frosted-main";
+/** One-tap looks. "even" puts every area back in step with the main slider. */
+export const WINDOW_GLASS_PRESETS: Record<WindowGlassPreset, WindowGlassAreas> = {
+  even: WINDOW_GLASS_AREAS_FOLLOW,
+  "frosted-sidebar": { sidebar: 70, main: 10, cards: 15 },
+  "frosted-main": { sidebar: 10, main: 60, cards: 60 },
+};
+const WINDOW_GLASS_AREAS_KEY = "hari.windowGlassAreas.v1";
+
+function areaValue(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.round(clamp(value, WINDOW_GLASS_STRENGTH_MIN, WINDOW_GLASS_STRENGTH_MAX))
+    : null;
+}
+
+export function normalizeWindowGlassAreas(value: unknown): WindowGlassAreas {
+  const record =
+    value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+  return {
+    sidebar: areaValue(record.sidebar),
+    main: areaValue(record.main),
+    cards: areaValue(record.cards),
+  };
+}
+
+export function loadWindowGlassAreas(): WindowGlassAreas {
+  try {
+    const raw = localStorage.getItem(WINDOW_GLASS_AREAS_KEY);
+    return raw ? normalizeWindowGlassAreas(JSON.parse(raw)) : WINDOW_GLASS_AREAS_FOLLOW;
+  } catch {
+    return WINDOW_GLASS_AREAS_FOLLOW;
+  }
+}
+
+export function saveWindowGlassAreas(areas: WindowGlassAreas) {
+  try {
+    const next = normalizeWindowGlassAreas(areas);
+    if (WINDOW_GLASS_AREAS.every((area) => next[area] == null)) {
+      localStorage.removeItem(WINDOW_GLASS_AREAS_KEY);
+    } else {
+      localStorage.setItem(WINDOW_GLASS_AREAS_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // private mode / quota
+  }
+}
+
+/** The preset the areas match, or null for a custom mix. */
+export function matchWindowGlassPreset(
+  areas: WindowGlassAreas,
+): WindowGlassPreset | null {
+  for (const [id, preset] of Object.entries(WINDOW_GLASS_PRESETS)) {
+    if (WINDOW_GLASS_AREAS.every((area) => preset[area] === areas[area])) {
+      return id as WindowGlassPreset;
+    }
+  }
+  return null;
+}
+
+/** Each area's glass strength: its own, or the main slider's. */
+export function windowGlassAreaStrengths(
+  strength: number,
+  areas: WindowGlassAreas,
+): Record<WindowGlassArea, number> {
+  const pick = (area: WindowGlassArea) =>
+    Math.round(
+      clamp(areas[area] ?? strength, WINDOW_GLASS_STRENGTH_MIN, WINDOW_GLASS_STRENGTH_MAX),
+    );
+  return { sidebar: pick("sidebar"), main: pick("main"), cards: pick("cards") };
+}
+
+/**
+ * Sets one tint and one extra blur per area, and blurs the wallpaper to the
+ * weakest area. An area that follows uses `strength`.
+ */
+export function applyWindowGlassAreaTints(
+  strength: number,
+  areas: WindowGlassAreas,
+) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  const strengths = windowGlassAreaStrengths(strength, areas);
+  const base = Math.min(...WINDOW_GLASS_AREAS.map((area) => strengths[area]));
+  root.style.setProperty("--window-wallpaper-blur", `${Math.round(base * 0.36)}px`);
+  root.style.setProperty("--window-wallpaper-scale", String(1 + base * 0.0005));
+  for (const area of WINDOW_GLASS_AREAS) {
+    root.style.setProperty(
+      `--window-glass-tint-${area}`,
+      `${Math.round(strengths[area] * 0.3)}%`,
+    );
+    const extra = Math.round((strengths[area] - base) * 0.36);
+    root.style.setProperty(`--window-glass-blur-${area}`, `${extra}px`);
+    root.classList.toggle(`glass-blur-${area}`, extra > 0);
+  }
+  notifyGlassChange();
 }
 /**
  * The theme on the page. The native tint reads this rather than storage:

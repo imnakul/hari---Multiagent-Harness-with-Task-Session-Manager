@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fork (Hari, L-482): the rename tool that turned the upstream app into Hari.
+// Fork (Hari, L-491): the rename tool that turned the upstream app into Hari.
 // Run it after every upstream merge so incoming code takes Hari's names
 // (monocode2harimigration.md, section 7). It is one of the few files allowed
 // to hold the former names, because it has to match them.

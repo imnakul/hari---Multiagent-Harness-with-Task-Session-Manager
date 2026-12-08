@@ -3,6 +3,61 @@
 Working roadmap for the personal fork. The north star first, the ladder to reach it second,
 current state third, and suggestions/quick wins on top at the end.
 
+## Scheduled prompts from the phone and desktop — planned 2026-12-07
+
+**Why:** the 5-hour usage limit often runs out late at night. We want to line up work for
+when the limit resets (say 5 am) and have it run even if the computer is hibernating.
+
+**Phase 1 — what it does**
+
+- **Schedule from Hari.** A Schedule screen on the phone works like the composer: pick the
+  project, then an existing session or a new one, the provider, model and account, write the
+  prompt, and choose a date and time. Several schedules can be waiting at once. Each can be
+  edited or deleted until it runs.
+- **At the set time, from the phone:**
+  - If the computer is on and Hari is reachable, Hari asks it to run the job: open the
+    session (or create the new one in the chosen project) and send the prompt.
+  - If the computer is off (hibernated), Hari sends Wake-on-LAN, waits for Hari to come
+    back (Launch on startup brings it up in the tray), then sends the job the same way.
+  - Hari uses an exact Android alarm so it fires on time while the phone is idle.
+- **Desktop: a Scheduled button in the title bar**, beside the phone icon. It opens a drop-down
+  panel listing every waiting schedule (time, project, session, a line of the prompt), with
+  **+** to add one and Edit / Delete on each. The add / edit form reuses the composer's
+  pickers. Schedules made on either side show on both.
+- **Runs once.** No retries and no repeat loops in phase 1. If the job can't be sent (the
+  computer never woke, the limit is still hit, the session is busy), the schedule is marked
+  failed and the phone and the desktop bell say why. When the job ends, auto-hibernate puts
+  the computer back to sleep as usual.
+- **Monitor stays off** during a scheduled run started by a wake, so nobody is woken up.
+
+**How it fits what exists**
+
+- Wake-on-LAN (L-475, the Wake computer tile), Launch on startup (L-314), Monitor off (L-280)
+  and Hibernate when idle (L-292) are reused as they are.
+- The schedules list lives on the computer and is mirrored on the phone. A schedule made on
+  the phone while the computer is off waits in Hari's outbox (as Share does) and is handed
+  over once the computer is reachable. Whichever side runs a job first marks it done, so it is
+  never sent twice.
+
+**Limits we accept**
+
+- We only hibernate (never shut down), so the computer resumes with Hari already running.
+  After a full shutdown Hari would only start after a Windows sign-in.
+- Wake-on-LAN only reaches the computer while the phone is on the home Wi-Fi at that time
+  (the Airtel Nokia Beacon router has no remote Wake-on-LAN and the line is likely behind
+  CGNAT).
+
+**Later (not phase 1)**
+
+- The computer sets its own Windows wake timer for schedules made on the desktop, so the phone
+  is not needed (wake timers work from hibernate and are enabled on this PC; they do not work
+  from a full shutdown).
+- "When this account's limit resets" as a time choice, instead of a fixed clock time.
+- Check-ins for remote access: the computer wakes itself every few hours, checks for waiting
+  work or a "stay awake" request, and hibernates again if there is none. A smart plug or an
+  old phone left at home are the instant-wake alternatives.
+- Retries when the limit is still hit at the set time.
+
 ## Hari link: always-open stream, Share, then a cloud mailbox — planned 2026-11-14
 
 Spec: [hari-link-stream-plan.md](specs/hari-link-stream-plan.md) (Draft).

@@ -191,9 +191,13 @@ fn adopt_copies_missing_skills_to_home_and_syncs_them_out() {
     assert_eq!(report.adopted, vec!["only-codex", "shared"]);
     assert!(home.join(".agents/skills/only-codex/SKILL.md").is_file());
     assert!(home.join(".agents/skills/shared/SKILL.md").is_file());
-    // The claude folder gets the codex-only skill; its identical copy is untouched.
+    // The claude folder links to both: a new link, and its identical copy
+    // swapped for a link.
     assert!(home.join(".claude/skills/only-codex/SKILL.md").is_file());
-    assert_eq!(report.copied, vec!["only-codex"]);
+    assert!(is_link(&home.join(".claude/skills/only-codex")));
+    assert!(is_link(&home.join(".claude/skills/shared")));
+    assert_eq!(report.linked, vec!["only-codex", "shared"]);
+    assert!(report.copied.is_empty());
     assert!(report.edited_outside.is_empty());
 }
 
@@ -208,26 +212,91 @@ fn adopt_reports_differing_copies_instead_of_choosing() {
 }
 
 #[test]
-fn sync_refreshes_a_target_it_wrote_and_leaves_an_edited_one_alone() {
+fn sync_links_provider_folders_to_the_home_copy() {
     let home = scratch();
     let home_file = skill(&home, ".agents/skills", "plan", "Version one");
+    let report = sync_in(&home, false).unwrap();
+    assert_eq!(report.linked, vec!["plan"]);
+    let target = home.join(".claude/skills/plan");
+    assert!(is_link(&target));
+
+    // An edit at home is seen through the link; a second sync changes nothing.
+    std::fs::write(
+        &home_file,
+        "---
+name: plan
+description: v2
+---
+v2
+",
+    )
+    .unwrap();
+    assert!(std::fs::read_to_string(target.join("SKILL.md"))
+        .unwrap()
+        .contains("v2"));
+    let report = sync_in(&home, false).unwrap();
+    assert!(report.linked.is_empty() && report.copied.is_empty());
+    assert!(duplicates_in(&home, &home).identical.is_empty());
+}
+
+#[test]
+fn sync_swaps_a_copy_it_wrote_for_a_link_and_leaves_an_edited_one() {
+    let home = scratch();
+    let home_file = skill(&home, ".agents/skills", "plan", "Version one");
+    // An older Hari copied instead of linking, then home changed.
+    let target = home.join(".claude/skills/plan");
+    copy_dir_replacing(&home.join(".agents/skills/plan"), &target).unwrap();
+    let mut manifest = BTreeMap::new();
+    manifest.insert(norm(&target), folder_hash(&target).unwrap());
+    write_manifest(&home, &manifest).unwrap();
+    std::fs::write(
+        &home_file,
+        "---
+name: plan
+description: v2
+---
+v2
+",
+    )
+    .unwrap();
+    let report = sync_in(&home, false).unwrap();
+    assert_eq!(report.linked, vec!["plan"]);
+    assert!(is_link(&target));
+    assert!(std::fs::read_to_string(target.join("SKILL.md"))
+        .unwrap()
+        .contains("v2"));
+
+    // A copy someone edited stays a real folder.
+    skill(&home, ".agents/skills", "mine", "Home text");
+    skill(&home, ".claude/skills", "mine", "Edited in Claude");
+    let report = sync_in(&home, false).unwrap();
+    assert_eq!(report.edited_outside, vec!["mine"]);
+    assert!(!is_link(&home.join(".claude/skills/mine")));
+}
+
+#[test]
+fn sync_removes_a_link_whose_home_skill_is_gone_and_keeps_the_users_links() {
+    let home = scratch();
+    skill(&home, ".agents/skills", "ship", "Ship it");
     sync_in(&home, false).unwrap();
-    let target = home.join(".claude/skills/plan/SKILL.md");
-    assert!(target.is_file());
-
-    // The home copy changes: the untouched target follows.
-    std::fs::write(&home_file, "---\nname: plan\ndescription: v2\n---\nv2\n").unwrap();
+    let link = home.join(".claude/skills/ship");
+    assert!(is_link(&link));
+    // Turned off at home: the link points nowhere until sync removes it.
+    let home_file = home.join(".agents/skills/ship/SKILL.md");
+    set_enabled_in(&home, &text(&home_file), false).unwrap();
     let report = sync_in(&home, false).unwrap();
-    assert_eq!(report.copied, vec!["plan"]);
-    assert!(std::fs::read_to_string(&target).unwrap().contains("v2"));
+    assert_eq!(report.removed_links, vec!["ship"]);
+    assert!(std::fs::symlink_metadata(&link).is_err());
 
-    // Someone edits the target, then the home copy changes again.
-    std::fs::write(&target, "---\nname: plan\ndescription: mine\n---\nmine\n").unwrap();
-    std::fs::write(&home_file, "---\nname: plan\ndescription: v3\n---\nv3\n").unwrap();
+    // A broken link the user made elsewhere is left alone.
+    let elsewhere = home.join("other/gone");
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    let theirs = home.join(".claude/skills/theirs");
+    link_dir(&elsewhere, &theirs).unwrap();
+    std::fs::remove_dir_all(&elsewhere).unwrap();
     let report = sync_in(&home, false).unwrap();
-    assert_eq!(report.edited_outside, vec!["plan"]);
-    assert!(report.copied.is_empty());
-    assert!(std::fs::read_to_string(&target).unwrap().contains("mine"));
+    assert!(report.removed_links.is_empty());
+    assert!(is_link(&theirs));
 }
 
 #[test]
@@ -329,12 +398,11 @@ fn turning_off_everywhere_rolls_back_when_one_copy_cannot_move() {
 fn sync_does_not_bring_back_a_provider_copy_that_is_off() {
     let home = scratch();
     skill(&home, ".agents/skills", "ship", "Ship it");
-    sync_in(&home, false).unwrap();
-    let target = home.join(".claude/skills/ship/SKILL.md");
-    assert!(target.is_file());
+    // A real copy in the claude folder, from before links.
+    let target = skill(&home, ".claude/skills", "ship", "Ship it");
     set_enabled_in(&home, &text(&target), false).unwrap();
     sync_in(&home, false).unwrap();
-    assert!(!target.exists());
+    assert!(std::fs::symlink_metadata(home.join(".claude/skills/ship")).is_err());
 }
 
 #[test]

@@ -1,4 +1,5 @@
 import { homeDir } from "../../../../platform/tauri/fs";
+import { catalogProviderAccount } from "../../../../features/providers/model/providerAccounts";
 import {
   setHarnessModels,
   type AgentModel,
@@ -220,12 +221,17 @@ const EFFORT_LABELS: Record<string, string> = {
 };
 
 let inflight: Promise<void> | null = null;
+/** Which account the in-flight read uses; a new Default starts a fresh one. */
+let inflightAccount: string | undefined;
 
 export function refreshClaudeCatalog(): Promise<void> {
-  if (inflight) return inflight;
-  inflight = discoverClaudeModels()
+  const account = catalogProviderAccount("claude");
+  if (inflight && inflightAccount === account?.id) return inflight;
+  inflightAccount = account?.id;
+  const run: Promise<void> = discoverClaudeModels()
     .then((models) => {
-      if (models.length > 0) setHarnessModels("claude", models);
+      // A newer read for another account replaces this one.
+      if (models.length > 0 && inflight === run) setHarnessModels("claude", models);
     })
     .catch((error: unknown) => {
       // Warn, not debug: a failure here decays into a stale fallback list
@@ -236,9 +242,10 @@ export function refreshClaudeCatalog(): Promise<void> {
       );
     })
     .finally(() => {
-      inflight = null;
+      if (inflight === run) inflight = null;
     });
-  return inflight;
+  inflight = run;
+  return run;
 }
 
 export async function discoverClaudeModels(
@@ -308,7 +315,8 @@ async function discoverViaListModels(
       path,
       buildClaudeSpawnArgs({ isolated: true, sessionId }),
       cwd,
-      undefined,
+      // Fork (L-481): the Default account's plan decides which models exist.
+      catalogProviderAccount("claude"),
       "claude",
     );
     await writeChild(

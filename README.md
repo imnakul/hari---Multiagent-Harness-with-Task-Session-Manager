@@ -45,7 +45,7 @@ See [the migration record](monocode2harimigration.md#5-your-data-the-one-time-im
 
 The list below groups everything Hari has. Each `L-` number is a row in
 [`docs/LOCAL-FEATURES.md`](docs/LOCAL-FEATURES.md), which records how it works, its tests and its
-history (L-01 to L-482).
+history (L-01 to L-491).
 
 ### Agents and providers
 
@@ -61,13 +61,15 @@ history (L-01 to L-482).
   (L-62, L-63, L-67, L-68).
 - **Several accounts per provider** (Claude, Codex, Devin): pick the account in the model picker,
   continue a chat on another account, and see every account's usage at once (L-85, L-92, L-96, L-102,
-  L-196, L-368).
+  L-196, L-368). A starred **Default account** is used for new chats and model lists, and **Sign in
+  again** replaces an account's login (L-481).
 - Model picker: free and locked models, one-click provider switch, the newest model always listed,
   live catalogs (L-33, L-205, L-211, L-263, L-455).
 - Real reasons when a provider is missing or a model list fails, with a retry hint; a light provider
   check at start-up (L-18, L-32, L-73).
 - Import existing CLI history (Claude, Codex, OpenCode, Z Code, Antigravity, Cline) and resume it
-  (L-16, L-61, L-64, L-71, L-81).
+  (L-16, L-61, L-64, L-71, L-81). A chat whose history the provider deleted can still be continued
+  (L-484).
 - Per-chat "Allow for this chat" approvals that never fire on their own in Plan mode or after Stop
   (L-20, L-21); model and permission changes apply to a running Claude chat (L-22).
 - Codex MCP forms with validation (L-23); Codex `code-mode-host` handled on Windows.
@@ -112,6 +114,8 @@ history (L-01 to L-482).
 - Inset layout with project slots, a Views list (Settings, Session Manager, more), foldable sidebar
   sections, list/grid views and a Working dock with run status (L-131, L-132, L-148, L-150, L-378,
   L-454, L-470–L-472).
+- **Working row and panel**: one sidebar row as soon as an agent works, opening a panel with
+  Working, Done and Completed columns (L-482, L-485).
 - Minimal mode (L-318); rounded window corners (L-434); Windows menu bar with Toggle Menu Bar (L-02).
 - Files and sessions open in the current tab or a new one, your choice (L-45); files outside the
   project open from related projects (L-369).
@@ -144,7 +148,8 @@ history (L-01 to L-482).
 - **MCP manager**: enable/disable, add, test and preset servers for Claude Code, Codex, OpenCode and
   Antigravity, per project; Claude tools off until switched on per project (L-59, L-111, L-272,
   L-362, L-473).
-- **Skills manager**: cards, steps, turn off by moving, home sync, Fix duplicates (L-17, L-474).
+- **Skills manager**: cards, steps, turn off by moving, home sync (provider folders link to the home
+  copy), Fix duplicates (L-17, L-474).
 - **Aside link**: Aside's side-panel chats are answered by Hari's CLIs, one conversation per chat
   (L-274, L-283, L-449).
 
@@ -173,6 +178,8 @@ history (L-01 to L-482).
   Scanlines / Haze effects and window blur (L-09, L-48, L-445, L-448, L-463, L-464).
 - Themes and accent, light-mode brightness, selected text in the accent, interface and terminal fonts
   (L-139, L-142, L-245, L-400).
+- **Glass by area or by screen**: set the glass strength per part of the window or per screen
+  (L-483).
 - One gliding highlight across menus, lists, cards and the model picker; Spotlight while writing;
   accent hover experiment (L-10, L-36, L-52, L-55, L-129, L-447, L-458, L-462).
 - Focused-pane styles and an idle cover (L-137, L-184, L-185).
@@ -201,7 +208,11 @@ history (L-01 to L-482).
 - **Always-open link** to the desktop over QUIC with mutually authenticated TLS, outboxes so nothing
   is lost (L-277, L-310).
 - Chats, Sakhas, projects and a read-only Session overview; chat labels, bookmarks and the pinned strip;
-  Tabs layout with a Recent tab and grouped projects (L-412–L-427, L-450, L-452, L-453, L-479).
+  Tabs layout with a Recent tab grouped by Needs attention / Running / Done / Others, grouped projects,
+  an aligned header pill, and reply and Share footers with Copy last (L-412–L-427, L-450, L-452, L-453,
+  L-479, L-486–L-488).
+- **Several computers**: stay paired with a PC and a laptop and switch between them in
+  Settings → Computers (L-480).
 - **Share**: send anything to the desktop, from the Control Center tile, app shortcuts, a screenshot,
   or the share sheet (L-279, L-316, L-317, L-330, L-366, L-406–L-409, L-411, L-414, L-418).
 - **Computer hub**: stats and control of the desktop, Wake-on-LAN and a Quick Settings tile, sound and
@@ -219,7 +230,7 @@ history (L-01 to L-482).
 
 ## Versions and releases
 
-Versions are `MAJOR.MINOR.BUILD` (Hari started at **0.16.93**). Every push to `main` raises BUILD and
+Versions are `MAJOR.MINOR.BUILD` (Hari started at **0.16.96**). Every push to `main` raises BUILD and
 publishes a Windows installer and an Android APK. Put `#minor` or `#major` in a commit message, or pick
 it when running the workflow by hand, for a bigger step. Details in
 [the migration record](monocode2harimigration.md#9-versions-and-releases).

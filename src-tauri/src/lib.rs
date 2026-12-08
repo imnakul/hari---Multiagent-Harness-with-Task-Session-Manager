@@ -399,7 +399,7 @@ pub fn run() {
     macos::register_spellcheck_default();
     #[cfg(windows)]
     windows::initialize().expect("Failed to initialize Windows process safety");
-    // Fork (Hari, L-480): before any window exists, so the WebView profile
+    // Fork (Hari, L-489): before any window exists, so the WebView profile
     // (localStorage) is imported with the rest.
     legacy_import::run(&context.config().identifier);
     let builder = tauri::Builder::default();

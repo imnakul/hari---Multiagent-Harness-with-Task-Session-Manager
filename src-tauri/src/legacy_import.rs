@@ -1,4 +1,4 @@
-//! Fork (Hari, L-480): one-time import of the data that builds released under
+//! Fork (Hari, L-489): one-time import of the data that builds released under
 //! the app's former name wrote, so an existing install keeps its chats,
 //! projects, Sakhas, settings and accounts after the move to Hari.
 //!

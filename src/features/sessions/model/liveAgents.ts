@@ -19,7 +19,10 @@ export type LiveAgent = {
   /** Fork (L-378): when a finished run ended (its start plus its duration). */
   finishedAt?: number;
   needsApproval: boolean;
+  /** Finished: in Done until the chat is opened, then in Completed. */
   done: boolean;
+  /** Fork (L-485): a finished run the user has opened since (Completed). */
+  seen: boolean;
 };
 
 /** Inbox discussions and orchestration workers have their own panels and
@@ -34,16 +37,24 @@ export function liveAgentsFromSessions(
   sessions: Session[],
   unseenFinishedIds: ReadonlySet<string> = new Set(),
   excludedIds: ReadonlySet<string> = new Set(),
+  /** Fork (L-485): chats seen working in this app run, kept once finished and read. */
+  completedIds: ReadonlySet<string> = new Set(),
 ): LiveAgent[] {
   return sessions
     .filter(
       (session) =>
         !excludedIds.has(session.id) &&
         isLiveAgentSession(session) &&
-        (isInFlightSession(session) || unseenFinishedIds.has(session.id)),
+        (isInFlightSession(session) ||
+          unseenFinishedIds.has(session.id) ||
+          completedIds.has(session.id)),
     )
     .map((session) =>
-      toLiveAgent(session, unseenFinishedIds.has(session.id)),
+      toLiveAgent(
+        session,
+        unseenFinishedIds.has(session.id),
+        completedIds.has(session.id),
+      ),
     )
     .sort(compareLiveAgents);
 }
@@ -93,12 +104,16 @@ export function formatFinishedAt(finishedAt: number, now: number): string {
   return `${day}, ${clockLabel(date)}`;
 }
 
-function toLiveAgent(session: Session, unseenFinished: boolean): LiveAgent {
+function toLiveAgent(
+  session: Session,
+  unseenFinished: boolean,
+  completed = false,
+): LiveAgent {
   const pending = session.blocks.find(
     (block) => block.approval && !block.approval.decided,
   );
   const pendingQuestion = session.pendingQuestion;
-  const done = unseenFinished && !isInFlightSession(session);
+  const done = (unseenFinished || completed) && !isInFlightSession(session);
   const activityBlock = pending ?? lastActivityBlock(session.blocks);
   return {
     id: session.id,
@@ -117,12 +132,14 @@ function toLiveAgent(session: Session, unseenFinished: boolean): LiveAgent {
     finishedAt: done ? turnFinishedAt(session.blocks) : undefined,
     needsApproval: Boolean(pending) || Boolean(pendingQuestion),
     done,
+    seen: done && !unseenFinished,
   };
 }
 
 function compareLiveAgents(a: LiveAgent, b: LiveAgent): number {
   if (a.needsApproval !== b.needsApproval) return a.needsApproval ? -1 : 1;
   if (a.done !== b.done) return a.done ? 1 : -1;
+  if (a.seen !== b.seen) return a.seen ? 1 : -1;
   return (
     (a.startedAt ?? Number.MAX_SAFE_INTEGER) -
     (b.startedAt ?? Number.MAX_SAFE_INTEGER)

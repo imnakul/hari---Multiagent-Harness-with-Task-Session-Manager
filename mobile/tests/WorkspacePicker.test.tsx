@@ -5,6 +5,7 @@ import { WorkspacePicker } from "@/features/connection/WorkspacePicker";
 
 const app = vi.hoisted(() => ({ os: "ios" }));
 vi.mock("expo-haptics", () => ({ selectionAsync: vi.fn() }));
+vi.mock("expo-router", () => ({ router: { push: vi.fn() } }));
 vi.mock("react-native", () => ({
   Platform: { get OS() { return app.os; } },
   StyleSheet: { create: (styles: object) => styles, hairlineWidth: 1 },

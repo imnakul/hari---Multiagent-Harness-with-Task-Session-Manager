@@ -11,9 +11,9 @@ const HARI_REPO = "imnakul/hari";
 /**
  * Android's build number, which must grow with every release.
  * Hari versions are MAJOR.MINOR.BUILD (scripts/bump-version.mjs):
- * 0.16.93 → 160093 (major·1000000 + minor·10000 + build).
+ * 0.16.96 → 160096 (major·1000000 + minor·10000 + build).
  * Builds from before that scheme (0.16.0-local27) keep their old numbers
- * (minor·10000 + patch·100 + local), so 0.16.0-local92 (160092) < 0.16.93.
+ * (minor·10000 + patch·100 + local), so 0.16.0-local95 (160095) < 0.16.96.
  */
 function versionCode(text) {
   const match = /^(\d+)\.(\d+)\.(\d+)(?:-local(\d+))?$/.exec(text);

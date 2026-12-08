@@ -7,6 +7,7 @@ import {
   Star,
   Zap,
 } from "../../../shared/ui/icons";
+import { useSessionAccountLabel } from "./useCompactModelLabels";
 import {
   Fragment,
   useEffect,
@@ -50,7 +51,7 @@ import {
 } from "../../../integrations/harness/core/availability";
 import { refreshHarnessCatalogs } from "../../../integrations/harness/core/registry";
 import {
-  providerAccounts,
+  providerAccountsDefaultFirst,
   selectedProviderAccountId,
   subscribeProviderAccounts,
   supportsProviderAccounts,
@@ -905,9 +906,14 @@ export function ModelPicker({
       </div>
     ) : null;
 
+  // Fork (L-481): the chat's account on the button, when the provider has two or more.
+  const triggerAccount = useSessionAccountLabel({
+    harness,
+    providerAccountId: providerAccount?.accountId,
+  });
   const accountChoices =
     open && providerAccount && supportsProviderAccounts(harness)
-      ? providerAccounts(harness)
+      ? providerAccountsDefaultFirst(harness)
       : [];
   const accountControls =
     providerAccount && accountChoices.length > 1 ? (
@@ -921,7 +927,7 @@ export function ModelPicker({
         <div
           role="group"
           aria-label={`${HARNESS_TITLE[harness]} account`}
-          className="flex flex-col gap-0.5"
+          className="flex gap-1"
         >
           {accountChoices.map((account) => {
             const selected = account.id === providerAccount.accountId;
@@ -935,12 +941,10 @@ export function ModelPicker({
                   dismiss(false);
                   providerAccount.onSelect(account.id);
                 }}
-                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] ${selected ? "bg-selection text-content" : "text-content/70 hover:bg-content/5"}`}
+                title={account.label}
+                className={`min-w-0 flex-1 truncate rounded-md px-2 py-1.5 text-center text-[12px] ${selected ? "bg-selection text-content" : "text-content/60 hover:bg-content/5"}`}
               >
-                <span className="min-w-0 flex-1 truncate">{account.label}</span>
-                {selected ? (
-                  <Check className="size-3.5 shrink-0" strokeWidth={2} />
-                ) : null}
+                {account.label}
               </button>
             );
           })}
@@ -966,7 +970,7 @@ export function ModelPicker({
     visibleTab !== "favorites" && visibleTab !== harness ? visibleTab : null;
   const switchAccounts =
     open && switchTab && providerAccount && supportsProviderAccounts(switchTab)
-      ? providerAccounts(switchTab)
+      ? providerAccountsDefaultFirst(switchTab)
       : [];
   const stagedFor = staged && staged.harness === switchTab ? staged : null;
   const stage = (patch: ModelSwitchChoice) => {
@@ -984,7 +988,7 @@ export function ModelPicker({
         <div
           role="group"
           aria-label={`${HARNESS_TITLE[switchTab]} account`}
-          className="flex flex-col gap-0.5"
+          className="flex gap-1"
         >
           {switchAccounts.map((account) => {
             const selected = account.id === switchAccountId;
@@ -994,12 +998,10 @@ export function ModelPicker({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => stage({ accountId: account.id })}
-                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] ${selected ? "bg-selection text-content" : "text-content/70 hover:bg-content/5"}`}
+                title={account.label}
+                className={`min-w-0 flex-1 truncate rounded-md px-2 py-1.5 text-center text-[12px] ${selected ? "bg-selection text-content" : "text-content/60 hover:bg-content/5"}`}
               >
-                <span className="min-w-0 flex-1 truncate">{account.label}</span>
-                {selected ? (
-                  <Check className="size-3.5 shrink-0" strokeWidth={2} />
-                ) : null}
+                {account.label}
               </button>
             );
           })}
@@ -1099,6 +1101,7 @@ export function ModelPicker({
           values.claudeExecution === "interactive"
             ? " · Interactive"
             : ""}
+          {providerAccount && triggerAccount ? ` · ${triggerAccount}` : ""}
         </span>
         {!triggerLabel && triggerEffortLabel ? (
           <span

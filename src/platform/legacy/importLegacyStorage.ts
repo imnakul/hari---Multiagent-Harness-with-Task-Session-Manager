@@ -1,5 +1,5 @@
 /**
- * Fork (Hari, L-480): renames the localStorage keys and values that a build
+ * Fork (Hari, L-489): renames the localStorage keys and values that a build
  * released under the app's former name wrote. The Rust side copies the
  * WebView profile before the first window opens; this runs once in the
  * first window that loads, before any other module reads storage, so every

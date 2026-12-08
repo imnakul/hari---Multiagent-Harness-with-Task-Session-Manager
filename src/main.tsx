@@ -1,4 +1,4 @@
-// Fork (Hari, L-480): first, so storage is renamed before anything reads it.
+// Fork (Hari, L-489): first, so storage is renamed before anything reads it.
 import "./platform/legacy/importLegacyStorage";
 import React, { useLayoutEffect } from "react";
 import ReactDOM from "react-dom/client";

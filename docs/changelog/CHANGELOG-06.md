@@ -1,6 +1,14 @@
 # Changelog 06 — Hari Windows fork
 
-## 2026-12-07 18:10 IST — Hari app ids from nakulsrivastava.com (L-482)
+## 2026-12-08 19:00 IST — Hari takes in local93–local95; starts at 0.16.96 (L-480–L-491)
+- Type: merge
+- Why: the old repo got 7 commits (6–8 Dec, releases local93–local95) after the Hari rename branched off; the new `imnakul/hari` repo must carry them.
+- What: merged `nakul/windows-support-upstream-0.16.0` (L-480 several computers, L-481 default account, L-482 Working row, L-483 glass by area, L-484 continue after deleted history, L-485 Completed column, L-486 grouped Recent, L-487 header pill, L-488 reply and Share footers). Conflicts were the rename against new code: took the new code, then `node scripts/rebrand.mjs --apply` (22 files). The rename work's own IDs moved to L-489 (data import), L-490 (versions and releases), L-491 (Hari everywhere). Version 0.16.96, just above local95 (Android 160096 > 160095). README lists the new features.
+- Files: [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md:3), [README.md](README.md:60), [monocode2harimigration.md](monocode2harimigration.md:7), version files, the 22 renamed files from the merge
+- Commit: merge commit
+- Verified: desktop tsc ✅ vitest 8,765 ✅ (`SettingsView` appearance, pre-existing) windowArgs 3 ✅ | Hari tsc ✅ lint ✅ (2 pre-existing warnings) vitest 469 ✅ (4 ProjectScreen + watchFrames, pre-existing) | cargo test 1,080 ✅ fmt ✅ | scripts 12 ✅ | rename tool 0 changes
+
+## 2026-12-07 18:10 IST — Hari app ids from nakulsrivastava.com (L-491)
 - Type: chore
 - Why: user owns `nakulsrivastava.com` (landing page `hari.nakulsrivastava.com`), not `imnakul.com`; the phone id also lacked a suffix, so the two apps were not named alike.
 - What: desktop `com.nakulsrivastava.hari.desktop` (dev `.dev`), phone `com.nakulsrivastava.hari.phone` (dev `.phone.dev`), keyring `com.nakulsrivastava.hari.clickup` / `.mobile`, host label `com.nakulsrivastava.hari.host`; the importer maps the former ids to these. Records reworded so the rename tool finds nothing to change.
@@ -9,14 +17,162 @@
 - Commit: dc8666a8 and the follow-up
 - Verified: desktop tsc ✅ vitest (legacy, phone banners, updater) 46 ✅ | Hari tsc ✅ appConfig 4 ✅ | host service 8 ✅ | cargo legacy_import 7 ✅ mobile_access 5 ✅ fmt ✅ | rename tool 0 changes
 
-## 2026-12-07 16:30 IST — Hari: own repo, every former name renamed, data import, release on push (L-480, L-481, L-482)
+## 2026-12-07 16:30 IST — Hari: own repo, every former name renamed, data import, release on push (L-489, L-490, L-491)
 - Type: chore (rename) + feature (import, releases)
 - Why: user asked for a separate Hari repo with no trace of the upstream app's name in code, packages, data or logo; a README listing every feature; `main` + `feature-development-local16`; a release with a version bump for Windows and Android on every push to `main`.
-- What: the brand becomes Hari everywhere (ids `com.nakulsrivastava.hari.*`, `hari.db`, `~/.hari`, `HARI_*` env vars, crates `hari`/`hari-mobile-link`, packages `hari-desktop`/`hari-mobile`, phone package `com.nakulsrivastava.hari.phone`, link handshake `hari-mobile/1`, logo and installer art); the cross-project agents are now called Sakhas (UI, code, files, routes, commands, tables). A one-time importer copies the old app's data, databases, localStorage and keyring entries on first launch (L-480). Versions are MAJOR.MINOR.BUILD from 0.16.93; every push to `main` bumps BUILD, `#minor`/`#major` more, then builds the installer and APK (L-481). `scripts/rebrand.mjs` re-applies the rename after upstream merges (L-482). New README with every feature; LICENSE keeps the upstream MIT notice and adds Nakul's; NOTICE, AGENTS, NOTES, WORKING-AGREEMENT and building docs updated. Every change is listed in `monocode2harimigration.md`.
+- What: the brand becomes Hari everywhere (ids `com.nakulsrivastava.hari.*`, `hari.db`, `~/.hari`, `HARI_*` env vars, crates `hari`/`hari-mobile-link`, packages `hari-desktop`/`hari-mobile`, phone package `com.nakulsrivastava.hari.phone`, link handshake `hari-mobile/1`, logo and installer art); the cross-project agents are now called Sakhas (UI, code, files, routes, commands, tables). A one-time importer copies the old app's data, databases, localStorage and keyring entries on first launch (L-489). Versions are MAJOR.MINOR.BUILD from 0.16.93; every push to `main` bumps BUILD, `#minor`/`#major` more, then builds the installer and APK (L-490). `scripts/rebrand.mjs` re-applies the rename after upstream merges (L-491). New README with every feature; LICENSE keeps the upstream MIT notice and adds Nakul's; NOTICE, AGENTS, NOTES, WORKING-AGREEMENT and building docs updated. Every change is listed in `monocode2harimigration.md`.
 - Decision: docs/DECISIONS.md 2026-12-07 (Hari becomes its own repo).
 - Files: [monocode2harimigration.md](monocode2harimigration.md:1), [README.md](README.md:1), [legacy_import.rs](src-tauri/src/legacy_import.rs:1), [legacyNames.ts](src/platform/legacy/legacyNames.ts:1), [importLegacyStorage.ts](src/platform/legacy/importLegacyStorage.ts:1), [rebrand.mjs](scripts/rebrand.mjs:1), [bump-version.mjs](scripts/bump-version.mjs:1), [hari-release.yml](.github/workflows/hari-release.yml:1), [app.config.js](mobile/app.config.js:1), about 1,250 renamed or edited files (list in the migration record)
 - Commit: this commit
 - Verified: desktop tsc ✅ vitest 8,735 ✅ (`SettingsView` appearance, pre-existing; icon catalog timed out under load and passes alone) | Hari tsc ✅ lint ✅ (2 pre-existing warnings in dictation.ts) vitest 460 ✅ (4 ProjectScreen + watchFrames, pre-existing) | cargo fmt ✅ test 1,077 + 33 ✅ (QUIC IPv6 test needs IPv6, not in this container) clippy ✗ same 37 Linux-only errors as before the change | host 113 ✅ (1 pre-existing Command Code list) | bump-version + release-channel 12 ✅ | `node scripts/rebrand.mjs` 0 changes | a search for the former name finds only the allowed files
+
+## 2026-12-08 08:37 IST — Release 0.16.0-local95
+- Type: chore
+- Why: user asked to commit and release these changes.
+- What: version 0.16.0-local95, carrying L-485 (Working panel Completed column and glass), L-486 (Hari Recent grouped by state), L-487 (session header pill) and L-488 (reply and Share footers).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 0f13ac20
+- Verified: desktop tsc ✅ vitest 8,742 ✅ (iconCatalog timed out once under full-suite load, passes alone); Hari tsc ✅ lint ✅ vitest 467/471 (same 4 known failures) — desktop and phone checks pending
+
+## 2026-12-08 07:36 IST — Hari reply and Share footers: time left, Copy at the right edge (L-488)
+- Type: feat
+- Why: Copy was first in a row of look-alike icons at the left, hard to hit; the time trailed after them.
+- What: under an agent reply, time at the left and the buttons at the right with Copy in their middle (after Notes and Tasks); under the computer's Share messages, time left, Save then Copy right. Own messages unchanged.
+- Files: `mobile/src/features/sessions/TranscriptTurn.tsx`, `mobile/src/features/share/SharePanel.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: 0f13ac20
+- Verified: Hari tsc ✅ lint ✅ vitest 467/471 (same 4 failures as without the change) — phone check pending
+
+## 2026-12-08 07:28 IST — Hari session header pill lines up (L-487)
+- Type: fix
+- Why: on Android the Changes/⋯ pill sat lower than the title, and its red count badge didn't match the app.
+- What: dropped the 6 px padding kept for the badge's overhang so the pill centres on the title; the count is now accent text inside the pill beside the ± icon; icons 20 px.
+- Files: `mobile/src/features/sessions/SessionToolbar.tsx`, `mobile/tests/SessionToolbar.test.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: 0f13ac20
+- Verified: Hari tsc ✅ lint ✅ SessionToolbar tests ✅ — phone check pending
+
+## 2026-12-08 06:19 IST — Hari Recent: grouped by state (L-486)
+- Type: feat
+- Why: Recent didn't show whether a chat was working, done or waiting at a glance ("Working" text, no finished state).
+- What: Recent is grouped into Needs attention, Running, Done and Others, each with a mark, uppercase name, count and chevron; tapping a header folds the group; rows slide between groups, and the glass card grows or shrinks with them (a layout transition on the card, as QueueStrip does, so folding the last group glides too). Done = finished on the phone's watch and not opened yet. Row detail is project · model · account (branch dropped). Also confirmed for L-485: a Completed chat sent a new message shows only in Running until it finishes again.
+- Files: `mobile/src/app/(tabs)/running.tsx`, `mobile/src/features/tabs/runningRows.ts`, `mobile/src/features/tabs/finishedRuns.ts`, `mobile/src/app/_layout.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: 0f13ac20
+- Verified: Hari tsc ✅ lint ✅ vitest 467/471 (the 4 failures — ProjectScreen, watchFrames — fail the same without this change) — phone check pending
+
+## 2026-12-08 02:00 IST — Working: a Completed column, and the panel's glass (L-485)
+- Type: feat
+- Why: a finished run left Done as soon as its chat was opened, so it seemed to vanish; and the Working panel's glass looked wrong.
+- What: Done means finished and not opened yet. Opening it now moves it to a new Completed column (for chats seen working since the app opened) instead of removing it; Clear finished clears both. The panel widens to fit four columns. Its glass now matches the menus: the blurred frame stays still and only the content grows in, since a moving parent breaks the blur.
+- Files: `src/features/sessions/model/liveAgents.ts`, `liveAgents.test.ts`, `src/features/sessions/ui/LiveAgentsPreview.tsx`, `LiveAgentsPreview.test.ts`, `src/app/App.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: 0f13ac20
+- Verified: tsc ✅ vitest 8,742 ✅ — desktop check pending
+
+## 2026-12-08 01:53 IST — Release 0.16.0-local94
+- Type: chore
+- Why: user asked to push and release these changes.
+- What: version 0.16.0-local94, carrying L-482 (Working row and in-place panel), L-474 and L-251 (skills linked instead of copied; /animate sends the short pointer) and L-484 (Continue in a new chat after deleted history).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 6cd0c412
+- Verified: desktop tsc ✅ vitest 8,740 ✅ cargo test skills 54 ✅ clippy ✅ — desktop checks for L-482, L-474, L-251, L-484 pending
+
+## 2026-12-08 01:52 IST — Continue a chat whose history was deleted (L-484)
+- Type: feat
+- Why: an old Claude chat failed with "Session … was not found in this local provider account" because Claude Code had deleted its history file (it removes chats not opened in 30 days by default). User chose to keep that default and get a way to carry on instead.
+- What: under that error the chat explains the provider lost the history and shows a labelled "Continue in a new chat" button (the existing Continue picker). The new chat gets a context card from Hari's saved messages; the same-provider native fork is skipped for these turns because it would fail again.
+- Files: `src/features/sessions/model/missingHistory.ts`, `missingHistory.test.ts`, `src/features/sessions/ui/AgentTranscript.tsx`, `src/features/sessions/ui/ContinueButton.tsx`, `src/app/App.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Decision: `cleanupPeriodDays` left at Claude Code's default (user's call).
+- Commit: feature commit before the 0.16.0-local94 release
+- Verified: tsc ✅ vitest 8,740 ✅ (unhandled Tauri-mock rejections in TasksView, Settings and Notes tests are pre-existing) — desktop check pending
+
+## 2026-12-08 01:34 IST — Skills: one copy with links, and /animate no longer pasted in full (L-474, L-251)
+- Type: fix
+- Why: /animate pasted its whole SKILL.md into Interactive Claude chats, and each skill had two copies (`~/.agents/skills` and `~/.claude/skills`) that could drift apart.
+- What: sync now links `~/.claude/skills/<skill>` to the `~/.agents/skills` copy (a junction on Windows, no admin rights needed) instead of copying. Copies that match home or that Hari wrote become links on the next sync; copies edited elsewhere stay and are listed on the Skills page; links to a home skill that is gone are removed; copying is the fallback when a link fails. Skills only in `~/.claude/skills` are left alone. Skill listing marks a home skill Claude Code can also see (`claudeVisible`), and Interactive Claude gets the one-line "load it with your Skill tool" pointer for it; other providers still get the full text. Linked copies no longer count as duplicates.
+- Files: `src-tauri/src/skills/manage.rs`, `manage/tests.rs`, `src-tauri/src/skills.rs`, `src/features/skills/model/skills.ts`, `skillCatalog.test.ts`, `src/features/skills/ui/SkillsPage.tsx`, `src/platform/tauri/fs.ts`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Decision: one real copy in `~/.agents/skills` with links (user's pick 1A); Claude-only skills untouched (2A).
+- Commit: feature commit before the 0.16.0-local94 release
+- Verified: cargo test skills 54 ✅ clippy ✅ tsc ✅ vitest skills + prompt preparation 129 ✅ — the 24 existing identical copies convert on the app's first sync after install
+
+## 2026-12-08 01:25 IST — Working row like Session Manager, panel opens in place (L-482)
+- Type: feat
+- Why: user wanted the Working card to look like the Session Manager row and its panel to open from the card, not as a centred modal.
+- What: the card is now one row (icon, "Working", coloured numbers from `BoardCountPills`); the whole row opens and closes the panel; the dismiss-all icon and the "Needs you" line left the card (the amber number shows it). The panel sits just above the row and grows upward over the sidebar and the chats column beside it, with no dimming; a press outside, Esc or a window resize closes it.
+- Files: `src/features/sessions/ui/LiveAgentsPreview.tsx`, `LiveAgentsPreview.test.ts`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: feature commit before the 0.16.0-local94 release
+- Verified: tsc ✅ vitest sessions + shell 2,387 ✅ — desktop check pending
+
+## 2026-12-07 13:47 IST — Release 0.16.0-local93
+- Type: chore
+- Why: user asked to release everything done so far.
+- What: version 0.16.0-local93, carrying L-480 (Hari: several computers), L-481 (Default account, Sign in again, model lists follow it), L-482 (Working card and panel) and L-483 (Glass by area or by screen), plus the scheduled prompts plan.
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 8b1bf41a
+- Verified: desktop tsc ✅ vitest 8,737 ✅ (one flaky failure on an earlier run, clean on re-run) build ✅ | Hari tsc ✅ vitest 464 ✅ (4 ProjectScreen and a watchFrames failure, pre-existing) — desktop checks for L-481, L-482, L-483 pending
+
+## 2026-12-07 13:35 IST — Plan: scheduled prompts from the phone and desktop
+- Type: docs
+- What: a phase 1 plan in PLANNED.md: schedule a prompt from Hari (project, existing or new session, provider, model, account, time); at that time Hari runs it on the computer, waking it with Wake-on-LAN first if it is hibernating; a Scheduled drop-down beside the phone icon on the desktop title bar with +, Edit and Delete. Runs once, no retries.
+- Why: user wants work lined up for when the 5-hour limit resets overnight.
+- Files: [PLANNED.md](docs/PLANNED.md)
+- Decision: the phone wakes the computer in phase 1; the computer's own wake timer, "at limit reset" and check-ins come later. Checked: this PC supports hibernate with wake timers on; the Airtel Nokia Beacon router has no Wake-on-LAN.
+- Commit: 8b1bf41a
+- Verified: docs only
+
+## 2026-12-07 00:53 IST — Glass by screen, and areas that fade into each other (L-483)
+- Type: feature
+- What: Glass by area gets a By area / By screen switch. By screen sets glass at six points (four corners, middle of the top and bottom edges) on a small screen preview with one slider, plus looks (Even, Frosted top, Frosted bottom, Frosted corners). In both modes, over an image wallpaper, stronger and weaker glass now fade smoothly into each other instead of meeting at a straight edge.
+- Why: user wanted control by screen position, and a smooth fade between areas.
+- How: a strength map drawn as a tint layer and two extra-blurred wallpaper copies, each masked by the map; the wallpaper keeps the weakest blur. Off (no layers) while the glass is even.
+- Files: [glassField.ts](src/features/settings/model/glassField.ts), [GlassField.tsx](src/app/shell/GlassField.tsx), [App.tsx](src/app/App.tsx), [index.css](src/styles/index.css), [appearance.ts](src/features/settings/model/appearance.ts), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx) (`GlassByArea`, `GlassByScreen`); test [glassField.test.ts](src/features/settings/model/glassField.test.ts)
+- Decision: over a video, By screen varies only the tint (three video copies would be too heavy) and By area keeps each surface's own blur; By screen needs a custom wallpaper.
+- Commit: 8b1bf41a
+- Verified: tsc ✅ vitest settings, styles, app 1,360 ✅ — desktop check pending
+
+## 2026-12-07 00:31 IST — Glass by area also blurs each area (L-483)
+- Type: fix
+- What: over a custom wallpaper each area slider now sets that area's blur as well as its tint, so Frosted sidebar gives a frosted sidebar over a clear chat. Without a wallpaper only the tint changes (the blur is Windows' own), and the row says so.
+- Why: user found the area sliders only dimmed the background instead of changing the glass.
+- Root cause: the first build changed only each area's tint; the wallpaper blur was one value for the whole window.
+- Files: [appearance.ts](src/features/settings/model/appearance.ts) (`applyWindowGlassAreaTints`, `windowGlassAreaStrengths`), [index.css](src/styles/index.css) (`glass-blur-*`), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx) (`GlassByArea` `blurs`); test [appearance.glassAreas.test.ts](src/features/settings/model/appearance.glassAreas.test.ts)
+- Decision: the wallpaper blurs to the weakest area; frostier areas add only the difference, and no blur layer exists while every area agrees.
+- Commit: 8b1bf41a
+- Verified: tsc ✅ vitest settings + styles 570 ✅ — desktop check pending
+
+## 2026-12-07 00:15 IST — Glass strength by area (L-483)
+- Type: feature
+- What: Appearance → Glass & menus gets "Glass by area" under Glass strength: looks (Even, Frosted sidebar, Frosted chat) and a tint slider for the Sidebar, the Main area and Cards and panels. Each area follows Glass strength until moved; Reset puts it back.
+- Why: user wanted more glass in one area and less in another.
+- Files: [appearance.ts](src/features/settings/model/appearance.ts), [index.css](src/styles/index.css), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx) (`GlassByArea`), [settings.ts](src/features/settings/model/settings.ts); tests [appearance.glassAreas.test.ts](src/features/settings/model/appearance.glassAreas.test.ts), [insetWallpaper.test.ts](src/styles/insetWallpaper.test.ts), [settings.test.ts](src/features/settings/model/settings.test.ts)
+- Decision: areas (not screen corners), tint only per area with one shared wallpaper blur, the main slider kept with detail behind a disclosure.
+- Commit: 8b1bf41a
+- Verified: tsc ✅ vitest settings + styles 568 ✅ — desktop check pending
+
+## 2026-12-06 22:53 IST — Model lists follow the Default account (L-481)
+- Type: fix
+- What: Codex and Claude read their list of models with the account starred as Default, so a Pro account's models show (Codex showed only the Free login's 2). Choosing another Default, or signing the Default in again, re-reads the list.
+- Why: user starred a Pro Codex account and the picker still showed the Free login's models.
+- Root cause: the background model-list read started the CLI with its own login and never used the chosen account.
+- Files: [providerAccounts.ts](src/features/providers/model/providerAccounts.ts) (`catalogProviderAccount`), [codexCatalog.ts](src/integrations/harness/providers/codex/codexCatalog.ts), [claudeCatalog.ts](src/integrations/harness/providers/claude/claudeCatalog.ts), [registry.ts](src/integrations/harness/core/registry.ts) (`followDefaultAccounts`), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx) (Sign in again); tests [codexCatalog.test.ts](src/integrations/harness/providers/codex/codexCatalog.test.ts), [providerAccounts.test.ts](src/features/providers/model/providerAccounts.test.ts)
+- Decision: one model list per provider, read with the Default. A project that picked a different account still sees the Default's models (per-account lists left for later).
+- Commit: 8b1bf41a
+- Verified: tsc ✅ vitest 4,318 ✅ (integrations, providers, settings, sessions) — desktop check pending
+
+## 2026-12-06 21:25 IST — Default account, Sign in again, and a Working card that opens a Working panel (L-481, L-482)
+- Type: feature
+- What: Settings → Accounts gets a star to make an account the Default for new chats (in projects without their own pick; the CLI's login is untouched), and the list reshuffles with the Default on top. Sign in again re-runs one account's login, warning first (on the CLI's own account it also changes the terminal's login; old chats may not continue). The model picker's account choice is now a horizontal switch, and the model button names the account ("Opus 5.5 · Interactive · imnakul") when a provider has two or more. The sidebar's Working list becomes one card, shown from one agent: counts, Dismiss all done, an open icon, and a "Needs you" line with an amber dot. Clicking it grows a Working panel (about 900 px by 60% of the window) with Running, Needs attention and Done columns, Dismiss all done and a collapse button; Esc or a click outside closes it, and opening a chat closes it too.
+- Why: user has two Claude accounts and wanted to choose which one new chats use and re-login an account in place; the Working cards filled the sidebar.
+- Files: [providerAccounts.ts](src/features/providers/model/providerAccounts.ts:225), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [useFlipOrder.ts](src/shared/hooks/useFlipOrder.ts:1), [ModelPicker.tsx](src/features/sessions/ui/ModelPicker.tsx), [LiveAgentsPreview.tsx](src/features/sessions/ui/LiveAgentsPreview.tsx:1), [icons.tsx](src/shared/ui/icons.tsx:298); tests [providerAccounts.test.ts](src/features/providers/model/providerAccounts.test.ts), [LiveAgentsPreview.test.ts](src/features/sessions/ui/LiveAgentsPreview.test.ts), [SidebarRename.test.ts](src/app/shell/SidebarRename.test.ts)
+- Decision: the chosen Default is an app setting, separate from the CLI login, so "default" still means the account that can't be deleted. The panel reuses the sidebar's agent cards inside columns.
+- Commit: 8b1bf41a
+- Verified: tsc ✅ vitest 8,721 ✅ (iconCatalog timed out under the full run, passes alone) — desktop checks pending
+
+## 2026-12-06 19:46 IST — Hari: pair with several computers and switch between them (L-480)
+- Type: feature
+- What: Hari can now stay paired with more than one computer, such as a PC at home and a laptop for travel, and works with one at a time. Settings → Computers (tap the computer card at the top of Settings) lists them: pick one to use it, and its own projects, sessions, Share history and choices come back at once; add another by scanning its code or pasting its link; remove one, and Hari moves to the next. Shares from other apps go to the computer in use. "Connect another desktop" on the project picker opens this page instead of unpairing.
+- Why: user works on a laptop for days away from the PC, and the phone could only follow one computer, so switching meant unpairing.
+- Files: [computers.ts](mobile/src/features/connection/computers.ts:1), [ConnectionProvider.tsx](mobile/src/features/connection/ConnectionProvider.tsx:60), [PairingScanner.tsx](mobile/src/features/connection/PairingScanner.tsx:1), [computers.tsx](mobile/src/app/settings/computers.tsx:1), settings index and layout, ConnectScreen.tsx, WorkspacePicker.tsx, [computers.test.ts](mobile/tests/computers.test.ts:1), WorkspacePicker.test.tsx (router mock)
+- Decision: one computer at a time, not a merged view; the active pairing keeps its old storage key so the share sheet and every per-computer store work unchanged. Spec: [hari-multiple-computers.md](docs/specs/hari-multiple-computers.md)
+- Commit: daff38e4
+- Verified: Hari tsc ✅ lint ✅ (changed files) vitest 461 ✅ (4 ProjectScreen and a watchFrames failure, pre-existing) — phone checks pending
 
 ## 2026-12-06 19:38 IST — Release 0.16.0-local92
 - Type: chore

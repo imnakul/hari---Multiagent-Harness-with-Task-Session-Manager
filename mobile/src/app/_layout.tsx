@@ -29,6 +29,7 @@ import { HariUpdatePrompt } from "@/features/updates/HariUpdatePrompt";
 import { SessionActivity } from "@/features/sessions/SessionActivity";
 import { SessionFrame } from "@/features/sessions/SessionScreen";
 import { WorkspaceDrawer } from "@/features/workspace/WorkspaceDrawer";
+import { FinishedRunsSync } from "@/features/tabs/finishedRuns";
 import { WorkspaceProvider } from "@/features/workspace/WorkspaceProvider";
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout";
 import { Timed } from "@/ui/Timed";
@@ -196,6 +197,8 @@ function LinkedWorkspace() {
   return (
     <WorkspaceProvider key={connection.pairing?.desktop.deviceId}>
       <SessionNotifications />
+      {/* Fork (Hari, L-486): Recent's Done group, runs finished and not opened. */}
+      <FinishedRunsSync />
       {/* Fork (Hari, L-275): the desktop bell's history. */}
       <NotificationFeedSync />
       {/* Fork (Hari, L-278): Approve, Deny and Reply on those notifications. */}

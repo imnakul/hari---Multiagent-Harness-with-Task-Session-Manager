@@ -4,7 +4,7 @@ Real tradeoffs we discussed and settled, newest first. Obvious choices are not r
 Each entry names what was chosen, why, and what was rejected. Link an entry from the
 changelog (`Decision:` line) when a change follows from it.
 
-## 2026-12-07 — Hari becomes its own repo, with new ids and a one-time import (L-480–L-482)
+## 2026-12-07 — Hari becomes its own repo, with new ids and a one-time import (L-489–L-491)
 
 - Chose: a separate private repo `imnakul/hari` (full history, not a GitHub fork) with two
   branches, `main` (release) and `feature-development-local16` (development). Every former
@@ -22,9 +22,9 @@ changelog (`Decision:` line) when a change follows from it.
   `.dev`), from the domain Nakul owns. Rejected `com.hari.*` (someone else's domain; Play Store and
   Windows data-folder clashes) and `com.imnakul.hari.*` (no `imnakul.com`; the phone also lacked a
   `.phone` suffix, so the two apps were not named alike).
-- Versions: MAJOR.MINOR.BUILD from 0.16.93, BUILD raised on every push to `main`. Rejected
+- Versions: MAJOR.MINOR.BUILD from 0.16.96, BUILD raised on every push to `main`. Rejected
   `0.16.0-93`: semver sorts a `-93` pre-release below `0.16.0`, so the updater would see newer
-  builds as older. Android `versionCode` = MAJOR·1e6 + MINOR·1e4 + BUILD stays above 160092.
+  builds as older. Android `versionCode` = MAJOR·1e6 + MINOR·1e4 + BUILD stays above 160095.
 
 ## 2026-12-01 — Antigravity keeps the id `antigravity-cli`, shown as "Antigravity"
 

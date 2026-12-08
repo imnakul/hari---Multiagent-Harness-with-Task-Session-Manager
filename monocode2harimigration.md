@@ -4,10 +4,10 @@ This file records the move from the upstream app, **MonoCode**, to **Hari**: eve
 every file that moved, the one-time data import, the new release setup, and how to keep taking
 upstream changes. It is one of the few files allowed to name the former app (list in §7.3).
 
-- Date: 2026-12-07 (Hari 0.16.93). Feature IDs: L-480 (data import), L-481 (versions and releases),
-  L-482 (rename). Changelog: `docs/changelog/CHANGELOG-06.md`.
+- Date: 2026-12-07, merged with the old line through `0.16.0-local95` on 2026-12-08 (Hari 0.16.96). Feature IDs: L-489 (data import), L-490 (versions and releases),
+  L-491 (rename). Changelog: `docs/changelog/CHANGELOG-06.md`.
 - Starting point: branch `nakul/windows-support-upstream-0.16.0` of
-  `imnakul/hari---Multiagent-Harness-with-Task-Session-Manager` at `0.16.0-local92`, which was a
+  `imnakul/hari---Multiagent-Harness-with-Task-Session-Manager` at `0.16.0-local92` (later merged through `0.16.0-local95`), which was a
   GitHub fork of upstream. Hari is a separate repo, `imnakul/hari`, with the full git history and two
   branches (`main`, `feature-development-local16`).
 
@@ -135,7 +135,7 @@ every line: `git show --stat <rename commit>` and `git show <rename commit> -- <
 ## 5. Your data: the one-time importer
 
 Hari uses new ids everywhere, so on its own it would start empty. One isolated module copies the old
-data on the first launch (**L-480**):
+data on the first launch (**L-489**):
 
 - `src-tauri/src/legacy_import.rs`, called at the top of `run()` in `src-tauri/src/lib.rs`, before any
   window exists (the WebView profile with localStorage lives in the app data folder).
@@ -262,10 +262,10 @@ Other settings:
 
 ## 9. Versions and releases
 
-**L-481.** Versions are `MAJOR.MINOR.BUILD`; Hari starts at **0.16.93** (the old line ended at
-`0.16.0-local92`, so the build number simply continues).
+**L-490.** Versions are `MAJOR.MINOR.BUILD`; Hari starts at **0.16.96** (the old line ended at
+`0.16.0-local95`, so the build number simply continues).
 
-- Every push to `main` raises BUILD: `0.16.93` → `0.16.94`.
+- Every push to `main` raises BUILD: `0.16.96` → `0.16.97`.
 - `#minor` anywhere in a pushed commit message raises MINOR and resets BUILD: `0.16.94` → `0.17.0`.
 - `#major` raises MAJOR: `0.17.3` → `1.0.0`.
 - Run the workflow by hand (Actions → Hari release → Run workflow) to pick `build`, `minor`, `major` or
@@ -276,8 +276,8 @@ Other settings:
 Why not `0.16.0-93`: in semver a `-93` suffix is a pre-release and sorts *below* `0.16.0`, so the
 desktop updater would treat newer builds as older, and each build would need a manual bump.
 
-Android's `versionCode` must always grow: `MAJOR*1,000,000 + MINOR*10,000 + BUILD` (0.16.93 →
-160093, above the last old build's 160092). Limits: MINOR ≤ 99, BUILD ≤ 9999
+Android's `versionCode` must always grow: `MAJOR*1,000,000 + MINOR*10,000 + BUILD` (0.16.96 →
+160096, above the last old build's 160095). Limits: MINOR ≤ 99, BUILD ≤ 9999
 (`mobile/app.config.js`, tests in `mobile/tests/appConfig.test.ts`).
 
 What the workflow (`.github/workflows/hari-release.yml`) does:

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { recentRows } from "@/features/tabs/runningRows";
+import { groupOf, nextFinished, recentRows, viewedRowKey } from "@/features/tabs/runningRows";
 import type { Sakha, Project, SessionSummary } from "@/features/workspace/types";
 
 // Hoisted above the imports by Vitest.
@@ -24,9 +24,10 @@ describe("recentRows (L-427)", () => {
       projects,
       5,
     );
-    expect(rows.map((row) => row.key)).toEqual(["session:S2", "session:S3", "session:S1", "sakha:M1"]);
+    // L-486: grouped — needs you, then working, then the rest, newest first in each.
+    expect(rows.map((row) => row.key)).toEqual(["session:S2", "session:S1", "sakha:M1", "session:S3"]);
     expect(rows[0]).toMatchObject({ name: "Alpha", needsYou: true, live: true });
-    expect(rows[1]).toMatchObject({ live: false, needsYou: false });
+    expect(rows[3]).toMatchObject({ live: false, needsYou: false });
   });
   it("keeps only the newest `count`, but never drops one at work", () => {
     const rows = recentRows(
@@ -40,7 +41,7 @@ describe("recentRows (L-427)", () => {
       projects,
       2,
     );
-    expect(rows.map((row) => row.key)).toEqual(["session:a", "session:b", "session:old-busy"]);
+    expect(rows.map((row) => row.key)).toEqual(["session:old-busy", "session:a", "session:b"]);
   });
   it("puts a Sakha that needs you with the waiting sessions", () => {
     const rows = recentRows(
@@ -68,5 +69,39 @@ describe("recentRows (L-427)", () => {
       new Set(["p2"]),
     );
     expect(rows.map((row) => row.key)).toEqual(["session:scratch-asks", "session:a", "session:b"]);
+  });
+});
+
+describe("Recent groups (L-486)", () => {
+  it("puts a finished, unopened row in Done and keeps it past `count`", () => {
+    const rows = recentRows(
+      [session("new", { updatedAt: 5 }), session("finished", { updatedAt: 1 })],
+      [],
+      projects,
+      1,
+      new Set(),
+      new Set(["session:finished"]),
+    );
+    expect(rows.map((row) => [row.key, groupOf(row)])).toEqual([
+      ["session:finished", "done"],
+      ["session:new", "other"],
+    ]);
+  });
+  it("marks a row done when it stops, and clears it when opened or working again", () => {
+    const live = new Set(["session:a", "sakha:m"]);
+    let done = nextFinished(live, new Set(["sakha:m"]), new Set(), null);
+    expect([...done]).toEqual(["session:a"]);
+    // Working again: back to Running, out of Done.
+    expect([...nextFinished(new Set(), new Set(["session:a"]), done, null)]).toEqual([]);
+    // Opened: out of Done.
+    expect([...nextFinished(new Set(), new Set(), done, "session:a")]).toEqual([]);
+    // On screen as it stops: never marked.
+    done = nextFinished(new Set(["session:a"]), new Set(), new Set(), "session:a");
+    expect(done.size).toBe(0);
+  });
+  it("reads the open session or Sakha from the route", () => {
+    expect(viewedRowKey("/project/p1/session/s%201")).toBe("session:s 1");
+    expect(viewedRowKey("/sakha/m1")).toBe("sakha:m1");
+    expect(viewedRowKey("/running")).toBeNull();
   });
 });
