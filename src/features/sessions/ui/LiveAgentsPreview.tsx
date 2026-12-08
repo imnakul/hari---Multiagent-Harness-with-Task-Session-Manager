@@ -44,23 +44,27 @@ type Groups = {
   running: LiveAgent[];
   waiting: LiveAgent[];
   done: LiveAgent[];
+  /** Fork (L-485): finished runs the user has opened since. */
+  completed: LiveAgent[];
 };
 
 function groupAgents(agents: LiveAgent[]): Groups {
-  const groups: Groups = { running: [], waiting: [], done: [] };
+  const groups: Groups = { running: [], waiting: [], done: [], completed: [] };
   for (const agent of agents) {
     if (agent.needsApproval) groups.waiting.push(agent);
+    else if (agent.done && agent.seen) groups.completed.push(agent);
     else if (agent.done) groups.done.push(agent);
     else groups.running.push(agent);
   }
   return groups;
 }
 
-function countsLabel({ running, waiting, done }: Groups): string {
+function countsLabel({ running, waiting, done, completed }: Groups): string {
   return [
     running.length ? `${running.length} running` : "",
     waiting.length ? `${waiting.length} needs you` : "",
     done.length ? `${done.length} done` : "",
+    completed.length ? `${completed.length} completed` : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -69,7 +73,9 @@ function countsLabel({ running, waiting, done }: Groups): string {
 /**
  * Fork (L-482): the sidebar's Working row. Styled like Session Manager (icon,
  * label, coloured counts); pressing it grows a Working panel upward from the
- * row, over the sidebar, with Running, Needs attention and Done columns.
+ * row, over the sidebar, with Running, Needs attention, Done and Completed
+ * columns. Done holds finished runs not opened yet; opening one moves it to
+ * Completed (L-485), which lasts for this app run.
  */
 export function LiveAgentsPreview({
   agents,
@@ -104,8 +110,9 @@ export function LiveAgentsPreview({
 
   const groups = groupAgents(agents);
   const counts = countsLabel(groups);
-  const dismissDone = onDismiss && groups.done.length
-    ? () => groups.done.forEach((agent) => onDismiss(agent))
+  const finished = [...groups.done, ...groups.completed];
+  const dismissDone = onDismiss && finished.length
+    ? () => finished.forEach((agent) => onDismiss(agent))
     : undefined;
   const close = () => {
     setOrigin(null);
@@ -177,8 +184,8 @@ export function LiveAgentsPreview({
 
 /** Space between the card and the panel, and the panel and the window's edges. */
 const PANEL_GAP = 6;
-/** Narrower than this, three columns stop fitting their cards. */
-const PANEL_MIN_WIDTH = 560;
+/** Narrower than this, four columns stop fitting their cards. */
+const PANEL_MIN_WIDTH = 720;
 const PANEL_MAX_HEIGHT = 720;
 /** Keeps the panel below the title bar. */
 const PANEL_TOP_INSET = 52;
@@ -223,7 +230,8 @@ function prefersReducedMotion(): boolean {
 const COLUMNS = [
   { key: "running", title: "Running", empty: "Nothing running" },
   { key: "waiting", title: "Needs attention", empty: "Nothing waiting" },
-  { key: "done", title: "Done", empty: "Nothing finished" },
+  { key: "done", title: "Done", empty: "Nothing new" },
+  { key: "completed", title: "Completed", empty: "Nothing opened yet" },
 ] as const;
 
 function WorkingOverlay({
@@ -307,12 +315,16 @@ function WorkingOverlay({
   const box = panelBox(from, trigger.current);
   const reduced = prefersReducedMotion();
   // Grow upward out of the card: anchored at its bottom-left corner.
-  const style: CSSProperties = {
+  const frameStyle: CSSProperties = {
     left: box.left,
     bottom: box.bottom,
     width: box.width,
     height: box.height,
     zIndex: LAYER.popover,
+    // No fade on the glass itself: it shows at rest and leaves at once.
+    visibility: shown ? "visible" : "hidden",
+  };
+  const style: CSSProperties = {
     transformOrigin: `${Math.max(0, from.left + from.width / 2 - box.left)}px 100%`,
     transform: shown || reduced ? "none" : "translateY(8px) scale(0.96)",
     opacity: shown ? 1 : 0,
@@ -324,11 +336,14 @@ function WorkingOverlay({
       ref={panelRef}
       role="dialog"
       aria-label="Working"
-      style={style}
+      style={frameStyle}
       data-working-overlay
-      className="fixed isolate flex flex-col overflow-hidden rounded-2xl border border-content/7 shadow-2xl"
+      className="popover-surface fixed isolate overflow-hidden rounded-2xl border border-content/10 shadow-2xl"
     >
-      <GlassBackdrop className="modal-surface bg-background-base dark:bg-background-base/55" />
+      {/* Fork (L-482): the menus' glass on a frame that never moves, so the
+          blur holds; only the content below grows in. */}
+      <GlassBackdrop />
+      <div style={style} className="relative z-[1] flex h-full flex-col">
       <header className="relative z-[1] flex shrink-0 items-center gap-2 px-4 pb-2 pt-3">
         <h2 className="min-w-0 flex-1 truncate text-md font-semibold tracking-tight text-content">
           Working
@@ -343,7 +358,7 @@ function WorkingOverlay({
             className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12px] text-content/60 transition-[background-color,color,scale] duration-100 hover:bg-content/8 hover:text-content active:scale-96 motion-reduce:active:scale-100"
           >
             <Clean aria-hidden className="size-3.5" strokeWidth={1.75} />
-            Dismiss all done
+            Clear finished
           </button>
         ) : null}
         <button
@@ -357,7 +372,7 @@ function WorkingOverlay({
           <Minimize2 className="size-3.5" strokeWidth={1.75} />
         </button>
       </header>
-      <div className="relative z-[1] grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto px-3 pb-3 sm:grid-cols-3 sm:overflow-hidden">
+      <div className="relative z-[1] grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto px-3 pb-3 sm:grid-cols-4 sm:overflow-hidden">
         {COLUMNS.map((column) => (
           <WorkingColumn
             key={column.key}
@@ -375,6 +390,7 @@ function WorkingOverlay({
             groupMascots={groupMascots}
           />
         ))}
+      </div>
       </div>
     </div>,
     document.body,
@@ -414,7 +430,9 @@ function WorkingColumn({
       ? "bg-amber-400"
       : columnKey === "done"
         ? "bg-emerald-400"
-        : "bg-accent";
+        : columnKey === "completed"
+          ? "bg-content/35"
+          : "bg-accent";
   return (
     <section
       aria-label={title}
@@ -493,7 +511,9 @@ function LiveAgentCard({
   const activity = agent.needsApproval
     ? "Need approval"
     : agent.done
-      ? "Done"
+      ? agent.seen
+        ? "Completed"
+        : "Done"
       : agent.activity;
   const live = !agent.needsApproval && !agent.done;
   const finished =
@@ -544,7 +564,7 @@ function LiveAgentCard({
           className={`mt-1 flex min-w-0 items-center gap-1.5 pl-4 text-[11px] leading-tight ${
             agent.needsApproval
               ? "text-amber-400"
-              : agent.done
+              : agent.done && !agent.seen
                 ? "text-emerald-400"
                 : "text-content/50"
           }`}

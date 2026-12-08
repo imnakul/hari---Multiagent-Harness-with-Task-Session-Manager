@@ -196,9 +196,9 @@ export function SessionToolbar({
             accessibilityRole="button"
             accessibilityLabel={`Changes, ${changed} ${changed === 1 ? "file" : "files"}`}
             onPress={openChanges}
-            style={styles.androidButton}
+            style={[styles.androidButton, changed > 0 && styles.androidCounted]}
           >
-            <Svg width={24} height={24} viewBox="0 0 24 24">
+            <Svg width={20} height={20} viewBox="0 0 24 24">
               <Path
                 d="M3 7h8M7 3v8M5 21 19 3M15 17h6"
                 stroke={colors.content}
@@ -206,6 +206,9 @@ export function SessionToolbar({
                 strokeLinecap="round"
               />
             </Svg>
+            {/* Fork (L-487): the count sits in the pill, in the accent, not in
+                a red badge hanging over it. */}
+            {changed > 0 ? <Text style={styles.count}>{changed}</Text> : null}
           </Pressable>
           )}
           <ChoiceMenu
@@ -248,7 +251,7 @@ export function SessionToolbar({
             ]}
           >
             <View style={styles.androidButton}>
-              <Svg width={24} height={24} viewBox="0 0 24 24">
+              <Svg width={20} height={20} viewBox="0 0 24 24">
                 {[4, 12, 20].map((cx) => (
                   <Circle
                     key={cx}
@@ -262,12 +265,6 @@ export function SessionToolbar({
             </View>
           </ChoiceMenu>
         </LiquidView>
-        {/* Keep the overhang outside both the pill and the button's clip bounds. */}
-        {changed > 0 ? (
-          <View pointerEvents="none" style={styles.badge}>
-            <Text style={styles.badgeText}>{changed}</Text>
-          </View>
-        ) : null}
         {/* Alert.prompt is iOS-only; keep Android's restored Rename action usable. */}
         <Modal
           visible={renaming}
@@ -380,8 +377,8 @@ const useStyles = themedStyles((colors) => ({
     minWidth: 0,
     maxWidth: "100%",
   },
-  // Reserve the badge's overhang inside the native header's measured bounds.
-  androidToolbar: { paddingTop: 6 },
+  // Centred on the title and back button (L-487: no badge overhang to reserve).
+  androidToolbar: { justifyContent: "center" },
   androidActions: {
     flexDirection: "row",
     alignItems: "center",
@@ -394,19 +391,19 @@ const useStyles = themedStyles((colors) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  badge: {
-    position: "absolute",
-    top: 0,
-    right: 40,
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 4,
-    borderRadius: 10,
-    backgroundColor: "#ff3b30",
-    alignItems: "center",
-    justifyContent: "center",
+  androidCounted: {
+    width: "auto",
+    flexDirection: "row",
+    gap: 4,
+    paddingLeft: 12,
+    paddingRight: 6,
   },
-  badgeText: { color: "#ffffff", fontSize: 12, fontWeight: "600" },
+  count: {
+    color: colors.accent,
+    fontSize: 13,
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
+  },
   renameBackdrop: {
     flex: 1,
     justifyContent: "center",

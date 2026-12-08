@@ -200,15 +200,11 @@ it("shows changes/count and opens the correct working copy", async () => {
   const badgeText = [...container.querySelectorAll("span")].find(
     (item) => item.textContent === "14",
   )!;
-  const badge = badgeText.parentElement!;
-  expect(badge.style.top).toBe("0px");
-  // The badge sits above the pill but stays within the measured header wrapper.
+  // L-487: the count sits inside the Changes button, and nothing pads the
+  // toolbar down out of line with the title.
+  expect(button("Changes, 14 files").contains(badgeText)).toBe(true);
   const toolbar = button("Changes, 14 files").parentElement!.parentElement!;
-  expect(badge.parentElement).toBe(toolbar);
-  expect(button("Changes, 14 files").parentElement!.contains(badge)).toBe(
-    false,
-  );
-  expect(toolbar.style.paddingTop).toBe("6px");
+  expect(toolbar.style.paddingTop).toBe("");
   expect(button("Changes, 14 files").parentElement!.hasAttribute("data-glass")).toBe(true);
   await click("Changes, 14 files");
   expect(app.push).toHaveBeenCalledWith({

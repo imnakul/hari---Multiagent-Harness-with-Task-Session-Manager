@@ -80,6 +80,7 @@ describe("liveAgentsFromSessions", () => {
         durationMs: undefined,
         needsApproval: false,
         done: false,
+        seen: false,
       },
     ]);
   });
@@ -179,8 +180,22 @@ describe("liveAgentsFromSessions", () => {
         finishedAt: 13_000,
         needsApproval: false,
         done: true,
+        seen: false,
       },
     ]);
+  });
+
+  it("keeps a finished chat it saw working as Completed once opened (L-485)", () => {
+    const finished = chat("/tmp/done", {
+      blocks: [
+        { id: "u1", role: "user", text: "go", startedAt: 1_000, durationMs: 12_000 },
+        edit("t1", "src/App.tsx", "completed"),
+      ],
+    });
+    const [row] = liveAgentsFromSessions([finished], new Set(), new Set(), new Set([finished.id]));
+    expect(row).toMatchObject({ id: finished.id, done: true, seen: true });
+    const [unread] = liveAgentsFromSessions([finished], new Set([finished.id]), new Set(), new Set([finished.id]));
+    expect(unread).toMatchObject({ done: true, seen: false });
   });
 
   it("keeps a working session above a finished one", () => {

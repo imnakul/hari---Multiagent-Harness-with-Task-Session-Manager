@@ -3085,6 +3085,11 @@ function Workspace({
       new Map(current).set(agent.id, agent.startedAt ?? -1),
     );
   }, []);
+  // Fork (L-485): chats seen working in this app run. Once finished and
+  // opened they leave Done for Completed instead of vanishing.
+  const [workedIds, setWorkedIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const liveAgentRows = useMemo(
     () =>
       liveAgentsEnabled
@@ -3096,6 +3101,7 @@ function Workspace({
                 mono.sessionId ? [mono.sessionId] : [],
               ),
             ),
+            workedIds,
           ).filter(
             (agent) =>
               dismissedLiveRuns.get(agent.id) !== (agent.startedAt ?? -1),
@@ -3107,10 +3113,19 @@ function Workspace({
       unseenFinishedIds,
       monosSnap,
       dismissedLiveRuns,
+      workedIds,
     ],
   );
   // Rebuilt for every streamed batch; identity only moves when a row does.
   const liveAgents = useStableValue(liveAgentRows);
+  useEffect(() => {
+    if (liveAgents.every((agent) => workedIds.has(agent.id))) return;
+    setWorkedIds((current) => {
+      const next = new Set(current);
+      for (const agent of liveAgents) next.add(agent.id);
+      return next;
+    });
+  }, [liveAgents, workedIds]);
 
   const hiddenApprovalToasts = useMemo(
     () =>

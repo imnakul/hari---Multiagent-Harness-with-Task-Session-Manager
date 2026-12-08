@@ -159,6 +159,10 @@ function ErrorNotice({ item, onPress }: { item: SessionErrorNotice; onPress: () 
  * What a finished turn leaves under the answer, as on desktop: copy the reply,
  * its token metrics, and when it landed. Handoff and second opinion stay on
  * the desktop.
+ *
+ * Fork (Hari, L-488): the time at the left, under the reply's first word, and
+ * the buttons at the right, Copy in their middle (after Notes and Tasks),
+ * where a thumb finds it.
  */
 function TurnFooter({ turn }: { turn: Turn }) {
   const colors = useColors();
@@ -178,10 +182,14 @@ function TurnFooter({ turn }: { turn: Turn }) {
           completedAt={turn.completedAt}
         />
       ) : null}
+      {turn.completedAt != null ? (
+        <Text style={styles.footerTime}>{formatClockTime(turn.completedAt)}</Text>
+      ) : null}
       <View style={styles.footerActions}>
-        {turn.copyText ? <CopyButton text={turn.copyText} /> : null}
         {/* Fork (Hari, L-236): the reply to the desktop's Notes or Tasks. */}
         {turn.copyText ? <ReplyToolButtons text={turn.copyText} /> : null}
+        {/* L-488: Copy in the middle of the buttons, the easiest to reach. */}
+        {turn.copyText ? <CopyButton text={turn.copyText} /> : null}
         {/* Fork (Hari, L-351, L-354): the whole reply to select across, and its bookmark. */}
         {turn.copyText ? <SelectTextButton text={turn.copyText} blockId={turn.id} /> : null}
         {turn.copyText ? <BookmarkButton text={turn.copyText} blockId={turn.id} /> : null}
@@ -203,12 +211,6 @@ function TurnFooter({ turn }: { turn: Turn }) {
           </Pressable>
         ) : null}
       </View>
-      {turn.completedAt != null ? (
-        <>
-          {turn.copyText || metrics ? <View style={styles.footerDot} /> : null}
-          <Text style={styles.footerTime}>{formatClockTime(turn.completedAt)}</Text>
-        </>
-      ) : null}
     </View>
   );
 }
@@ -887,15 +889,17 @@ const useStyles = themedStyles((colors) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingLeft: GUTTER - 4,
-    paddingRight: GUTTER,
+    paddingLeft: GUTTER,
+    paddingRight: GUTTER - 4,
     paddingTop: 4,
     paddingBottom: 12,
   },
+  // Pushed to the right edge, past the time (L-488).
   footerActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
+    marginLeft: "auto",
   },
   footerButton: {
     padding: 4,
@@ -903,12 +907,6 @@ const useStyles = themedStyles((colors) => ({
   },
   footerButtonActive: {
     backgroundColor: withAlpha(colors.content, 0.08),
-  },
-  footerDot: {
-    width: 3,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: withAlpha(colors.content, 0.25),
   },
   footerTime: {
     color: withAlpha(colors.content, 0.35),

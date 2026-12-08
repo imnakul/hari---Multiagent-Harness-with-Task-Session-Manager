@@ -27,6 +27,7 @@ function agent(
     startedAt: 1_000,
     needsApproval: false,
     done: false,
+    seen: false,
     ...patch,
   };
 }
@@ -185,16 +186,35 @@ describe("LiveAgentsPreview (L-482)", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("dismisses done agents from the panel's header", () => {
+  it("clears done and completed agents from the panel's header", () => {
     const onDismiss = vi.fn();
     const done = agent("d", "/repo/a", { done: true });
-    render({ agents: [agent("a", "/repo/a"), done], onDismiss, ...plain });
+    const completed = agent("c", "/repo/a", { done: true, seen: true });
+    render({ agents: [agent("a", "/repo/a"), done, completed], onDismiss, ...plain });
     const overlay = openPanel();
     const button = Array.from(overlay.querySelectorAll("button")).find(
-      (b) => b.textContent === "Dismiss all done",
+      (b) => b.textContent === "Clear finished",
     )!;
     act(() => button.click());
-    expect(onDismiss).toHaveBeenCalledExactlyOnceWith(done);
+    expect(onDismiss.mock.calls).toEqual([[done], [completed]]);
+  });
+
+  it("puts an opened finished run in Completed, not Done (L-485)", () => {
+    render({
+      agents: [
+        agent("d", "/repo/a", { done: true }),
+        agent("c", "/repo/b", { done: true, seen: true }),
+      ],
+      ...plain,
+    });
+    const overlay = openPanel();
+    const ids = (key: string) =>
+      Array.from(
+        overlay.querySelectorAll<HTMLElement>(`[data-working-column="${key}"] [data-live-agent-card]`),
+      ).map((card) => card.dataset.liveAgentCard);
+    expect(ids("done")).toEqual(["d"]);
+    expect(ids("completed")).toEqual(["c"]);
+    expect(overlay.querySelector('[data-live-agent-card="c"]')?.textContent).toContain("Completed");
   });
 
   it("shows a chat's saved label in accent in the panel (L-454)", () => {
@@ -250,7 +270,7 @@ describe("LiveAgentsPreview (L-482)", () => {
     const overlay = openPanel();
     expect(container.querySelector('button[aria-label^="Dismiss"]')).toBeNull();
     expect(overlay.querySelector('button[aria-label^="Dismiss"]')).toBeNull();
-    expect(overlay.textContent).not.toContain("Dismiss all done");
+    expect(overlay.textContent).not.toContain("Clear finished");
   });
 
   it("keeps elapsed timers out of its live region", () => {
