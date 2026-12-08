@@ -2882,7 +2882,7 @@ dependencies = [
 
 [[package]]
 name = "monocode"
-version = "0.16.0-local94"
+version = "0.16.0-local95"
 dependencies = [
  "arboard",
  "base64 0.22.1",

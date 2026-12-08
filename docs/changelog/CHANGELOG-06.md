@@ -1,11 +1,19 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-08 08:37 IST — Release 0.16.0-local95
+- Type: chore
+- Why: user asked to commit and release these changes.
+- What: version 0.16.0-local95, carrying L-485 (Working panel Completed column and glass), L-486 (Hari Recent grouped by state), L-487 (session header pill) and L-488 (reply and Share footers).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 0f13ac20
+- Verified: desktop tsc ✅ vitest 8,742 ✅ (iconCatalog timed out once under full-suite load, passes alone); Hari tsc ✅ lint ✅ vitest 467/471 (same 4 known failures) — desktop and phone checks pending
+
 ## 2026-12-08 07:36 IST — Hari reply and Share footers: time left, Copy at the right edge (L-488)
 - Type: feat
 - Why: Copy was first in a row of look-alike icons at the left, hard to hit; the time trailed after them.
 - What: under an agent reply, time at the left and the buttons at the right with Copy in their middle (after Notes and Tasks); under the computer's Share messages, time left, Save then Copy right. Own messages unchanged.
 - Files: `mobile/src/features/sessions/TranscriptTurn.tsx`, `mobile/src/features/share/SharePanel.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: not yet committed
+- Commit: 0f13ac20
 - Verified: Hari tsc ✅ lint ✅ vitest 467/471 (same 4 failures as without the change) — phone check pending
 
 ## 2026-12-08 07:28 IST — Hari session header pill lines up (L-487)
@@ -13,7 +21,7 @@
 - Why: on Android the Changes/⋯ pill sat lower than the title, and its red count badge didn't match the app.
 - What: dropped the 6 px padding kept for the badge's overhang so the pill centres on the title; the count is now accent text inside the pill beside the ± icon; icons 20 px.
 - Files: `mobile/src/features/sessions/SessionToolbar.tsx`, `mobile/tests/SessionToolbar.test.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: not yet committed
+- Commit: 0f13ac20
 - Verified: Hari tsc ✅ lint ✅ SessionToolbar tests ✅ — phone check pending
 
 ## 2026-12-08 06:19 IST — Hari Recent: grouped by state (L-486)
@@ -21,7 +29,7 @@
 - Why: Recent didn't show whether a chat was working, done or waiting at a glance ("Working" text, no finished state).
 - What: Recent is grouped into Needs attention, Running, Done and Others, each with a mark, uppercase name, count and chevron; tapping a header folds the group; rows slide between groups, and the glass card grows or shrinks with them (a layout transition on the card, as QueueStrip does, so folding the last group glides too). Done = finished on the phone's watch and not opened yet. Row detail is project · model · account (branch dropped). Also confirmed for L-485: a Completed chat sent a new message shows only in Running until it finishes again.
 - Files: `mobile/src/app/(tabs)/running.tsx`, `mobile/src/features/tabs/runningRows.ts`, `mobile/src/features/tabs/finishedRuns.ts`, `mobile/src/app/_layout.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: not yet committed
+- Commit: 0f13ac20
 - Verified: Hari tsc ✅ lint ✅ vitest 467/471 (the 4 failures — ProjectScreen, watchFrames — fail the same without this change) — phone check pending
 
 ## 2026-12-08 02:00 IST — Working: a Completed column, and the panel's glass (L-485)
@@ -29,7 +37,7 @@
 - Why: a finished run left Done as soon as its chat was opened, so it seemed to vanish; and the Working panel's glass looked wrong.
 - What: Done means finished and not opened yet. Opening it now moves it to a new Completed column (for chats seen working since the app opened) instead of removing it; Clear finished clears both. The panel widens to fit four columns. Its glass now matches the menus: the blurred frame stays still and only the content grows in, since a moving parent breaks the blur.
 - Files: `src/features/sessions/model/liveAgents.ts`, `liveAgents.test.ts`, `src/features/sessions/ui/LiveAgentsPreview.tsx`, `LiveAgentsPreview.test.ts`, `src/app/App.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: not yet committed
+- Commit: 0f13ac20
 - Verified: tsc ✅ vitest 8,742 ✅ — desktop check pending
 
 ## 2026-12-08 01:53 IST — Release 0.16.0-local94
