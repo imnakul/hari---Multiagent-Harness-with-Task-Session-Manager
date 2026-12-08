@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-08 18:41 IST — Release 0.16.0-local96
+- Type: chore
+- Why: user asked to push and release these changes.
+- What: version 0.16.0-local96, carrying L-489 (pasted control characters send; stale background label), L-490 (stop a background task directly, PC and Hari) and L-491 (picked accent is the app-wide accent).
+- Files: version files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock`, `src-tauri/tauri.conf.json`)
+- Commit: release commit after 4072fe3c; hari-landing changelog f480–f482 on redesign/workday
+- Verified: as in the L-489, L-490 and L-491 entries — desktop and phone checks pending
+
 ## 2026-12-08 15:28 IST — Rule: shipped features also go to the landing changelog
 - What: a push that ships a user-visible feature now also adds it to hari-landing's public changelog, in that file's format.
 - Files: `AGENTS.md` (line 14) one-line rule; `docs/WORKING-AGREEMENT.md` (Records) format and what to skip
@@ -11,7 +19,7 @@
 - Why: Accent hover, selected switch pills, selected rows, badges and links stayed blue after picking another accent: the pick only reached the send button, bubbles and switches.
 - What: picking an accent also sets the app's accent colour, so everything that uses the accent follows it (workspace themes included). A grey or white pick keeps the theme's accent. The setting's description says so.
 - Files: `src/features/settings/model/appearance.ts`, `src/features/settings/ui/SettingsView.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: not yet committed
+- Commit: 4072fe3c
 - Verified: desktop tsc ✅ vitest settings 569 ✅ (140 "transformCallback" errors already there before) — desktop check pending
 
 ## 2026-12-08 12:52 IST — Stop a background task directly, from the PC or the phone (L-490)
@@ -19,7 +27,7 @@
 - Why: the × beside a background task sent Claude a "stop this task" message, which failed while Claude couldn't take messages (Metro kept running) and used tokens; the phone had no control at all.
 - What: in Interactive Claude chats the × ends the task's process tree on the computer, found by its command under that chat's own Claude only; it asks Claude only when no single process matches. Hari shows the "running in background" row under the last reply with the same ×.
 - Files: `src-tauri/src/process_stop.rs` (+ test), `lib.rs`, `mobile_access.rs`, `src/integrations/harness/providers/claude/claudeInteractive.ts`, `src/features/sessions/ui/SessionPane.tsx`, `AgentTranscript.tsx`, `src/app/App.tsx`, `src/features/mobile/model/mobileTranscript.ts` (+ test), `mobile/src/features/sessions/TranscriptTurn.tsx`, `mobile/src/features/workspace/WorkspaceProvider.tsx`, `types.ts`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: not yet committed
+- Commit: 4072fe3c
 - Verified: desktop tsc ✅ vitest mobile model, Claude provider and apply 567 ✅ cargo test process_stop and mobile_access ✅; Hari tsc ✅ lint ✅ vitest 467/471 (same 4 known failures) — desktop and phone checks pending
 
 ## 2026-12-08 12:32 IST — Pasted errors send; finished background tasks stop showing as running (L-489)
@@ -27,7 +35,7 @@
 - Why: a pasted Hari error carried an invisible control byte ("Error code ⊠"), so Interactive Claude refused every message containing it, from the desktop and from the phone. Each refused send also made the chat ignore Claude's later "background tasks ended" update, so "1 task running in background · Start Metro for Hari Dev" stayed after Metro had stopped.
 - What: stray control characters are removed and the rest is sent (tabs, line breaks and the slash-command block unchanged); background-task updates reach the chat whichever send is newest, and a new send hands over the current list.
 - Files: `src/integrations/harness/providers/claude/claudeInteractive.ts`, `claudeInteractivePrompt.ts` (+ test), `src/app/App.tsx`, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: not yet committed
+- Commit: 4072fe3c
 - Verified: desktop tsc ✅ vitest Claude provider, apply and background tests 440 ✅ — desktop check pending
 
 ## 2026-12-08 08:37 IST — Release 0.16.0-local95
