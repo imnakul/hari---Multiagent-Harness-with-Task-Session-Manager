@@ -14,6 +14,10 @@ export type ProcessDetail = {
   memory: number | null;
   /** GPU %, Windows only; null while measuring or where the OS has no counter. */
   gpu?: number | null;
+  /** WebView2 helpers: their role flags; others: the command line, shortened. */
+  command?: string | null;
+  /** Console hosts: the owned row (root id) whose console this is. */
+  consoleFor?: string | null;
 };
 export type OwnedProcess = {
   root: {
@@ -128,10 +132,12 @@ export function processIdleCandidate(
   session?: Session,
 ): boolean {
   // Let recent native output settle; manual row Stop can interrupt any work.
+  // Interactive Claude always runs its MCP servers as children, so its extra
+  // processes don't mean work; the caller's ready-state check covers it (L-492).
   return (
     row.status === "live" &&
     row.root.idleMs >= 2000 &&
-    row.processes === 1 &&
+    (row.processes === 1 || row.root.kind === "interactive") &&
     !!session &&
     !session.busy &&
     !session.backgroundTasks?.length &&
@@ -178,13 +184,50 @@ export function processIdleAge(ms: number): string {
       ? `idle ${Math.floor(ms / 1000)}s`
       : `idle ${Math.floor(ms / 60000)}m`;
 }
+const WEB_VIEW_SERVICES: Record<string, string> = {
+  network: "network",
+  storage: "storage",
+  audio: "sound",
+  video_capture: "camera",
+};
 /**
- * Friendly label for a listed process. WebView2 children share one exe name; only
- * the browser process (direct child of the app) is distinguishable without reading
- * each process's command line.
+ * Friendly label for a listed process (L-492). WebView2 children share one exe
+ * name, so their role comes from their command-line flags; a console host is
+ * named after the chat or terminal it serves, when known.
  */
-export function processLabel(detail: ProcessDetail, appPid: number): string {
-  if (detail.name.toLowerCase() === "msedgewebview2.exe")
-    return detail.parent === appPid ? "Web view (main)" : "Web view helper";
+export function processLabel(
+  detail: ProcessDetail,
+  appPid: number,
+  consoleTitle?: string,
+): string {
+  const name = detail.name.toLowerCase();
+  if (name === "msedgewebview2.exe") {
+    if (detail.parent === appPid) return "Web view (main)";
+    const flags = detail.command ?? "";
+    const type = /--type=([\w-]+)/.exec(flags)?.[1];
+    if (type === "gpu-process") return "Web view · GPU (draws the window)";
+    if (type === "renderer") return "Web view · page";
+    if (type === "crashpad-handler") return "Web view · crash reporter";
+    if (type === "utility") {
+      const sub = /--utility-sub-type=([\w.]+)/.exec(flags)?.[1] ?? "";
+      const service = WEB_VIEW_SERVICES[sub.split(".")[0] ?? ""];
+      return service ? `Web view · ${service}` : "Web view · service";
+    }
+    return "Web view helper";
+  }
+  if (name === "conhost.exe")
+    return consoleTitle ? `Console for ${consoleTitle}` : "Console host";
   return detail.name || "Unnamed process";
+}
+/**
+ * The arguments of a shown command line, without the program's own path (L-492):
+ * `"C:\x\cmd.exe" /c aside.exe` gives `/c aside.exe`. Empty when there are none.
+ */
+export function processArguments(command: string | null | undefined): string {
+  const text = (command ?? "").trim();
+  if (!text || text.startsWith("--type=")) return "";
+  const rest = text.startsWith('"')
+    ? text.slice(text.indexOf('"', 1) + 1)
+    : text.replace(/^\S+/, "");
+  return text.startsWith('"') && text.indexOf('"', 1) < 0 ? "" : rest.trim();
 }

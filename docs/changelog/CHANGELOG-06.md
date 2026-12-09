@@ -1,5 +1,29 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-09 15:07 IST — No console window flashing up from Antigravity checks (L-493)
+- Type: fix
+- Why: coming back to the app and typing in the composer, a terminal window flashed up and took focus. A process trace showed Windows Terminal (OpenConsole) opening right after the app ran `agy --print /usage`: agy started its background updater, which ran `agy --version` in a new visible console. Only once per updater interval, which matched "only the first time after a few minutes".
+- What: the app's one-off `agy` checks (version, models, /usage, /credits) set `AGY_CLI_DISABLE_AUTO_UPDATE=1`, so they no longer start the updater. Chats and the user's own terminal still keep agy up to date.
+- Files: [harness.rs](src-tauri/src/harness.rs) (`skip_agy_updater`), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: not yet committed
+- Verified: cargo test one_off_agy_checks_skip_the_updater ✅ clippy (no new warnings) ✅ — desktop check pending (no flash after 5+ minutes away)
+
+## 2026-12-09 12:25 IST — Stop all idle works for Interactive chats; process list says what each process is (L-492)
+- Type: fix + feature
+- Why: Stop all idle stayed greyed out: it required a chat to have exactly one process, but Interactive Claude always runs its MCP servers (aside, tabularis) as children. The list showed seven "Web view helper" rows and several conhost.exe rows with no way to tell them apart.
+- What: Interactive chats qualify for Stop all idle again (parked only when the chat's own ready check passes). Web view helpers are named by role (GPU, page, network, storage, sound, crash reporter), console hosts by the chat or terminal they serve, and each process shows its arguments, with the full command on hover. Command lines are read once per process and cached.
+- Files: [processMonitorModel.ts](src/app/shell/processMonitorModel.ts), [ProcessMonitor.tsx](src/app/shell/ProcessMonitor.tsx), [ProcessMonitor.test.ts](src/app/shell/ProcessMonitor.test.ts), [process_stats.rs](src-tauri/src/process_stats.rs), [process_stop.rs](src-tauri/src/process_stop.rs), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: not yet committed
+- Verified: desktop tsc ✅ vitest src/app/shell 288 ✅ cargo process_stats/process_stop 9 ✅ — desktop check pending
+
+## 2026-12-08 19:32 IST — Working panel wider so cards fit (L-485)
+- Type: fix
+- Why: with four columns at 720 px each column was about 175 px, so card names were cut short and the finish time ran past the card ("1m 5").
+- What: the panel's minimum width is 960 px (about 240 px per column); a narrower window still caps it at the room left.
+- Files: `src/features/sessions/ui/LiveAgentsPreview.tsx` (`PANEL_MIN_WIDTH`), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: not yet committed
+- Verified: desktop tsc ✅ vitest LiveAgentsPreview ✅ — desktop check pending
+
 ## 2026-12-08 18:41 IST — Release 0.16.0-local96
 - Type: chore
 - Why: user asked to push and release these changes.

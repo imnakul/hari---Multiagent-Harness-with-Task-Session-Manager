@@ -21,6 +21,9 @@ pub(crate) struct ProcessRoot {
 pub struct ProcessStats {
     cpu: Mutex<CpuHistory>,
     gpu: Mutex<GpuSampler>,
+    /// Command lines by process identity: a process keeps its command line, so
+    /// each one is read once while it lives.
+    commands: Mutex<HashMap<String, Option<String>>>,
 }
 
 /// GPU % by PID, or `None` while measuring or on platforms without counters.
@@ -60,6 +63,11 @@ pub struct ProcessDetail {
     cpu: Option<f64>,
     memory: Option<u64>,
     gpu: Option<f64>,
+    /// What the process runs (L-492): WebView2 helpers give only their role
+    /// flags; others their command line, shortened.
+    command: Option<String>,
+    /// For a console host (conhost.exe), the owned chat or terminal it serves.
+    console_for: Option<String>,
 }
 
 /// MonoCode's own process tree (host plus WebView2 or WebKit helpers), minus the
@@ -142,12 +150,37 @@ fn details(
             cpu: cpu.get(&pid).copied().flatten(),
             memory: s.memory,
             gpu: gpu_total(&[pid], gpu),
+            command: None,
+            console_for: None,
         });
         if let Some(children) = kids.get(&pid) {
             stack.extend(children.iter().rev().map(|c| (*c, depth + 1)));
         }
     }
     out
+}
+
+/// The part of a command line worth showing. WebView2 helpers carry dozens of
+/// flags; only their role (`--type`, `--utility-sub-type`) says what they do.
+fn describe_command(name: &str, command: &str) -> Option<String> {
+    if name.eq_ignore_ascii_case("msedgewebview2.exe") {
+        let role: Vec<&str> = command
+            .split_whitespace()
+            .map(|token| token.trim_matches('"'))
+            .filter(|token| {
+                token.starts_with("--type=") || token.starts_with("--utility-sub-type=")
+            })
+            .collect();
+        return (!role.is_empty()).then(|| role.join(" "));
+    }
+    let text = command.trim();
+    (!text.is_empty()).then(|| {
+        let mut short: String = text.chars().take(400).collect();
+        if short.len() < text.len() {
+            short.push('…');
+        }
+        short
+    })
 }
 
 /// CPU and memory summed over the readable processes of one tree. A protected or
@@ -259,8 +292,45 @@ pub fn process_monitor_stats(
     let agy = agy_pid
         .filter(|pid| samples.iter().any(|s| s.pid == *pid))
         .map(|pid| app_usage(pid, &trees, &samples, &cpu, &gpu));
+    let mut app = app_usage(app_pid, &trees, &samples, &cpu, &gpu);
+    let mut owned: Vec<ProcessRow> = owned;
+    let (mut browser, mut agy) = (browser, agy);
+    {
+        let mut cache = stats.commands.lock().unwrap_or_else(|e| e.into_inner());
+        // ConPTY's console hosts are the app's children; name the chat each serves.
+        let consoles: HashMap<u32, String> = owned
+            .iter()
+            .filter(|row| row.status != "exited")
+            .filter_map(|row| {
+                crate::process_stop::console_host(row.root.pid)
+                    .map(|host| (host, row.root.id.clone()))
+            })
+            .collect();
+        let mut live = std::collections::HashSet::new();
+        let lists = std::iter::once(&mut app.children)
+            .chain(owned.iter_mut().map(|row| &mut row.children))
+            .chain(browser.iter_mut().map(|usage| &mut usage.children))
+            .chain(agy.iter_mut().map(|usage| &mut usage.children));
+        for list in lists {
+            for item in list.iter_mut() {
+                item.console_for = consoles.get(&item.pid).cloned();
+                let Some(identity) = item.identity.clone() else {
+                    continue;
+                };
+                item.command = cache
+                    .entry(identity.clone())
+                    .or_insert_with(|| {
+                        crate::process_stop::command_line(item.pid)
+                            .and_then(|text| describe_command(&item.name, &text))
+                    })
+                    .clone();
+                live.insert(identity);
+            }
+        }
+        cache.retain(|identity, _| live.contains(identity));
+    }
     Ok(ProcessMonitorStats {
-        app: app_usage(app_pid, &trees, &samples, &cpu, &gpu),
+        app,
         owned,
         browser,
         activity: ActivityUsage {
@@ -360,5 +430,29 @@ mod tests {
         assert_eq!(listed[3].name, "p13.exe");
         assert_eq!((listed[3].parent, listed[3].cpu), (11, Some(0.5)));
         assert!(details(99, &[], &samples, &cpu, &None).is_empty());
+    }
+
+    #[test]
+    fn describes_webview_helpers_by_role_and_shortens_other_commands() {
+        let gpu = r"C:\x\msedgewebview2.exe --type=gpu-process --noerrdialogs --gpu-preferences=AAAA";
+        assert_eq!(
+            describe_command("msedgewebview2.exe", gpu).as_deref(),
+            Some("--type=gpu-process")
+        );
+        let net = r#"msedgewebview2.exe "--type=utility" --utility-sub-type=network.mojom.NetworkService --lang=en"#;
+        assert_eq!(
+            describe_command("msedgewebview2.exe", net).as_deref(),
+            Some("--type=utility --utility-sub-type=network.mojom.NetworkService")
+        );
+        assert_eq!(
+            describe_command("msedgewebview2.exe", "msedgewebview2.exe --embedded"),
+            None
+        );
+        assert_eq!(
+            describe_command("cmd.exe", " cmd /c aside.exe mcp ").as_deref(),
+            Some("cmd /c aside.exe mcp")
+        );
+        let long = "x".repeat(500);
+        assert_eq!(describe_command("node.exe", &long).unwrap().chars().count(), 401);
     }
 }

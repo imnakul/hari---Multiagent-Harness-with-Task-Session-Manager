@@ -185,7 +185,7 @@ export function LiveAgentsPreview({
 /** Space between the card and the panel, and the panel and the window's edges. */
 const PANEL_GAP = 6;
 /** Narrower than this, four columns stop fitting their cards. */
-const PANEL_MIN_WIDTH = 720;
+const PANEL_MIN_WIDTH = 960;
 const PANEL_MAX_HEIGHT = 720;
 /** Keeps the panel below the title bar. */
 const PANEL_TOP_INSET = 52;

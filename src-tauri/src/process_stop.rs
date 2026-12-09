@@ -263,7 +263,7 @@ fn pick_background(
 }
 
 #[cfg(windows)]
-fn command_line(pid: u32) -> Option<String> {
+pub(crate) fn command_line(pid: u32) -> Option<String> {
     use windows_sys::Win32::{
         Foundation::{CloseHandle, HANDLE},
         System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
@@ -315,13 +315,13 @@ fn command_line(pid: u32) -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
-fn command_line(pid: u32) -> Option<String> {
+pub(crate) fn command_line(pid: u32) -> Option<String> {
     let raw = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
     Some(String::from_utf8_lossy(&raw).replace('\0', " "))
 }
 
 #[cfg(all(unix, not(target_os = "linux")))]
-fn command_line(pid: u32) -> Option<String> {
+pub(crate) fn command_line(pid: u32) -> Option<String> {
     let output = std::process::Command::new("ps")
         .args(["-ww", "-o", "args=", "-p", &pid.to_string()])
         .output()
@@ -330,7 +330,51 @@ fn command_line(pid: u32) -> Option<String> {
 }
 
 #[cfg(not(any(windows, unix)))]
-fn command_line(_pid: u32) -> Option<String> {
+pub(crate) fn command_line(_pid: u32) -> Option<String> {
+    None
+}
+
+/// The console host (conhost.exe) serving `pid` (L-492), for naming it in the
+/// process list. Read-only; the low two bits of the answer are flags.
+#[cfg(windows)]
+pub(crate) fn console_host(pid: u32) -> Option<u32> {
+    use windows_sys::Win32::{
+        Foundation::{CloseHandle, HANDLE},
+        System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
+    };
+    #[link(name = "ntdll", kind = "raw-dylib")]
+    extern "system" {
+        fn NtQueryInformationProcess(
+            handle: HANDLE,
+            class: u32,
+            info: *mut core::ffi::c_void,
+            length: u32,
+            returned: *mut u32,
+        ) -> i32;
+    }
+    // ProcessConsoleHostProcess, as Task Manager and Process Explorer use.
+    const CONSOLE_HOST: u32 = 49;
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return None;
+        }
+        let mut value = 0usize;
+        let status = NtQueryInformationProcess(
+            handle,
+            CONSOLE_HOST,
+            (&mut value as *mut usize).cast(),
+            std::mem::size_of::<usize>() as u32,
+            std::ptr::null_mut(),
+        );
+        CloseHandle(handle);
+        let host = (value & !3) as u32;
+        (status >= 0 && host != 0).then_some(host)
+    }
+}
+
+#[cfg(not(windows))]
+pub(crate) fn console_host(_pid: u32) -> Option<u32> {
     None
 }
 

@@ -1772,10 +1772,26 @@ pub async fn harness_exec(
     .map_err(|e| e.to_string())?
 }
 
+/// Fork (L-493): each `agy` run starts agy's background updater, which on
+/// Windows runs `agy --version` in a new, visible console. With Windows
+/// Terminal as the default terminal, that console opens a window that takes
+/// focus. The usage footer runs these one-off checks when the app window gets
+/// focus again, so the flash landed while the user typed in the composer.
+/// Only one-off checks skip the updater; chats and the user's own terminal
+/// still keep agy up to date.
+fn skip_agy_updater(cmd: &mut Command, command: &str) {
+    if command_stem(command) == "agy" {
+        cmd.env(AGY_DISABLE_AUTO_UPDATE, "1");
+    }
+}
+
+const AGY_DISABLE_AUTO_UPDATE: &str = "AGY_CLI_DISABLE_AUTO_UPDATE";
+
 fn probe_command_output(path: &Path, args: &[&str], timeout: Duration) -> Result<String, String> {
     let command = path.to_string_lossy().into_owned();
     let owned: Vec<String> = args.iter().map(|item| item.to_string()).collect();
     let mut cmd = new_provider_command(path, &owned)?;
+    skip_agy_updater(&mut cmd, &command);
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -1899,6 +1915,7 @@ pub(crate) fn exec_output_with_env(
     env: &[(&str, &Path)],
 ) -> Result<std::process::Output, String> {
     let mut cmd = new_provider_command(Path::new(command), args)?;
+    skip_agy_updater(&mut cmd, command);
     for (key, value) in env {
         cmd.env(key, value);
     }
@@ -2111,6 +2128,26 @@ fn new_provider_command(path: &Path, args: &[String]) -> Result<Command, String>
 #[cfg(test)]
 mod windows_spawn_tests {
     use super::*;
+
+    #[test]
+    fn one_off_agy_checks_skip_the_updater() {
+        let env_of = |command: &str| {
+            let mut cmd = Command::new(command);
+            skip_agy_updater(&mut cmd, command);
+            cmd.get_envs()
+                .find(|(key, _)| *key == AGY_DISABLE_AUTO_UPDATE)
+                .and_then(|(_, value)| value.map(|v| v.to_owned()))
+        };
+        assert_eq!(
+            env_of("agy.exe").as_deref(),
+            Some(std::ffi::OsStr::new("1"))
+        );
+        assert_eq!(
+            env_of("/usr/local/bin/agy").as_deref(),
+            Some(std::ffi::OsStr::new("1"))
+        );
+        assert_eq!(env_of("claude"), None);
+    }
 
     #[test]
     fn quotes_command_and_args_for_cmd_s_parsing() {

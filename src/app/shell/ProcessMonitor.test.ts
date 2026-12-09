@@ -7,6 +7,7 @@ import { saveProcessMonitor } from "../../features/settings/model/settings";
 import { newSession } from "../../features/sessions/model/session";
 import {
   processIdleCandidate,
+  processArguments,
   processLabel,
   processTotals,
   retainExitedProcesses,
@@ -411,6 +412,13 @@ it("bulk idle eligibility rejects busy, questioned, background and child-owning 
     processIdleCandidate(row, { ...session, backgroundTasks: ["work"] }),
   ).toBe(false);
   expect(processIdleCandidate({ ...row, processes: 2 }, session)).toBe(false);
+  // Interactive Claude's MCP servers are children; its own ready check decides (L-492).
+  expect(
+    processIdleCandidate(
+      { ...row, root: { ...row.root, kind: "interactive" }, processes: 22 },
+      session,
+    ),
+  ).toBe(true);
   expect(
     processIdleCandidate(
       { ...row, root: { ...row.root, idleMs: 1000 } },
@@ -515,4 +523,22 @@ it("stops only a verified tool descendant and keeps the app and agent view-only 
   await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Show processes for MonoCode app"]')!.click());
   expect(container.querySelector('[aria-label="Stop tool monocode.exe"]')).toBeNull();
   expect(container.querySelector('[aria-label="Stop tool msedgewebview2.exe"]')).toBeNull();
+});
+
+it("names web view helpers by role, console hosts by chat, and shows arguments (L-492)", () => {
+  const helper = (command: string) => ({ pid: 5, parent: 6, name: "msedgewebview2.exe", depth: 2, cpu: null, memory: 1, command });
+  expect(processLabel(helper("--type=gpu-process"), 7)).toBe("Web view · GPU (draws the window)");
+  expect(processLabel(helper("--type=renderer"), 7)).toBe("Web view · page");
+  expect(processLabel(helper("--type=utility --utility-sub-type=network.mojom.NetworkService"), 7)).toBe("Web view · network");
+  expect(processLabel(helper("--type=utility --utility-sub-type=audio.mojom.AudioService"), 7)).toBe("Web view · sound");
+  expect(processLabel(helper("--type=utility --utility-sub-type=other.mojom.Thing"), 7)).toBe("Web view · service");
+  expect(processLabel(helper("--type=crashpad-handler"), 7)).toBe("Web view · crash reporter");
+  expect(processLabel({ ...helper(""), parent: 7 }, 7)).toBe("Web view (main)");
+  const conhost = { pid: 8, parent: 7, name: "conhost.exe", depth: 1, cpu: null, memory: 1, consoleFor: "chat" };
+  expect(processLabel(conhost, 7, "My chat")).toBe("Console for My chat");
+  expect(processLabel(conhost, 7)).toBe("Console host");
+  expect(processArguments('"C:\\Windows\\cmd.exe" /d /c aside.exe mcp')).toBe("/d /c aside.exe mcp");
+  expect(processArguments("aside.exe --stdio")).toBe("--stdio");
+  expect(processArguments("--type=renderer")).toBe("");
+  expect(processArguments(null)).toBe("");
 });

@@ -23,6 +23,7 @@ import {
 import { useTrackerEnabled } from "../../features/activity/model/useActivityRecorder";
 import {
   activitySummary,
+  processArguments,
   processIdleAge,
   processIdleCandidate,
   processLabel,
@@ -179,6 +180,14 @@ function EnabledProcessMonitor({
   ): Pick<Session, "id" | "title" | "cwd" | "worktreeCwd"> | undefined =>
     sessionFor(row) ??
     metadata.find((entry) => entry.id === processSessionId(row));
+  const rowTitle = (row: OwnedProcess): string =>
+    (showLabels ? labels.get(processSessionId(row))?.label : undefined) ||
+    metadataFor(row)?.title ||
+    (row.root.kind === "terminal" ? "Terminal" : "Background helper");
+  const consoleTitle = (rootId: string): string | undefined => {
+    const owner = rows?.find((row) => row.root.id === rootId);
+    return owner ? rowTitle(owner) : undefined;
+  };
   const safe = (row: OwnedProcess): boolean =>
     processIdleCandidate(row, sessionFor(row)) &&
     (row.root.kind !== "interactive" ||
@@ -350,6 +359,7 @@ function EnabledProcessMonitor({
                     label="MonoCode app"
                     items={app.children}
                     appPid={app.pid}
+                    consoleTitle={consoleTitle}
                   />
                 ) : null}
                 {browser ? (
@@ -431,12 +441,7 @@ function EnabledProcessMonitor({
                   const label = showLabels
                     ? labels.get(processSessionId(row))?.label
                     : undefined;
-                  const title =
-                    label ||
-                    metadataFor(row)?.title ||
-                    (row.root.kind === "terminal"
-                      ? "Terminal"
-                      : "Background helper");
+                  const title = rowTitle(row);
                   const listable =
                     row.status !== "exited" && row.children.length > 0;
                   return (
@@ -517,6 +522,7 @@ function EnabledProcessMonitor({
                           label={title}
                           items={row.children}
                           appPid={app?.pid}
+                          consoleTitle={consoleTitle}
                           root={row.status === "exited" ? undefined : row.root}
                           stopping={stopping}
                           onStopTool={(item) => void stopTool(row, item)}
@@ -698,6 +704,7 @@ function ProcessList({
   label,
   items,
   appPid,
+  consoleTitle,
   root,
   stopping,
   onStopTool,
@@ -705,6 +712,7 @@ function ProcessList({
   label: string;
   items: ProcessDetail[];
   appPid?: number;
+  consoleTitle?: (rootId: string) => string | undefined;
   root?: OwnedProcess["root"];
   stopping?: ReadonlySet<string>;
   onStopTool?: (item: ProcessDetail) => void;
@@ -719,10 +727,23 @@ function ProcessList({
           className="group/tool flex items-center gap-2 py-0.5 text-content/65"
           style={{ paddingLeft: `${Math.min(item.depth, 6) * 12}px` }}
         >
-          <span className="min-w-0 flex-1 truncate" title={item.name}>
+          <span
+            className="min-w-0 flex-1 truncate"
+            title={item.command ? `${item.name}: ${item.command}` : item.name}
+          >
             {appPid == null
               ? item.name || "Unnamed process"
-              : processLabel(item, appPid)}
+              : processLabel(
+                  item,
+                  appPid,
+                  item.consoleFor ? consoleTitle?.(item.consoleFor) : undefined,
+                )}
+            {processArguments(item.command) ? (
+              <span className="text-content/40">
+                {" "}
+                {processArguments(item.command)}
+              </span>
+            ) : null}
           </span>
           <span className="shrink-0 tabular-nums text-content/50">
             PID {item.pid}
