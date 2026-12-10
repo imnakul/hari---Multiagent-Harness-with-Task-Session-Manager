@@ -1,5 +1,38 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-11 01:27 IST — OpenCode in Aside (L-497)
+- Type: feature
+- What: "Add models to Aside" also lists OpenCode's free models, under "Hari · OpenCode Free", so Ask Aside chats can run on them. Paid OpenCode models are left out, at the user's request. The Aside chats folder gets an opencode.json that switches Aside's MCP servers on for OpenCode there (the user's global OpenCode config has `aside` off).
+- Why: user request, to use OpenCode's free models from Aside's side panel.
+- Files: [asideModels.ts](src/features/aside-link/model/asideModels.ts), [models.ts](src/features/sessions/model/models.ts) (free check moved here from ModelPicker.tsx), [ModelPicker.tsx](src/features/sessions/ui/ModelPicker.tsx), [asideModels.test.ts](src/features/aside-link/model/asideModels.test.ts), [aside_link.rs](src-tauri/src/aside_link.rs), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: uncommitted
+- Verified: tsc ✅ vitest aside-link + sessions 2138 ✅ cargo test aside_link 12 ✅ rustfmt ✅ — Aside check pending
+
+## 2026-12-11 01:24 IST — Aside link: Aside tools for Claude accounts, memory pass, queued turns, short names (L-496)
+- Type: fix
+- Why: a Claude (Interactive) chat from Aside's side panel couldn't use the page: it searched for Aside's tools, found none and fell back to web search. Asking again showed "MonoCode did not start this turn" twice, and thinking stopped showing. The picker cut "Hari · Claude (Interactive) · …" so the account was hidden.
+- Root causes: (1) MonoCode Claude accounts run with their own config dir; on 2026-12-05 the `aside`/`aside-cu` servers were moved out of the account's `.claude.json` into `~/.claude.json`, which account sessions don't read. (2) Aside's memory pass now sends a second "Action items" step after our first answer; only the last message was checked, so it ran as a real turn in the user's chat (the stray "NONE" reply) and held the session. (3) The user's message queued behind it, and the 90-second start limit counted queue time, so Aside got the failure notice; when the queue later sent it, the message lost its request ID, so its reply never streamed back.
+- What: the Aside chats folder gets Aside's MCP servers as approved project servers (user entries kept). Any memory task in a request is answered `NONE` locally. Queued Aside messages show a waiting step, don't time out while queued, and keep their ID when sent. Claude providers are named "Hari · Claude · <account>".
+- Files: [aside_link.rs](src-tauri/src/aside_link.rs), [asideRequest.ts](src/features/aside-link/model/asideRequest.ts), [useAsideLink.ts](src/features/aside-link/hooks/useAsideLink.ts), [App.tsx](src/app/App.tsx), [asideModels.ts](src/features/aside-link/model/asideModels.ts), tests, [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: uncommitted
+- Verified: tsc ✅ vitest 8750 ✅ (iconCatalog load timeout, passes alone) cargo test aside_link 12 ✅ rustfmt ✅ — Aside check pending (new chat uses aside repl; second message while busy; picker names)
+
+## 2026-12-11 00:48 IST — Working panel: one Done column, wider, smooth close (L-495)
+- Type: fix + style
+- Why: the Completed column split finished runs in two; cards were too narrow to read; closing the panel jumped (the glass frame disappeared at once while only the content faded). Also checked a console window that opened on its own: it was CapKit's debug build (`capkit\apps\desktop\src-tauri\target\debug\capkit-desktop.exe --background`, registered in HKCU Run as CapKit's launch at login), not MonoCode; L-493 is unaffected.
+- What: Done now holds every finished run, new ones (green) above opened ones (muted, "Opened"). Three columns, panel at least 1140px wide. Opening and closing scale the whole frame out of and back into the Working row (transform only, so the blur holds); the content fades a little faster.
+- Files: [LiveAgentsPreview.tsx](src/features/sessions/ui/LiveAgentsPreview.tsx), [LiveAgentsPreview.test.ts](src/features/sessions/ui/LiveAgentsPreview.test.ts), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: uncommitted
+- Verified: tsc ✅ vitest LiveAgentsPreview + SidebarRename 115 ✅ — desktop check pending (width, Done order, close animation)
+
+## 2026-12-10 02:25 IST — Scheduled prompts from the desktop and Hari (L-494)
+- Type: feature
+- Why: queue a prompt for later (e.g. when a usage limit resets at 3 a.m.) from the phone or PC, and have it sent even if the computer is asleep.
+- What: a Scheduled clock in the title bar and a Scheduled place in Hari (More → Scheduled) list prompts set to send later, with add, edit and delete. Each runs once at its time in a new chat (chosen provider, model and account) or an existing chat. The computer keeps and sends them; the phone keeps a copy, queues changes while the computer is off, and at the set time sends the run or wakes the computer first (Wake-on-LAN) with the monitor kept off. Results and failures show in the list and the bell on both. The Mono panel leaves room for the new title-bar button.
+- Files: [scheduled_prompts.rs](src-tauri/src/scheduled_prompts.rs), [mobile_access.rs](src-tauri/src/mobile_access.rs), [mobile_pc.rs](src-tauri/src/mobile_pc.rs), [session_store.rs](src-tauri/src/session_store.rs), [lib.rs](src-tauri/src/lib.rs), [App.tsx](src/app/App.tsx), [WindowControls.tsx](src/app/shell/WindowControls.tsx), [scheduled-prompts/](src/features/scheduled-prompts/), [notificationCenter.ts](src/features/notifications/model/notificationCenter.ts), [NotificationBell.tsx](src/features/notifications/ui/NotificationBell.tsx), [useMobileWorkspace.ts](src/features/mobile/hooks/useMobileWorkspace.ts), [MonoSidebar.tsx](src/features/monos/ui/MonoSidebar.tsx), Hari: [schedules/](mobile/src/features/schedules/), [app/schedules/](mobile/src/app/schedules/), [HariSchedule.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariSchedule.kt), [HariScheduleTask.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariScheduleTask.kt), AndroidManifest.xml, HariLiveModule.kt, nativeLive.ts, index.ts, _layout.tsx, MoreMenu.tsx, SceneFade.tsx, notificationFeed.ts, notifications/index.tsx, ConnectionProvider.tsx; [spec](docs/specs/scheduled-prompts-plan.md), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Commit: uncommitted
+- Verified: desktop tsc ✅ vitest 8,750 ✅ (iconCatalog timed out once under full-suite load, passes alone); cargo test scheduled_prompts 8 ✅ clippy (no new warnings) ✅ rustfmt check ✅; Hari tsc ✅ expo lint (changed files) ✅; Kotlin not compiled (needs a Gradle build) — desktop and phone checks pending
+
 ## 2026-12-09 15:31 IST — Release 0.16.0-local97
 - Type: chore
 - Why: user asked to push and release these changes.

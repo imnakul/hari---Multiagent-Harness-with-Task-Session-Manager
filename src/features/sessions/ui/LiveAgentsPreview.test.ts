@@ -186,7 +186,7 @@ describe("LiveAgentsPreview (L-482)", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("clears done and completed agents from the panel's header", () => {
+  it("clears done agents, opened or not, from the panel's header", () => {
     const onDismiss = vi.fn();
     const done = agent("d", "/repo/a", { done: true });
     const completed = agent("c", "/repo/a", { done: true, seen: true });
@@ -199,11 +199,11 @@ describe("LiveAgentsPreview (L-482)", () => {
     expect(onDismiss.mock.calls).toEqual([[done], [completed]]);
   });
 
-  it("puts an opened finished run in Completed, not Done (L-485)", () => {
+  it("keeps an opened finished run in Done, below new ones (L-485, L-495)", () => {
     render({
       agents: [
-        agent("d", "/repo/a", { done: true }),
         agent("c", "/repo/b", { done: true, seen: true }),
+        agent("d", "/repo/a", { done: true }),
       ],
       ...plain,
     });
@@ -212,9 +212,9 @@ describe("LiveAgentsPreview (L-482)", () => {
       Array.from(
         overlay.querySelectorAll<HTMLElement>(`[data-working-column="${key}"] [data-live-agent-card]`),
       ).map((card) => card.dataset.liveAgentCard);
-    expect(ids("done")).toEqual(["d"]);
-    expect(ids("completed")).toEqual(["c"]);
-    expect(overlay.querySelector('[data-live-agent-card="c"]')?.textContent).toContain("Completed");
+    expect(ids("done")).toEqual(["d", "c"]);
+    expect(overlay.querySelector('[data-working-column="completed"]')).toBeNull();
+    expect(overlay.querySelector('[data-live-agent-card="c"]')?.textContent).toContain("Opened");
   });
 
   it("shows a chat's saved label in accent in the panel (L-454)", () => {

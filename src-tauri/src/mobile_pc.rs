@@ -592,8 +592,9 @@ fn power(action: &str) -> Result<Value, String> {
 
 /// Fork (L-288): turns the monitor off, then notes the last input at that
 /// moment, so stats can tell the phone the monitor is still off until someone
-/// touches the mouse or keyboard (or the phone turns it on).
-fn monitor_off_marked() -> Result<(), String> {
+/// touches the mouse or keyboard (or the phone turns it on). Also used after a
+/// wake for a scheduled prompt (L-494).
+pub(crate) fn monitor_off_marked() -> Result<(), String> {
     native::monitor_off()?;
     std::thread::sleep(Duration::from_millis(300));
     if let Some(tick) = native::last_input_tick() {

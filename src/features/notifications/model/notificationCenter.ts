@@ -14,7 +14,10 @@ export type CenterNotificationKind =
   | "approval"
   | "question"
   | "automationSucceeded"
-  | "automationFailed";
+  | "automationFailed"
+  /** Fork (L-494): a scheduled prompt ran, or couldn't. */
+  | "scheduleSent"
+  | "scheduleFailed";
 
 export type CenterNotification = {
   id: string;
@@ -56,6 +59,8 @@ const KINDS: readonly string[] = [
   "question",
   "automationSucceeded",
   "automationFailed",
+  "scheduleSent",
+  "scheduleFailed",
 ];
 
 function optionalString(value: unknown): value is string | undefined {
@@ -185,6 +190,8 @@ export const CENTER_KIND_LABEL: Record<CenterNotificationKind, string> = {
   question: "Has a question",
   automationSucceeded: "Automation finished",
   automationFailed: "Automation failed",
+  scheduleSent: "Scheduled prompt sent",
+  scheduleFailed: "Scheduled prompt failed",
 };
 
 /** Records a finished automation run; cancelled runs are left out by callers. */

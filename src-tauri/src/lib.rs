@@ -88,6 +88,7 @@ mod reminders;
 mod remote;
 mod remote_ssh;
 mod resources;
+mod scheduled_prompts;
 mod screen_dim;
 mod search;
 mod session_board;
@@ -473,6 +474,7 @@ pub fn run() {
             }
             aside_link::init(app.handle())?;
             reminders::init(app.handle());
+            scheduled_prompts::init(app.handle());
             checkpoint::init(app.handle())?;
             activity::init(app.handle());
             menu::install(app.handle())?;
@@ -622,6 +624,10 @@ pub fn run() {
             session_panel::session_panel_get,
             session_panel::session_panel_save,
             reminders::reminder_list,
+            scheduled_prompts::scheduled_prompt_list,
+            scheduled_prompts::scheduled_prompt_save,
+            scheduled_prompts::scheduled_prompt_delete,
+            scheduled_prompts::scheduled_prompts_ready,
             reminders::reminder_set,
             reminders::reminder_clear,
             reminders::reminder_configure,

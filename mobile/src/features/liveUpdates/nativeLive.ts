@@ -58,6 +58,10 @@ type HariLiveModule = {
   /** Fork (L-475); missing in builds before it. */
   setWakeCards?(macs: string[], broadcasts: string[]): void;
   ring?(start: boolean): void;
+  /** Fork (L-494); missing in builds before it. */
+  armSchedule?(id: string, fingerprint: string, runAt: number): void;
+  cancelSchedule?(id: string): void;
+  armedSchedules?(fingerprint: string): string[];
   supported(): boolean;
   canPostPromoted(): boolean;
   openPromotedSettings(): boolean;
@@ -309,6 +313,24 @@ export const canWake = typeof native?.wake === "function";
 export async function sendWake(macs: string[], broadcasts: string[]): Promise<number> {
   if (!native?.wake) throw new Error("Update Hari to wake your computer");
   return native.wake(macs, broadcasts);
+}
+
+/**
+ * Fork (L-494): the alarms that send scheduled prompts. False when this build
+ * can't set them (an older Hari), so the caller can say so.
+ */
+export const scheduleAlarmsAvailable = (): boolean => Boolean(native?.armSchedule);
+
+export function armScheduleAlarm(id: string, fingerprint: string, runAt: number): void {
+  native?.armSchedule?.(id, fingerprint, runAt);
+}
+
+export function cancelScheduleAlarm(id: string): void {
+  native?.cancelSchedule?.(id);
+}
+
+export function armedScheduleAlarms(fingerprint: string): string[] {
+  return native?.armedSchedules?.(fingerprint) ?? [];
 }
 
 /** Fork (L-475): the cards the Wake computer tile wakes (the computer used last). */

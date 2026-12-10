@@ -8,3 +8,9 @@ AppRegistry.registerHeadlessTask("HariShareSend", () => async () => {
   const { runShareTask } = await import("./src/features/share/shareHeadless");
   await runShareTask();
 });
+
+// Fork (Hari, L-494): a scheduled prompt's alarm (HariScheduleTask).
+AppRegistry.registerHeadlessTask("HariScheduleRun", () => async (data: unknown) => {
+  const { runScheduleTask } = await import("./src/features/schedules/scheduleRun");
+  await runScheduleTask(data);
+});

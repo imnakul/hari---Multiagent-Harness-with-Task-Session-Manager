@@ -59,6 +59,8 @@ export type Catalog = {
   bookmarks?: boolean;
   /** Fork (Hari, L-356): `share.limit` reads and sets the Share history limit. */
   shareLimit?: boolean;
+  /** Fork (Hari, L-494): the desktop keeps scheduled prompts (`schedules.*`). */
+  schedules?: boolean;
   /** Its Link previews setting and card style, which the phone follows. */
   linkPreviews?: LinkPreviewSettings;
 };

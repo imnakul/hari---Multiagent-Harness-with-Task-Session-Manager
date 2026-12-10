@@ -43,28 +43,28 @@ type Props = {
 type Groups = {
   running: LiveAgent[];
   waiting: LiveAgent[];
+  /** Finished runs: ones not opened yet first, then opened ones (L-485, L-495). */
   done: LiveAgent[];
-  /** Fork (L-485): finished runs the user has opened since. */
-  completed: LiveAgent[];
 };
 
 function groupAgents(agents: LiveAgent[]): Groups {
-  const groups: Groups = { running: [], waiting: [], done: [], completed: [] };
+  const groups: Groups = { running: [], waiting: [], done: [] };
+  const opened: LiveAgent[] = [];
   for (const agent of agents) {
     if (agent.needsApproval) groups.waiting.push(agent);
-    else if (agent.done && agent.seen) groups.completed.push(agent);
+    else if (agent.done && agent.seen) opened.push(agent);
     else if (agent.done) groups.done.push(agent);
     else groups.running.push(agent);
   }
+  groups.done.push(...opened);
   return groups;
 }
 
-function countsLabel({ running, waiting, done, completed }: Groups): string {
+function countsLabel({ running, waiting, done }: Groups): string {
   return [
     running.length ? `${running.length} running` : "",
     waiting.length ? `${waiting.length} needs you` : "",
     done.length ? `${done.length} done` : "",
-    completed.length ? `${completed.length} completed` : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -73,9 +73,9 @@ function countsLabel({ running, waiting, done, completed }: Groups): string {
 /**
  * Fork (L-482): the sidebar's Working row. Styled like Session Manager (icon,
  * label, coloured counts); pressing it grows a Working panel upward from the
- * row, over the sidebar, with Running, Needs attention, Done and Completed
- * columns. Done holds finished runs not opened yet; opening one moves it to
- * Completed (L-485), which lasts for this app run.
+ * row, over the sidebar, with Running, Needs attention and Done columns.
+ * Done lists finished runs not opened yet (green) above opened ones, which
+ * stay for this app run (L-485; one Done column since L-495).
  */
 export function LiveAgentsPreview({
   agents,
@@ -110,9 +110,8 @@ export function LiveAgentsPreview({
 
   const groups = groupAgents(agents);
   const counts = countsLabel(groups);
-  const finished = [...groups.done, ...groups.completed];
-  const dismissDone = onDismiss && finished.length
-    ? () => finished.forEach((agent) => onDismiss(agent))
+  const dismissDone = onDismiss && groups.done.length
+    ? () => groups.done.forEach((agent) => onDismiss(agent))
     : undefined;
   const close = () => {
     setOrigin(null);
@@ -157,7 +156,8 @@ export function LiveAgentsPreview({
           counts={{
             inProgress: groups.running.length,
             needsAttention: groups.waiting.length,
-            done: groups.done.length,
+            // The row's green count: finished runs not opened yet.
+            done: groups.done.filter((agent) => !agent.seen).length,
           }}
         />
       </button>
@@ -184,8 +184,8 @@ export function LiveAgentsPreview({
 
 /** Space between the card and the panel, and the panel and the window's edges. */
 const PANEL_GAP = 6;
-/** Narrower than this, four columns stop fitting their cards. */
-const PANEL_MIN_WIDTH = 960;
+/** Narrower than this, the three columns' cards cut their titles short (L-495). */
+const PANEL_MIN_WIDTH = 1140;
 const PANEL_MAX_HEIGHT = 720;
 /** Keeps the panel below the title bar. */
 const PANEL_TOP_INSET = 52;
@@ -230,8 +230,7 @@ function prefersReducedMotion(): boolean {
 const COLUMNS = [
   { key: "running", title: "Running", empty: "Nothing running" },
   { key: "waiting", title: "Needs attention", empty: "Nothing waiting" },
-  { key: "done", title: "Done", empty: "Nothing new" },
-  { key: "completed", title: "Completed", empty: "Nothing opened yet" },
+  { key: "done", title: "Done", empty: "Nothing finished" },
 ] as const;
 
 function WorkingOverlay({
@@ -314,21 +313,24 @@ function WorkingOverlay({
   if (!from) return null;
   const box = panelBox(from, trigger.current);
   const reduced = prefersReducedMotion();
-  // Grow upward out of the card: anchored at its bottom-left corner.
+  // Fork (L-495): the whole frame grows out of the Working row and folds back
+  // into it. A transform, not opacity: opacity under 1 would drop the glass's
+  // blur mid-animation, which is why the frame used to vanish at once on close.
+  const collapsedX = Math.min(1, Math.max(0.2, from.width / box.width));
   const frameStyle: CSSProperties = {
     left: box.left,
     bottom: box.bottom,
     width: box.width,
     height: box.height,
     zIndex: LAYER.popover,
-    // No fade on the glass itself: it shows at rest and leaves at once.
-    visibility: shown ? "visible" : "hidden",
+    transformOrigin: `${Math.max(0, from.left + from.width / 2 - box.left)}px calc(100% + ${PANEL_GAP + from.height / 2}px)`,
+    transform: shown || reduced ? "none" : `scale(${collapsedX}, 0.04)`,
+    transition: `transform ${OVERLAY_MS}ms var(--motion-ease-out)`,
   };
+  // The content fades faster than the frame folds, so it never shows squashed.
   const style: CSSProperties = {
-    transformOrigin: `${Math.max(0, from.left + from.width / 2 - box.left)}px 100%`,
-    transform: shown || reduced ? "none" : "translateY(8px) scale(0.96)",
     opacity: shown ? 1 : 0,
-    transition: `transform ${OVERLAY_MS}ms var(--motion-ease-out), opacity ${Math.round(OVERLAY_MS * 0.7)}ms var(--motion-ease-out)`,
+    transition: `opacity ${Math.round(OVERLAY_MS * (shown ? 0.8 : 0.45))}ms var(--motion-ease-out)`,
   };
 
   return createPortal(
@@ -372,7 +374,7 @@ function WorkingOverlay({
           <Minimize2 className="size-3.5" strokeWidth={1.75} />
         </button>
       </header>
-      <div className="relative z-[1] grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto px-3 pb-3 sm:grid-cols-4 sm:overflow-hidden">
+      <div className="relative z-[1] grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto px-3 pb-3 sm:grid-cols-3 sm:overflow-hidden">
         {COLUMNS.map((column) => (
           <WorkingColumn
             key={column.key}
@@ -430,9 +432,7 @@ function WorkingColumn({
       ? "bg-amber-400"
       : columnKey === "done"
         ? "bg-emerald-400"
-        : columnKey === "completed"
-          ? "bg-content/35"
-          : "bg-accent";
+        : "bg-accent";
   return (
     <section
       aria-label={title}
@@ -512,7 +512,7 @@ function LiveAgentCard({
     ? "Need approval"
     : agent.done
       ? agent.seen
-        ? "Completed"
+        ? "Opened"
         : "Done"
       : agent.activity;
   const live = !agent.needsApproval && !agent.done;

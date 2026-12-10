@@ -36,7 +36,7 @@ export function useSceneKey() {
 
 /** Fork (Hari, L-346): Tasks, Notes, Notifications and the Computer hub are
  *  places of their own, each with its own stack and header. */
-const PLACE_ROUTES = ["/tasks", "/notes", "/notifications", "/computer", "/share"];
+const PLACE_ROUTES = ["/tasks", "/notes", "/notifications", "/schedules", "/computer", "/share"];
 export const isPlaceRoute = (pathname: string) =>
   PLACE_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 /** Screens drawn under the stack's own native header, rather than the

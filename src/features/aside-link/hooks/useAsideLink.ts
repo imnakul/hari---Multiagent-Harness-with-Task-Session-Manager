@@ -75,11 +75,15 @@ type Turn = {
   cursor: ReplyCursor;
   startedAt: number;
   reply: Reply;
+  /** Said once that the message waits behind the session's running turn. */
+  queuedNoted?: boolean;
 };
 
 /** How long a turn may take to start before Aside is told it failed. */
 const START_LIMIT_MS = 90_000;
-const MEMORY_ANSWER = "No new memories.";
+/** Aside's memory prompts ask for exactly this when there is nothing to record. */
+const MEMORY_ANSWER = "NONE";
+const QUEUED_STEP = "Waiting for the chat's current turn to finish in MonoCode";
 const DREAM_ANSWER = "No changes.";
 /**
  * An agent in an Aside chat that runs `aside exec` without `-m` gets Aside's
@@ -367,7 +371,20 @@ ${session}` : request.model;
     // A turn that never starts would leave Aside waiting until its own timeout.
     const timer = window.setInterval(() => {
       for (const [id, turn] of live) {
-        if (turn.cursor.sawBusy || Date.now() - turn.startedAt < START_LIMIT_MS) continue;
+        if (turn.cursor.sawBusy) continue;
+        // Fork (L-495): a message queued behind the session's running turn
+        // has not failed; its start limit counts from when the queue moves.
+        const session = current.current.sessions.find((entry) => entry.id === turn.sessionId);
+        if (session?.queuedMessages?.some((message) => message.id === turn.requestId)) {
+          turn.startedAt = Date.now();
+          if (!turn.queuedNoted) {
+            turn.queuedNoted = true;
+            turn.reply.say(`- ${QUEUED_STEP}`);
+            turn.cursor = { ...turn.cursor, wroteText: true, lastStep: QUEUED_STEP };
+          }
+          continue;
+        }
+        if (Date.now() - turn.startedAt < START_LIMIT_MS) continue;
         live.delete(id);
         turn.reply.say("⚠ MonoCode did not start this turn. Check the CLI project in MonoCode.");
         turn.reply.finish();

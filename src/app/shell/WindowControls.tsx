@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { NotificationBell } from "../../features/notifications/ui/NotificationBell";
 // Fork (Hari, L-279): Share with the paired phone.
 import { ShareButton } from "../../features/mobile/ui/ShareButton";
+// Fork (L-494): prompts set to run later.
+import { ScheduledButton } from "../../features/scheduled-prompts/ui/ScheduledButton";
 
 /** `share`: false where Share is a tab of its own (Zen, L-432). */
 export function WindowControls({ share = true }: { share?: boolean }) {
@@ -60,6 +62,7 @@ export function WindowControls({ share = true }: { share?: boolean }) {
       className="flex h-full shrink-0 items-stretch border-l border-stroke"
       data-tauri-drag-region="false"
     >
+      <ScheduledButton />
       {share ? <ShareButton /> : null}
       <NotificationBell />
       <button

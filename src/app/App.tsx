@@ -12429,6 +12429,10 @@ function Workspace({
       const sessionId = monoSession?.id ?? conversationId;
       const session = monoSession ?? await ensureOpenSessionRef.current(sessionId);
       if (!session) throw new Error("Session is no longer available");
+      // Fork (L-494): a scheduled prompt doesn't steer or queue behind a turn
+      // that is running when its time comes; it fails with the reason instead.
+      if (params.whenIdle === true && sessionsRef.current.find((current) => current.id === session.id)?.busy)
+        throw new Error("The session was busy at the set time");
       if (method === "session.resumeUsage" || method === "session.resumeUsageAtReset") {
         await recoverMobileUsage({
           session: sessionsRef.current.find((current) => current.id === session.id),
@@ -12834,7 +12838,10 @@ function Workspace({
                       monoSessionCompletion: head.monoSessionCompletion,
                       appRequestId: head.id,
                     }
-                  : {}),
+                  : // Fork (L-495): an Aside turn keeps its ID, so its reply finds it.
+                    head.id.startsWith("aside:")
+                    ? { appRequestId: head.id, followsUp: true }
+                    : {}),
               },
             );
             // A preflight rejection must not repeatedly retry or hide the message.

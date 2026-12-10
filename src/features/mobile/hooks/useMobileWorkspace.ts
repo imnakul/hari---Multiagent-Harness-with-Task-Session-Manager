@@ -438,6 +438,13 @@ export function useMobileWorkspace(options: Options) {
       },
     );
     void publish();
+    // Fork (L-494): scheduled prompts run through this listener, so the
+    // computer starts sending them once it is attached.
+    void listening
+      .then(() => invoke("scheduled_prompts_ready"))
+      .catch((error: unknown) => {
+        if (!disposed) console.error("Scheduled prompts could not start", error);
+      });
     return () => {
       disposed = true;
       clearTimeout(timer);

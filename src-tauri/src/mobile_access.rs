@@ -385,6 +385,88 @@ pub fn mobile_reply(window: Window, host: State<'_, MobileHost>, id: String, res
         }
     }
 }
+/// Fork (L-494): runs a phone method for the computer itself (a scheduled
+/// prompt): routed to the window that owns the project or session as a phone
+/// request would be, or to the main window when no window has published a
+/// catalog (phone access off). `command_id` makes a repeat a no-op there.
+pub(crate) async fn dispatch_local(
+    app: &AppHandle,
+    method: &str,
+    mut params: Value,
+    command_id: &str,
+) -> Result<Value, String> {
+    let host = app
+        .try_state::<MobileHost>()
+        .ok_or("MonoCode isn't ready to send yet")?;
+    let (id, receiver) = {
+        let mut inner = host
+            .inner
+            .lock()
+            .map_err(|_| "MonoCode isn't ready to send yet")?;
+        let entity = if method == "session.start" {
+            params["projectId"].as_str()
+        } else {
+            params["conversationId"].as_str()
+        }
+        .ok_or("Missing workspace item")?
+        .to_owned();
+        let owner = pick_owner(&inner.catalogs, method, &entity).or_else(|| {
+            let mut labels = app
+                .windows()
+                .into_keys()
+                .filter(|label| crate::window::is_workspace_window(label))
+                .collect::<Vec<_>>();
+            labels.sort();
+            labels
+                .iter()
+                .find(|label| *label == "main")
+                .or_else(|| labels.first())
+                .cloned()
+        });
+        let owner = owner.ok_or("No MonoCode window is open")?;
+        if method == "session.start" {
+            params["sessionId"] = json!(session_id(command_id));
+        }
+        let id = uuid::Uuid::new_v4().to_string();
+        let (send, receive) = oneshot::channel();
+        inner.pending.insert(
+            id.clone(),
+            Pending {
+                window: owner.clone(),
+                reply: send,
+            },
+        );
+        if app
+            .emit_to(
+                owner.as_str(),
+                "monocode-mobile-request",
+                json!({"id":id,"commandId":command_id,"method":method,"params":params}),
+            )
+            .is_err()
+        {
+            inner.pending.remove(&id);
+            return Err("MonoCode's window is unavailable".into());
+        }
+        (id, receive)
+    };
+    let response = tokio::time::timeout(Duration::from_secs(60), receiver).await;
+    host.inner
+        .lock()
+        .map_err(|_| "Mobile service unavailable")?
+        .pending
+        .remove(&id);
+    let response = response
+        .map_err(|_| "MonoCode's window did not answer")?
+        .map_err(|_| "MonoCode's window closed")?;
+    if response["ok"] == true {
+        Ok(response["result"].clone())
+    } else {
+        Err(response["error"]
+            .as_str()
+            .unwrap_or("MonoCode could not send it")
+            .into())
+    }
+}
 /// The owning window's next update for a watch. "busy" means the phone has not
 /// taken the last ones yet: keep the baseline and send again later.
 #[tauri::command]
@@ -775,6 +857,8 @@ async fn handle(
             catalog["bookmarks"] = json!(true);
             // Fork (Hari, L-356): the Share history limit can be set from the phone.
             catalog["shareLimit"] = json!(true);
+            // Fork (Hari, L-494): scheduled prompts.
+            catalog["schedules"] = json!(true);
             if let Some(links) = inner
                 .catalogs
                 .values()
@@ -791,6 +875,10 @@ async fn handle(
         }
         // Fork (Hari, L-279): Share's file pieces, read and written off the lock.
         if crate::mobile_share::handles(method) {
+            break 'locked Err(std::mem::take(&mut params));
+        }
+        // Fork (Hari, L-494): scheduled prompts, answered off the lock.
+        if crate::scheduled_prompts::handles(method) {
             break 'locked Err(std::mem::take(&mut params));
         }
         // Fork (Hari, L-280): the Computer screen, run off the lock.
@@ -954,6 +1042,9 @@ async fn handle(
         }
         Err(params) if crate::mobile_phone_usage::handles(method) => {
             return crate::mobile_phone_usage::handle(app, method, &params)
+        }
+        Err(params) if crate::scheduled_prompts::handles(method) => {
+            return crate::scheduled_prompts::handle(app, method, params).await
         }
         Err(params) if crate::mobile_bookmarks::handles(method) => {
             return crate::mobile_bookmarks::handle(app, method, params).await

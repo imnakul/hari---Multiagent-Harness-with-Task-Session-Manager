@@ -3,15 +3,22 @@
  * Aside's model and Reasoning choice back to a MonoCode model, account and
  * effort. Aside's model picker shows the provider key, so the keys carry the
  * name the user reads: `hari-claude-interactive`, one per Claude account when
- * there are several.
+ * there are several. Names stay short: Aside's picker cuts them at about 25
+ * characters, which hid the account (L-495).
  */
-import { modelEffortSetting, type AgentModel } from "../../sessions/model/models";
+import {
+  isFreeOpenCodeModel,
+  modelEffortSetting,
+  type AgentModel,
+} from "../../sessions/model/models";
 import type { HarnessId } from "../../sessions/model/session";
 
 export const ASIDE_HARNESSES = [
-  { harness: "claude", provider: "hari-claude-interactive", name: "Hari · Claude (Interactive)" },
+  { harness: "claude", provider: "hari-claude-interactive", name: "Hari · Claude" },
   { harness: "command-code", provider: "hari-command-code", name: "Hari · Command Code" },
   { harness: "antigravity-cli", provider: "hari-antigravity", name: "Hari · Antigravity" },
+  // Fork (L-497): only OpenCode's free models.
+  { harness: "opencode", provider: "hari-opencode-free", name: "Hari · OpenCode Free" },
 ] as const satisfies readonly { harness: HarnessId; provider: string; name: string }[];
 
 export type AsideHarness = (typeof ASIDE_HARNESSES)[number]["harness"];
@@ -129,7 +136,10 @@ export function asideProviders(
   return Object.fromEntries(
     ASIDE_HARNESSES.filter((entry) => harnesses.includes(entry.harness)).flatMap((provider) => {
       const models = modelsFor(provider.harness).filter(
-        (model) => model.harness === provider.harness && !model.locked,
+        (model) =>
+          model.harness === provider.harness &&
+          !model.locked &&
+          (model.harness !== "opencode" || isFreeOpenCodeModel(model)),
       );
       if (!models.length) return [];
       const accounts = accountsFor(provider.harness).filter((account) => ACCOUNT_ID.test(account.id));

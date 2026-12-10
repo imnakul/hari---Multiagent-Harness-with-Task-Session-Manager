@@ -98,6 +98,13 @@ class HariLiveModule : Module() {
     Function("phoneStats") { HariPc.stats(context) }
 
     /** Fork (L-280): Wake-on-LAN magic packets to these cards; how many packets went out. */
+    // Fork (L-494): alarms for scheduled prompts.
+    Function("armSchedule") { id: String, fingerprint: String, runAt: Double ->
+      HariSchedule.arm(context, id, fingerprint, runAt.toLong())
+    }
+    Function("cancelSchedule") { id: String -> HariSchedule.cancel(context, id) }
+    Function("armedSchedules") { fingerprint: String -> HariSchedule.armed(context, fingerprint) }
+
     AsyncFunction("wake") { macs: List<String>, broadcasts: List<String> -> HariPc.wake(macs, broadcasts) }
 
     /** Fork (L-475): the last used computer's cards, for the Wake computer tile. */

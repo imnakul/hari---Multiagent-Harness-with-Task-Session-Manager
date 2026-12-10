@@ -83,6 +83,19 @@ describe("classifyAsideRequest", () => {
     expect(work).toEqual({ kind: "memory" });
   });
 
+  it("answers the memory pass's action-items step locally too (L-495)", () => {
+    const work = turn([
+      SYSTEM,
+      NOTE,
+      { role: "user", content: "hello" },
+      { role: "assistant", content: "Hi" },
+      { role: "user", content: "You are now acting as the memory extraction subagent. …" },
+      { role: "assistant", content: "NONE" },
+      { role: "user", content: "# Action items\n\nKeep it current from the new messages. …" },
+    ]);
+    expect(work).toEqual({ kind: "memory" });
+  });
+
   it("forwards the newest text with the page and keys on the user texts", () => {
     const work = turn([
       SYSTEM,

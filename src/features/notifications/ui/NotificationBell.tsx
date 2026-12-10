@@ -39,7 +39,8 @@ function NotificationCard({
   onToggle: () => void;
   onOpenChat: (sessionId: string) => void;
 }): JSX.Element {
-  const failed = item.kind === "automationFailed";
+  const failed =
+    item.kind === "automationFailed" || item.kind === "scheduleFailed";
   const meta = [
     item.cwd ? projectName(item.cwd) : null,
     item.harness ? HARNESS_TITLE[item.harness] : null,

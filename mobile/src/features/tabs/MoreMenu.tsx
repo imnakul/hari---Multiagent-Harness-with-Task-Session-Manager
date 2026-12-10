@@ -10,13 +10,21 @@ import { MenuRow, type MenuAction } from "@/ui/ChoiceMenu";
 import type { IconName } from "@/ui/Icon";
 import { themedStyles, useColors, useLook, useScheme, withAlpha } from "@/ui/theme";
 
-export type MoreDestination = "monos" | "/tasks" | "/notes" | "/notifications" | "/settings";
+export type MoreDestination =
+  | "monos"
+  | "/tasks"
+  | "/notes"
+  | "/notifications"
+  | "/schedules"
+  | "/settings";
 
 export const MORE_ITEMS: { label: string; icon: IconName; to: MoreDestination }[] = [
   ...(MONOS_ENABLED ? [{ label: "Monos", icon: "sparkle" as const, to: "monos" as const }] : []),
   { label: "Tasks", icon: "tasks", to: "/tasks" },
   { label: "Notes", icon: "note", to: "/notes" },
   { label: "Notifications", icon: "notifications", to: "/notifications" },
+  // Fork (Hari, L-494).
+  { label: "Scheduled", icon: "clock", to: "/schedules" },
   { label: "Settings", icon: "settings", to: "/settings" },
 ];
 

@@ -6,8 +6,9 @@ import { PanelRightToggle } from "../../../shared/ui/icons";
 const MIN_WIDTH = 340;
 const DEFAULT_WIDTH = 400;
 let rememberedWidth = DEFAULT_WIDTH;
-/** Room the panel's header leaves for the window controls drawn over it. */
-export const MONO_WINDOW_CONTROLS_WIDTH = "calc(12.5rem + 1px)";
+/** Room the panel's header leaves for the window controls drawn over it
+ *  (six 2.5rem buttons: Scheduled (L-494), Share, the bell and three more). */
+export const MONO_WINDOW_CONTROLS_WIDTH = "calc(15rem + 1px)";
 
 /** The shared frame for a Mono's details and turn sidebars. */
 export function MonoSidebar({

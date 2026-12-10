@@ -7,6 +7,11 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
   <!-- Fork (Hari, L-280): the phone's network type for the computer's Share popover. -->
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <!-- Fork (Hari, L-494): scheduled prompts go at the set time, even in Doze, and their
+       alarms are set again after a restart. -->
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <!-- Fork (Hari, L-297): the computer's "Phone files" browser (sideloaded APK; the user turns on All files access). -->
   <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
   <!-- Fork (Hari, L-398, L-405): screen time for the computer's Activity. Android lists an
@@ -60,6 +65,24 @@
     <service
       android:name="expo.modules.harilive.HariShareTask"
       android:exported="false" />
+    <!-- Fork (Hari, L-494): sends a scheduled prompt at its time, waking the computer
+         first when it is asleep (Headless JS, in the foreground while it works). -->
+    <service
+      android:name="expo.modules.harilive.HariScheduleTask"
+      android:exported="false"
+      android:foregroundServiceType="specialUse">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="At a time the user set, sends a prompt the user wrote to the coding agent on the user&apos;s paired computer, first waking that computer over the network (Wake-on-LAN) and waiting for it to start." />
+    </service>
+    <receiver
+      android:name="expo.modules.harilive.HariScheduleReceiver"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
     <service
       android:name="expo.modules.harilive.HariClipboardTile"
       android:exported="true"

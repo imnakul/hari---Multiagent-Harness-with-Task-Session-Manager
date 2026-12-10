@@ -20,6 +20,7 @@ import { LinkStreamSync } from "@/features/link/LinkStreamSync";
 import { NotificationFeedSync } from "@/features/notifications/NotificationFeedSync";
 import { PanelActions } from "@/features/notifications/PanelActions";
 import { ShareSync } from "@/features/share/ShareSync";
+import { ScheduleSync } from "@/features/schedules/ScheduleSync";
 import { PhoneNotificationsSync } from "@/features/phoneNotifications/PhoneNotificationsSync";
 import { PhoneUsageSync } from "@/features/phoneUsage/PhoneUsageSync";
 import { PcSync } from "@/features/pc/PcSync";
@@ -207,6 +208,8 @@ function LinkedWorkspace() {
       <LinkStreamSync />
       {/* Fork (Hari, L-279): Share with the computer (after the stream). */}
       <ShareSync />
+      {/* Fork (Hari, L-494): scheduled prompts and their alarms. */}
+      <ScheduleSync />
       {/* Fork (Hari, L-325): the phone's notifications in the computer's Share. */}
       <PhoneNotificationsSync />
       {/* Fork (Hari, L-398): the phone's screen time on the computer's Activity page. */}
@@ -273,6 +276,8 @@ function LinkedWorkspace() {
                 <Stack.Screen name="session-overview" options={screens.sheet} />
                 {/* Fork (Hari, L-275): the desktop bell's history. */}
                 <Stack.Screen name="notifications" options={pushed} />
+                {/* Fork (Hari, L-494): scheduled prompts, a place of its own. */}
+                <Stack.Screen name="schedules" options={pushed} />
                 <Stack.Screen name="share" />
                 <Stack.Screen name="computer" />
                 <Stack.Screen name="changes" options={screens.changes} />
@@ -301,6 +306,7 @@ const SOLID_ROUTES = new Set([
   "tasks",
   "notes",
   "notifications",
+  "schedules",
   "mono-profile/[monoId]",
 ]);
 

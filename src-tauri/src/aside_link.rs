@@ -858,7 +858,115 @@ pub fn aside_link_project(link: State<'_, AsideLink>) -> Result<String, String> 
             std::fs::write(&path, contents).map_err(|e| e.to_string())?;
         }
     }
+    // Fork (L-495): a MonoCode Claude account reads only its own config, so
+    // the user's own `aside` servers may not reach these chats. The folder
+    // brings them as project servers, approved in its local settings.
+    let cli = aside_cli();
+    if cli.is_file() {
+        let command = cli.to_string_lossy().into_owned();
+        update_json(&project.join(".mcp.json"), |config| {
+            add_aside_servers(config, &command)
+        })?;
+        update_json(
+            &project.join(".claude").join("settings.local.json"),
+            approve_aside_servers,
+        )?;
+        // Fork (L-497): OpenCode reads the folder's `opencode.json` over its
+        // own config, so Aside's servers are on here even when off elsewhere.
+        update_json(&project.join("opencode.json"), |config| {
+            add_opencode_aside_servers(config, &command)
+        })?;
+    }
     Ok(crate::fs::path_to_js(project))
+}
+
+/// Aside's MCP servers: the browser, and computer use for other apps.
+const ASIDE_SERVERS: [(&str, &[&str]); 2] = [
+    ("aside", &["mcp"]),
+    ("aside-cu", &["mcp", "--computer-use"]),
+];
+
+/// Adds the Aside servers a config lacks; one the user set up stays as it is.
+fn add_aside_servers(config: &mut Map<String, Value>, command: &str) -> bool {
+    let servers = config
+        .entry("mcpServers")
+        .or_insert_with(|| Value::Object(Map::new()));
+    let Some(servers) = servers.as_object_mut() else {
+        return false;
+    };
+    let mut changed = false;
+    for (name, args) in ASIDE_SERVERS {
+        if !servers.contains_key(name) {
+            servers.insert(
+                name.into(),
+                json!({ "type": "stdio", "command": command, "args": args }),
+            );
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// OpenCode's shape for the Aside servers (`mcp`, a command array), switched
+/// on; an entry the user set up stays as it is.
+fn add_opencode_aside_servers(config: &mut Map<String, Value>, command: &str) -> bool {
+    let servers = config
+        .entry("mcp")
+        .or_insert_with(|| Value::Object(Map::new()));
+    let Some(servers) = servers.as_object_mut() else {
+        return false;
+    };
+    let mut changed = false;
+    for (name, args) in ASIDE_SERVERS {
+        if !servers.contains_key(name) {
+            let mut line = vec![command];
+            line.extend_from_slice(args);
+            servers.insert(
+                name.into(),
+                json!({ "type": "local", "command": line, "enabled": true }),
+            );
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// Approves the folder's Aside servers, so Claude starts them without asking.
+fn approve_aside_servers(settings: &mut Map<String, Value>) -> bool {
+    let list = settings
+        .entry("enabledMcpjsonServers")
+        .or_insert_with(|| Value::Array(Vec::new()));
+    let Some(list) = list.as_array_mut() else {
+        return false;
+    };
+    let mut changed = false;
+    for (name, _) in ASIDE_SERVERS {
+        if !list.iter().any(|entry| entry.as_str() == Some(name)) {
+            list.push(Value::from(name));
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// Applies `update` to a JSON object file, writing only when it changed. A
+/// file that isn't a JSON object is the user's and is left alone.
+fn update_json(
+    path: &Path,
+    update: impl FnOnce(&mut Map<String, Value>) -> bool,
+) -> Result<(), String> {
+    let mut config = match std::fs::read_to_string(path) {
+        Ok(text) => match serde_json::from_str::<Value>(&text) {
+            Ok(Value::Object(map)) => map,
+            _ => return Ok(()),
+        },
+        Err(_) => Map::new(),
+    };
+    if !update(&mut config) {
+        return Ok(());
+    }
+    let text = serde_json::to_string_pretty(&Value::Object(config)).map_err(|e| e.to_string())?;
+    write_atomic(path, text.as_bytes())
 }
 
 /// A missing file is written; an older guide MonoCode wrote is brought up to
@@ -923,6 +1031,39 @@ mod tests {
     fn merging_an_empty_file_creates_the_providers_object() {
         let merged = merge_providers(Value::Null, &providers(), "u", "k").unwrap();
         assert!(merged["providers"]["hari-claude-interactive"].is_object());
+    }
+
+    #[test]
+    fn aside_servers_are_added_once_and_a_users_own_entry_stays() {
+        let mut config = json!({ "mcpServers": { "aside": { "command": "mine" } } })
+            .as_object()
+            .unwrap()
+            .clone();
+        assert!(add_aside_servers(&mut config, "C:/aside.exe"));
+        assert_eq!(config["mcpServers"]["aside"]["command"], "mine");
+        assert_eq!(config["mcpServers"]["aside-cu"]["command"], "C:/aside.exe");
+        assert_eq!(
+            config["mcpServers"]["aside-cu"]["args"],
+            json!(["mcp", "--computer-use"])
+        );
+        assert!(!add_aside_servers(&mut config, "C:/aside.exe"));
+        let mut settings = json!({ "enabledMcpjsonServers": ["docs", "aside"] })
+            .as_object()
+            .unwrap()
+            .clone();
+        assert!(approve_aside_servers(&mut settings));
+        assert_eq!(
+            settings["enabledMcpjsonServers"],
+            json!(["docs", "aside", "aside-cu"])
+        );
+        assert!(!approve_aside_servers(&mut settings));
+        let mut opencode = Map::new();
+        assert!(add_opencode_aside_servers(&mut opencode, "C:/aside.exe"));
+        assert_eq!(
+            opencode["mcp"]["aside"],
+            json!({ "type": "local", "command": ["C:/aside.exe", "mcp"], "enabled": true })
+        );
+        assert!(!add_opencode_aside_servers(&mut opencode, "C:/aside.exe"));
     }
 
     #[test]

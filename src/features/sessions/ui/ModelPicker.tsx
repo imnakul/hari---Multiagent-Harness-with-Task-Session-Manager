@@ -32,6 +32,7 @@ import {
   showProviderInModelPicker,
   subscribeModels,
   subscribePickerVisibility,
+  isFreeOpenCodeModel,
   type AgentModel,
   type ModelPickerTab,
   type ModelSetting,
@@ -323,11 +324,6 @@ function modelProvider(item: AgentModel): { id: string; name: string } {
 }
 
 const FREE_GROUP = { id: "free", name: "Free" };
-
-/** Fork (L-211): OpenCode's free models (named "… Free") get their own group. */
-export function isFreeOpenCodeModel(item: AgentModel): boolean {
-  return item.harness === "opencode" && /\bfree\b/i.test(`${item.name} ${item.nativeId ?? ""}`);
-}
 
 /** The heading a model is listed under. */
 function modelGroupKey(item: AgentModel): { id: string; name: string } {

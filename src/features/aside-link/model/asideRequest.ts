@@ -219,7 +219,10 @@ export function classifyAsideRequest(request: AsideRequest, session?: string): A
     .join("\n");
   const users = messages.filter(isUserText);
   const lastUser = users[users.length - 1];
-  if (lastUser?.text.trimStart().startsWith(MEMORY_TASK)) return { kind: "memory" };
+  // Fork (L-495): the memory pass can ask a second step (action items) after
+  // its first answer, so any memory task in the request marks it.
+  if (users.some((message) => message.text.trimStart().startsWith(MEMORY_TASK)))
+    return { kind: "memory" };
   if (session === DREAM_SESSION || system.trimStart().startsWith(DREAM_TASK))
     return { kind: "dream" };
   if (

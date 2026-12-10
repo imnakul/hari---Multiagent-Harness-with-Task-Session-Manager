@@ -31,6 +31,8 @@ const KIND: Record<FeedKind, { label: string; icon: IconName }> = {
   question: { label: "Question", icon: "info" },
   automationSucceeded: { label: "Automation", icon: "automation" },
   automationFailed: { label: "Automation failed", icon: "automation" },
+  scheduleSent: { label: "Scheduled prompt", icon: "clock" },
+  scheduleFailed: { label: "Scheduled prompt failed", icon: "clock" },
 };
 /** How far a row slides before letting go removes it. */
 const SWIPE_DISTANCE = 96;
@@ -189,7 +191,7 @@ function NotificationRow({
   const colors = useColors();
   const kind = KIND[item.kind];
   const tint =
-    item.kind === "automationFailed"
+    item.kind === "automationFailed" || item.kind === "scheduleFailed"
       ? colors.deletions
       : item.kind === "approval" || item.kind === "question"
         ? colors.caution

@@ -44,6 +44,14 @@ export type AgentModel = {
   badge?: "free";
 };
 
+/**
+ * Fork (L-211): OpenCode's free models (named "… Free"), which the model
+ * picker and Aside (L-497) list in their own group.
+ */
+export function isFreeOpenCodeModel(item: AgentModel): boolean {
+  return item.harness === "opencode" && /\bfree\b/i.test(`${item.name} ${item.nativeId ?? ""}`);
+}
+
 export const MODELS: AgentModel[] = [
   {
     id: "claude:sonnet-5",
