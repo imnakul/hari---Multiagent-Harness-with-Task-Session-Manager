@@ -154,8 +154,11 @@ import {
   ImprovePromptStrip,
 } from "../../prompt-improve/ui/PromptImproveControls";
 import { RewriteReveal } from "../../prompt-improve/ui/RewriteReveal";
+import { AutocompleteList } from "../../prompt-improve/ui/AutocompleteList";
+import { PromptModeCards } from "../../prompt-improve/ui/PromptModeCards";
+import { usePromptAutocomplete } from "../../prompt-improve/ui/usePromptAutocomplete";
 import {
-  isImprovePromptShortcut,
+  promptModeShortcut,
   usePromptImprove,
 } from "../../prompt-improve/ui/usePromptImprove";
 import { TaskPickerMenu } from "../../tasks/ui/TaskPickerMenu";
@@ -710,6 +713,8 @@ export function Composer({
   const controlsBeside = modelControls === "beside";
   const [notes, setNotes] = useState<Note[]>(() => peekNotes() ?? []);
   const [mention, setMention] = useState<MentionToken | null>(null);
+  /** Caret at the end with nothing selected: where ghost text fits (L-499). */
+  const [caretAtEnd, setCaretAtEnd] = useState(false);
   const [mentionActive, setMentionActive] = useState(0);
   const [resendEdited, setResendEdited] = useState(false);
   const [runnerEnabled, setRunnerEnabled] = useState(loadComposerRunner);
@@ -1326,6 +1331,27 @@ export function Composer({
   const promptMenu = useSavedPromptMenu({ apply: applyInsertedText });
   // `#` inserts a Todo task of this project or Personal (L-180).
   const taskMenu = useTaskPickerMenu({ cwd, apply: applyInsertedText });
+  // Fork (L-499): local ghost text and suggestions; pickers and rewrites win.
+  const autocompleteFiles = useMemo(
+    () => files.filter((file) => !file.isDir).map((file) => file.relative),
+    [files],
+  );
+  const autocomplete = usePromptAutocomplete({
+    available: !remote && !creatingSkill,
+    text: draft,
+    caretAtEnd,
+    blocked:
+      pickerOpen ||
+      mentionOpen ||
+      promptMenu.open ||
+      taskMenu.open ||
+      promptImprove.running ||
+      promptImprove.peekText !== null,
+    cwd,
+    blocks,
+    files: autocompleteFiles,
+    apply: (next) => applyInsertedText(next, next.length),
+  });
 
   const syncTokensFromTextarea = (el: HTMLTextAreaElement) => {
     if (creatingSkill) return;
@@ -1333,6 +1359,9 @@ export function Composer({
     const token = slashTokenAt(el.value, cursor, hasNativeCommands(harness));
     setSlash(token);
     setMention(token ? null : mentionTokenAt(el.value, cursor));
+    setCaretAtEnd(
+      el.selectionStart === el.selectionEnd && el.selectionEnd === el.value.length,
+    );
     promptMenu.sync(el);
     taskMenu.sync(el);
   };
@@ -1997,11 +2026,15 @@ export function Composer({
       e.preventDefault();
       return;
     }
-    if (promptImprove.visible && isImprovePromptShortcut(e)) {
+    // Ctrl+Alt+I / R / S: Improve, Reframe, Sharpen (L-252, L-498).
+    const promptMode = promptImprove.visible ? promptModeShortcut(e) : null;
+    if (promptMode) {
       e.preventDefault();
-      promptImprove.trigger();
+      promptImprove.run(promptMode);
       return;
     }
+    // Tab takes a suggestion; Esc hides it (L-499).
+    if (autocomplete.onKeyDown(e)) return;
     if (
       e.key === "Enter" &&
       !e.shiftKey &&
@@ -2658,6 +2691,13 @@ export function Composer({
             />
           </div>
         ) : null}
+        {!pickerOpen && !mentionOpen && !promptMenu.open && !taskMenu.open ? (
+          // Fork (L-498, L-499): Reframe / Sharpen cards and suggestions.
+          <div className="pointer-events-none absolute inset-x-0 bottom-full z-30 mb-1 flex flex-col gap-2 empty:hidden">
+            <PromptModeCards improve={promptImprove} />
+            <AutocompleteList state={autocomplete} />
+          </div>
+        ) : null}
         {mentionOpen && !pickerOpen ? (
           <div className="absolute inset-x-0 bottom-full z-30 mb-1">
             <FileMentionPicker
@@ -2718,7 +2758,7 @@ export function Composer({
             </p>
           ) : null}
 
-          <ImprovePromptStrip improve={promptImprove} />
+          <ImprovePromptStrip improve={promptImprove} cards="floating" />
 
           {inboxCard ? (
             <InboxMiniCard card={inboxCard} onDismiss={onInboxCardDismiss} />
@@ -2752,6 +2792,14 @@ export function Composer({
                 mentions={mentionIndex.labels}
                 mcpTags={selectedMcp}
               />
+              {autocomplete.ghost ? (
+                <span className="text-content/35">
+                  {autocomplete.ghost}
+                  <span className="ml-1.5 rounded border border-content/15 px-1 align-[1px] text-[10px] text-content/40">
+                    Tab ⇥
+                  </span>
+                </span>
+              ) : null}
             </div>
             <textarea
               ref={ref}

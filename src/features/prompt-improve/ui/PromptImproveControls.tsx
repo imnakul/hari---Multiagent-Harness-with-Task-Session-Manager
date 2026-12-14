@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {
+  Bulb,
   Check,
   FilePlus,
   LoaderCircle,
@@ -8,6 +9,9 @@ import {
   Undo2,
   X,
 } from "../../../shared/ui/icons";
+import { PROMPT_MODE_META } from "../model/promptModes";
+import { PromptModeCards } from "./PromptModeCards";
+import { PromptModeMenu } from "./PromptModeMenu";
 import { improveShortcutLabel, type PromptImprove } from "./usePromptImprove";
 
 /** How long Original must be held before it peeks instead of switching. */
@@ -16,12 +20,16 @@ const HOLD_TO_PEEK_MS = 220;
 const STRIP_BUTTON =
   "inline-flex h-5.5 shrink-0 items-center gap-1 rounded px-1.5 text-[11px] font-medium text-content/65 outline-none transition-[transform,background-color,color] duration-150 hover:bg-selection-hover hover:text-content focus-visible:ring-1 focus-visible:ring-accent active:scale-96 disabled:pointer-events-none disabled:opacity-40";
 
-/** ✨ beside Send: starts a rewrite; while one runs it becomes Stop. */
+/**
+ * ✨ beside Send: starts a rewrite; while one runs it becomes Stop. The arrow
+ * beside it opens Reframe, Sharpen and Autocomplete (L-498).
+ */
 export function ImprovePromptButton({
   improve,
 }: {
   improve: PromptImprove;
 }): ReactNode {
+  const groupRef = useRef<HTMLDivElement>(null);
   if (!improve.visible) return null;
   const shortcut = improveShortcutLabel();
   const label = improve.running
@@ -29,44 +37,47 @@ export function ImprovePromptButton({
     : (improve.blockReason ??
       (shortcut ? `Improve prompt (${shortcut})` : "Improve prompt"));
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={improve.running ? "Stop improving" : "Improve prompt"}
-      aria-busy={improve.running || undefined}
-      disabled={!improve.running && improve.blockReason !== null}
-      // Keep the caret in the composer.
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={improve.trigger}
-      className={`relative grid size-6.5 shrink-0 place-items-center rounded-md outline-none transition-[transform,background-color,color] duration-150 focus-visible:ring-1 focus-visible:ring-accent active:scale-96 disabled:opacity-40 disabled:active:scale-100 ${
-        improve.running
-          ? "bg-selection-emphasis text-content"
-          : "text-content/50 hover:bg-selection-hover hover:text-content disabled:hover:bg-transparent disabled:hover:text-content/50"
-      }`}
-    >
-      <Sparkles
-        aria-hidden
-        strokeWidth={1.7}
-        className={`col-start-1 row-start-1 size-3.5 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
-          improve.running ? "scale-25 opacity-0" : "scale-100 opacity-100"
+    <div ref={groupRef} className="flex shrink-0 items-center">
+      <button
+        type="button"
+        title={label}
+        aria-label={improve.running ? "Stop improving" : "Improve prompt"}
+        aria-busy={improve.running || undefined}
+        disabled={!improve.running && improve.blockReason !== null}
+        // Keep the caret in the composer.
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={improve.trigger}
+        className={`relative grid size-6.5 shrink-0 place-items-center rounded-md outline-none transition-[transform,background-color,color] duration-150 focus-visible:ring-1 focus-visible:ring-accent active:scale-96 disabled:opacity-40 disabled:active:scale-100 ${
+          improve.running
+            ? "bg-selection-emphasis text-content"
+            : "text-content/50 hover:bg-selection-hover hover:text-content disabled:hover:bg-transparent disabled:hover:text-content/50"
         }`}
-      />
-      <LoaderCircle
-        aria-hidden
-        strokeWidth={1.7}
-        className={`col-start-1 row-start-1 size-3.5 transition-opacity duration-200 motion-safe:animate-spin ${
-          improve.running ? "opacity-100" : "opacity-0"
-        }`}
-      />
-      {/* Stop inside the spinner, like Send while a turn runs. */}
-      <Square
-        aria-hidden
-        strokeWidth={0}
-        className={`col-start-1 row-start-1 size-1.5 fill-current transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
-          improve.running ? "scale-100 opacity-100" : "scale-25 opacity-0"
-        }`}
-      />
-    </button>
+      >
+        <Sparkles
+          aria-hidden
+          strokeWidth={1.7}
+          className={`col-start-1 row-start-1 size-3.5 transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
+            improve.running ? "scale-25 opacity-0" : "scale-100 opacity-100"
+          }`}
+        />
+        <LoaderCircle
+          aria-hidden
+          strokeWidth={1.7}
+          className={`col-start-1 row-start-1 size-3.5 transition-opacity duration-200 motion-safe:animate-spin ${
+            improve.running ? "opacity-100" : "opacity-0"
+          }`}
+        />
+        {/* Stop inside the spinner, like Send while a turn runs. */}
+        <Square
+          aria-hidden
+          strokeWidth={0}
+          className={`col-start-1 row-start-1 size-1.5 fill-current transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] ${
+            improve.running ? "scale-100 opacity-100" : "scale-25 opacity-0"
+          }`}
+        />
+      </button>
+      <PromptModeMenu improve={improve} anchor={groupRef} />
+    </div>
   );
 }
 
@@ -224,16 +235,52 @@ function RuleStrip({ improve }: { improve: PromptImprove }): ReactNode {
   );
 }
 
-/** The row above the text: what the rewrite did and how to undo it. */
+/** "3 learnings": opens or closes the lesson card (L-498). */
+function LearningsPill({ improve }: { improve: PromptImprove }): ReactNode {
+  const { view } = improve;
+  if (view.kind !== "applied" || view.mode === "improve") return null;
+  const count = view.lesson.length + (view.choices.length > 0 ? 1 : 0);
+  if (count === 0) return null;
+  return (
+    <button
+      type="button"
+      aria-pressed={improve.lessonOpen}
+      title={
+        improve.lessonOpen ? "Hide what changed" : "Show what changed and why"
+      }
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={improve.toggleLesson}
+      className={`${STRIP_BUTTON} border border-yellow-300/30 text-yellow-700 dark:text-yellow-200/90 ${
+        improve.lessonOpen ? "bg-yellow-300/15" : ""
+      }`}
+    >
+      <Bulb aria-hidden className="size-3" strokeWidth={1.8} />
+      {view.lesson.length === 1
+        ? "1 learning"
+        : `${view.lesson.length} learnings`}
+    </button>
+  );
+}
+
+/**
+ * The row above the text: what the rewrite did and how to undo it. With
+ * `cards="inline"` the Reframe / Sharpen cards sit here too; the chat
+ * composer floats them above itself instead (`cards="floating"`).
+ */
 export function ImprovePromptStrip({
   improve,
+  cards = "inline",
 }: {
   improve: PromptImprove;
+  cards?: "inline" | "floating";
 }): ReactNode {
   if (!improve.visible) return null;
   const { view } = improve;
   let row: ReactNode = null;
-  if (view.kind === "running") {
+  if (view.kind === "running" && view.mode !== "improve") {
+    // The progress card says it; inline hosts draw that card below.
+    row = null;
+  } else if (view.kind === "running") {
     row = (
       // `data-dialog-popover`: a surrounding Modal leaves Escape to the
       // composer while a rewrite runs, so Esc cancels it instead of closing.
@@ -281,9 +328,10 @@ export function ImprovePromptStrip({
           }
         >
           {view.showing === "rewrite"
-            ? `Rewritten by ${view.helper}${view.fallbackReason ? ` · ${view.fallbackReason}` : ""}`
+            ? `${view.mode === "improve" ? "Rewritten" : PROMPT_MODE_META[view.mode].done} by ${view.helper}${view.fallbackReason ? ` · ${view.fallbackReason}` : ""}`
             : "Showing your original"}
         </span>
+        <LearningsPill improve={improve} />
         <OriginalToggle improve={improve} showing={view.showing} />
         <button
           type="button"
@@ -325,6 +373,11 @@ export function ImprovePromptStrip({
   }
   return (
     <>
+      {cards === "inline" ? (
+        <div className="flex flex-col gap-2 px-3 pt-2 empty:hidden">
+          <PromptModeCards improve={improve} />
+        </div>
+      ) : null}
       {row}
       <RuleStrip improve={improve} />
     </>

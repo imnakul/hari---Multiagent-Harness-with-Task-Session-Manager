@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-15 21:10 IST — Reframe, Sharpen and autocomplete in the composer (L-498, L-499)
+- Type: feature
+- Why: Nakul's request — turn pstack's `/reframe` and `/sharpen` skills into composer actions that run outside the chat's context, show what changed so he learns the terms, plus local autocomplete. Spec: `docs/specs/prompt-modes-plan.md`.
+- What: the ✨ arrow opens Reframe (Ctrl+Alt+R) and Sharpen (Ctrl+Alt+S) and an Autocomplete switch. Both rewrite in place through Improve's helper pipeline; a glass progress card and then a lesson card float above the composer (terms with sources and Save to glossary, "did you mean" chips, a pro's approach), toggled by a learnings pill. Reframe on Claude helpers may use only WebSearch/WebFetch to check sources; other helpers keep no tools and give look-up links marked not verified. Ghost-text autocomplete (Tab / Esc / Alt+Up-Down) from sent prompts (last 200, local), saved prompts, the glossary and file names.
+- Files: `src/features/prompt-improve/model/promptModes.ts` (new) prompts, parser; `autocomplete.ts` (new) ranking; `promptImproveStore.ts` (lines 30-33, 291-333, 521-550) mode instructions, history, glossary terms; `ui/PromptModeMenu.tsx`, `PromptModeCards.tsx`, `AutocompleteList.tsx`, `usePromptAutocomplete.ts` (new); `ui/usePromptImprove.ts` (lines 66-173, 381-435) modes, lesson, choices; `ui/PromptImproveControls.tsx` (lines 40-80, 238-283) split ✨, pill, inline cards; `src/integrations/harness/core/promptImproveHelper.ts` (lines 62-91, 130-214) mode + web access; `providers/claude/claudeText.ts` (lines 44-50, 415-445, 534-561), `claudeProtocol.ts` (lines 487-488, 522-524), `claudeAdapter.ts` (line 171) web-only helper; `src/features/sessions/ui/Composer.tsx` (lines 1334-1364, 2029-2037, 2694-2700, 2795-2802) autocomplete, shortcuts, floating cards, ghost text; `QuickComposer.tsx` (lines 720-724) shortcuts; Settings (`settings.ts` lines 706-723, 2350-2360; `SettingsView.tsx` lines 2358-2418, 2543-2555); `icons.tsx`, `index.css` (lines 5394-5422); `NOTICE` pstack MIT attribution.
+- Verified: tsc ✅ vitest 8,799 ✅, 1 fail pre-existing on the base commit (`SettingsView.test.ts` appearance page) | manual: desktop checks in the spec
+- Commit: see `feature/prompt-modes`; hari-landing changelog not added (repo not in this session)
+
 ## 2026-12-11 01:46 IST — Release 0.16.0-local98
 - Type: chore
 - Why: user asked to push and release these changes.

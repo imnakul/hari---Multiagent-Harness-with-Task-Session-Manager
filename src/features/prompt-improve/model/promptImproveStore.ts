@@ -8,6 +8,7 @@ import {
 } from "../../sessions/model/sessionMetadataAi";
 import { projectKey } from "../../../shared/lib/paths";
 import type { EditSample, LearnedLines } from "./promptImprove";
+import type { LessonMode } from "./promptModes";
 
 /**
  * Improve prompt settings and memory (fork, L-252). Both are per device
@@ -26,6 +27,10 @@ export type PromptImproveSettings = {
   learn: boolean;
   /** Offer "Add to AGENTS.md" for a rule said in `RULE_SUGGEST_AT` prompts. */
   suggestRules: boolean;
+  /** Reframe and Sharpen instructions (L-498); empty uses the pstack defaults. */
+  modeInstructions: Record<LessonMode, string>;
+  /** Ghost text and suggestions while typing (L-499). */
+  autocomplete: boolean;
 };
 
 export type RuleState = "added" | "never";
@@ -70,6 +75,11 @@ const SETTINGS_KEY = "monocode.promptImprove";
 const SETTINGS_EVENT = "monocode:prompt-improve-change";
 const MEMORY_KEY = "monocode.promptMemory";
 const MEMORY_EVENT = "monocode:prompt-memory-change";
+const HISTORY_KEY = "monocode.promptHistory";
+const HISTORY_EVENT = "monocode:prompt-history-change";
+/** Prompts kept for autocomplete (L-499), newest first. */
+export const HISTORY_MAX = 200;
+const HISTORY_CHARS = 2_000;
 
 export const DEFAULT_PROMPT_IMPROVE: PromptImproveSettings = {
   enabled: true,
@@ -77,6 +87,8 @@ export const DEFAULT_PROMPT_IMPROVE: PromptImproveSettings = {
   instructions: "",
   learn: true,
   suggestRules: true,
+  modeInstructions: { reframe: "", sharpen: "" },
+  autocomplete: true,
 };
 
 export const EMPTY_PROMPT_MEMORY: PromptMemory = {
@@ -146,6 +158,14 @@ function cachedLoader<T>(
   };
 }
 
+function parseModeInstructions(raw: unknown): Record<LessonMode, string> {
+  const record = isRecord(raw) ? raw : {};
+  return {
+    reframe: typeof record.reframe === "string" ? record.reframe : "",
+    sharpen: typeof record.sharpen === "string" ? record.sharpen : "",
+  };
+}
+
 function isEffort(value: unknown): value is SessionAiEffort {
   return SESSION_AI_EFFORTS.some((effort) => effort === value);
 }
@@ -160,6 +180,8 @@ export function parsePromptImproveSettings(
     instructions: typeof raw.instructions === "string" ? raw.instructions : "",
     learn: raw.learn !== false,
     suggestRules: raw.suggestRules !== false,
+    modeInstructions: parseModeInstructions(raw.modeInstructions),
+    autocomplete: raw.autocomplete !== false,
     ...(isEffort(raw.effort) ? { effort: raw.effort } : {}),
   };
 }
@@ -266,6 +288,49 @@ export function subscribePromptMemory(listener: () => void): () => void {
 
 export function clearPromptMemory(): void {
   savePromptMemory(EMPTY_PROMPT_MEMORY);
+  savePromptHistory([]);
+}
+
+export function parsePromptHistory(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is string => typeof item === "string" && !!item.trim())
+    .slice(0, HISTORY_MAX);
+}
+
+const EMPTY_HISTORY: string[] = [];
+
+/** Prompts sent from this computer, newest first, for autocomplete (L-499). */
+export const loadPromptHistory = cachedLoader(
+  HISTORY_KEY,
+  parsePromptHistory,
+  EMPTY_HISTORY,
+);
+
+export function savePromptHistory(next: readonly string[]): void {
+  writeJson(HISTORY_KEY, next, HISTORY_EVENT);
+}
+
+export function subscribePromptHistory(listener: () => void): () => void {
+  return subscribeKey(HISTORY_KEY, HISTORY_EVENT, listener);
+}
+
+/**
+ * The history with `sent` in front: trimmed, clipped, an earlier copy moved
+ * up instead of kept twice, `/command`-only and one-word sends skipped.
+ */
+export function addPromptHistory(
+  history: readonly string[],
+  sent: string,
+): string[] {
+  const text = sent.trim();
+  if (text.split(/\s+/).length < 2 || /^\/\S+$/.test(text)) return [...history];
+  const clipped =
+    text.length > HISTORY_CHARS ? text.slice(0, HISTORY_CHARS) : text;
+  return [clipped, ...history.filter((item) => item !== clipped)].slice(
+    0,
+    HISTORY_MAX,
+  );
 }
 
 /** Memory is keyed by project folder, the same key the sidebar uses. */
@@ -451,6 +516,36 @@ export function setRuleState(
     ...memory,
     projects: { ...memory.projects, [key]: { ...project, rules } },
   };
+}
+
+/** Save one Reframe term to this project's glossary (L-498); a known term is left alone. */
+export function addGlossaryTerm(
+  memory: PromptMemory,
+  cwd: string,
+  line: string,
+): PromptMemory {
+  const key = memoryProjectKey(cwd);
+  const project = memory.projects[key] ?? emptyProject(cwd);
+  const glossary = addGlossaryLines(project.glossary, [line]);
+  if (glossary === project.glossary && memory.projects[key]) return memory;
+  return {
+    ...memory,
+    projects: { ...memory.projects, [key]: { ...project, glossary } },
+  };
+}
+
+/** Whether this project's glossary already has the term of `line`. */
+export function glossaryHasTerm(
+  memory: PromptMemory,
+  cwd: string,
+  line: string,
+): boolean {
+  const project = memory.projects[memoryProjectKey(cwd)];
+  if (!project) return false;
+  const key = glossaryKey(line);
+  return project.glossary
+    .split("\n")
+    .some((entry) => glossaryKey(entry) === key);
 }
 
 export function setProjectGlossary(

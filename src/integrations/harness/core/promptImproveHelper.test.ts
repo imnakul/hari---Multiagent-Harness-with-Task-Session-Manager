@@ -51,6 +51,10 @@ describe("improvePrompt (L-252)", () => {
       learned: { styles: [], terms: [], rules: ["Use pnpm"] },
       usedSamples: 1,
       helper: claude,
+      mode: "improve",
+      lesson: [],
+      choices: [],
+      webAccess: false,
     });
     const sent = run.mock.calls[0]![1] as string;
     expect(sent).toContain(
@@ -182,5 +186,102 @@ describe("improvePrompt (L-252)", () => {
       message: "There is nothing to improve yet.",
     });
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe("Reframe and Sharpen (L-498)", () => {
+  const reframeReply = `<lesson>
+term: Root cause | The first fault in the chain. | the bug | https://example.com/rca
+</lesson>
+<prompt>Find the root cause of the bug in src/a.ts.</prompt>`;
+
+  it("gives Reframe web access on Claude, with verified links and a longer timeout", async () => {
+    const run = vi.fn(async () => reframeReply);
+    const outcome = await improvePrompt({ ...base, mode: "reframe", run });
+    expect(outcome.ok && outcome.webAccess).toBe(true);
+    expect(outcome.ok && outcome.lesson[0]?.link).toEqual({
+      url: "https://example.com/rca",
+      verified: true,
+    });
+    expect(outcome.ok && outcome.prompt).toBe(
+      "/plan Find the root cause of the bug in src/a.ts.",
+    );
+    const [, sent, timeoutMs, allowWeb] = run.mock.calls[0] as unknown as [
+      unknown,
+      string,
+      number,
+      boolean,
+    ];
+    expect(allowWeb).toBe(true);
+    expect(timeoutMs).toBe(180_000);
+    expect(sent).toContain("You may use web search and web fetch");
+    // Only Improve learns the owner's style.
+    expect(sent).not.toContain("<owner_edits>");
+  });
+
+  it("keeps other helpers tool-free and marks their links not verified", async () => {
+    const run = vi.fn(async () => reframeReply);
+    const outcome = await improvePrompt({
+      ...base,
+      mode: "reframe",
+      targets: [codex],
+      run,
+    });
+    expect(outcome.ok && outcome.webAccess).toBe(false);
+    expect(outcome.ok && outcome.lesson[0]?.link?.verified).toBe(false);
+    expect(run.mock.calls[0]![3]).toBe(false);
+  });
+
+  it("never gives Sharpen web access and uses the saved instructions", async () => {
+    const run = vi.fn(
+      async () =>
+        "<lesson>\nproof: Tests | A failing test first.\n</lesson><prompt>Fix the bug in src/a.ts with a failing test first.</prompt>",
+    );
+    const outcome = await improvePrompt({
+      ...base,
+      mode: "sharpen",
+      settings: {
+        ...DEFAULT_PROMPT_IMPROVE,
+        modeInstructions: { reframe: "", sharpen: "- Always add a test." },
+      },
+      run,
+    });
+    expect(outcome.ok && outcome.mode).toBe("sharpen");
+    expect(outcome.ok && outcome.lesson.map((item) => item.kind)).toEqual([
+      "proof",
+    ]);
+    expect(outcome.ok && outcome.learned).toEqual({
+      styles: [],
+      terms: [],
+      rules: [],
+    });
+    expect(run.mock.calls[0]![3]).toBe(false);
+    expect(run.mock.calls[0]![1]).toContain("- Always add a test.");
+  });
+
+  it("passes the picked reading to Reframe", async () => {
+    const run = vi.fn(async () => reframeReply);
+    await improvePrompt({
+      ...base,
+      mode: "reframe",
+      focus: "Debugging a crash",
+      run,
+    });
+    expect(run.mock.calls[0]![1]).toContain(
+      "The owner picked this reading of the draft: Debugging a crash.",
+    );
+  });
+
+  it("names the mode in the failure message", async () => {
+    const run = vi.fn(async () => "no prompt block");
+    const outcome = await improvePrompt({
+      ...base,
+      mode: "sharpen",
+      targets: [claude],
+      run,
+    });
+    expect(!outcome.ok && outcome.message).toMatch(
+      /^Couldn't sharpen the prompt:/,
+    );
   });
 });

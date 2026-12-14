@@ -3,9 +3,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_PROMPT_IMPROVE,
   EMPTY_PROMPT_MEMORY,
+  HISTORY_MAX,
   RULE_SUGGEST_AT,
+  addGlossaryTerm,
+  addPromptHistory,
   applyLearned,
   clearPromptMemory,
+  glossaryHasTerm,
+  loadPromptHistory,
   loadPromptImproveSettings,
   loadPromptMemory,
   memoryProjectKey,
@@ -17,6 +22,7 @@ import {
   removeProjectMemory,
   ruleSuggestion,
   savePromptImproveSettings,
+  savePromptHistory,
   savePromptMemory,
   setProjectGlossary,
   setRuleState,
@@ -64,6 +70,8 @@ describe("parsing stored values (L-252)", () => {
       instructions: "",
       learn: true,
       suggestRules: true,
+      modeInstructions: { reframe: "", sharpen: "" },
+      autocomplete: true,
     });
     const memory = parsePromptMemory({
       profile: "- short\n",
@@ -261,5 +269,64 @@ describe("Settings edits", () => {
     ).toBe("c = d");
     expect(removeProjectMemory(memory, KEY).projects).toEqual({});
     expect(removeProjectMemory(memory, "missing")).toBe(memory);
+  });
+});
+
+describe("Reframe and Sharpen settings (L-498)", () => {
+  it("keeps saved mode instructions and the autocomplete switch", () => {
+    expect(
+      parsePromptImproveSettings({
+        modeInstructions: { reframe: "- 3 terms", sharpen: 4 },
+        autocomplete: false,
+      }),
+    ).toMatchObject({
+      modeInstructions: { reframe: "- 3 terms", sharpen: "" },
+      autocomplete: false,
+    });
+  });
+});
+
+describe("glossary terms from Reframe (L-498)", () => {
+  it("creates the project and adds the term once", () => {
+    const once = addGlossaryTerm(
+      EMPTY_PROMPT_MEMORY,
+      CWD,
+      "Coyote time = grace jump",
+    );
+    expect(once.projects[KEY]?.glossary).toBe("Coyote time = grace jump");
+    expect(glossaryHasTerm(once, CWD, "coyote time = other words")).toBe(true);
+    const twice = addGlossaryTerm(once, CWD, "Coyote time = again");
+    expect(twice).toBe(once);
+  });
+  it("says a term is missing for an unknown project", () => {
+    expect(glossaryHasTerm(EMPTY_PROMPT_MEMORY, CWD, "x = y")).toBe(false);
+  });
+});
+
+describe("prompt history for autocomplete (L-499)", () => {
+  it("puts the newest first and moves a repeat to the front", () => {
+    const one = addPromptHistory([], "fix the header");
+    const two = addPromptHistory(one, "add dark mode");
+    expect(addPromptHistory(two, " fix the header ")).toEqual([
+      "fix the header",
+      "add dark mode",
+    ]);
+  });
+  it("skips one-word and command-only sends", () => {
+    expect(addPromptHistory([], "yes")).toEqual([]);
+    expect(addPromptHistory([], "/compact")).toEqual([]);
+  });
+  it("keeps at most HISTORY_MAX prompts", () => {
+    let history: string[] = [];
+    for (let index = 0; index < HISTORY_MAX + 5; index += 1)
+      history = addPromptHistory(history, `prompt number ${index}`);
+    expect(history).toHaveLength(HISTORY_MAX);
+    expect(history[0]).toBe(`prompt number ${HISTORY_MAX + 4}`);
+  });
+  it("is stored locally and cleared with the memory", () => {
+    savePromptHistory(["fix the header"]);
+    expect(loadPromptHistory()).toEqual(["fix the header"]);
+    clearPromptMemory();
+    expect(loadPromptHistory()).toEqual([]);
   });
 });

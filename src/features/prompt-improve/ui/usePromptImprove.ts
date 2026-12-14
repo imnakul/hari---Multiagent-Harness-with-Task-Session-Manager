@@ -20,15 +20,27 @@ import {
 import { addRuleToAgentsFile } from "../model/agentsRule";
 import { improveBlockReason } from "../model/promptImprove";
 import {
+  glossaryLine,
+  type LessonItem,
+  type PromptMode,
+  type ReframeChoice,
+} from "../model/promptModes";
+import {
+  addGlossaryTerm,
+  addPromptHistory,
   applyLearned,
+  glossaryHasTerm,
+  loadPromptHistory,
   loadPromptImproveSettings,
   loadPromptMemory,
   memoryProjectKey,
   recordSentRewrite,
   ruleSuggestion,
+  savePromptHistory,
   savePromptMemory,
   setRuleState,
   subscribePromptImproveSettings,
+  subscribePromptMemory,
 } from "../model/promptImproveStore";
 import type { RewriteRevealEvent } from "./RewriteReveal";
 
@@ -51,14 +63,66 @@ export function improveShortcutLabel(): string | null {
   return keybindingShortcutLabel(IMPROVE_PROMPT_COMMAND, `${MOD}${ALT}I`);
 }
 
+export const REFRAME_PROMPT_COMMAND = "Composer: Reframe Prompt";
+export const SHARPEN_PROMPT_COMMAND = "Composer: Sharpen Prompt";
+
+const MODE_SHORTCUTS: Record<
+  Exclude<PromptMode, "improve">,
+  { command: string; code: string; keys: string }
+> = {
+  reframe: { command: REFRAME_PROMPT_COMMAND, code: "KeyR", keys: `${MOD}${ALT}R` },
+  sharpen: { command: SHARPEN_PROMPT_COMMAND, code: "KeyS", keys: `${MOD}${ALT}S` },
+};
+
+/** Mod+Alt+R or Mod+Alt+S (L-498), matched by physical key like Improve's. */
+export function promptModeShortcut(event: ShortcutEvent): PromptMode | null {
+  if (isImprovePromptShortcut(event)) return "improve";
+  for (const mode of ["reframe", "sharpen"] as const) {
+    const { command, code } = MODE_SHORTCUTS[mode];
+    if (
+      keybindingPressed(
+        command,
+        event,
+        (event.metaKey || event.ctrlKey) &&
+          event.altKey &&
+          !event.shiftKey &&
+          event.code === code,
+      )
+    )
+      return mode;
+  }
+  return null;
+}
+
+/** A mode's shortcut for the menu, or null when turned off. */
+export function promptModeShortcutLabel(mode: PromptMode): string | null {
+  if (mode === "improve") return improveShortcutLabel();
+  const { command, keys } = MODE_SHORTCUTS[mode];
+  return keybindingShortcutLabel(command, keys);
+}
+
 /**
  * Where a rewrite stands. `applied` keeps both versions: the slot not on
  * screen is updated when the owner switches, so no edit is lost.
  */
+/** What a Reframe or Sharpen run taught (L-498); empty for Improve. */
+export type RewriteLesson = {
+  mode: PromptMode;
+  lesson: LessonItem[];
+  choices: ReframeChoice[];
+  /** The helper checked its links on the web. */
+  webAccess: boolean;
+};
+
 export type ImproveView =
   | { kind: "idle" }
-  | { kind: "running" }
   | {
+      kind: "running";
+      mode: PromptMode;
+      /** `performance.now()` at the start, for the elapsed time. */
+      startedAt: number;
+    }
+  | ({
       kind: "applied";
       original: string;
       rewrite: string;
@@ -68,8 +132,13 @@ export type ImproveView =
       helper: string;
       /** Why the chosen helper was passed over, when a fallback wrote this. */
       fallbackReason?: string;
-    }
-  | { kind: "stale"; rewrite: string; helper: string; fallbackReason?: string }
+    } & RewriteLesson)
+  | ({
+      kind: "stale";
+      rewrite: string;
+      helper: string;
+      fallbackReason?: string;
+    } & RewriteLesson)
   | { kind: "failed"; message: string };
 
 export type RuleOffer =
@@ -90,8 +159,18 @@ export type PromptImprove = {
   ruleOffer: RuleOffer | null;
   /** The last rewrite put into the composer, for its reveal animation. */
   reveal: RewriteRevealEvent | null;
-  /** Starts a rewrite, or cancels the one running. */
+  /** Starts an Improve rewrite, or cancels the one running. */
   trigger: () => void;
+  /** Starts a rewrite in this mode, or cancels the one running (L-498). */
+  run: (mode: PromptMode) => void;
+  /** The lesson card is open (Reframe and Sharpen). */
+  lessonOpen: boolean;
+  toggleLesson: () => void;
+  /** Rerun Reframe for one reading of a vague draft. */
+  pickChoice: (choice: ReframeChoice) => void;
+  /** Save a Reframe term to this project's glossary. */
+  saveTerm: (item: LessonItem) => void;
+  isTermSaved: (item: LessonItem) => boolean;
   /** Esc: true when it cancelled a run. */
   cancel: () => boolean;
   toggleOriginal: () => void;
@@ -129,7 +208,9 @@ export function usePromptImprove(options: {
     subscribePromptImproveSettings,
     loadPromptImproveSettings,
   );
+  const memory = useSyncExternalStore(subscribePromptMemory, loadPromptMemory);
   const [view, setView] = useState<ImproveView>({ kind: "idle" });
+  const [lessonOpen, setLessonOpen] = useState(false);
   const [peeking, setPeeking] = useState(false);
   const [ruleOffer, setRuleOfferState] = useState<RuleOffer | null>(null);
   const [reveal, setReveal] = useState<RewriteRevealEvent | null>(null);
@@ -170,6 +251,7 @@ export function usePromptImprove(options: {
     stopRun();
     showView({ kind: "idle" });
     setPeeking(false);
+    setLessonOpen(false);
   }, [showView, stopRun]);
 
   useEffect(() => () => controllerRef.current?.abort(), []);
@@ -201,14 +283,15 @@ export function usePromptImprove(options: {
   );
 
   const start = useCallback(
-    (fromText: string, original: string) => {
+    (fromText: string, original: string, mode: PromptMode, focus?: string) => {
       const { cwd, harness, blocks } = latest.current;
       controllerRef.current?.abort();
       const controller = new AbortController();
       controllerRef.current = controller;
       const runId = ++runIdRef.current;
-      showView({ kind: "running" });
+      showView({ kind: "running", mode, startedAt: performance.now() });
       setPeeking(false);
+      setLessonOpen(false);
       const finish = (next: ImproveView): void => {
         controllerRef.current = null;
         showView(next);
@@ -218,6 +301,8 @@ export function usePromptImprove(options: {
         cwd,
         harness,
         blocks,
+        mode,
+        ...(focus ? { focus } : {}),
         signal: controller.signal,
       }).then(
         (outcome) => {
@@ -241,9 +326,21 @@ export function usePromptImprove(options: {
           const fallback = outcome.fallbackReason
             ? { fallbackReason: outcome.fallbackReason }
             : {};
+          const lesson: RewriteLesson = {
+            mode: outcome.mode,
+            lesson: outcome.lesson,
+            choices: outcome.choices,
+            webAccess: outcome.webAccess,
+          };
           // The owner kept typing: their text wins; the rewrite waits in the strip.
           if (latest.current.getText() !== fromText) {
-            finish({ kind: "stale", rewrite: outcome.prompt, helper, ...fallback });
+            finish({
+              kind: "stale",
+              rewrite: outcome.prompt,
+              helper,
+              ...fallback,
+              ...lesson,
+            });
           } else {
             showRewrite(fromText, outcome.prompt);
             finish({
@@ -254,7 +351,9 @@ export function usePromptImprove(options: {
               showing: "rewrite",
               helper,
               ...fallback,
+              ...lesson,
             });
+            setLessonOpen(lesson.lesson.length > 0 || lesson.choices.length > 0);
           }
           offerRule(cwd);
         },
@@ -279,25 +378,61 @@ export function usePromptImprove(options: {
 
   const blockReason = improveBlockReason(options.text);
 
-  const trigger = useCallback(() => {
-    if (cancel()) return;
-    if (!latest.current.available || !loadPromptImproveSettings().enabled)
-      return;
-    const current = latest.current.getText();
-    if (improveBlockReason(current)) return;
-    const previous = viewRef.current;
-    // ✨ again on an untouched rewrite tries a fresh one from the first draft.
-    if (
-      previous.kind === "applied" &&
-      previous.showing === "rewrite" &&
-      current === previous.rewrite
-    ) {
-      start(previous.original, previous.original);
-      return;
-    }
-    const original = previous.kind === "applied" ? previous.original : current;
-    start(current, original);
-  }, [cancel, start]);
+  const run = useCallback(
+    (mode: PromptMode) => {
+      if (cancel()) return;
+      if (!latest.current.available || !loadPromptImproveSettings().enabled)
+        return;
+      const current = latest.current.getText();
+      if (improveBlockReason(current)) return;
+      const previous = viewRef.current;
+      // The same mode again on an untouched rewrite tries a fresh one from
+      // the first draft; another mode builds on the rewrite on screen.
+      if (
+        previous.kind === "applied" &&
+        previous.showing === "rewrite" &&
+        current === previous.rewrite &&
+        previous.mode === mode
+      ) {
+        start(previous.original, previous.original, mode);
+        return;
+      }
+      const original =
+        previous.kind === "applied" ? previous.original : current;
+      start(current, original, mode);
+    },
+    [cancel, start],
+  );
+
+  const trigger = useCallback(() => run("improve"), [run]);
+
+  const pickChoice = useCallback(
+    (choice: ReframeChoice) => {
+      const previous = viewRef.current;
+      if (previous.kind !== "applied") return;
+      const focus = choice.term
+        ? `${choice.problem} (${choice.term})`
+        : choice.problem;
+      start(previous.original, previous.original, "reframe", focus);
+    },
+    [start],
+  );
+
+  const toggleLesson = useCallback(() => setLessonOpen((open) => !open), []);
+
+  const saveTerm = useCallback((item: LessonItem) => {
+    if (item.kind !== "term") return;
+    savePromptMemory(
+      addGlossaryTerm(loadPromptMemory(), latest.current.cwd, glossaryLine(item)),
+    );
+  }, []);
+
+  const isTermSaved = useCallback(
+    (item: LessonItem) =>
+      item.kind === "term" &&
+      glossaryHasTerm(memory, options.cwd, glossaryLine(item)),
+    [memory, options.cwd],
+  );
 
   const toggleOriginal = useCallback(() => {
     const previous = viewRef.current;
@@ -338,15 +473,25 @@ export function usePromptImprove(options: {
       ...(previous.fallbackReason
         ? { fallbackReason: previous.fallbackReason }
         : {}),
+      mode: previous.mode,
+      lesson: previous.lesson,
+      choices: previous.choices,
+      webAccess: previous.webAccess,
     });
+    setLessonOpen(previous.lesson.length > 0 || previous.choices.length > 0);
   }, [showRewrite, showView]);
 
   const recordSend = useCallback(
     (sent: string) => {
       const previous = viewRef.current;
       reset();
+      const settings = loadPromptImproveSettings();
+      // Autocomplete (L-499) learns from what was sent, on this computer only.
+      if (settings.autocomplete)
+        savePromptHistory(addPromptHistory(loadPromptHistory(), sent));
       if (previous.kind !== "applied" || previous.showing !== "rewrite") return;
-      if (!loadPromptImproveSettings().learn) return;
+      // Only Improve learns the owner's style from their edits.
+      if (previous.mode !== "improve" || !settings.learn) return;
       savePromptMemory(
         recordSentRewrite(loadPromptMemory(), {
           rewrite: previous.generated,
@@ -431,6 +576,12 @@ export function usePromptImprove(options: {
     ruleOffer,
     reveal,
     trigger,
+    run,
+    lessonOpen,
+    toggleLesson,
+    pickChoice,
+    saveTerm,
+    isTermSaved,
     cancel,
     toggleOriginal,
     setPeeking,

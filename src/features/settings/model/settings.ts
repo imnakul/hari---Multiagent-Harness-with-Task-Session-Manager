@@ -704,6 +704,24 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     keywords: "improve prompt rewrite instructions style reset default",
   },
   {
+    id: "prompt-reframe-instructions",
+    section: "chat",
+    label: "Reframe instructions",
+    keywords: "reframe expert words terms vocabulary pstack instructions reset",
+  },
+  {
+    id: "prompt-sharpen-instructions",
+    section: "chat",
+    label: "Sharpen instructions",
+    keywords: "sharpen deeper professional pstack instructions reset",
+  },
+  {
+    id: "prompt-autocomplete",
+    section: "chat",
+    label: "Autocomplete",
+    keywords: "autocomplete ghost text suggestions tab complete typing history",
+  },
+  {
     id: "prompt-improve-learn",
     section: "chat",
     label: "Learn how I write",
@@ -2327,6 +2345,17 @@ export const KEYBINDINGS: KeybindingRow[] = [
   {
     command: "Composer: Improve Prompt",
     keys: `${MOD}${ALT}I`,
+    when: "Composer",
+  },
+  // Fork (L-498): Reframe and Sharpen from the ✨ menu.
+  {
+    command: "Composer: Reframe Prompt",
+    keys: `${MOD}${ALT}R`,
+    when: "Composer",
+  },
+  {
+    command: "Composer: Sharpen Prompt",
+    keys: `${MOD}${ALT}S`,
     when: "Composer",
   },
   { command: "View: Reload", keys: `${MOD}${SHIFT}R`, when: "Always" },

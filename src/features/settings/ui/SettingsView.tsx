@@ -19,6 +19,11 @@ import {
 } from "../../sessions/model/sessionMetadataAi";
 import { DEFAULT_IMPROVE_INSTRUCTIONS } from "../../prompt-improve/model/promptImprove";
 import {
+  DEFAULT_MODE_INSTRUCTIONS,
+  PROMPT_MODE_META,
+  type LessonMode,
+} from "../../prompt-improve/model/promptModes";
+import {
   clearPromptMemory,
   loadPromptImproveSettings,
   loadPromptMemory,
@@ -30,7 +35,10 @@ import {
   subscribePromptMemory,
   type PromptImproveSettings,
 } from "../../prompt-improve/model/promptImproveStore";
-import { improveShortcutLabel } from "../../prompt-improve/ui/usePromptImprove";
+import {
+  improveShortcutLabel,
+  promptModeShortcutLabel,
+} from "../../prompt-improve/ui/usePromptImprove";
 import { ask } from "@tauri-apps/plugin-dialog";
 import {
   ArrowDownCircle,
@@ -2347,6 +2355,67 @@ function SessionMetadataAiGroup() {
   );
 }
 
+const MODE_INSTRUCTION_HELP: Record<LessonMode, string> = {
+  reframe:
+    "Teaches the expert words for what your draft describes, then rewrites it with them. With a Claude helper it checks each source on the web; other helpers give search links marked not verified.",
+  sharpen:
+    "Works out how a top professional would do the task, what proves it right, and rewrites the prompt to ask for that deeper version.",
+};
+
+/** Reframe or Sharpen instructions, adapted from pstack (fork, L-498). */
+function ModeInstructions({ mode }: { mode: LessonMode }) {
+  const settings = useSyncExternalStore(
+    subscribePromptImproveSettings,
+    loadPromptImproveSettings,
+  );
+  const fallback = DEFAULT_MODE_INSTRUCTIONS[mode];
+  const value = settings.modeInstructions[mode] || fallback;
+  const isDefault = value.trim() === fallback.trim();
+  const label = `${PROMPT_MODE_META[mode].label} instructions`;
+  const shortcut = promptModeShortcutLabel(mode);
+  const save = (next: string): void =>
+    savePromptImproveSettings({
+      ...loadPromptImproveSettings(),
+      modeInstructions: {
+        ...loadPromptImproveSettings().modeInstructions,
+        [mode]: next.trim() === fallback.trim() ? "" : next,
+      },
+    });
+  return (
+    <div
+      id={settingDomId(`prompt-${mode}-instructions`)}
+      data-setting-id={`prompt-${mode}-instructions`}
+      className="flex flex-col gap-2 px-4 py-3.5"
+    >
+      <div className="flex items-end gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-medium text-content">{label}</div>
+          <p className="mt-1 text-[12px] leading-relaxed text-content/45">
+            {MODE_INSTRUCTION_HELP[mode]} From the ✨ arrow
+            {shortcut ? ` or ${shortcut}` : ""}. Adapted from pstack (MIT).
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={isDefault}
+          onClick={() => save("")}
+          className="shrink-0 text-[12px] text-content/55 hover:text-content disabled:opacity-40 disabled:hover:text-content/55"
+        >
+          Reset to default
+        </button>
+      </div>
+      <textarea
+        aria-label={label}
+        value={value}
+        onChange={(event) => save(event.target.value)}
+        rows={6}
+        spellCheck={false}
+        className="block w-full resize-y rounded-md border border-content/10 bg-content/4 px-2.5 py-2 font-mono text-[12px] leading-relaxed text-content outline-none focus:border-content/25"
+      />
+    </div>
+  );
+}
+
 /** ✨ Improve prompt in the composers (fork, L-252). */
 function PromptImproveGroup() {
   const settings = useSyncExternalStore(
@@ -2471,6 +2540,19 @@ function PromptImproveGroup() {
           className="block w-full resize-y rounded-md border border-content/10 bg-content/4 px-2.5 py-2 font-mono text-[12px] leading-relaxed text-content outline-none focus:border-content/25"
         />
       </div>
+      <ModeInstructions mode="reframe" />
+      <ModeInstructions mode="sharpen" />
+      <Row
+        id="prompt-autocomplete"
+        label="Autocomplete"
+        description="Grey suggestions while you type, from prompts you sent, saved prompts, the project glossary and file names. Tab accepts, Esc hides. Nothing leaves this computer; the last 200 prompts are kept for it and cleared with Clear memory."
+      >
+        <Toggle
+          label="Autocomplete"
+          on={settings.autocomplete}
+          onChange={(autocomplete) => update({ autocomplete })}
+        />
+      </Row>
     </Group>
   );
 }
