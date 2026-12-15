@@ -64,6 +64,24 @@
         <data android:mimeType="*/*" />
       </intent-filter>
     </activity>
+    <!-- Fork (L-532): a second share sheet entry that saves to the computer's
+         Resources library; the activity checks which name opened it. -->
+    <activity-alias
+      android:name="expo.modules.harilive.HariResourcesShareActivity"
+      android:targetActivity="expo.modules.harilive.HariShareActivity"
+      android:exported="true"
+      android:label="Hari: save to Resources">
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="*/*" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND_MULTIPLE" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="*/*" />
+      </intent-filter>
+    </activity-alias>
     <!-- Fork (Hari, L-303): sends what was shared with no window (Headless JS). -->
     <service
       android:name="expo.modules.harilive.HariShareTask"
@@ -91,6 +109,17 @@
       android:exported="true"
       android:icon="@drawable/hari_live_icon"
       android:label="Send to computer"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+    <!-- Fork (L-532): saves the clipboard to the computer's Resources library. -->
+    <service
+      android:name="expo.modules.harilive.HariResourcesTile"
+      android:exported="true"
+      android:icon="@drawable/hari_live_icon"
+      android:label="Save to Resources"
       android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
       <intent-filter>
         <action android:name="android.service.quicksettings.action.QS_TILE" />

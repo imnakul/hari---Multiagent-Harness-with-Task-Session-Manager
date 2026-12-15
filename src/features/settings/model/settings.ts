@@ -36,6 +36,7 @@ export type SettingsSectionId =
   | "worktrees"
   | "archive"
   | "storage"
+  | "resources"
   | "migration"
   | "experimentation";
 
@@ -175,6 +176,16 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       "Pasted images and attached files saved for your chats: see them by chat or project, and delete the ones you no longer need.",
     keywords:
       "storage attachments images screenshots pasted files disk space delete clean up gallery",
+  },
+  {
+    // Fork (L-529 to L-531): the Resources library's folder, backup and shortcut.
+    id: "resources",
+    group: "workspace",
+    label: "Resources",
+    description:
+      "Where your Resources library lives, its backup to a private GitHub repository, and the shortcut that saves the clipboard from any app.",
+    keywords:
+      "resources library collection bookmarks inspiration github backup sync push git clipboard shortcut folder",
   },
   {
     id: "worktrees",
@@ -702,6 +713,54 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     section: "chat",
     label: "Improve prompt instructions",
     keywords: "improve prompt rewrite instructions style reset default",
+  },
+  {
+    id: "resources-folder",
+    section: "resources",
+    label: "Resources folder",
+    keywords: "resources library folder location path",
+  },
+  {
+    id: "resources-sync",
+    section: "resources",
+    label: "Backup to GitHub",
+    keywords: "resources github git backup sync push repository private",
+  },
+  {
+    id: "resources-repo",
+    section: "resources",
+    label: "GitHub repository for Resources",
+    keywords: "resources github repository remote url private backup",
+  },
+  {
+    id: "resources-push-times",
+    section: "resources",
+    label: "Push times",
+    keywords: "resources push schedule times daily sync",
+  },
+  {
+    id: "resources-capture",
+    section: "resources",
+    label: "Save from any app",
+    keywords: "resources clipboard shortcut hotkey ctrl alt l capture save",
+  },
+  {
+    id: "prompt-reframe-instructions",
+    section: "chat",
+    label: "Reframe instructions",
+    keywords: "reframe expert words terms vocabulary pstack instructions reset",
+  },
+  {
+    id: "prompt-sharpen-instructions",
+    section: "chat",
+    label: "Sharpen instructions",
+    keywords: "sharpen deeper professional pstack instructions reset",
+  },
+  {
+    id: "prompt-autocomplete",
+    section: "chat",
+    label: "Autocomplete",
+    keywords: "autocomplete ghost text suggestions tab complete typing history",
   },
   {
     id: "prompt-improve-learn",
@@ -2327,6 +2386,17 @@ export const KEYBINDINGS: KeybindingRow[] = [
   {
     command: "Composer: Improve Prompt",
     keys: `${MOD}${ALT}I`,
+    when: "Composer",
+  },
+  // Fork (L-527): Reframe and Sharpen from the ✨ menu.
+  {
+    command: "Composer: Reframe Prompt",
+    keys: `${MOD}${ALT}R`,
+    when: "Composer",
+  },
+  {
+    command: "Composer: Sharpen Prompt",
+    keys: `${MOD}${ALT}S`,
     when: "Composer",
   },
   { command: "View: Reload", keys: `${MOD}${SHIFT}R`, when: "Always" },

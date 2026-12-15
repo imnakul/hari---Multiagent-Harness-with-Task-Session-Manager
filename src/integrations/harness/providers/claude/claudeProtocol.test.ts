@@ -1407,6 +1407,25 @@ describe("Claude helper spawn arguments", () => {
     expect(normalArgs).not.toContain("--tools");
     expect(normalArgs).not.toContain("--disable-slash-commands");
   });
+  it("limits a web helper to the listed tools (L-527)", () => {
+    const args = buildClaudeSpawnArgs({
+      isolated: true,
+      noTools: true,
+      tools: ["WebSearch", "WebFetch"],
+      allowedTools: ["WebSearch", "WebFetch"],
+    });
+    const at = args.indexOf("--tools");
+    expect(args[at + 1]).toBe("WebSearch,WebFetch");
+    expect(args.filter((arg) => arg === "--tools")).toHaveLength(1);
+    expect(args).toEqual(
+      expect.arrayContaining([
+        "--allowedTools",
+        "WebSearch",
+        "WebFetch",
+        "--disable-slash-commands",
+      ]),
+    );
+  });
 });
 
 describe("Claude context summary", () => {

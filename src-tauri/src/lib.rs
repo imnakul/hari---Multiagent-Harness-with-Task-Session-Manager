@@ -87,6 +87,8 @@ mod rate_limits;
 mod reminders;
 mod remote;
 mod remote_ssh;
+// Fork (L-529 to L-532): the Resources library (files, git sync, capture).
+mod resource_library;
 mod resources;
 mod scheduled_prompts;
 mod screen_dim;
@@ -998,6 +1000,23 @@ pub fn run() {
             quick_composer::quick_composer_set_enabled,
             #[cfg(target_os = "windows")]
             share_bar::share_bar_set_enabled,
+            resource_library::resources_init,
+            resource_library::resources_list,
+            resource_library::resources_write,
+            resource_library::resources_delete,
+            resource_library::resources_import_file,
+            resource_library::resources_write_file,
+            resource_library::resources_remove_file,
+            resource_library::resources_download_image,
+            resource_library::clipboard_text,
+            resource_library::resources_git_status,
+            resource_library::resources_git_set_remote,
+            resource_library::resources_git_commit,
+            resource_library::resources_git_push,
+            resource_library::resources_remote_is_public,
+            resource_library::resources_github_repo,
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            resource_library::capture::resources_capture_set_enabled,
             #[cfg(target_os = "windows")]
             share_bar::share_bar_hide,
             #[cfg(any(target_os = "macos", target_os = "windows"))]

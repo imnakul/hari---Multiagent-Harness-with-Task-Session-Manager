@@ -4,6 +4,25 @@ Real tradeoffs we discussed and settled, newest first. Obvious choices are not r
 Each entry names what was chosen, why, and what was rejected. Link an entry from the
 changelog (`Decision:` line) when a change follows from it.
 
+## 2026-12-15 — Resources live in plain files and sync with git (L-529, L-531)
+
+- Chose: one folder per item (`items/<id>/item.json`, `notes.md`, media) in a folder the owner
+  picks, committed on every change and pushed to a private GitHub repo at up to three daily
+  times, plus Sync now. Git uses the computer's own sign-in; Hari stores no token.
+- Why: readable and portable anywhere, no lock-in, a free backup, and a ready seed if the
+  library becomes its own product. One file per item keeps sync clashes rare.
+- Rejected: a SQLite table with an export (hard to diff or reuse), and a cloud backend now
+  (login, cost and a vendor before the idea is proven).
+
+## 2026-12-15 — The AI sees only the Resources you attach (L-530)
+
+- Chose: attach from the composer (`~word` list, + menu → Resources panel); notes and comments
+  go along as text wrapped as data. No agent search, no MCP server.
+- Why: nothing in the library leaves the computer unless the owner attaches or syncs it, and
+  it works the same for every provider.
+- Rejected: a Hari MCP server with `search_resources` (more work, and agents could read the
+  library on their own), and letting agents grep the folder (per-provider folder access).
+
 ## 2026-12-01 — Antigravity keeps the id `antigravity-cli`, shown as "Antigravity"
 
 - Chose: rename only the visible label ("Antigravity CLI" → "Antigravity") in the model

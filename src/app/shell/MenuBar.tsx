@@ -59,6 +59,8 @@ type Props = {
   onOpenNotes?: () => void;
   onOpenTasks?: () => void;
   onOpenWhiteboard?: () => void;
+  /** Fork (L-529). */
+  onOpenResources?: () => void;
   onOpenBrowser?: () => void;
   onOpenKanban?: () => void;
   onZoomIn?: () => void;
@@ -84,6 +86,7 @@ export function MenuBar({
   onOpenNotes,
   onOpenTasks,
   onOpenWhiteboard,
+  onOpenResources,
   onOpenBrowser,
   onOpenKanban,
   onZoomIn,
@@ -185,6 +188,9 @@ export function MenuBar({
         case "open_whiteboard":
           onOpenWhiteboard?.();
           break;
+        case "open_resources":
+          onOpenResources?.();
+          break;
         case "open_browser":
           onOpenBrowser?.();
           break;
@@ -263,6 +269,7 @@ export function MenuBar({
       onOpenNotes,
       onOpenTasks,
       onOpenWhiteboard,
+      onOpenResources,
       onOpenBrowser,
       onOpenKanban,
       onShowSourceControl,
@@ -389,6 +396,9 @@ export function MenuBar({
           ...(onOpenTasks ? [{ kind: "item" as const, id: "open_tasks", label: "Task Manager" }] : []),
           ...(onOpenWhiteboard
             ? [{ kind: "item" as const, id: "open_whiteboard", label: "Whiteboard" }]
+            : []),
+          ...(onOpenResources
+            ? [{ kind: "item" as const, id: "open_resources", label: "Resources" }]
             : []),
           ...(onOpenBrowser
             ? [{ kind: "item" as const, id: "open_browser", label: "Browser" }]

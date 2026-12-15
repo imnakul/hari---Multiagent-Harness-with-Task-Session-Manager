@@ -118,6 +118,52 @@ describe("Claude isolated helper runner", () => {
     });
     await expect(prompt).rejects.toBeInstanceOf(HelperToolAttemptError);
   });
+
+  it("lets a web helper search but still fails any other tool (L-527)", async () => {
+    const prompt = runClaudeTextPrompt({
+      helperOnly: true,
+      webTools: true,
+      cwd: "/repo",
+      prompt: "Reframe this.",
+    });
+    await waitFor(() => state.sent.length === 1, "helper prompt");
+    const args = state.spawned[0]!;
+    expect(args[args.indexOf("--tools") + 1]).toBe("WebSearch,WebFetch");
+
+    emit({
+      type: "assistant",
+      message: {
+        content: [
+          {
+            type: "tool_use",
+            name: "WebSearch",
+            input: { query: "coyote time" },
+          },
+        ],
+      },
+    });
+    emit({
+      type: "assistant",
+      message: { content: [{ type: "text", text: "<prompt>Done</prompt>" }] },
+    });
+    emit({ type: "result", subtype: "success" });
+    await expect(prompt).resolves.toContain("<prompt>Done</prompt>");
+
+    const second = runClaudeTextPrompt({
+      helperOnly: true,
+      webTools: true,
+      cwd: "/repo",
+      prompt: "Reframe again.",
+    });
+    await waitFor(() => state.sent.length === 2, "second prompt");
+    emit({
+      type: "assistant",
+      message: {
+        content: [{ type: "tool_use", name: "Read", input: { path: "a.ts" } }],
+      },
+    });
+    await expect(second).rejects.toBeInstanceOf(HelperToolAttemptError);
+  });
 });
 
 describe("Claude by-the-way runner", () => {

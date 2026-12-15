@@ -41,9 +41,13 @@ const TEXT_CHILD_ID = "monocode-claude-text";
 const INIT_TIMEOUT_MS = 8_000;
 const REQUEST_TIMEOUT_MS = 45_000;
 const TEXT_MODEL = "claude-haiku-4-5";
+/** Fork (L-527): the only tools a web helper (Reframe) may use: no files, shell or edits. */
+export const HELPER_WEB_TOOLS = ["WebSearch", "WebFetch"] as const;
 
 type TextSettings = {
   helperOnly: boolean;
+  /** A helper that may search and fetch web pages, nothing else (L-527). */
+  webTools: boolean;
   key: string;
   launchModel: string;
   effort?: string;
@@ -63,6 +67,7 @@ type InFlightTool = {
 
 type LiveText = {
   helperOnly: boolean;
+  webTools: boolean;
   cwd: string;
   providerAccountId?: string;
   model: string;
@@ -87,6 +92,7 @@ function textSettings(
   modelSettings?: Record<string, string>,
   intent?: TurnIntent,
   helperOnly = false,
+  webTools = false,
 ): TextSettings {
   const effort = modelSettings?.effort?.trim() || undefined;
   const context = modelSettings?.context?.trim() || undefined;
@@ -97,8 +103,10 @@ function textSettings(
   if (thinking) settings.alwaysThinkingEnabled = true;
   if (fast) settings.fastMode = true;
   if (isClaudeUltracodeEffort(effort)) settings.ultracode = true;
+  const web = helperOnly && webTools;
   return {
     helperOnly,
+    webTools: web,
     key: JSON.stringify({
       effort,
       context,
@@ -106,6 +114,7 @@ function textSettings(
       fast,
       readOnly,
       helperOnly,
+      ...(web ? { webTools: true } : {}),
     }),
     launchModel: resolveClaudeApiModelId(model, context),
     effort: normalizeClaudeCliEffort(effort, model),
@@ -150,6 +159,8 @@ export async function runClaudeTextPrompt(input: {
   modelSettings?: Record<string, string>;
   intent?: TurnIntent;
   helperOnly?: boolean;
+  /** Fork (L-527): with `helperOnly`, allow `HELPER_WEB_TOOLS` and nothing else. */
+  webTools?: boolean;
   prompt: string;
   /** Fork (L-221): pictures sent with the prompt itself, no tools needed. */
   attachments?: Attachment[];
@@ -175,6 +186,8 @@ async function promptOnLive(input: {
   modelSettings?: Record<string, string>;
   intent?: TurnIntent;
   helperOnly?: boolean;
+  /** Fork (L-527): with `helperOnly`, allow `HELPER_WEB_TOOLS` and nothing else. */
+  webTools?: boolean;
   prompt: string;
   attachments?: Attachment[];
   timeoutMs?: number;
@@ -188,6 +201,7 @@ async function promptOnLive(input: {
     input.modelSettings,
     input.intent,
     input.helperOnly,
+    input.webTools,
   );
   const session = await ensureLive(
     input.cwd,
@@ -293,6 +307,7 @@ async function startLive(
   const { path } = await resolveClaudeBinary();
   const session: LiveText = {
     helperOnly: settings.helperOnly,
+    webTools: settings.webTools,
     cwd,
     providerAccountId,
     model,
@@ -330,6 +345,9 @@ async function startLive(
         isolated: true,
         model: settings.launchModel,
         noTools: settings.helperOnly,
+        ...(settings.webTools
+          ? { tools: [...HELPER_WEB_TOOLS], allowedTools: [...HELPER_WEB_TOOLS] }
+          : {}),
         effort: settings.effort,
         settings: settings.settings,
         permissionMode: settings.permissionMode,
@@ -394,6 +412,10 @@ function handleLine(session: LiveText, line: string): void {
   if (type === "control_request" || type === "sdk_control_request") {
     const control = parseControlRequest(rec);
     if (control?.subtype === "can_use_tool") {
+      if (helperMayUse(session, control.toolName)) {
+        void allowToolRequest(control.requestId, control.input ?? {});
+        return;
+      }
       void denyToolRequest(
         session,
         control.requestId,
@@ -408,7 +430,11 @@ function handleLine(session: LiveText, line: string): void {
     const content = Array.isArray(message?.content) ? message.content : [];
     const attempted = content
       .map(asRecord)
-      .find((block) => stringField(block, "type") === "tool_use");
+      .find(
+        (block) =>
+          stringField(block, "type") === "tool_use" &&
+          !helperMayUse(session, stringField(block, "name")),
+      );
     if (attempted) {
       failToolAttempt(session, stringField(attempted, "name") ?? "tool_use");
       return;
@@ -416,7 +442,7 @@ function handleLine(session: LiveText, line: string): void {
   }
   if (session.helperOnly && type === "stream_event") {
     const started = toolStartFromEvent(rec);
-    if (started) {
+    if (started && !helperMayUse(session, started.name)) {
       failToolAttempt(session, started.name);
       return;
     }
@@ -503,6 +529,34 @@ function handleStreamEvent(
     detail: summarizeToolRequest(tool.name, parsed),
     preview: previewFromTool(tool.name, parsed),
   });
+}
+
+/** A web helper's search and fetch run; every other tool still fails the helper (L-527). */
+export function helperMayUse(
+  session: { helperOnly: boolean; webTools: boolean },
+  toolName: string | undefined,
+): boolean {
+  return (
+    session.helperOnly &&
+    session.webTools &&
+    HELPER_WEB_TOOLS.some((tool) => tool === toolName)
+  );
+}
+
+async function allowToolRequest(
+  requestId: string,
+  input: Record<string, unknown>,
+): Promise<void> {
+  try {
+    await writeChild(
+      TEXT_CHILD_ID,
+      JSON.stringify(
+        buildControlResponse(requestId, toClaudePermissionResult("allow", input)),
+      ),
+    );
+  } catch {
+    // A closing child has nothing left to allow.
+  }
 }
 
 async function denyToolRequest(

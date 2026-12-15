@@ -1,7 +1,8 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { quickSave } from "../../resources/model/resourceQuickSave";
 import { useEffect, useState } from "react";
 import { copyText } from "../../../platform/tauri/clipboard";
-import { AppWindow, Copy, ExternalLink, Globe, SmartPhone } from "../../../shared/ui/icons";
+import { AppWindow, Copy, ExternalLink, Globe, Library, SmartPhone } from "../../../shared/ui/icons";
 import { sendTextToShare } from "../../mobile/model/sendToShare";
 import { ShareSentToast } from "../../mobile/ui/ShareSentToast";
 import { ExplorerMenu, type ExplorerMenuItem } from "../../files/ui/ExplorerMenu";
@@ -22,6 +23,7 @@ const ICONS: Record<LinkMenuAction, typeof Globe> = {
   "copy-link": Copy,
   "copy-text": Copy,
   "send-phone": SmartPhone,
+  "save-resources": Library,
 };
 
 const MENU_ITEMS: ExplorerMenuItem[] = LINK_MENU_ITEMS.flatMap((item, index) => {
@@ -110,6 +112,9 @@ export function LinkContextMenu() {
         break;
       case "send-phone":
         void sendTextToShare(href, "Link");
+        break;
+      case "save-resources":
+        void quickSave({ kind: "link", url: href, ...(text && text !== href ? { title: text } : {}) }, "chat");
         break;
     }
   };

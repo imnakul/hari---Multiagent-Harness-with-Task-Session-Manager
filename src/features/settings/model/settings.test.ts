@@ -1155,6 +1155,7 @@ describe("settings navigation", () => {
       "inbox",
       "archive",
       "storage",
+      "resources",
       "worktrees",
       "migration",
     ]);

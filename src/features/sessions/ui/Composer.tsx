@@ -16,6 +16,7 @@ import {
   CursorMagicSelection,
   DashboardSquare,
   FilePlus,
+  Library,
   Whiteboard,
   Plus,
   Share,
@@ -154,8 +155,16 @@ import {
   ImprovePromptStrip,
 } from "../../prompt-improve/ui/PromptImproveControls";
 import { RewriteReveal } from "../../prompt-improve/ui/RewriteReveal";
+import { AutocompleteList } from "../../prompt-improve/ui/AutocompleteList";
+import { resourceAttachments } from "../../resources/model/resourceAttach";
+import type { Resource } from "../../resources/model/resourceModel";
+import { ResourcePickerPanel } from "../../resources/ui/ResourcePickerPanel";
+import { ResourceTokenMenu } from "../../resources/ui/ResourceTokenMenu";
+import { useResourceTokenMenu } from "../../resources/ui/useResourceTokenMenu";
+import { PromptModeCards } from "../../prompt-improve/ui/PromptModeCards";
+import { usePromptAutocomplete } from "../../prompt-improve/ui/usePromptAutocomplete";
 import {
-  isImprovePromptShortcut,
+  promptModeShortcut,
   usePromptImprove,
 } from "../../prompt-improve/ui/usePromptImprove";
 import { TaskPickerMenu } from "../../tasks/ui/TaskPickerMenu";
@@ -710,6 +719,8 @@ export function Composer({
   const controlsBeside = modelControls === "beside";
   const [notes, setNotes] = useState<Note[]>(() => peekNotes() ?? []);
   const [mention, setMention] = useState<MentionToken | null>(null);
+  /** Caret at the end with nothing selected: where ghost text fits (L-528). */
+  const [caretAtEnd, setCaretAtEnd] = useState(false);
   const [mentionActive, setMentionActive] = useState(0);
   const [resendEdited, setResendEdited] = useState(false);
   const [runnerEnabled, setRunnerEnabled] = useState(loadComposerRunner);
@@ -1326,6 +1337,42 @@ export function Composer({
   const promptMenu = useSavedPromptMenu({ apply: applyInsertedText });
   // `#` inserts a Todo task of this project or Personal (L-180).
   const taskMenu = useTaskPickerMenu({ cwd, apply: applyInsertedText });
+  // Fork (L-530): `~word` lists resources; + menu → Resources opens a panel.
+  const [resourcePanelOpen, setResourcePanelOpen] = useState(false);
+  const attachResources = useCallback(
+    async (list: Resource[]): Promise<void> => {
+      addAttachments(await resourceAttachments(list));
+    },
+    [addAttachments],
+  );
+  const resourceMenu = useResourceTokenMenu({
+    apply: applyInsertedText,
+    onAttach: (list) => void attachResources(list),
+    onBrowse: () => setResourcePanelOpen(true),
+  });
+  // Fork (L-528): local ghost text and suggestions; pickers and rewrites win.
+  const autocompleteFiles = useMemo(
+    () => files.filter((file) => !file.isDir).map((file) => file.relative),
+    [files],
+  );
+  const autocomplete = usePromptAutocomplete({
+    available: !remote && !creatingSkill,
+    text: draft,
+    caretAtEnd,
+    blocked:
+      pickerOpen ||
+      mentionOpen ||
+      promptMenu.open ||
+      taskMenu.open ||
+      resourceMenu.open ||
+      resourcePanelOpen ||
+      promptImprove.running ||
+      promptImprove.peekText !== null,
+    cwd,
+    blocks,
+    files: autocompleteFiles,
+    apply: (next) => applyInsertedText(next, next.length),
+  });
 
   const syncTokensFromTextarea = (el: HTMLTextAreaElement) => {
     if (creatingSkill) return;
@@ -1333,8 +1380,12 @@ export function Composer({
     const token = slashTokenAt(el.value, cursor, hasNativeCommands(harness));
     setSlash(token);
     setMention(token ? null : mentionTokenAt(el.value, cursor));
+    setCaretAtEnd(
+      el.selectionStart === el.selectionEnd && el.selectionEnd === el.value.length,
+    );
     promptMenu.sync(el);
     taskMenu.sync(el);
+    resourceMenu.sync(el);
   };
 
   const openSessionFolderPicker = useCallback(() => {
@@ -1992,16 +2043,21 @@ export function Composer({
     if (creatingSkill) return;
     if (promptMenu.onKeyDown(e)) return;
     if (taskMenu.onKeyDown(e)) return;
+    if (resourceMenu.onKeyDown(e)) return;
     // Esc cancels a running rewrite before it can stop the chat's turn.
     if (e.key === "Escape" && promptImprove.cancel()) {
       e.preventDefault();
       return;
     }
-    if (promptImprove.visible && isImprovePromptShortcut(e)) {
+    // Ctrl+Alt+I / R / S: Improve, Reframe, Sharpen (L-252, L-527).
+    const promptMode = promptImprove.visible ? promptModeShortcut(e) : null;
+    if (promptMode) {
       e.preventDefault();
-      promptImprove.trigger();
+      promptImprove.run(promptMode);
       return;
     }
+    // Tab takes a suggestion; Esc hides it (L-528).
+    if (autocomplete.onKeyDown(e)) return;
     if (
       e.key === "Enter" &&
       !e.shiftKey &&
@@ -2658,6 +2714,29 @@ export function Composer({
             />
           </div>
         ) : null}
+        {!pickerOpen && !mentionOpen && !promptMenu.open && !taskMenu.open ? (
+          // Fork (L-527, L-528): Reframe / Sharpen cards and suggestions.
+          <div className="pointer-events-none absolute inset-x-0 bottom-full z-30 mb-1 flex flex-col gap-2 empty:hidden">
+            {resourcePanelOpen ? (
+              <ResourcePickerPanel
+                onAttach={attachResources}
+                onClose={() => {
+                  setResourcePanelOpen(false);
+                  ref.current?.focus();
+                }}
+              />
+            ) : resourceMenu.open ? (
+              <div className="pointer-events-auto">
+                <ResourceTokenMenu state={resourceMenu} onBrowse={resourceMenu.browse} />
+              </div>
+            ) : (
+              <>
+                <PromptModeCards improve={promptImprove} />
+                <AutocompleteList state={autocomplete} />
+              </>
+            )}
+          </div>
+        ) : null}
         {mentionOpen && !pickerOpen ? (
           <div className="absolute inset-x-0 bottom-full z-30 mb-1">
             <FileMentionPicker
@@ -2718,7 +2797,7 @@ export function Composer({
             </p>
           ) : null}
 
-          <ImprovePromptStrip improve={promptImprove} />
+          <ImprovePromptStrip improve={promptImprove} cards="floating" />
 
           {inboxCard ? (
             <InboxMiniCard card={inboxCard} onDismiss={onInboxCardDismiss} />
@@ -2752,6 +2831,14 @@ export function Composer({
                 mentions={mentionIndex.labels}
                 mcpTags={selectedMcp}
               />
+              {autocomplete.ghost ? (
+                <span className="text-content/35">
+                  {autocomplete.ghost}
+                  <span className="ml-1.5 rounded border border-content/15 px-1 align-[1px] text-[10px] text-content/40">
+                    Tab ⇥
+                  </span>
+                </span>
+              ) : null}
             </div>
             <textarea
               ref={ref}
@@ -2879,6 +2966,26 @@ export function Composer({
                           : remote && !remoteFeatures?.attachments
                             ? "Update this machine’s host to attach files"
                             : `${HARNESS_TITLE[harness]} does not support attachments`}
+                      </span>
+                    </span>
+                  </button>
+                  {/* Fork (L-530): saved links, visuals, prompts and notes. */}
+                  <button
+                    type="button"
+                    data-shared-hover-item
+                    disabled={!attachmentsSupported}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setPlusOpen(false);
+                      setResourcePanelOpen(true);
+                    }}
+                    className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-content hover:bg-content/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Library className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
+                    <span className="min-w-0">
+                      <span className="block text-[13px]">Resources</span>
+                      <span className="block truncate whitespace-nowrap text-[11px] leading-4 text-content/45">
+                        Attach saved links, visuals and notes · type ~
                       </span>
                     </span>
                   </button>

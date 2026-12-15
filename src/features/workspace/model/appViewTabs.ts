@@ -5,6 +5,7 @@ export const APP_VIEW_LABELS = {
   tasks: "Task Manager",
   kanban: "Session Manager",
   activity: "Activity",
+  resources: "Resources",
   automations: "Automations",
   whiteboard: "Whiteboard",
   clickup: "ClickUp",
@@ -20,6 +21,7 @@ const NEW_TAB_VIEW_ORDER: readonly AppView[] = [
   "whiteboard",
   // Share (L-290) is a side panel from the title-bar phone button, not a tab.
   "notes",
+  "resources",
   "activity",
   "tasks",
   "kanban",

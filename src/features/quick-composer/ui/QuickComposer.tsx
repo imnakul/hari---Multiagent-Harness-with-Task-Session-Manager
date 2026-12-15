@@ -90,7 +90,7 @@ import {
 } from "../../prompt-improve/ui/PromptImproveControls";
 import { RewriteReveal } from "../../prompt-improve/ui/RewriteReveal";
 import {
-  isImprovePromptShortcut,
+  promptModeShortcut,
   usePromptImprove,
 } from "../../prompt-improve/ui/usePromptImprove";
 import { TaskPickerMenu } from "../../tasks/ui/TaskPickerMenu";
@@ -717,9 +717,11 @@ export function QuickComposer({
       event.preventDefault();
       return;
     }
-    if (promptImprove.visible && isImprovePromptShortcut(event)) {
+    // Ctrl+Alt+I / R / S: Improve, Reframe, Sharpen (L-252, L-527).
+    const promptMode = promptImprove.visible ? promptModeShortcut(event) : null;
+    if (promptMode) {
       event.preventDefault();
-      promptImprove.trigger();
+      promptImprove.run(promptMode);
       return;
     }
     if (event.key === "Escape") {

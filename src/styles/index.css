@@ -5415,3 +5415,32 @@ html.fx-accentHover [data-live-agent-card]:not([aria-current="true"]):hover {
   html[class*="fx-"] .app-shell::after, [data-composer-box]::after, [data-composer]::after { animation: none !important; }
   .fx-cursor-light { display: none; }
 }
+
+/* Fork (L-498): placeholder lines on the Reframe / Sharpen progress card. A
+   soft accent light sweeps across them; still bars with reduced motion. */
+.prompt-mode-skeleton {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-content) 6%, transparent) 0%,
+    color-mix(in srgb, var(--user-accent-color, var(--color-accent)) 28%, transparent) 50%,
+    color-mix(in srgb, var(--color-content) 6%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  animation: prompt-mode-sweep 1.6s linear infinite;
+}
+
+@keyframes prompt-mode-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt-mode-skeleton {
+    animation: none;
+  }
+}

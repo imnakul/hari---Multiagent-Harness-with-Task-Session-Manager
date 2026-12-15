@@ -55,6 +55,11 @@ export type HelperPromptInput = {
   outputSchema?: Record<string, unknown>;
   /** Fork (L-221): images for the Whiteboard agent. Claude, Codex and OpenCode send them; others ignore them. */
   attachments?: Attachment[];
+  /**
+   * Fork (L-527): the helper may search and fetch web pages, nothing else.
+   * Only Claude honours it (`HELPER_WEB_PROVIDERS`); others keep no tools.
+   */
+  allowWeb?: boolean;
 };
 
 /** One-shot, isolated text generation shared by titles and side questions. */

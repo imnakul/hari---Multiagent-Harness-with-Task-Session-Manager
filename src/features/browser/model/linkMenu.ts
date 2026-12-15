@@ -39,6 +39,8 @@ export const LINK_MENU_ITEMS = [
   { id: "copy-link", label: "Copy link" },
   { id: "copy-text", label: "Copy link text" },
   { id: "send-phone", label: "Send to phone" },
+  // Fork (L-530).
+  { id: "save-resources", label: "Save to Resources" },
 ] as const;
 
 export type LinkMenuAction = (typeof LINK_MENU_ITEMS)[number]["id"];

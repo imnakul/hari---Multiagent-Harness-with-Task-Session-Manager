@@ -58,6 +58,7 @@ import {
   X,
   Zap,
   Whiteboard,
+  Library,
   ListBullet,
   Globe,
   SmartPhone,
@@ -472,6 +473,7 @@ type Props = {
   onOpenKanban?: () => void;
   onOpenAutomations?: () => void;
   onOpenWhiteboard?: () => void;
+  onOpenResources?: () => void;
   /** Fork (L-381): shown while ClickUp is linked to the project in view. */
   onOpenClickup?: () => void;
   clickupActive?: boolean;
@@ -486,6 +488,7 @@ type Props = {
   kanbanActive?: boolean;
   automationsActive?: boolean;
   whiteboardActive?: boolean;
+  resourcesActive?: boolean;
   shareActive?: boolean;
   browserActive?: boolean;
   notesEnabled?: boolean;
@@ -621,6 +624,7 @@ function SidebarComponent({
   onOpenKanban,
   onOpenAutomations,
   onOpenWhiteboard,
+  onOpenResources,
   onOpenClickup,
   clickupActive = false,
   onOpenShare,
@@ -634,6 +638,7 @@ function SidebarComponent({
   kanbanActive = false,
   automationsActive = false,
   whiteboardActive = false,
+  resourcesActive = false,
   shareActive = false,
   browserActive = false,
   notesEnabled = true,
@@ -1235,6 +1240,7 @@ function SidebarComponent({
     kanbanActive ||
     automationsActive ||
     whiteboardActive ||
+    resourcesActive ||
     clickupActive ||
     shareActive ||
     browserActive ||
@@ -1270,6 +1276,7 @@ function SidebarComponent({
     !monoViewActive &&
     !automationsActive &&
     !whiteboardActive &&
+    !resourcesActive &&
     !clickupActive &&
     !shareActive &&
     !browserActive &&
@@ -1288,6 +1295,7 @@ function SidebarComponent({
     !kanbanActive &&
     !automationsActive &&
     !whiteboardActive &&
+    !resourcesActive &&
     !clickupActive &&
     !shareActive &&
     !browserActive &&
@@ -3002,6 +3010,12 @@ function SidebarComponent({
           active: automationsActive,
           onClick: onOpenAutomations,
         },
+        onOpenResources && {
+          label: "Resources",
+          icon: Library,
+          active: resourcesActive,
+          onClick: onOpenResources,
+        },
         onOpenWhiteboard && {
           label: "Whiteboard",
           icon: Whiteboard,
@@ -3247,6 +3261,7 @@ function SidebarComponent({
               kanbanActive={kanbanActive}
               onOpenAutomations={onOpenAutomations}
               onOpenWhiteboard={onOpenWhiteboard}
+              onOpenResources={onOpenResources}
               onOpenClickup={onOpenClickup}
               onOpenShare={onOpenShare}
               onOpenBrowser={onOpenBrowser}
@@ -3257,6 +3272,7 @@ function SidebarComponent({
               onOpenActivity={onOpenActivity}
               automationsActive={automationsActive}
               whiteboardActive={whiteboardActive}
+              resourcesActive={resourcesActive}
               clickupActive={clickupActive}
               shareActive={shareActive}
               browserActive={browserActive}
@@ -3893,11 +3909,13 @@ function SidebarComponent({
           kanbanActive={kanbanActive}
           onOpenAutomations={onOpenAutomations}
           onOpenWhiteboard={onOpenWhiteboard}
+          onOpenResources={onOpenResources}
           onOpenClickup={onOpenClickup}
           onOpenShare={onOpenShare}
           onOpenBrowser={onOpenBrowser}
           automationsActive={automationsActive}
           whiteboardActive={whiteboardActive}
+          resourcesActive={resourcesActive}
           clickupActive={clickupActive}
           shareActive={shareActive}
           browserActive={browserActive}
@@ -3944,11 +3962,13 @@ function SidebarComponent({
           kanbanActive={kanbanActive}
           onOpenAutomations={onOpenAutomations}
           onOpenWhiteboard={onOpenWhiteboard}
+          onOpenResources={onOpenResources}
           onOpenClickup={onOpenClickup}
           onOpenShare={onOpenShare}
           onOpenBrowser={onOpenBrowser}
           automationsActive={automationsActive}
           whiteboardActive={whiteboardActive}
+          resourcesActive={resourcesActive}
           clickupActive={clickupActive}
           shareActive={shareActive}
           browserActive={browserActive}
@@ -4104,6 +4124,7 @@ function SidebarProjectPicker({
   onOpenKanban,
   onOpenAutomations,
   onOpenWhiteboard,
+  onOpenResources,
   onOpenClickup,
   onOpenShare,
   onOpenBrowser,
@@ -4115,6 +4136,7 @@ function SidebarProjectPicker({
   kanbanActive = false,
   automationsActive = false,
   whiteboardActive = false,
+  resourcesActive = false,
   clickupActive = false,
   shareActive = false,
   browserActive = false,
@@ -4137,6 +4159,7 @@ function SidebarProjectPicker({
   onOpenKanban?: () => void;
   onOpenAutomations?: () => void;
   onOpenWhiteboard?: () => void;
+  onOpenResources?: () => void;
   onOpenClickup?: () => void;
   onOpenShare?: () => void;
   onOpenBrowser?: () => void;
@@ -4148,6 +4171,7 @@ function SidebarProjectPicker({
   kanbanActive?: boolean;
   automationsActive?: boolean;
   whiteboardActive?: boolean;
+  resourcesActive?: boolean;
   clickupActive?: boolean;
   shareActive?: boolean;
   browserActive?: boolean;
@@ -4239,6 +4263,11 @@ function SidebarProjectPicker({
             onClick={onOpenAutomations}
           >
             <Zap className="size-3.5" strokeWidth={1.75} />
+          </IconButton>
+        ) : null}
+        {onOpenResources ? (
+          <IconButton label="Resources" active={resourcesActive} onClick={onOpenResources}>
+            <Library className="size-3.5" strokeWidth={1.75} />
           </IconButton>
         ) : null}
         {onOpenWhiteboard ? (
@@ -4339,11 +4368,13 @@ function CompactProjectRail({
   kanbanActive = false,
   onOpenAutomations,
   onOpenWhiteboard,
+  onOpenResources,
   onOpenClickup,
   onOpenShare,
   onOpenBrowser,
   automationsActive,
   whiteboardActive = false,
+  resourcesActive = false,
   clickupActive = false,
   shareActive = false,
   browserActive = false,
@@ -4387,11 +4418,13 @@ function CompactProjectRail({
   kanbanActive?: boolean;
   onOpenAutomations?: () => void;
   onOpenWhiteboard?: () => void;
+  onOpenResources?: () => void;
   onOpenClickup?: () => void;
   onOpenShare?: () => void;
   onOpenBrowser?: () => void;
   automationsActive: boolean;
   whiteboardActive?: boolean;
+  resourcesActive?: boolean;
   clickupActive?: boolean;
   shareActive?: boolean;
   browserActive?: boolean;
@@ -4444,6 +4477,7 @@ function CompactProjectRail({
     !kanbanActive &&
     !automationsActive &&
     !whiteboardActive &&
+    !resourcesActive &&
     !clickupActive &&
     !shareActive &&
     !browserActive &&
@@ -4616,6 +4650,14 @@ function CompactProjectRail({
           active={automationsActive}
           onClick={action(automationsActive, onOpenAutomations)}
         />
+        {onOpenResources ? (
+          <CompactRailAction
+            label="Resources"
+            icon={Library}
+            active={resourcesActive}
+            onClick={action(resourcesActive, onOpenResources)}
+          />
+        ) : null}
         {onOpenWhiteboard ? (
           <CompactRailAction
             label={whiteboardUnseen ? "Whiteboard, new reply" : "Whiteboard"}

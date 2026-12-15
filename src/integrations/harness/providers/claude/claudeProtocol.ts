@@ -483,6 +483,8 @@ export function buildClaudeSpawnArgs(input: {
   isolated?: boolean;
   allowedTools?: string[];
   noTools?: boolean;
+  /** Fork (L-527): the only built-in tools a helper may use; wins over `noTools`. */
+  tools?: string[];
 }): string[] {
   const args = [
     "--output-format",
@@ -516,7 +518,9 @@ export function buildClaudeSpawnArgs(input: {
     args.push(`--setting-sources=${CLAUDE_SETTING_SOURCES}`);
     args.push("--settings", JSON.stringify(settings));
   }
-  if (input.noTools) {
+  if (input.tools?.length) {
+    args.push("--tools", input.tools.join(","), "--disable-slash-commands");
+  } else if (input.noTools) {
     args.push("--tools", "", "--disable-slash-commands");
   }
   if (input.model) args.push("--model", input.model);

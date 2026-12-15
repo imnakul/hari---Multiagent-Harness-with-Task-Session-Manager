@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { quickSave } from "../../resources/model/resourceQuickSave";
 import { sendTextToShare } from "../../mobile/model/sendToShare";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useMemo, useRef } from "react";
@@ -121,6 +122,19 @@ export function BrowserContextMenu({
         break;
       case "tools.pagePhone":
         void sendTextToShare(pageUrl, "Page");
+        break;
+      // Fork (L-530): Save to Resources.
+      case "link.resources":
+        void quickSave({ kind: "link", url: target.linkUrl, ...(target.linkText.trim() ? { title: target.linkText.trim() } : {}) }, "browser");
+        break;
+      case "image.resources":
+        void quickSave({ kind: "image", url: target.sourceUrl, pageUrl }, "browser");
+        break;
+      case "selection.resources":
+        void quickSave({ kind: "text", text: target.selection }, "browser");
+        break;
+      case "tools.pageResources":
+        void quickSave({ kind: "link", url: pageUrl, ...(tab.title ? { title: tab.title } : {}) }, "browser");
         break;
       case "image.newTab":
         newTab(target.sourceUrl);

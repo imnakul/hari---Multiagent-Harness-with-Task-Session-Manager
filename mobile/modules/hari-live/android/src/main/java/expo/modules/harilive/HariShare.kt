@@ -90,6 +90,14 @@ internal object HariShare {
   fun text(type: String, text: String): JSONObject =
     JSONObject().put("type", type).put("text", text.take(MAX_TEXT))
 
+  /** Fork (L-532): marks an item for the computer's Resources library. */
+  fun forResources(item: JSONObject, resources: Boolean): JSONObject =
+    if (resources) item.put("resources", true) else item
+
+  /** Fork (L-532): the share sheet's "Save to Resources" entry and its tile. */
+  const val ACTION_CLIPBOARD_RESOURCES = "expo.modules.harilive.RESOURCES_CLIPBOARD"
+  const val RESOURCES_ALIAS = "expo.modules.harilive.HariResourcesShareActivity"
+
   /**
    * Copies a shared file into the app's cache: the sending app's permission
    * to read it ends with the share activity. Null when it can't be read or
@@ -244,21 +252,25 @@ class HariShareActivity : Activity() {
     super.onCreate(savedInstanceState)
     when (intent?.action) {
       Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> receive(intent)
-      HariShare.ACTION_CLIPBOARD -> Unit // Read once the window has focus.
+      HariShare.ACTION_CLIPBOARD, HariShare.ACTION_CLIPBOARD_RESOURCES -> Unit // Read once the window has focus.
       else -> finish()
     }
   }
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
-    if (!hasFocus || clipboardRead || intent?.action != HariShare.ACTION_CLIPBOARD) return
+    val action = intent?.action
+    if (!hasFocus || clipboardRead) return
+    if (action != HariShare.ACTION_CLIPBOARD && action != HariShare.ACTION_CLIPBOARD_RESOURCES) return
     clipboardRead = true
     // Fork (L-408): text, a link or a picture, as the Share bubble once sent.
-    HariClip.send(this, HariClip.read(this))
+    HariClip.send(this, HariClip.read(this), resources = action == HariShare.ACTION_CLIPBOARD_RESOURCES)
     finish()
   }
 
   private fun receive(intent: Intent) {
+    // Fork (L-532): the "Save to Resources" share target is an alias of this activity.
+    val resources = (intent.component?.className ?: componentName?.className) == HariShare.RESOURCES_ALIAS
     val files = HariShare.filesFrom(intent)
     val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.takeIf { it.isNotBlank() }
     if (files.isEmpty() && text == null) {
@@ -277,9 +289,10 @@ class HariShareActivity : Activity() {
       // A caption or link shared with files goes as its own item.
       if (text != null) items.add(HariShare.text("text", text))
       runOnUiThread {
-        HariShare.add(context, items)
+        HariShare.add(context, items.map { HariShare.forResources(it, resources) })
         if (skipped > 0) Toast.makeText(this, "Hari couldn't read $skipped file(s) (100 MB at most)", Toast.LENGTH_LONG).show()
-        if (items.isNotEmpty()) HariShare.handOver(this, "Sending to your computer")
+        if (items.isNotEmpty())
+          HariShare.handOver(this, if (resources) "Saving to Resources on your computer" else "Sending to your computer")
         finish()
       }
     }.start()
@@ -310,6 +323,37 @@ class HariClipboardTile : TileService() {
     if (Build.VERSION.SDK_INT >= 34) {
       startActivityAndCollapse(
         PendingIntent.getActivity(this, 7310, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+      )
+    } else {
+      @Suppress("DEPRECATION")
+      startActivityAndCollapse(intent)
+    }
+  }
+}
+
+/**
+ * Fork (L-532): Quick Settings tile that saves the phone's clipboard to the
+ * computer's Resources library (text, a link or a picture).
+ */
+class HariResourcesTile : TileService() {
+  override fun onStartListening() {
+    super.onStartListening()
+    qsTile?.apply {
+      state = Tile.STATE_INACTIVE
+      label = "Save to Resources"
+      icon = Icon.createWithResource(this@HariResourcesTile, R.drawable.hari_live_icon)
+      updateTile()
+    }
+  }
+
+  override fun onClick() {
+    super.onClick()
+    val intent = Intent(this, HariShareActivity::class.java)
+      .setAction(HariShare.ACTION_CLIPBOARD_RESOURCES)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (Build.VERSION.SDK_INT >= 34) {
+      startActivityAndCollapse(
+        PendingIntent.getActivity(this, 7311, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
       )
     } else {
       @Suppress("DEPRECATION")

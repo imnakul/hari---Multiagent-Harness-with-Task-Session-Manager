@@ -45,6 +45,10 @@ function ok(rules: string[] = []): ImproveOutcome {
     learned: { styles: [], terms: [], rules },
     usedSamples: 0,
     helper: { provider: "claude" },
+    mode: "improve",
+    lesson: [],
+    choices: [],
+    webAccess: false,
   };
 }
 
@@ -292,5 +296,98 @@ describe("usePromptImprove (L-252)", () => {
     expect(hook.blockReason).toBe("Write a few more words first");
     await act(async () => hook.trigger());
     expect(improvePrompt).not.toHaveBeenCalled();
+  });
+});
+
+describe("Reframe and Sharpen (L-527)", () => {
+  const term = {
+    kind: "term" as const,
+    title: "Breakpoint",
+    detail: "A width where the layout changes.",
+    link: { url: "https://example.com/bp", verified: true },
+  };
+
+  function reframed(): ImproveOutcome {
+    return {
+      ...ok(),
+      mode: "reframe",
+      lesson: [term],
+      choices: [
+        { problem: "Layout breaks", term: "responsive layout", sign: "x" },
+        { problem: "Spacing token", term: "design tokens", sign: "y" },
+      ],
+      webAccess: true,
+    };
+  }
+
+  it("shows a progress card, then the lesson, and saves a term", async () => {
+    await render();
+    await act(async () => hook.run("reframe"));
+    expect(vi.mocked(improvePrompt).mock.calls[0]![0]).toMatchObject({
+      mode: "reframe",
+    });
+    expect(container.textContent).toContain("Reframing your prompt…");
+    await finishRun(reframed());
+    expect(text).toBe(REWRITE);
+    expect(hook.lessonOpen).toBe(true);
+    expect(container.textContent).toContain("New words for this");
+    expect(container.textContent).toContain("Sources checked");
+    expect(container.textContent).toContain("Reframed by");
+    expect(container.textContent).toContain("1 learning");
+
+    expect(hook.isTermSaved(term)).toBe(false);
+    await act(async () => hook.saveTerm(term));
+    expect(loadPromptMemory().projects[memoryProjectKey(CWD)]?.glossary).toBe(
+      "Breakpoint = A width where the layout changes.",
+    );
+    expect(hook.isTermSaved(term)).toBe(true);
+
+    await act(async () => hook.toggleLesson());
+    expect(container.textContent).not.toContain("New words for this");
+  });
+
+  it("reruns Reframe from the first draft for a picked reading", async () => {
+    await render();
+    await act(async () => hook.run("reframe"));
+    await finishRun(reframed());
+    await act(async () =>
+      hook.pickChoice({
+        problem: "Spacing token",
+        term: "design tokens",
+        sign: "y",
+      }),
+    );
+    expect(vi.mocked(improvePrompt).mock.calls[1]![0]).toMatchObject({
+      text: DRAFT,
+      mode: "reframe",
+      focus: "Spacing token (design tokens)",
+    });
+  });
+
+  it("does not learn style from a Sharpen, but keeps the prompt for autocomplete", async () => {
+    await render();
+    await act(async () => hook.run("sharpen"));
+    await finishRun({ ...ok(), mode: "sharpen" });
+    await act(async () => hook.recordSend(`${REWRITE} Edited.`));
+    expect(loadPromptMemory().samples).toEqual([]);
+    expect(
+      JSON.parse(localStorage.getItem("monocode.promptHistory") ?? "[]"),
+    ).toEqual([`${REWRITE} Edited.`]);
+  });
+
+  it("starts fresh for the same mode and builds on the rewrite for another", async () => {
+    await render();
+    await act(async () => hook.run("sharpen"));
+    await finishRun({ ...ok(), mode: "sharpen" });
+    await act(async () => hook.run("reframe"));
+    expect(vi.mocked(improvePrompt).mock.calls[1]![0]).toMatchObject({
+      text: REWRITE,
+      mode: "reframe",
+    });
+    await finishRun({ ...reframed(), prompt: REWRITE });
+    await act(async () => hook.run("reframe"));
+    expect(vi.mocked(improvePrompt).mock.calls[2]![0]).toMatchObject({
+      text: DRAFT,
+    });
   });
 });

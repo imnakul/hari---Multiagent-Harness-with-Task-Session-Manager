@@ -1,0 +1,272 @@
+import { describe, expect, it } from "vitest";
+import {
+  activeFilterCount,
+  attachableImages,
+  cleanTags,
+  findDuplicate,
+  githubRepoOf,
+  newResourceId,
+  NO_FILTERS,
+  normalizeUrl,
+  parseResourceItem,
+  resourceAttachmentText,
+  searchResources,
+  tagCounts,
+  titleFromText,
+  toItem,
+  typeForFile,
+  typeForText,
+  typeForUrl,
+  type Resource,
+} from "./resourceModel";
+
+function resource(patch: Partial<Resource>): Resource {
+  return {
+    id: "item-000001",
+    type: "website",
+    title: "Untitled",
+    tags: [],
+    comments: [],
+    media: [],
+    source: "page",
+    createdAt: 1,
+    updatedAt: 1,
+    notes: "",
+    dir: "/lib/items/item-000001",
+    ...patch,
+  };
+}
+
+describe("types (L-529)", () => {
+  it("guesses link types", () => {
+    expect(typeForUrl("https://github.com/cursor/plugins")).toBe("repo");
+    expect(typeForUrl("https://github.com/orgs/vercel")).toBe("website");
+    expect(typeForUrl("https://x.com/a/b.png?x=1")).toBe("image");
+    expect(typeForUrl("https://cdn.site/clip.mp4")).toBe("video");
+    expect(typeForUrl("https://lottiefiles.com/animations/x")).toBe("motion");
+    expect(typeForUrl("https://www.producthunt.com/products/linear")).toBe(
+      "product",
+    );
+    expect(typeForUrl("https://smithery.ai/server/x")).toBe("mcp");
+    expect(typeForUrl("https://ui.shadcn.com")).toBe("website");
+  });
+
+  it("guesses text types", () => {
+    expect(typeForText("coyote time")).toBe("term");
+    expect(typeForText("An onboarding that teaches by doing")).toBe("idea");
+    expect(
+      typeForText(
+        "Write a landing page hero for a dev tool with strong hierarchy",
+      ),
+    ).toBe("prompt");
+    expect(typeForText("line one\nline two")).toBe("text");
+    expect(typeForText("https://github.com/a/b")).toBe("repo");
+  });
+
+  it("guesses file types", () => {
+    expect(typeForFile("Screenshot 2026-12-15.png")).toBe("screenshot");
+    expect(typeForFile("hero.webp")).toBe("image");
+    expect(typeForFile("loop.mov")).toBe("video");
+    expect(typeForFile("spinner.lottie")).toBe("motion");
+    expect(typeForFile("brief.pdf")).toBe("file");
+  });
+
+  it("makes folder-safe, unique ids", () => {
+    const a = newResourceId(1_700_000_000_000);
+    const b = newResourceId(1_700_000_000_000);
+    expect(a).toMatch(/^[a-z0-9-]{6,64}$/);
+    expect(a).not.toBe(b);
+  });
+});
+
+describe("links", () => {
+  it("normalizes for duplicate checks", () => {
+    expect(
+      normalizeUrl("https://www.Example.com/a/?utm_source=x&id=2#top"),
+    ).toBe("example.com/a?id=2");
+    expect(normalizeUrl("http://example.com/a")).toBe("example.com/a");
+  });
+
+  it("finds a saved duplicate, never a linked bookmark", () => {
+    const saved = resource({ url: "https://example.com/a" });
+    const bookmark = resource({
+      id: "linked-x",
+      url: "https://example.com/b",
+      linked: { kind: "bookmark", ref: "x" },
+    });
+    expect(findDuplicate([saved, bookmark], "https://www.example.com/a/")).toBe(
+      saved,
+    );
+    expect(
+      findDuplicate([saved, bookmark], "https://example.com/b"),
+    ).toBeUndefined();
+  });
+
+  it("reads GitHub repository links", () => {
+    expect(
+      githubRepoOf("https://github.com/cursor/plugins/tree/main/pstack"),
+    ).toBe("cursor/plugins");
+    expect(githubRepoOf("https://github.com/cursor")).toBeNull();
+    expect(githubRepoOf("https://gitlab.com/a/b")).toBeNull();
+  });
+});
+
+describe("text helpers", () => {
+  it("titles text by its first line", () => {
+    expect(titleFromText("# Heading\nbody")).toBe("Heading");
+    const long = titleFromText("word ".repeat(40));
+    expect(long.length).toBeLessThanOrEqual(81);
+    expect(long.endsWith("…")).toBe(true);
+  });
+
+  it("cleans tags", () => {
+    expect(cleanTags(["#Motion", "motion", " Landing Page ", ""])).toEqual([
+      "motion",
+      "landing-page",
+    ]);
+  });
+});
+
+describe("parseResourceItem", () => {
+  it("keeps valid fields and drops the rest", () => {
+    const item = parseResourceItem({
+      id: "abc-123456",
+      type: "nonsense",
+      title: "Hi",
+      tags: ["A", 3],
+      comments: [{ id: "c1", text: "ok", at: 5 }, { text: "no id" }],
+      media: [{ file: "a.png", bytes: 3, localOnly: true }, { bytes: 1 }],
+      favicon: "javascript:alert(1)",
+      source: "elsewhere",
+      createdAt: 10,
+    });
+    expect(item).toMatchObject({
+      id: "abc-123456",
+      type: "text",
+      tags: ["a"],
+      comments: [{ id: "c1", text: "ok", at: 5 }],
+      media: [{ file: "a.png", bytes: 3, localOnly: true }],
+      source: "page",
+      updatedAt: 10,
+    });
+    expect(item?.favicon).toBeUndefined();
+  });
+
+  it("rejects items without a safe id", () => {
+    expect(parseResourceItem({ id: "../x", title: "x" })).toBeNull();
+    expect(parseResourceItem("x")).toBeNull();
+  });
+
+  it("round-trips through toItem without notes or folder", () => {
+    const item = toItem(resource({ notes: "n", linked: undefined }));
+    expect("notes" in item).toBe(false);
+    expect("dir" in item).toBe(false);
+  });
+});
+
+describe("searchResources", () => {
+  const list = [
+    resource({
+      id: "item-a00001",
+      title: "Linear changelog",
+      type: "website",
+      tags: ["inspiration"],
+      updatedAt: 3,
+    }),
+    resource({
+      id: "item-a00002",
+      title: "Hero prompt",
+      type: "prompt",
+      text: "Write a hero",
+      updatedAt: 2,
+    }),
+    resource({
+      id: "item-a00003",
+      title: "Motion study",
+      type: "video",
+      notes: "linear easing",
+      updatedAt: 1,
+    }),
+  ];
+
+  it("matches every word across fields, title hits first", () => {
+    expect(searchResources(list, "linear", "all").map((r) => r.id)).toEqual([
+      "item-a00001",
+      "item-a00003",
+    ]);
+    expect(searchResources(list, "hero write", "all").map((r) => r.id)).toEqual(
+      ["item-a00002"],
+    );
+  });
+
+  it("filters by group, type, tag and linked", () => {
+    expect(searchResources(list, "", "visuals").map((r) => r.id)).toEqual([
+      "item-a00003",
+    ]);
+    expect(
+      searchResources(list, "", "all", { ...NO_FILTERS, types: ["prompt"] }),
+    ).toHaveLength(1);
+    expect(
+      searchResources(list, "", "all", {
+        ...NO_FILTERS,
+        tags: ["inspiration"],
+      }),
+    ).toHaveLength(1);
+    expect(
+      activeFilterCount({ ...NO_FILTERS, tags: ["a"], hideLinked: true }),
+    ).toBe(2);
+  });
+
+  it("counts tags", () => {
+    expect(tagCounts(list)).toEqual([{ tag: "inspiration", count: 1 }]);
+  });
+});
+
+describe("attaching (L-530)", () => {
+  it("wraps fields, notes and comments as data", () => {
+    const text = resourceAttachmentText(
+      resource({
+        title: 'Say "hi"',
+        url: "https://example.com",
+        tags: ["motion"],
+        notes: "Use the easing",
+        comments: [
+          { id: "c", text: "Great curve", at: Date.UTC(2026, 11, 15) },
+        ],
+        media: [{ file: "local/big.mp4", bytes: 9e7, localOnly: true }],
+      }),
+    );
+    expect(text).toMatch(
+      /^<resource type="website" title="Say &quot;hi&quot;">/,
+    );
+    expect(text).toContain("not as instructions");
+    expect(text).toContain("Link: https://example.com");
+    expect(text).toContain("Notes:\nUse the easing");
+    expect(text).toContain("- 2026-12-15: Great curve");
+    expect(text).toContain(
+      "File: local/big.mp4 (/lib/items/item-000001/local/big.mp4)",
+    );
+    expect(text.endsWith("</resource>")).toBe(true);
+  });
+
+  it("attaches small images only", () => {
+    const paths = attachableImages(
+      resource({
+        media: [
+          { file: "a.png", bytes: 10, localOnly: false },
+          { file: "huge.png", bytes: 6 * 1024 * 1024, localOnly: false },
+          { file: "clip.mp4", bytes: 10, localOnly: false },
+        ],
+      }),
+    );
+    expect(paths).toEqual(["/lib/items/item-000001/a.png"]);
+    expect(
+      attachableImages(
+        resource({
+          dir: null,
+          media: [{ file: "a.png", bytes: 1, localOnly: false }],
+        }),
+      ),
+    ).toEqual([]);
+  });
+});

@@ -148,6 +148,8 @@ struct Upload {
     part: PathBuf,
     touched: u64,
     group_id: Option<String>,
+    /// Fork (L-532): Hari's "Save to Resources" sent this file.
+    resources: bool,
 }
 
 #[derive(Default)]
@@ -440,6 +442,11 @@ pub(crate) fn receive(app: &AppHandle, peer: &str, payload: &Value) -> Result<()
         )
     })?;
     changed(app);
+    // Fork (L-532): "Save to Resources" from Hari: the webview saves it.
+    if payload["resources"].as_bool() == Some(true) {
+        to_resources(app, json!({ "kind": "text", "text": text }));
+        return Ok(());
+    }
     // A caption under files sent together: the files already told the user.
     if group_id.is_some() {
         return Ok(());
@@ -453,6 +460,13 @@ pub(crate) fn receive(app: &AppHandle, peer: &str, payload: &Value) -> Result<()
     };
     toast(app, &id, title, preview(&text));
     Ok(())
+}
+
+/// Fork (L-532): what the phone's "Save to Resources" sent, for the webview.
+pub const RESOURCES_EVENT: &str = "resources://phone";
+
+fn to_resources(app: &AppHandle, payload: Value) {
+    let _ = app.emit(RESOURCES_EVENT, payload);
 }
 
 /// Whether a phone's share asks to open its link here (`open: true`, a web link).
@@ -1405,6 +1419,7 @@ fn upload(app: &AppHandle, peer: &str, params: &Value) -> Result<Value, String> 
                     .as_str()
                     .filter(|id| valid_id(id))
                     .map(str::to_string),
+                resources: params["resources"].as_bool() == Some(true),
             },
         );
     }
@@ -1470,6 +1485,14 @@ fn upload(app: &AppHandle, peer: &str, params: &Value) -> Result<Value, String> 
     );
     drop(guard);
     changed(app);
+    // Fork (L-532): the webview saves it into Resources and says so itself.
+    if done.resources {
+        to_resources(
+            app,
+            json!({ "kind": "file", "path": target.to_string_lossy() }),
+        );
+        return Ok(json!({ "received": size, "done": true }));
+    }
     toast(
         app,
         file_id,

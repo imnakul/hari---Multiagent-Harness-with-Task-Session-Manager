@@ -60,6 +60,8 @@ export type PhoneShareEntry = {
   error?: string;
   /** Fork (L-290): items sent together (files + caption). */
   groupId?: string;
+  /** Fork (L-532): sent with Save to Resources; the computer files it there. */
+  resources?: boolean;
   /** Pinned and saved never roll off; both sync with the computer. */
   pinned?: boolean;
   saved?: boolean;
@@ -502,9 +504,9 @@ export function parseUploadAnswer(raw: unknown): { received: number; done: boole
  * (so its Undo can find it), and leaves an `undo` for one already taken.
  */
 export type PendingShare =
-  | { type: "text"; text: string; id?: string }
-  | { type: "clipboard"; text: string; id?: string }
-  | { type: "file"; uri: string; name: string; mimeType: string; size: number; id?: string }
+  | { type: "text"; text: string; id?: string; resources?: boolean }
+  | { type: "clipboard"; text: string; id?: string; resources?: boolean }
+  | { type: "file"; uri: string; name: string; mimeType: string; size: number; id?: string; resources?: boolean }
   | { type: "undo"; ids: string[] };
 
 export function parsePendingShares(raw: unknown): PendingShare[] {
@@ -512,7 +514,8 @@ export function parsePendingShares(raw: unknown): PendingShare[] {
   return raw.flatMap((item: unknown): PendingShare[] => {
     const type = field(item, "type");
     const id = optionalId(field(item, "id"));
-    const withId = id ? { id } : {};
+    // Fork (L-532): the tile or share target "Save to Resources".
+    const withId = { ...(id ? { id } : {}), ...(field(item, "resources") === true ? { resources: true } : {}) };
     if (type === "undo") {
       const ids = field(item, "ids");
       const valid = Array.isArray(ids) ? ids.filter(isId) : [];

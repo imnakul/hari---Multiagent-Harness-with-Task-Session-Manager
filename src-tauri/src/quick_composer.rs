@@ -149,6 +149,11 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
                     // Defer work off the native keyboard callback before
                     // entering Tauri's main-thread event loop.
                     let app = app.clone();
+                    // Fork (L-530): the Resources capture chord saves the clipboard.
+                    if crate::resource_library::capture::owns(&app, shortcut) {
+                        std::thread::spawn(move || crate::resource_library::capture::capture(&app));
+                        return;
+                    }
                     // Fork (L-320): the Share bar's chord goes to the Share bar.
                     #[cfg(target_os = "windows")]
                     if crate::share_bar::owns(&app, shortcut) {

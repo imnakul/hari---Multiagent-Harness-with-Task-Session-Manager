@@ -159,7 +159,7 @@ export const claudeAdapter: HarnessAdapter = {
   generatePrContent: generateClaudePrContent,
   generateBranchName: generateClaudeBranchName,
   warmupText: warmupClaudeText,
-  runHelperPrompt: ({ cwd, prompt, timeoutMs, providerAccountId, model, modelSettings, attachments }) =>
+  runHelperPrompt: ({ cwd, prompt, timeoutMs, providerAccountId, model, modelSettings, attachments, allowWeb }) =>
     runClaudeTextPrompt({
       cwd,
       prompt,
@@ -168,6 +168,7 @@ export const claudeAdapter: HarnessAdapter = {
       model,
       modelSettings,
       helperOnly: true,
+      ...(allowWeb ? { webTools: true } : {}),
       ...(attachments?.length ? { attachments } : {}),
     }),
   runTextPrompt: (input) => {

@@ -3,6 +3,7 @@ import {
   CheckCircle,
   Copy,
   FilePlusCorner,
+  Library,
   MessageSquarePlus,
   Quote,
   SmartPhone,
@@ -10,6 +11,7 @@ import {
 import { copyText } from "../../../platform/tauri/clipboard";
 import { requestSavePrompt } from "../../prompts/model/savedPrompts";
 import { sendTextToShare } from "../../mobile/model/sendToShare";
+import { quickSave } from "../../resources/model/resourceQuickSave";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Popover } from "../../../shared/ui/Popover";
 import { type TranscriptSelection } from "../model/transcriptSelection";
@@ -120,6 +122,14 @@ export function TranscriptSelectionMenu({
           onDismiss={onDismiss}
         >
           <Quote aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+        </SelectionAction>
+        {/* Fork (L-530): keep the selection in the Resources library. */}
+        <SelectionAction
+          label="Add to Resources"
+          onSelect={() => void quickSave({ kind: "text", text: selection.text }, "chat")}
+          onDismiss={onDismiss}
+        >
+          <Library aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
         </SelectionAction>
         <SelectionAction
           label="Send to phone"
