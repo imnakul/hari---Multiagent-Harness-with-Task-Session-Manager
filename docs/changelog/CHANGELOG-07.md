@@ -2,6 +2,14 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-16 00:50 IST — Release 0.16.0-local100 failed; shipped as 0.16.1-local1 (L-533)
+- Type: fix
+- Why: the local100 release stopped at its first step ("Version 0.16.0-local100 is outside Hari's build number range"): the phone's build number is minor·10000 + patch·100 + local, so local only fits 0 to 99. Widening it would not have helped: the desktop updater compares versions by SemVer, where `local100` sorts before `local99` (letters compare as text), so local99 installs would never have been offered it.
+- What: released as 0.16.1-local1 (SemVer above local99; phone build number 160101 above 160099). `just bump` now refuses a version that either updater would not see as newer. The tag `hari-v0.16.0-local100` (no release was made) was deleted.
+- Files: [justfile](justfile) (`bump`), version files
+- Verified: `just bump 0.16.0-local100` from local99 → refused with the SemVer message; `0.16.1-local100` → refused (build number range); `0.16.1-local1` → accepted, `versionCode` 160101
+- Commit: uncommitted
+
 ## 2026-12-16 00:20 IST — Brought Reframe/Sharpen and the Resources library onto this branch (L-527 to L-532)
 - Type: fix
 - Why: both features were built on `feature/prompt-modes` off 0.16.0-local98, while this branch had meanwhile used L-498 to L-503 for the Hari schedule batch, so the ids collided and two integration bugs came with the merge.

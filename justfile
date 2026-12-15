@@ -286,7 +286,7 @@ index:
 version:
     @node -p "require('./package.json').version"
 
-# Set the version in all five version files (e.g. `just bump 0.16.0-local80`)
+# Set the version in all five version files (e.g. `just bump 0.16.1-local2`); local runs 0 to 99
 [group('release')]
 [script("node")]
 [extension(".mjs")]
@@ -295,6 +295,36 @@ bump new:
     const next = "{{new}}";
     if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(next)) throw new Error(`Not a version: ${next}`);
     const old = JSON.parse(readFileSync("package.json", "utf8")).version;
+    // Fork: both updaters must see the new version as newer. The desktop updater
+    // follows SemVer, where "local100" sorts before "local99" (letters compare as
+    // text), and the phone's build number only fits local0 to local99.
+    const { createRequire } = await import("node:module");
+    const { versionCode } = createRequire(`${process.cwd()}/package.json`)("./mobile/app.config.js");
+    const parts = (v) => {
+      const [core, pre] = v.split(/-(.*)/s);
+      return { core: core.split(".").map(Number), pre: pre ? pre.split(".") : [] };
+    };
+    const ident = (a, b) => {
+      const na = /^\d+$/.test(a), nb = /^\d+$/.test(b);
+      if (na && nb) return Number(a) - Number(b);
+      if (na !== nb) return na ? -1 : 1;
+      return a < b ? -1 : a > b ? 1 : 0;
+    };
+    const semverCompare = (a, b) => {
+      const x = parts(a), y = parts(b);
+      for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i] - y.core[i];
+      if (!x.pre.length || !y.pre.length) return y.pre.length - x.pre.length;
+      for (let i = 0; i < Math.min(x.pre.length, y.pre.length); i++) {
+        const c = ident(x.pre[i], y.pre[i]);
+        if (c) return c;
+      }
+      return x.pre.length - y.pre.length;
+    };
+    if (semverCompare(next, old) <= 0)
+      throw new Error(`${next} is not newer than ${old} for the desktop updater (SemVer). Raise the patch, e.g. 0.16.1-local1.`);
+    const oldCode = (() => { try { return versionCode(old); } catch { return 0; } })();
+    if (versionCode(next) <= oldCode)
+      throw new Error(`${next} doesn't raise the phone build number above ${old}.`);
     for (const file of ["package.json", "package-lock.json", "Cargo.toml", "Cargo.lock", "src-tauri/tauri.conf.json"]) {
       const text = readFileSync(file, "utf8");
       if (!text.includes(old)) throw new Error(`${old} not found in ${file}`);
