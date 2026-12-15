@@ -326,12 +326,19 @@ function queueText(entryId: string, kind: "text" | "link" | "clipboard", text: s
  * Sends text, a link or the clipboard to the computer. Recorded as failed
  * (to try again) when there's no link yet.
  */
-export function sendShareText(text: string, clipboard: boolean, groupId?: string, id = makeCommandId()) {
+export function sendShareText(
+  text: string,
+  clipboard: boolean,
+  groupId?: string,
+  id = makeCommandId(),
+  resources = false,
+) {
   const body = text.slice(0, MAX_SHARE_TEXT);
   if (!body.trim()) return;
   const kind = clipboard ? "clipboard" : kindForText(body);
   const at = Date.now();
-  const group = groupId ? { groupId } : {};
+  // Fork (L-503): Save to Resources rides along as a flag the computer reads.
+  const group = { ...(groupId ? { groupId } : {}), ...(resources ? { resources: true } : {}) };
   try {
     const outboxId = queueText(id, kind, body, group);
     recordShare({ id, direction: "out", kind, text: body, outboxId, at, status: "queued", ...group });
@@ -371,7 +378,13 @@ export function settleSentShares(answer: SendAnswer) {
 }
 
 /** Sends a file to the computer's Downloads\Hari. */
-export function sendShareFile(file: ShareFile, command: Command, groupId?: string, id = makeCommandId()) {
+export function sendShareFile(
+  file: ShareFile,
+  command: Command,
+  groupId?: string,
+  id = makeCommandId(),
+  resources = false,
+) {
   const tooLarge = file.size > MAX_SHARE_FILE_BYTES;
   recordShare({
     id,
@@ -384,6 +397,7 @@ export function sendShareFile(file: ShareFile, command: Command, groupId?: strin
     uri: file.uri,
     at: Date.now(),
     ...(groupId ? { groupId } : {}),
+    ...(resources ? { resources: true } : {}),
     ...(tooLarge ? { status: "failed", error: TOO_LARGE } : { status: "queued" }),
   });
   if (!tooLarge) enqueue(() => upload(id, command));
@@ -460,6 +474,7 @@ async function upload(id: string, command: Command) {
                 offset,
                 data: bytesToBase64(bytes),
                 ...(entry.groupId ? { groupId: entry.groupId } : {}),
+                ...(entry.resources ? { resources: true } : {}),
               }),
             );
             if (answer.done) break;
@@ -503,8 +518,8 @@ export function sendPendingShares(command: Command) {
   for (const item of parsePendingShares(parsed)) {
     // Fork (L-321): the bubble's Undo, for one sent already: removed on both sides.
     if (item.type === "undo") removeSharesEverywhere(item.ids);
-    else if (item.type === "file") sendShareFile(item, command, undefined, item.id);
-    else sendShareText(item.text, item.type === "clipboard", undefined, item.id);
+    else if (item.type === "file") sendShareFile(item, command, undefined, item.id, item.resources === true);
+    else sendShareText(item.text, item.type === "clipboard", undefined, item.id, item.resources === true);
   }
 }
 

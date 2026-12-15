@@ -70,11 +70,11 @@ in plain files, so it can grow into a product later.
 
 ## Todos
 
-- [ ] Phase 1 — library core
-- [ ] Phase 2 — save and attach
-- [ ] Phase 3 — sync
-- [ ] Phase 4 — phone
-- [ ] tsc, vitest, cargo check; records
+- [x] Phase 1 — library core
+- [x] Phase 2 — save and attach
+- [x] Phase 3 — sync
+- [x] Phase 4 — phone (desk-checked; Android not built here)
+- [x] tsc, vitest, cargo check; records
 
 ## Desktop check (manual, not for an agent)
 
@@ -98,6 +98,22 @@ in plain files, so it can grow into a product later.
 
 ## Issues and fixes
 
+- The global-shortcut plugin is built for Windows and macOS only, so the capture chord lives in
+  `resource_library::capture` behind the same `cfg` as `quick_composer`; on Linux the setting
+  says it isn't available.
+- Saving a picture from the Browser needs a download: it reuses the link-preview fetch
+  (`fetch_public_image`: public hosts only, every redirect checked, PNG/JPEG/GIF/WebP, 25 MB).
+- Every workspace window hears the capture chord and the phone event; a short local-storage
+  lease lets only one save it. Git runs behind a similar lease so two windows never commit at
+  once.
+
 ## Learnings
 
+- The records-view route (`recordKind`, like Activity) keeps a new app tab's wiring small; the
+  sidebar, project rail, compact rail, View menu and title-bar tab still each need an entry.
+- A phone item for Resources is an ordinary Share item with `resources: true`; the computer
+  skips its Share toast and the webview files it, so no new link method was needed.
+
 ## Done
+
+2026-12-15: built on `feature/prompt-modes`. tsc ✅ (desktop and Hari), vitest 8,828 ✅ with 1 fail pre-existing on the base (`SettingsView.test.ts` appearance page), cargo check ✅, cargo test 79 ✅ (resource_library, mobile_share, link_preview, claude). Android not built here; desktop and phone checks above are manual.

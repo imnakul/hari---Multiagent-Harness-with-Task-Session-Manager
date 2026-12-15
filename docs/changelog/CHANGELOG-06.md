@@ -1,5 +1,13 @@
 # Changelog 06 — MonoCode Windows fork
 
+## 2026-12-15 23:40 IST — Resources library (L-500 to L-503)
+- Type: feature
+- Why: Nakul's request — one library for links, products, repos, visuals, prompts, skills, MCP servers, ideas and terms, with notes and comments, attachable to chats, backed up to GitHub. Spec: `docs/specs/resources-library-plan.md`. Decisions: 2026-12-15 entries in `docs/DECISIONS.md`.
+- What: a Resources tab (masonry, grid, list; group tabs; search; Filter; detail editor; drop and paste to save; saved prompts, glossary and bookmarks shown in place). Save from the Browser panel's right-click, chat links and selections, Ctrl+Alt+H from any app (Windows/macOS) and Hari's tile and share target. Attach with `~word` or the composer's Resources panel (tick, Attach (N items)). Plain files in a chosen folder; git commit on every change, pushes at set times with catch-up, Sync now, public-repo warning.
+- Files: `src-tauri/src/resource_library.rs` (new), `lib.rs`, `quick_composer.rs` (capture chord), `link_preview.rs` (`fetch_public_image`), `mobile_share.rs` (`to_resources`); `src/features/resources/**` (new); `src/app/App.tsx`, `src/app/shell/{Sidebar,ProjectRail,MenuBar,TitleBar,SettingsRail}.tsx`, `src/features/workspace/model/appViewTabs.ts`; `src/features/sessions/ui/{Composer,TranscriptSelectionMenu}.tsx`; `src/features/browser/{model/browserMenu,model/linkMenu,ui/BrowserContextMenu,ui/LinkContextMenu}`; Settings (`settings.ts`, `SettingsView.tsx`); `src/shared/ui/icons.tsx`; `mobile/modules/hari-live/android/...` (`HariShare.kt`, `HariClip.kt`, manifest), `mobile/src/features/share/{shareModel,shareTransfers}.ts`.
+- Verified: see the spec's Done line | manual: desktop and phone checks in the spec
+- Commit: `feature/prompt-modes`; hari-landing changelog not added (repo not in this session)
+
 ## 2026-12-15 21:10 IST — Reframe, Sharpen and autocomplete in the composer (L-498, L-499)
 - Type: feature
 - Why: Nakul's request — turn pstack's `/reframe` and `/sharpen` skills into composer actions that run outside the chat's context, show what changed so he learns the terms, plus local autocomplete. Spec: `docs/specs/prompt-modes-plan.md`.
