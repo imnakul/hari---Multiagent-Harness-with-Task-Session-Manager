@@ -54,6 +54,21 @@ const MIME_BY_EXT: Record<string, string> = {
   zip: "application/zip",
 };
 
+/**
+ * Fork (Hari, L-510): why a pick failed, said for a person. Android can
+ * recreate Hari's activity while the app stays alive (a font or display size
+ * change, say); Expo's pickers then refuse every launch with "Attempting to
+ * launch an unregistered ActivityResultLauncher" until Hari restarts
+ * (expo/expo#50386). The configChanges plugin stops the common causes; this
+ * says what to do when another one gets through.
+ */
+export function pickProblem(reason: unknown): string {
+  const message = reason instanceof Error ? reason.message : String(reason);
+  if (message.includes("unregistered ActivityResultLauncher"))
+    return "Android reset Hari’s picker. Close Hari fully (swipe it away from Recents, or Force stop in App info), then open it again.";
+  return message;
+}
+
 export const isImage = (attachment: Pick<Attachment, "mimeType">) =>
   attachment.mimeType.startsWith("image/");
 

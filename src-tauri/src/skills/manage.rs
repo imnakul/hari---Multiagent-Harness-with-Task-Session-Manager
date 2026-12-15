@@ -16,6 +16,7 @@ use std::sync::{Condvar, Mutex};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
+use tauri::{AppHandle, Manager};
 
 use super::{parse_frontmatter, read_prefix, scan_root, skill_md_path, utf8_prefix};
 use crate::dirs_home;
@@ -41,15 +42,37 @@ const ROOTS: &[(&str, &str)] = &[
 /// Roots that exist only under the home folder.
 const USER_ONLY_ROOTS: &[(&str, &str)] = &[
     (".pi/agent/skills", "pi"),
+    // Fork (L-520): OpenCode's real user root. `.opencode/skills` above is
+    // the project-style spelling and does not exist under the home folder.
+    (".config/opencode/skills", "opencode"),
     (".omp/agent/skills", "omp"),
     (".gemini/antigravity/skills", "antigravity"),
     (".config/devin/skills", "devin"),
 ];
 
-/// Provider folders MonoCode copies home skills into (7.1). Claude reads only
-/// `~/.claude/skills`. Codex's binary reads `~/.agents/skills`, so it is not a
-/// target. Grok could not be verified, so it is not enabled either.
-const SYNC_TARGETS: &[&str] = &[".claude/skills"];
+/// Home-relative provider folders MonoCode copies home skills into (7.1).
+/// Claude reads only `~/.claude/skills`; OpenCode reads
+/// `~/.config/opencode/skills`.
+///
+/// Not targets, because their binaries already read `~/.agents/skills` and a
+/// second copy would make them list every skill twice: Codex (both
+/// `~/.codex/skills` and the per-account `CODEX_HOME`) and Antigravity, whose
+/// own docs list `~/.agents/skills` as a global root for the App and the CLI
+/// (`~/.gemini/antigravity/skills` is its legacy IDE folder, adopted from
+/// below). Grok could not be verified, so it is not enabled either.
+const SYNC_TARGETS: &[&str] = &[".claude/skills", ".config/opencode/skills"];
+
+/// Fork (L-520): every folder sync writes into, as an absolute path. `extra`
+/// carries the provider-account folders MonoCode runs Claude in, which live
+/// under the app's data directory rather than the home folder.
+fn sync_target_roots(home: &Path, extra: &[PathBuf]) -> Vec<PathBuf> {
+    let mut roots: Vec<PathBuf> = SYNC_TARGETS
+        .iter()
+        .map(|relative| home.join(relative))
+        .collect();
+    roots.extend(extra.iter().cloned());
+    roots
+}
 
 /// Provider folders whose user skills the one-time adopt copies into home.
 const ADOPT_SOURCES: &[&str] = &[
@@ -57,6 +80,8 @@ const ADOPT_SOURCES: &[&str] = &[
     ".codex/skills",
     ".cursor/skills",
     ".opencode/skills",
+    ".config/opencode/skills",
+    ".gemini/antigravity/skills",
     ".grok/skills",
     ".hermes/skills",
 ];
@@ -89,6 +114,11 @@ fn manifest_file(home: &Path) -> PathBuf {
 
 fn steps_file(home: &Path) -> PathBuf {
     monocode_dir(home).join("skill-steps.json")
+}
+
+/// Fork (L-521): types and icons replaced the seven work steps.
+fn types_file(home: &Path) -> PathBuf {
+    monocode_dir(home).join("skill-types.json")
 }
 
 /// Forward slashes and, on Windows, lower case: one spelling per folder.
@@ -678,11 +708,19 @@ fn skill_folders(root: &Path) -> Vec<(String, PathBuf)> {
     out
 }
 
-fn adopt_into_home(home: &Path, report: &mut SyncReport) -> Result<(), String> {
+/// Fork (L-520): `extra` is read before anything is pushed out, so a skill
+/// that exists only in a MonoCode provider-account folder reaches home instead
+/// of being overwritten by the push.
+fn adopt_into_home(home: &Path, extra: &[PathBuf], report: &mut SyncReport) -> Result<(), String> {
     let home_root = home.join(".agents/skills");
     let mut groups: BTreeMap<String, Vec<(PathBuf, String)>> = BTreeMap::new();
-    for relative in ADOPT_SOURCES {
-        for (folder, dir) in skill_folders(&home.join(relative)) {
+    let sources: Vec<PathBuf> = ADOPT_SOURCES
+        .iter()
+        .map(|relative| home.join(relative))
+        .chain(extra.iter().cloned())
+        .collect();
+    for root in &sources {
+        for (folder, dir) in skill_folders(root) {
             let hash = folder_hash(&dir)?;
             groups.entry(folder).or_default().push((dir, hash));
         }
@@ -743,7 +781,9 @@ fn same_place(a: &Path, b: &Path) -> bool {
 /// Swaps an old copy for a link. The copy is moved aside first, so a link
 /// that cannot be made puts it back untouched. False when no link was made.
 fn replace_with_link(source: &Path, target: &Path) -> Result<bool, String> {
-    let parent = target.parent().ok_or_else(|| "No parent folder".to_owned())?;
+    let parent = target
+        .parent()
+        .ok_or_else(|| "No parent folder".to_owned())?;
     let aside = parent.join(format!(".monocode-link-{}", uuid::Uuid::new_v4()));
     std::fs::rename(target, &aside).map_err(|error| error.to_string())?;
     match link_dir(source, target) {
@@ -763,7 +803,14 @@ fn replace_with_link(source: &Path, target: &Path) -> Result<bool, String> {
 /// Old copies that match home (or that MonoCode wrote) become links; copies
 /// edited elsewhere stay and are reported. Copying is the fallback when a
 /// link cannot be made.
-fn sync_to_targets(home: &Path, report: &mut SyncReport) -> Result<(), String> {
+/// `only` limits the push to one library skill (L-524: the per-skill Sync
+/// button). None pushes every skill in the library.
+fn sync_to_targets(
+    home: &Path,
+    targets: &[PathBuf],
+    only: Option<&str>,
+    report: &mut SyncReport,
+) -> Result<(), String> {
     let mut manifest = read_manifest(home);
     let home_root = home.join(".agents/skills");
     // A provider copy the user turned off must not come back through sync.
@@ -776,8 +823,11 @@ fn sync_to_targets(home: &Path, report: &mut SyncReport) -> Result<(), String> {
         })
         .collect();
     for (folder, dir) in skill_folders(&home_root) {
-        for relative in SYNC_TARGETS {
-            let target = home.join(relative).join(&folder);
+        if only.is_some_and(|name| name != folder) {
+            continue;
+        }
+        for root in targets {
+            let target = root.join(&folder);
             let key = norm(&target);
             if off.contains(&key) {
                 continue;
@@ -830,13 +880,16 @@ fn sync_to_targets(home: &Path, report: &mut SyncReport) -> Result<(), String> {
     // Links MonoCode made whose home skill is gone (deleted, or turned off and
     // moved away). Links into anywhere else are the user's own.
     let home_prefix = format!("{}/", norm(&home_root));
-    for relative in SYNC_TARGETS {
-        let Ok(reader) = std::fs::read_dir(home.join(relative)) else {
+    for root in targets {
+        let Ok(reader) = std::fs::read_dir(root) else {
             continue;
         };
         for entry in reader.flatten() {
             let path = entry.path();
             if !is_link(&path) || std::fs::metadata(&path).is_ok() {
+                continue;
+            }
+            if only.is_some_and(|name| path.file_name().is_none_or(|f| f != name)) {
                 continue;
             }
             let into_home = std::fs::read_link(&path)
@@ -852,15 +905,63 @@ fn sync_to_targets(home: &Path, report: &mut SyncReport) -> Result<(), String> {
     write_manifest(home, &manifest)
 }
 
-pub(crate) fn sync_in(home: &Path, adopt: bool) -> Result<SyncReport, String> {
+/// Fork (L-524): `push` is what the Sync button does — copy the library out to
+/// every provider. Taking skills in (`adopt`) still runs on its own, because it
+/// only fills gaps in the library and can never undo a provider switch.
+pub(crate) fn sync_in_with(
+    home: &Path,
+    adopt: bool,
+    push: bool,
+    extra: &[PathBuf],
+) -> Result<SyncReport, String> {
     let mut report = SyncReport {
         ran: true,
         ..SyncReport::default()
     };
+    // Adopt runs first so a skill that lives only in a provider folder reaches
+    // home before the push outward could replace it (L-520 ordering contract).
     if adopt {
-        adopt_into_home(home, &mut report)?;
+        adopt_into_home(home, extra, &mut report)?;
     }
-    sync_to_targets(home, &mut report)?;
+    if push {
+        sync_to_targets(home, &sync_target_roots(home, extra), None, &mut report)?;
+    }
+    // Fork (L-520): with several targets a skill is linked once per target.
+    // The report names skills, not writes, so the page can count them.
+    for list in [
+        &mut report.copied,
+        &mut report.linked,
+        &mut report.edited_outside,
+        &mut report.removed_links,
+    ] {
+        list.sort();
+        list.dedup();
+    }
+    Ok(report)
+}
+
+#[cfg(test)]
+pub(crate) fn sync_in(home: &Path, adopt: bool) -> Result<SyncReport, String> {
+    sync_in_with(home, adopt, true, &[])
+}
+
+/// Fork (L-524): pushes one library skill to every provider folder.
+pub(crate) fn push_one_in(
+    home: &Path,
+    name: &str,
+    extra: &[PathBuf],
+) -> Result<SyncReport, String> {
+    let folder = safe_folder(name)?;
+    let mut report = SyncReport {
+        ran: true,
+        ..SyncReport::default()
+    };
+    sync_to_targets(
+        home,
+        &sync_target_roots(home, extra),
+        Some(folder),
+        &mut report,
+    )?;
     Ok(report)
 }
 
@@ -942,11 +1043,379 @@ impl<T: Clone> SingleFlight<T> {
 
 static SYNC_FLIGHT: SingleFlight<Result<SyncReport, String>> = SingleFlight::new();
 
+/// Fork (L-520): the folders MonoCode runs Claude in. Each account gets
+/// `CLAUDE_CONFIG_DIR` pointed at `<app data>/provider-accounts/claude/<id>`
+/// (`harness.rs` `provider_account_env`), so Claude's personal skill root for
+/// that account is `<that folder>/skills`.
+fn claude_account_skill_roots(app: &AppHandle) -> Vec<PathBuf> {
+    let Ok(data) = app.path().app_data_dir() else {
+        return Vec::new();
+    };
+    let Ok(reader) = std::fs::read_dir(data.join("provider-accounts").join("claude")) else {
+        return Vec::new();
+    };
+    let mut roots: Vec<PathBuf> = reader
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .map(|entry| entry.path().join("skills"))
+        .collect();
+    roots.sort();
+    roots
+}
+
 #[tauri::command(async)]
-pub fn skills_sync(cwd: String, adopt: bool) -> Result<SyncReport, String> {
+pub fn skills_sync(
+    app: AppHandle,
+    cwd: String,
+    adopt: bool,
+    push: bool,
+) -> Result<SyncReport, String> {
     let _ = cwd;
     let home = home_dir()?;
-    SYNC_FLIGHT.run(|| sync_in(&home, adopt))
+    let extra = claude_account_skill_roots(&app);
+    SYNC_FLIGHT.run(|| sync_in_with(&home, adopt, push, &extra))
+}
+
+#[tauri::command(async)]
+pub fn skills_push_one(app: AppHandle, name: String) -> Result<SyncReport, String> {
+    let home = home_dir()?;
+    let extra = claude_account_skill_roots(&app);
+    SYNC_FLIGHT.run(|| push_one_in(&home, &name, &extra))
+}
+
+#[tauri::command(async)]
+pub fn skill_places(app: AppHandle, cwd: String, name: String) -> Result<SkillPlaces, String> {
+    let home = home_dir()?;
+    let extra = claude_account_skill_roots(&app);
+    places_in(&expand_home(&cwd), &home, &name, &extra)
+}
+
+#[tauri::command(async)]
+pub fn skill_provider_set(
+    app: AppHandle,
+    name: String,
+    provider: String,
+    on: bool,
+) -> Result<Vec<String>, String> {
+    let home = home_dir()?;
+    let extra = claude_account_skill_roots(&app);
+    set_provider_in(&home, &name, &provider, on, &extra)
+}
+
+#[tauri::command(async)]
+pub fn skill_delete_plan(
+    app: AppHandle,
+    cwd: String,
+    name: String,
+) -> Result<Vec<DeleteTarget>, String> {
+    let home = home_dir()?;
+    let extra = claude_account_skill_roots(&app);
+    delete_plan_in(&expand_home(&cwd), &home, &name, &extra)
+}
+
+#[tauri::command(async)]
+pub fn skill_delete(
+    app: AppHandle,
+    cwd: String,
+    name: String,
+    include_project: bool,
+) -> Result<Vec<String>, String> {
+    let home = home_dir()?;
+    let extra = claude_account_skill_roots(&app);
+    delete_in(&expand_home(&cwd), &home, &name, include_project, &extra)
+}
+
+#[tauri::command(async)]
+pub fn skill_copy_to_library(cwd: String, name: String) -> Result<String, String> {
+    let home = home_dir()?;
+    copy_to_library_in(&expand_home(&cwd), &home, &name)
+}
+
+// ------------------------------------------------- provider switches (L-524)
+
+/// Fork (L-524): one provider folder set a library skill can be switched on and
+/// off in. Off deletes the skill from that provider's folder; on puts it back
+/// from the library. Nothing is stored anywhere: the library holds the real
+/// folder, so the absence of a copy is the whole state.
+///
+/// Codex and Antigravity read `~/.agents/skills` itself, so they have no
+/// switch: every library skill is always visible to them.
+const SWITCHABLE: &[(&str, &str, &str)] = &[
+    ("claude", "Claude", ".claude/skills"),
+    ("opencode", "OpenCode", ".config/opencode/skills"),
+];
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderSlot {
+    pub id: String,
+    pub label: String,
+    /// True when at least one of that provider's folders has the skill.
+    pub on: bool,
+    pub paths: Vec<String>,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SkillPlaces {
+    /// The library folder's SKILL.md, when the library has this skill.
+    pub library: Option<String>,
+    pub slots: Vec<ProviderSlot>,
+    /// Copies inside the open project, which sync never touches.
+    pub project: Vec<String>,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteTarget {
+    pub path: String,
+    /// "library", "provider", "project" or "off" (the turned-off store).
+    pub kind: String,
+}
+
+/// A skill name is only ever used as one folder name under a known root.
+fn safe_folder(name: &str) -> Result<&str, String> {
+    let bad = name.is_empty()
+        || name.starts_with('.')
+        || name.len() > 120
+        || name
+            .chars()
+            .any(|c| c == '/' || c == '\\' || c == ':' || c.is_control());
+    if bad {
+        return Err(format!("{name} is not a skill folder name"));
+    }
+    Ok(name)
+}
+
+/// Every folder one provider id covers. Claude also covers the per-account
+/// folders MonoCode runs it in (L-520).
+fn provider_roots(home: &Path, id: &str, extra: &[PathBuf]) -> Vec<PathBuf> {
+    let mut roots: Vec<PathBuf> = SWITCHABLE
+        .iter()
+        .filter(|(slot, _, _)| *slot == id)
+        .map(|(_, _, relative)| home.join(relative))
+        .collect();
+    if id == "claude" {
+        roots.extend(extra.iter().cloned());
+    }
+    roots
+}
+
+fn library_dir(home: &Path, folder: &str) -> PathBuf {
+    home.join(".agents/skills").join(folder)
+}
+
+pub(crate) fn places_in(
+    project: &Path,
+    home: &Path,
+    name: &str,
+    extra: &[PathBuf],
+) -> Result<SkillPlaces, String> {
+    let folder = safe_folder(name)?;
+    let library = library_dir(home, folder);
+    let slots = SWITCHABLE
+        .iter()
+        .map(|(id, label, _)| {
+            let paths: Vec<String> = provider_roots(home, id, extra)
+                .into_iter()
+                .map(|root| root.join(folder))
+                .filter(|dir| std::fs::symlink_metadata(dir).is_ok())
+                .map(|dir| path_text(&dir))
+                .collect();
+            ProviderSlot {
+                id: (*id).to_owned(),
+                label: (*label).to_owned(),
+                on: !paths.is_empty(),
+                paths,
+            }
+        })
+        .collect();
+    let project_paths = ROOTS
+        .iter()
+        .map(|(relative, _)| project.join(relative).join(folder))
+        .filter(|dir| skill_md_path(dir).is_some())
+        .map(|dir| path_text(&dir))
+        .collect();
+    Ok(SkillPlaces {
+        library: skill_md_path(&library).as_deref().map(path_text),
+        slots,
+        project: project_paths,
+    })
+}
+
+/// Removes one provider copy: the link only when it is a link, the folder when
+/// it is a real copy. A copy that differs from the library is left alone, so an
+/// edit made outside MonoCode is never thrown away.
+fn remove_copy(
+    target: &Path,
+    library: &Path,
+    manifest: &mut BTreeMap<String, String>,
+) -> Result<bool, String> {
+    let Ok(metadata) = std::fs::symlink_metadata(target) else {
+        return Ok(false);
+    };
+    if metadata.file_type().is_symlink() {
+        remove_link(target).map_err(|error| error.to_string())?;
+    } else {
+        let key = norm(target);
+        let current = folder_hash(target)?;
+        let same = folder_hash(library).is_ok_and(|hash| hash == current);
+        if !same && manifest.get(&key) != Some(&current) {
+            return Err(format!(
+                "{} was edited outside MonoCode, so it was left alone",
+                path_text(target)
+            ));
+        }
+        std::fs::remove_dir_all(target).map_err(|error| error.to_string())?;
+    }
+    manifest.remove(&norm(target));
+    Ok(true)
+}
+
+/// On puts the library skill in that provider's folders (a link where links
+/// work, a copy otherwise); off deletes them. Returns the folders it touched.
+pub(crate) fn set_provider_in(
+    home: &Path,
+    name: &str,
+    id: &str,
+    on: bool,
+    extra: &[PathBuf],
+) -> Result<Vec<String>, String> {
+    let folder = safe_folder(name)?;
+    if !SWITCHABLE.iter().any(|(slot, _, _)| *slot == id) {
+        return Err(format!("{id} reads your library and has no switch"));
+    }
+    let library = library_dir(home, folder);
+    // Off is a delete, so the library must already hold the skill: otherwise the
+    // copy being deleted could be the only one left.
+    if skill_md_path(&library).is_none() {
+        return Err(format!(
+            "{name} is not in your library yet. Press Sync first, then switch it."
+        ));
+    }
+    let mut manifest = read_manifest(home);
+    let mut touched = Vec::new();
+    for root in provider_roots(home, id, extra) {
+        let target = root.join(folder);
+        if on {
+            if std::fs::symlink_metadata(&target).is_ok() {
+                continue;
+            }
+            std::fs::create_dir_all(&root).map_err(|error| error.to_string())?;
+            if link_dir(&library, &target).is_ok() {
+                manifest.remove(&norm(&target));
+            } else {
+                copy_dir_replacing(&library, &target)?;
+                manifest.insert(norm(&target), folder_hash(&library)?);
+            }
+            touched.push(path_text(&target));
+        } else if remove_copy(&target, &library, &mut manifest)? {
+            touched.push(path_text(&target));
+        }
+    }
+    write_manifest(home, &manifest)?;
+    Ok(touched)
+}
+
+/// Every folder Delete would remove, built from the known roots rather than
+/// from a path the page sent, so nothing outside them can ever be named.
+pub(crate) fn delete_plan_in(
+    project: &Path,
+    home: &Path,
+    name: &str,
+    extra: &[PathBuf],
+) -> Result<Vec<DeleteTarget>, String> {
+    let folder = safe_folder(name)?;
+    let mut out = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut add = |dir: PathBuf, kind: &str, out: &mut Vec<DeleteTarget>| {
+        if std::fs::symlink_metadata(&dir).is_err() || !seen.insert(norm(&dir)) {
+            return;
+        }
+        out.push(DeleteTarget {
+            path: path_text(&dir),
+            kind: kind.to_owned(),
+        });
+    };
+    add(library_dir(home, folder), "library", &mut out);
+    for (relative, _) in ROOTS.iter().chain(USER_ONLY_ROOTS.iter()) {
+        add(home.join(relative).join(folder), "provider", &mut out);
+    }
+    for root in extra {
+        add(root.join(folder), "provider", &mut out);
+    }
+    for (relative, _) in ROOTS {
+        add(project.join(relative).join(folder), "project", &mut out);
+    }
+    for skill in disabled_list_in(home) {
+        if skill.name != name {
+            continue;
+        }
+        if let Some(dir) = expand_home(&skill.path).parent() {
+            add(dir.to_path_buf(), "off", &mut out);
+        }
+    }
+    Ok(out)
+}
+
+/// Deletes every copy in the plan. Project copies are only removed when the
+/// confirm said so, because a project skill belongs to that repository.
+pub(crate) fn delete_in(
+    project: &Path,
+    home: &Path,
+    name: &str,
+    include_project: bool,
+    extra: &[PathBuf],
+) -> Result<Vec<String>, String> {
+    let _index = INDEX_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+    let plan = delete_plan_in(project, home, name, extra)?;
+    let mut manifest = read_manifest(home);
+    let mut gone = Vec::new();
+    for target in plan {
+        if target.kind == "project" && !include_project {
+            continue;
+        }
+        let dir = expand_home(&target.path);
+        let removed = if is_link(&dir) {
+            remove_link(&dir).map_err(|error| error.to_string())
+        } else {
+            std::fs::remove_dir_all(&dir).map_err(|error| error.to_string())
+        };
+        removed.map_err(|error| format!("{}: {error}", target.path))?;
+        manifest.remove(&norm(&dir));
+        gone.push(target.path);
+    }
+    let entries: Vec<Value> = read_index(home)
+        .into_iter()
+        .filter(|entry| std::fs::symlink_metadata(expand_home(entry_str(entry, "path"))).is_ok())
+        .collect();
+    write_index(home, entries)?;
+    write_manifest(home, &manifest)?;
+    Ok(gone)
+}
+
+/// Fork (L-524): takes a project skill into the library, so it can reach the
+/// providers. Sync itself never reads project folders.
+pub(crate) fn copy_to_library_in(
+    project: &Path,
+    home: &Path,
+    name: &str,
+) -> Result<String, String> {
+    let folder = safe_folder(name)?;
+    let library = library_dir(home, folder);
+    if skill_md_path(&library).is_some() {
+        return Err(format!("Your library already has {name}"));
+    }
+    let source = ROOTS
+        .iter()
+        .map(|(relative, _)| project.join(relative).join(folder))
+        .find(|dir| skill_md_path(dir).is_some())
+        .ok_or_else(|| format!("{name} is not in this project"))?;
+    copy_dir_replacing(&source, &library)?;
+    skill_md_path(&library)
+        .as_deref()
+        .map(path_text)
+        .ok_or_else(|| "The copy has no SKILL.md".to_owned())
 }
 
 // ---------------------------------------------------------------- duplicates
@@ -1012,9 +1481,9 @@ pub(crate) fn duplicates_in(project: &Path, home: &Path) -> DuplicateReport {
         else {
             continue;
         };
-        let is_target = SYNC_TARGETS
+        let is_target = sync_target_roots(home, &[])
             .iter()
-            .any(|relative| norm(dir.parent().unwrap_or(dir)) == norm(&home.join(relative)));
+            .any(|root| norm(dir.parent().unwrap_or(dir)) == norm(root));
         if !is_target {
             continue;
         }
@@ -1158,40 +1627,146 @@ pub fn skill_keep(keep_path: String, drop_paths: Vec<String>) -> Result<(), Stri
     keep_in(&home_dir()?, &keep_path, &drop_paths, &today())
 }
 
-// ---------------------------------------------------------------- steps
+// ---------------------------------------------------------------- types
 
-const STEPS: &[&str] = &[
-    "think", "plan", "build", "design", "review", "ship", "tools",
+/// Fork (L-521): what a skill is about, not which step of the work it belongs
+/// to. The same list lives in `src/features/skills/model/skillTypes.ts`.
+const SKILL_TYPES: &[&str] = &[
+    "frontend", "motion", "backend", "platform", "plan", "review", "git", "explore", "writing",
+    "general",
 ];
 
-fn validate_steps(steps: &Value) -> Result<(), String> {
-    let map = steps
-        .get("steps")
-        .and_then(Value::as_object)
-        .ok_or_else(|| "Steps must be an object with a steps map".to_owned())?;
-    for (name, step) in map {
-        let valid = step.as_str().is_some_and(|step| STEPS.contains(&step));
-        if name.is_empty() || name.len() > 200 || !valid {
-            return Err(format!("Not a valid step for {name}"));
+/// How the seven steps this replaced map onto the types, for the one-time
+/// migration of `skill-steps.json`.
+const STEP_TO_TYPE: &[(&str, &str)] = &[
+    ("think", "explore"),
+    ("plan", "plan"),
+    ("build", "backend"),
+    ("design", "frontend"),
+    ("review", "review"),
+    ("ship", "git"),
+    ("tools", "general"),
+];
+
+/// The icon list itself lives in TypeScript, which filters anything unknown
+/// out on read; here only the shape is checked.
+fn valid_icon(icon: &str) -> bool {
+    !icon.is_empty()
+        && icon.len() <= 40
+        && icon
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+        && !icon.starts_with('-')
+        && !icon.ends_with('-')
+}
+
+fn valid_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 200
+}
+
+fn validate_pairs(value: &Value, key: &str, check: impl Fn(&str) -> bool) -> Result<(), String> {
+    let Some(map) = value.get(key) else {
+        return Ok(());
+    };
+    let map = map
+        .as_object()
+        .ok_or_else(|| format!("{key} must be an object"))?;
+    for (name, entry) in map {
+        let text = entry.as_str().unwrap_or_default();
+        if !valid_name(name) || !check(text) {
+            return Err(format!("Not a valid {key} entry for {name}"));
         }
     }
     Ok(())
 }
 
-#[tauri::command(async)]
-pub fn skill_steps_get() -> Result<Value, String> {
-    let steps = read_json_object(&steps_file(&home_dir()?))
-        .get("steps")
+fn validate_types(value: &Value) -> Result<(), String> {
+    if !value.is_object() {
+        return Err("Skill types must be an object".to_owned());
+    }
+    validate_pairs(value, "types", |text| SKILL_TYPES.contains(&text))?;
+    validate_pairs(value, "icons", valid_icon)?;
+    let Some(auto) = value.get("auto") else {
+        return Ok(());
+    };
+    let auto = auto
+        .as_object()
+        .ok_or_else(|| "auto must be an object".to_owned())?;
+    for (name, entry) in auto {
+        let entry = entry
+            .as_object()
+            .ok_or_else(|| format!("Not a valid auto entry for {name}"))?;
+        let type_ok = match entry.get("type") {
+            None | Some(Value::Null) => true,
+            Some(found) => found
+                .as_str()
+                .is_some_and(|text| SKILL_TYPES.contains(&text)),
+        };
+        let icon_ok = match entry.get("icon") {
+            None | Some(Value::Null) => true,
+            Some(found) => found.as_str().is_some_and(valid_icon),
+        };
+        if !valid_name(name) || !type_ok || !icon_ok {
+            return Err(format!("Not a valid auto entry for {name}"));
+        }
+    }
+    Ok(())
+}
+
+fn object_at(map: &Map<String, Value>, key: &str) -> Value {
+    map.get(key)
         .cloned()
         .filter(Value::is_object)
-        .unwrap_or_else(|| json!({}));
-    Ok(json!({ "steps": steps }))
+        .unwrap_or_else(|| json!({}))
+}
+
+/// The seven steps a user had sorted become the model's starting guess, so the
+/// work is not lost; the old file stays on disk untouched.
+fn migrate_steps(home: &Path) -> Value {
+    let steps = read_json_object(&steps_file(home));
+    let Some(steps) = steps.get("steps").and_then(Value::as_object) else {
+        return json!({});
+    };
+    let mut auto = Map::new();
+    for (name, step) in steps {
+        if !valid_name(name) {
+            continue;
+        }
+        let Some(step) = step.as_str() else { continue };
+        if let Some((_, kind)) = STEP_TO_TYPE.iter().find(|(from, _)| *from == step) {
+            auto.insert(name.clone(), json!({ "type": kind }));
+        }
+    }
+    Value::Object(auto)
+}
+
+fn types_in(home: &Path) -> Result<Value, String> {
+    let file = types_file(home);
+    if !file.exists() {
+        let auto = migrate_steps(home);
+        let value = json!({ "types": {}, "icons": {}, "auto": auto });
+        if auto.as_object().is_some_and(|map| !map.is_empty()) {
+            write_json(&file, &value)?;
+        }
+        return Ok(value);
+    }
+    let stored = read_json_object(&file);
+    Ok(json!({
+        "types": object_at(&stored, "types"),
+        "icons": object_at(&stored, "icons"),
+        "auto": object_at(&stored, "auto"),
+    }))
 }
 
 #[tauri::command(async)]
-pub fn skill_steps_set(steps: Value) -> Result<(), String> {
-    validate_steps(&steps)?;
-    write_json(&steps_file(&home_dir()?), &steps)
+pub fn skill_types_get() -> Result<Value, String> {
+    types_in(&home_dir()?)
+}
+
+#[tauri::command(async)]
+pub fn skill_types_set(types: Value) -> Result<(), String> {
+    validate_types(&types)?;
+    write_json(&types_file(&home_dir()?), &types)
 }
 
 #[cfg(test)]

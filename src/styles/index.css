@@ -4959,6 +4959,19 @@ html.theme-light .btw-burst {
   top: clamp(2.5rem, 18%, 12rem);
 }
 
+/* Fork (L-518): Centre chat in the window. SessionPane sets the shift on the
+   chat column; `translate` (not `transform`) so it never fights an element's
+   own transform animation. */
+.chat-centre {
+  translate: var(--chat-centre-shift, 0px) 0;
+  transition: translate 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-centre {
+    transition: none;
+  }
+}
+
 /* Match the composer box it morphs out of. */
 .btw-sheet-glass {
   border: 1px solid color-mix(in srgb, var(--color-content) 10%, transparent);
@@ -5148,6 +5161,17 @@ html.theme-light .dialog-scrim-composer {
 
 html.theme-light .modal-surface-composer {
   background: color-mix(in srgb, var(--color-background-base) 82%, transparent);
+}
+
+/* Fork (L-526): the Share panel’s glass for a dialog — the blur does the
+   work and the fill is a whisper, so the wallpaper still reads through it
+   instead of the dialog looking black. */
+.modal-surface-panel {
+  background: color-mix(in srgb, var(--color-content) 4%, transparent);
+}
+
+html.theme-light .modal-surface-panel {
+  background: color-mix(in srgb, var(--color-background-base) 72%, transparent);
 }
 
 html.layout-inset.theme-light .dialog-scrim {

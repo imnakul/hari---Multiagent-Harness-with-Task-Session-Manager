@@ -44,11 +44,7 @@ fn discover_agents(home: &Path, project: &Path) -> Result<Vec<CliAgent>, String>
         let entries = match std::fs::read_dir(&directory) {
             Ok(entries) => entries,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-            Err(error) => {
-                return Err(format!(
-                    "Cannot read Antigravity {scope} agents: {error}"
-                ))
-            }
+            Err(error) => return Err(format!("Cannot read Antigravity {scope} agents: {error}")),
         };
         for entry in entries {
             let entry = entry.map_err(|error| error.to_string())?;
@@ -60,9 +56,7 @@ fn discover_agents(home: &Path, project: &Path) -> Result<Vec<CliAgent>, String>
             let file = match std::fs::File::open(path) {
                 Ok(file) => file,
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                Err(error) => {
-                    return Err(format!("Cannot read Antigravity agent {id}: {error}"))
-                }
+                Err(error) => return Err(format!("Cannot read Antigravity agent {id}: {error}")),
             };
             // The documented identifier is the directory name. Check the required
             // frontmatter name agrees so a malformed definition cannot select another agent.

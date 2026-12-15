@@ -61,6 +61,9 @@ vi.mock("react-native", async () => ({
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ bottom: 0 }),
 }));
+// Sheets draw the wallpaper glass (L-498); not under test here.
+vi.mock("@/ui/SheetGlass", () => ({ SheetGlass: () => null }));
+vi.mock("@/ui/GlassSheet", async () => ({ GlassSheet: (await import("./glassSheetMock")).MockGlassSheet }));
 vi.mock("@/ui/Icon", () => ({ Icon: () => null }));
 vi.mock("@/ui/theme", () => ({
   useColors: () => ({ content: "white", muted: "gray" }),

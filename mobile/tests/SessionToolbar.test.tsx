@@ -21,6 +21,9 @@ const app = vi.hoisted(() => ({
 vi.mock("@/ui/LiquidView", () => ({
   LiquidView: ({ children, innerStyle }: { children: ReactNode; innerStyle: object }) => <div data-glass style={innerStyle}>{children}</div>,
 }));
+// Sheets draw the wallpaper glass (L-498); not under test here.
+vi.mock("@/ui/SheetGlass", () => ({ SheetGlass: () => null }));
+vi.mock("@/ui/GlassSheet", async () => ({ GlassSheet: (await import("./glassSheetMock")).MockGlassSheet }));
 vi.mock("expo-router", () => ({
   router: { push: app.push, back: app.back },
   Stack: {

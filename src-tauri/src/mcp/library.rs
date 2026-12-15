@@ -1,11 +1,12 @@
 //! Fork (L-473): the MCP page works on servers, not on config rows. This file
 //! holds what that page needs on top of `mcp.rs`: copy a server to another
-//! provider, the per-project switch, a masked view of one server's config, a
-//! probe that lists a server's tools, and named presets.
+//! provider, a masked view of one server's config, and a probe that lists a
+//! server's tools. (L-517 removed the per-project switch and presets: switches
+//! are global, see `global.rs`.)
 #[cfg(test)]
 mod tests;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -19,11 +20,11 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, State};
 
-use super::{discover, on_demand, read_json, McpConnection};
+use super::{read_json, Accounts, McpConnection};
 use crate::fs::expand_home;
 
 /// Providers a server can be copied to (the user-scope config of each).
-const COPY_TARGETS: [&str; 4] = ["claude", "codex", "opencode", "antigravity-cli"];
+pub(crate) const COPY_TARGETS: [&str; 4] = ["claude", "codex", "opencode", "antigravity-cli"];
 const PROBE_TIMEOUT: Duration = Duration::from_secs(15);
 
 fn provider_label(provider: &str) -> &str {
@@ -65,17 +66,8 @@ pub(crate) fn ensure_known_entry(
     }
 }
 
-fn discover_rows(home: &Path, project: &Path, claude_accounts: &[PathBuf]) -> Vec<McpConnection> {
-    let codex_home = std::env::var_os("CODEX_HOME").map(PathBuf::from);
-    let opencode_config = std::env::var_os("OPENCODE_CONFIG").map(PathBuf::from);
-    discover(
-        home,
-        project,
-        codex_home.as_deref(),
-        &super::claude_desktop_config(home),
-        opencode_config.as_deref(),
-        claude_accounts,
-    )
+fn discover_rows(home: &Path, project: &Path, accounts: &Accounts) -> Vec<McpConnection> {
+    super::discover_with_env(home, project, accounts)
 }
 
 fn atomic_write(path: &Path, text: &str) -> Result<(), String> {
@@ -168,7 +160,7 @@ fn string_list(value: Option<&Value>) -> Vec<Value> {
 /// stdio `{ command, args?, env? }` or remote `{ type, url, headers?,
 /// bearerTokenEnvVar? }`. Flags that only mean something inside one provider
 /// (`enabled`, `disabled`, timeouts) are left behind.
-pub(super) fn to_neutral(entry: &Value) -> Result<Value, String> {
+pub(crate) fn to_neutral(entry: &Value) -> Result<Value, String> {
     let object = entry
         .as_object()
         .ok_or("Server configuration must be an object")?;
@@ -236,7 +228,7 @@ pub(super) fn to_neutral(entry: &Value) -> Result<Value, String> {
 
 /// The neutral server in the shape `server_from_json` and the writers of one
 /// target provider accept.
-pub(super) fn to_target(target: &str, neutral: &Value) -> Result<Value, String> {
+pub(crate) fn to_target(target: &str, neutral: &Value) -> Result<Value, String> {
     let mut server = neutral
         .as_object()
         .ok_or("Server configuration must be an object")?
@@ -284,7 +276,7 @@ pub(super) fn copy_server(
     home: &Path,
     project: &Path,
     cwd: &str,
-    claude_accounts: &[PathBuf],
+    accounts: &Accounts,
     from_provider: &str,
     from_config_path: &str,
     name: &str,
@@ -300,7 +292,7 @@ pub(super) fn copy_server(
     if !project.is_dir() {
         return Err("Project directory does not exist".into());
     }
-    let rows = discover_rows(home, project, claude_accounts);
+    let rows = discover_rows(home, project, accounts);
     let source = rows
         .iter()
         .find(|row| {
@@ -334,6 +326,24 @@ pub(super) fn copy_server(
         &name,
         server,
         binary_path,
+    )?;
+    // Fork (L-517): connecting turns the server on in that app, which also
+    // copies it to the app's MonoCode accounts.
+    let row = discover_rows(home, project, accounts)
+        .into_iter()
+        .find(|row| row.provider == to_provider && row.name == name && row.scope == "user")
+        .ok_or("Added, but the new entry was not found")?;
+    super::controls::set_enabled(
+        home,
+        project,
+        super::codex_home_env().as_deref(),
+        super::opencode_config_env().as_deref(),
+        accounts,
+        to_provider,
+        "user",
+        &row.config_path,
+        &name,
+        true,
     )
 }
 
@@ -347,11 +357,16 @@ pub async fn mcp_copy_to(
     name: String,
     to_provider: String,
 ) -> Result<(), String> {
-    let accounts = super::claude_account_configs(&app);
+    let accounts = super::accounts(&app);
     let binary_path = host.runtime_binary_path(&to_provider);
-    tauri::async_runtime::spawn_blocking(move || {
+    let result = tauri::async_runtime::spawn_blocking(move || {
         let home = home_dir()?;
-        let project = expand_home(&cwd);
+        let project = if cwd.trim().is_empty() {
+            home.clone()
+        } else {
+            expand_home(&cwd)
+        };
+        let cwd = project.to_string_lossy().into_owned();
         copy_server(
             &home,
             &project,
@@ -365,61 +380,11 @@ pub async fn mcp_copy_to(
         )
     })
     .await
-    .map_err(|error| error.to_string())?
-}
-
-// ---------------------------------------------------------- project switch
-
-fn set_project_enabled(
-    home: &Path,
-    project: &Path,
-    provider: &str,
-    name: &str,
-    enabled: bool,
-) -> Result<(), String> {
-    match provider {
-        "claude" => on_demand::set_on(home, project, name, enabled),
-        "codex" => on_demand::set_listed(home, project, "codex", name, !enabled),
-        _ => Err("This provider's switch lives in its own config file".into()),
+    .map_err(|error| error.to_string())?;
+    if result.is_ok() {
+        crate::codex_mono_store::relink_configs(&app);
     }
-}
-
-/// The per-project switch for providers MonoCode controls at launch. A
-/// server's name is enough: it applies to every config row with that name.
-#[tauri::command]
-pub async fn mcp_set_project_enabled(
-    cwd: String,
-    provider: String,
-    name: String,
-    enabled: bool,
-) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        if name.trim().is_empty() || name.chars().any(char::is_control) {
-            return Err("Invalid MCP server name".to_owned());
-        }
-        set_project_enabled(&home_dir()?, &expand_home(&cwd), &provider, &name, enabled)
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-/// Servers a provider must not load in this project. Only Codex is passed a
-/// list at launch; Claude's list is read through `claude.ts`, the others have
-/// none.
-#[tauri::command]
-pub async fn mcp_project_off_list(cwd: String, provider: String) -> Result<Vec<String>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        if provider != "codex" {
-            return Ok(Vec::new());
-        }
-        Ok(on_demand::off_list(
-            &home_dir()?,
-            &expand_home(&cwd),
-            &provider,
-        ))
-    })
-    .await
-    .map_err(|error| error.to_string())?
+    result
 }
 
 // --------------------------------------------------------- masked config
@@ -552,7 +517,7 @@ pub async fn mcp_server_config(
     name: String,
     reveal: Option<bool>,
 ) -> Result<String, String> {
-    let accounts = super::claude_account_configs(&app);
+    let accounts = super::accounts(&app);
     tauri::async_runtime::spawn_blocking(move || {
         let rows = discover_rows(&home_dir()?, &expand_home(&cwd), &accounts);
         ensure_known_entry(&rows, &provider, &config_path, &name)?;
@@ -1045,7 +1010,7 @@ pub async fn mcp_probe(
     config_path: String,
     name: String,
 ) -> Result<McpProbe, String> {
-    let accounts = super::claude_account_configs(&app);
+    let accounts = super::accounts(&app);
     tauri::async_runtime::spawn_blocking(move || {
         let home = home_dir()?;
         let rows = discover_rows(&home, &expand_home(&cwd), &accounts);
@@ -1107,73 +1072,6 @@ pub async fn mcp_probe_cached(targets: Vec<ProbeTarget>) -> Result<Vec<Option<Mc
                 serde_json::from_value(cache.get(&hash)?.clone()).ok()
             })
             .collect())
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-// ---------------------------------------------------------------- presets
-
-fn presets_path(home: &Path) -> PathBuf {
-    monocode_file(home, "mcp-presets.json")
-}
-
-/// `{ "presets": [{ "name": text, "servers": [names] }] }`
-fn validate_presets(presets: &Value) -> Result<(), String> {
-    let list = presets
-        .get("presets")
-        .and_then(Value::as_array)
-        .ok_or("Presets must be { presets: [...] }")?;
-    if list.len() > 100 {
-        return Err("Too many presets".into());
-    }
-    let mut names = HashSet::new();
-    for preset in list {
-        let name = preset
-            .get("name")
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .unwrap_or_default();
-        if name.is_empty() || name.chars().count() > 80 || name.chars().any(char::is_control) {
-            return Err("A preset needs a name of 1 to 80 characters".into());
-        }
-        if !names.insert(name.to_owned()) {
-            return Err(format!("There are two presets named {name}"));
-        }
-        let servers = preset
-            .get("servers")
-            .and_then(Value::as_array)
-            .ok_or("A preset needs a server list")?;
-        if servers.len() > 500
-            || servers
-                .iter()
-                .any(|server| !server.as_str().is_some_and(|s| !s.is_empty()))
-        {
-            return Err("A preset's servers must be names".into());
-        }
-    }
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn mcp_presets_get() -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let stored = std::fs::read_to_string(presets_path(&home_dir()?))
-            .ok()
-            .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
-            .filter(|value| validate_presets(value).is_ok());
-        Ok(stored.unwrap_or_else(|| json!({"presets": []})))
-    })
-    .await
-    .map_err(|error| error.to_string())?
-}
-
-#[tauri::command]
-pub async fn mcp_presets_set(presets: Value) -> Result<(), String> {
-    validate_presets(&presets)?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let text = serde_json::to_string_pretty(&presets).map_err(|error| error.to_string())?;
-        atomic_write(&presets_path(&home_dir()?), &text)
     })
     .await
     .map_err(|error| error.to_string())?

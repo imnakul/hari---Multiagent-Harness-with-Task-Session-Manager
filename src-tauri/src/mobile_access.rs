@@ -749,6 +749,66 @@ fn pick_owner(catalogs: &HashMap<String, Value>, method: &str, entity: &str) -> 
         .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(a.0)))
         .map(|(window, _)| window.clone())
 }
+/// Fork (L-507): a phone request the window didn't answer in time. Asks the
+/// window for an immediate answer to tell a stuck request from a page that
+/// stopped running, reloads a stopped page (within crash recovery's limit),
+/// logs which to `mobile-bridge.log`, and says so to the phone.
+async fn stalled(app: &AppHandle, host: &MobileHost, method: &str, window: &str) -> String {
+    let alive = ping(app, host, window).await;
+    let reloaded = !alive && crate::webview_recovery::reload_stalled(app, window);
+    let outcome = if alive {
+        "the page answers, so the request is stuck in it"
+    } else if reloaded {
+        "the page didn't answer either; reloaded it"
+    } else {
+        "the page didn't answer either; not reloaded (reloaded too often lately)"
+    };
+    let line = format!("{method} to window {window}: no answer in 25 s; {outcome}");
+    eprintln!("monocode: mobile bridge: {line}");
+    crate::webview_recovery::append_log(app, BRIDGE_LOG, &line);
+    if alive {
+        "MonoCode on your computer is still busy with this. Try again in a moment; if it keeps happening, restart MonoCode.".into()
+    } else if reloaded {
+        "MonoCode on your computer stopped responding, so it was reloaded. Try again in a few seconds.".into()
+    } else {
+        "MonoCode on your computer isn't responding. Restart it on the computer, then try again."
+            .into()
+    }
+}
+const BRIDGE_LOG: &str = "mobile-bridge.log";
+/// Asks `window` for an immediate answer; true when its script replied.
+async fn ping(app: &AppHandle, host: &MobileHost, window: &str) -> bool {
+    let id = uuid::Uuid::new_v4().to_string();
+    let (send, receive) = oneshot::channel();
+    match host.inner.lock() {
+        Ok(mut inner) => inner.pending.insert(
+            id.clone(),
+            Pending {
+                window: window.to_owned(),
+                reply: send,
+            },
+        ),
+        Err(_) => return false,
+    };
+    let sent = app
+        .emit_to(
+            window,
+            "monocode-mobile-request",
+            json!({"id":id,"commandId":id,"method":PING,"params":{}}),
+        )
+        .is_ok();
+    let answered = sent
+        && matches!(
+            tokio::time::timeout(Duration::from_secs(5), receive).await,
+            Ok(Ok(_))
+        );
+    if let Ok(mut inner) = host.inner.lock() {
+        inner.pending.remove(&id);
+    }
+    answered
+}
+/// Answered by the page at once, before any other work (useMobileWorkspace).
+const PING: &str = "bridge.ping";
 fn session_id(command_id: &str) -> String {
     let digest = Sha256::digest(format!("monocode-mobile/session:{command_id}"));
     let mut bytes = [0; 16];
@@ -1024,7 +1084,7 @@ async fn handle(
             inner.pending.remove(&id);
             return Err("Desktop window is unavailable".into());
         }
-        Ok((id, receive))
+        Ok((id, receive, owner))
     };
     let receiver = match receiver {
         Ok(receiver) => receiver,
@@ -1051,11 +1111,13 @@ async fn handle(
         }
         Err(params) => return crate::mobile_tools::handle(app, method, params).await,
     };
-    let response = tokio::time::timeout(Duration::from_secs(25), receiver.1).await;
-    host.inner.lock().unwrap().pending.remove(&receiver.0);
-    let response = response
-        .map_err(|_| "Desktop window did not answer")?
-        .map_err(|_| "Desktop window closed")?;
+    let (request_id, receiver, owner) = receiver;
+    let response = tokio::time::timeout(Duration::from_secs(25), receiver).await;
+    host.inner.lock().unwrap().pending.remove(&request_id);
+    let response = match response {
+        Ok(answer) => answer.map_err(|_| "Desktop window closed")?,
+        Err(_) => return Err(stalled(app, host, method, &owner).await),
+    };
     if !host.gate.admits(peer) {
         return Err("Device revoked".into());
     }

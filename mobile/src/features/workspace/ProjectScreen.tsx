@@ -1,5 +1,8 @@
 import { UsageLimitCard } from "@/features/sessions/UsageLimitCard";
 import { QueueStrip } from "@/features/sessions/QueueStrip";
+import { OutboxStrip } from "@/features/sessions/OutboxStrip";
+import { enqueueMessage } from "@/features/sessions/outbox";
+import { useConnection } from "@/features/connection/ConnectionProvider";
 import { PinnedStrip } from "@/features/sessions/PinnedStrip";
 import { router, Stack, useIsFocused } from "expo-router";
 import {
@@ -107,6 +110,7 @@ export function ProjectScreen({
   title?: string;
 }) {
   const { startSession, sendMessage, stop } = useWorkspace();
+  const desktop = useConnection().pairing?.desktop.fingerprint;
   const [openAfterStarting] = useOpenSessionAfterStarting();
   const colors = useColors();
   const drawer = useDrawerActions();
@@ -395,6 +399,8 @@ export function ProjectScreen({
           {sessionId && conversation.queue ? (
             <QueueStrip key={`queue:${sessionId}`} conversationId={sessionId} queue={conversation.queue} />
           ) : null}
+          {/* Fork (Hari, L-505): what waits on the phone for the computer. */}
+          {sessionId ? <OutboxStrip key={`outbox:${sessionId}`} conversationId={sessionId} /> : null}
           <Composer
             key={sessionId ?? project.id}
             draftKey={sessionId ? `session:${sessionId}` : `new:${project.id}`}
@@ -422,6 +428,15 @@ export function ProjectScreen({
                     markStartedHere(sessionId);
                     return sendMessage(sessionId, text, attachments);
                   },
+                  // Fork (Hari, L-505): kept for the computer while it is away.
+                  ...(desktop
+                    ? {
+                        onQueue: (text: string, attachments: Attachment[]) =>
+                          enqueueMessage(desktop, sessionId, text, attachments),
+                      }
+                    : {}),
+                  // Fork (Hari, L-511): only informs, so it folds while typing.
+                  foldContext: true,
                   workspace: chats ? undefined : (
                     <WorkspaceLine
                       current={!worktreePath}

@@ -40,7 +40,7 @@ import {
   type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
-import { AttachmentChip } from "./AttachmentChip";
+import { AttachmentChip, AttachmentStack } from "./AttachmentChip";
 import { GeneratedImage } from "./GeneratedImage";
 import { MonocodeSparkles } from "./MonocodeSparkles";
 import { OrchestratorConstellation } from "./OrchestratorConstellation";
@@ -2013,7 +2013,7 @@ function TranscriptContent({
   // The clip keeps the follow motion's in-flight offset out of scrollHeight.
   if (!bottomAligned) {
     return (
-      <div className="mx-auto w-full min-w-0 max-w-4xl overflow-clip">
+      <div className="chat-centre mx-auto w-full min-w-0 max-w-4xl overflow-clip">
         <div
           data-transcript-content
           className="flex min-w-0 flex-col gap-1 pb-8"
@@ -2024,7 +2024,7 @@ function TranscriptContent({
     );
   }
   return (
-    <div className="mx-auto flex min-h-full w-full min-w-0 max-w-4xl flex-col justify-end overflow-clip pb-8">
+    <div className="chat-centre mx-auto flex min-h-full w-full min-w-0 max-w-4xl flex-col justify-end overflow-clip pb-8">
       <div
         data-transcript-content
         className="flex min-w-0 shrink-0 flex-col gap-1"
@@ -3249,12 +3249,8 @@ function UserMessageBlock({
               style={{ zIndex: stickyIndex }}
             >
               {bubbleAttachments?.length ? (
-                <div
-                  className={`flex flex-wrap gap-1.5 ${text || card || note ? "mb-2" : ""}`}
-                >
-                  {bubbleAttachments.map((file) => (
-                    <AttachmentChip key={file.id} attachment={file} />
-                  ))}
+                <div className={text || card || note ? "mb-2" : ""}>
+                  <AttachmentStack attachments={bubbleAttachments} />
                 </div>
               ) : null}
               {note ? (

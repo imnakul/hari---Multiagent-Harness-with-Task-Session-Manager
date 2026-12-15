@@ -1,9 +1,10 @@
 import { router } from "expo-router";
-import { useState, useSyncExternalStore } from "react";
-import { Alert, Text, View } from "react-native";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { Alert, Pressable, Text, View } from "react-native";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
 import { scheduleAlarmsAvailable } from "@/features/liveUpdates/nativeLive";
+import { BackgroundAccess } from "@/features/schedules/BackgroundAccess";
 import {
   formatRunAt,
   orderSchedules,
@@ -11,6 +12,7 @@ import {
   STATUS_LABEL,
   type Schedule,
 } from "@/features/schedules/scheduleModel";
+import { ScheduleSheet } from "@/features/schedules/ScheduleSheet";
 import {
   deleteSchedule,
   refreshSchedules,
@@ -19,8 +21,7 @@ import {
 } from "@/features/schedules/scheduleStore";
 import { SettingsPage } from "@/features/settings/SettingsUI";
 import { usePlaceSwipes } from "@/features/workspace/PlaceHeader";
-import { ChoiceMenu, type MenuAction } from "@/ui/ChoiceMenu";
-import { Icon } from "@/ui/Icon";
+import { showNotice } from "@/ui/notices";
 import { radii, themedStyles, useColors, withAlpha } from "@/ui/theme";
 
 const NONE: Schedule[] = [];
@@ -39,11 +40,16 @@ export default function SchedulesScreen() {
     fingerprint ? schedulesFor(fingerprint) : NONE,
   );
   const [refreshing, setRefreshing] = useState(false);
+  // Fork (Hari, L-499): the schedule open in its sheet, read live from the list.
+  const [openId, setOpenId] = useState<string | null>(null);
+  // Fork (Hari, L-508): a screen opened from the sheet, opened once it has slid away.
+  const afterSheet = useRef<(() => void) | null>(null);
   usePlaceSwipes();
 
   const outdated = connected && !catalog.schedules;
   const noAlarms = !scheduleAlarmsAvailable();
   const ordered = orderSchedules(schedules);
+  const opened = ordered.find((schedule) => schedule.id === openId) ?? null;
 
   const remove = (schedule: Schedule) => {
     if (!fingerprint) return;
@@ -52,10 +58,13 @@ export default function SchedulesScreen() {
       {
         text: "Delete",
         style: "destructive",
-        onPress: () =>
+        onPress: () => {
+          setOpenId(null);
+          // Fork (Hari, L-506): the app's notice, not a black Android alert.
           void deleteSchedule(fingerprint, command, schedule.id, connected).catch((reason: unknown) =>
-            Alert.alert("Couldn’t delete the schedule", why(reason)),
-          ),
+            showNotice("Couldn’t delete the schedule", why(reason), "error"),
+          );
+        },
       },
     ]);
   };
@@ -68,7 +77,7 @@ export default function SchedulesScreen() {
           ? () => {
               setRefreshing(true);
               refreshSchedules(fingerprint, command)
-                .catch((reason: unknown) => Alert.alert("Couldn’t refresh", why(reason)))
+                .catch((reason: unknown) => showNotice("Couldn’t refresh", why(reason), "error"))
                 .finally(() => setRefreshing(false));
             }
           : undefined
@@ -83,17 +92,15 @@ export default function SchedulesScreen() {
           the phone; the computer still sends them while it’s on.
         </Text>
       ) : null}
+      {fingerprint && !noAlarms && ordered.some((schedule) => schedule.status === "waiting") ? (
+        <BackgroundAccess />
+      ) : null}
       {!fingerprint ? (
         <Text style={styles.empty}>Pair a computer to schedule prompts.</Text>
       ) : ordered.length ? (
         <View style={styles.list}>
           {ordered.map((schedule) => (
-            <ScheduleRow
-              key={schedule.id}
-              schedule={schedule}
-              onEdit={() => router.push({ pathname: "/schedules/edit", params: { id: schedule.id } })}
-              onDelete={() => remove(schedule)}
-            />
+            <ScheduleRow key={schedule.id} schedule={schedule} onOpen={() => setOpenId(schedule.id)} />
           ))}
         </View>
       ) : (
@@ -104,36 +111,49 @@ export default function SchedulesScreen() {
           </Text>
         </View>
       )}
+      <ScheduleSheet
+        schedule={opened}
+        onClose={() => setOpenId(null)}
+        onDismiss={() => {
+          const next = afterSheet.current;
+          afterSheet.current = null;
+          next?.();
+        }}
+        onEdit={(schedule) => {
+          afterSheet.current = () => router.push({ pathname: "/schedules/edit", params: { id: schedule.id } });
+          setOpenId(null);
+        }}
+        onDelete={remove}
+        onOpenChat={(schedule) => {
+          const sessionId = schedule.resultSessionId;
+          if (sessionId)
+            afterSheet.current = () =>
+              router.push({
+                pathname: "/project/[projectId]/session/[sessionId]",
+                params: { projectId: schedule.projectId, sessionId },
+              });
+          setOpenId(null);
+        }}
+      />
     </SettingsPage>
   );
 }
 
-function ScheduleRow({
-  schedule,
-  onEdit,
-  onDelete,
-}: {
-  schedule: Schedule;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
+/** Fork (Hari, L-499): the whole row opens the schedule; Edit and Delete are in its sheet. */
+function ScheduleRow({ schedule, onOpen }: { schedule: Schedule; onOpen: () => void }) {
   const styles = useStyles();
   const colors = useColors();
-  const waiting = schedule.status === "waiting";
-  const actions: MenuAction[] = [
-    ...(waiting ? [{ label: "Edit", icon: "edit" as const, onPress: onEdit }] : []),
-    {
-      label: "Delete",
-      icon: "trash",
-      destructive: true,
-      disabled: schedule.status === "running",
-      onPress: onDelete,
-    },
-  ];
   const statusColor =
     schedule.status === "failed" ? colors.deletions : schedule.status === "sent" ? colors.muted : colors.accent;
   return (
-    <View style={styles.row}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${formatRunAt(schedule.runAt)}, ${STATUS_LABEL[schedule.status]}: ${promptPreview(schedule.text)}`}
+      accessibilityHint="Opens the schedule"
+      onPress={onOpen}
+      android_ripple={{ color: colors.selection }}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
       <View style={styles.rowBody}>
         <View style={styles.rowTop}>
           <Text style={styles.when}>{formatRunAt(schedule.runAt)}</Text>
@@ -154,10 +174,7 @@ function ScheduleRow({
           <Text style={styles.error}>{schedule.error}</Text>
         ) : null}
       </View>
-      <ChoiceMenu label="Schedule actions" title={promptPreview(schedule.text)} actions={actions} style={styles.more}>
-        <Icon name="more" size={18} color={colors.muted} />
-      </ChoiceMenu>
-    </View>
+    </Pressable>
   );
 }
 
@@ -170,7 +187,9 @@ const useStyles = themedStyles((colors) => ({
     padding: 14,
     borderRadius: radii.row,
     backgroundColor: withAlpha(colors.content, 0.05),
+    overflow: "hidden",
   },
+  pressed: { opacity: 0.7 },
   rowBody: { flex: 1, gap: 4 },
   rowTop: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
   when: { color: colors.content, fontSize: 15, fontWeight: "600" },
@@ -179,7 +198,6 @@ const useStyles = themedStyles((colors) => ({
   meta: { color: colors.muted, fontSize: 13 },
   pending: { color: colors.muted, fontSize: 13, fontStyle: "italic" },
   error: { color: colors.deletions, fontSize: 13 },
-  more: { padding: 6, marginRight: -6, marginTop: -4 },
   notice: {
     color: colors.muted,
     fontSize: 14,

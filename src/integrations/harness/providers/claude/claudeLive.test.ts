@@ -42,7 +42,7 @@ const {
   respondClaudeApproval,
   respondClaudeQuestion,
   setClaudeMcpServerResolver,
-  forgetClaudeOffServers,
+  noteClaudeMcpChanged,
   restoreClaudeTaskLists,
   sendClaudeTurn,
   forgetClaudeSession,
@@ -1383,36 +1383,32 @@ describe("claude model switching", () => {
     await second;
   });
 
-  it("leaves Claude's own servers off and restarts on the same conversation when one switches on", async () => {
-    forgetClaudeOffServers();
-    let off = ["aside", "tabularis"];
-    setClaudeMcpServerResolver(async () => ({
-      configured: ["aside", "tabularis"],
-      enabled: [],
-      off,
-    }));
+  it("leaves MCP choices to Claude's settings and restarts on the same conversation after a change", async () => {
     const first = await startTurn("s1");
     const settingsOf = (args: string[]) =>
       JSON.parse(args[args.indexOf("--settings") + 1] ?? "{}") as Record<
         string,
         unknown
       >;
-    expect(settingsOf(spawned[0]!).deniedMcpServers).toEqual([
-      { serverName: "aside" },
-      { serverName: "tabularis" },
-    ]);
+    expect(settingsOf(spawned[0]!).deniedMcpServers).toBeUndefined();
     emit({ type: "result", subtype: "success", session_id: "sess_1" });
     await first.turn;
 
-    off = ["aside"];
-    forgetClaudeOffServers();
+    // No change: the next message reuses the running Claude.
+    const reuse = sendFollowup("s1");
+    await waitFor(
+      () => parse().filter((message) => message.type === "user").length === 2,
+      "reused prompt",
+    );
+    expect(spawned).toHaveLength(1);
+    emit({ type: "result", subtype: "success", session_id: "sess_1" });
+    await reuse.turn;
+
+    noteClaudeMcpChanged();
     const userCount = parse().filter((message) => message.type === "user").length;
     const second = sendFollowup("s1");
     await waitFor(() => spawned.length === 2, "replacement Claude process");
     expect(spawned[1]).toEqual(expect.arrayContaining(["--resume", "sess_1"]));
-    expect(settingsOf(spawned[1]!).deniedMcpServers).toEqual([
-      { serverName: "aside" },
-    ]);
     emit({ type: "system", subtype: "init", session_id: "sess_1" });
     await waitFor(
       () =>
@@ -1421,7 +1417,6 @@ describe("claude model switching", () => {
     );
     emit({ type: "result", subtype: "success", session_id: "sess_1" });
     await second.turn;
-    forgetClaudeOffServers();
   });
 
   it("waits for the matching model response before sending the next user message", async () => {

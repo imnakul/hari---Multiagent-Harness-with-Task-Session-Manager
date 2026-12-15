@@ -17,10 +17,14 @@
 //!
 //! Other failure kinds are logged only: an unresponsive renderer may still
 //! recover, and WebView2 restarts its own GPU process.
+//!
+//! Fork (L-507): the phone bridge reloads a page that stopped answering its
+//! requests (`reload_stalled`), under the same limit.
 
 use std::collections::{HashMap, HashSet};
+use std::io::Write;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 #[cfg(windows)]
 use tauri::{PhysicalPosition, PhysicalSize};
 
@@ -159,19 +163,79 @@ pub(crate) fn rebuilding_recently(app: &tauri::AppHandle) -> bool {
         .is_some_and(|state| state.rebuilt_since(Instant::now()))
 }
 
+/// Fork (L-507): reloads a page whose script stopped answering, unless it
+/// already reloaded `MAX_RELOADS` times in `RELOAD_PERIOD`. True when it did.
+pub(crate) fn reload_stalled(app: &tauri::AppHandle, label: &str) -> bool {
+    use tauri::Manager;
+    let Some(state) = app.try_state::<WebviewRecovery>() else {
+        return false;
+    };
+    let now = Instant::now();
+    if state.recent_reloads(label, now) >= MAX_RELOADS {
+        return false;
+    }
+    match app.get_webview(label).map(|webview| webview.reload()) {
+        Some(Ok(())) => {
+            state.note_reload(label, now);
+            true
+        }
+        Some(Err(_)) | None => false,
+    }
+}
+
+/// Appends a UTC-stamped line to `file` in the app data folder.
+pub(crate) fn append_log(app: &tauri::AppHandle, file: &str, line: &str) {
+    use tauri::Manager;
+    let Ok(dir) = app.path().app_data_dir() else {
+        return;
+    };
+    let seconds = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let stamp = i64::try_from(seconds)
+        .ok()
+        .and_then(|s| time::OffsetDateTime::from_unix_timestamp(s).ok())
+        .map(|t| {
+            format!(
+                "{:04}-{:02}-{:02} {:02}:{:02}:{:02} UTC",
+                t.year(),
+                u8::from(t.month()),
+                t.day(),
+                t.hour(),
+                t.minute(),
+                t.second()
+            )
+        })
+        .unwrap_or_else(|| seconds.to_string());
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut log) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join(file))
+    {
+        let _ = writeln!(log, "{stamp} {line}");
+    }
+}
+
 #[cfg(windows)]
 pub(crate) use platform::{install, take_rebuild};
 
 #[cfg(windows)]
 mod platform {
-    use std::io::Write;
-    use std::time::{Instant, SystemTime, UNIX_EPOCH};
+    use std::time::Instant;
 
     use tauri::{AppHandle, Manager, WebviewWindow};
     use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PROCESS_FAILED_KIND;
     use webview2_com::ProcessFailedEventHandler;
 
     use super::{decide, FailureKind, Response, Restore, WebviewRecovery};
+
+    const LOG: &str = "webview-crashes.log";
+
+    fn append_log(app: &AppHandle, line: &str) {
+        super::append_log(app, LOG, line);
+    }
 
     /// Registers the crash handler on `window`'s WebView2. Failure to
     /// register is logged; the window works as before without recovery.
@@ -289,39 +353,6 @@ mod platform {
             append_log(&app, &line);
         });
         true
-    }
-
-    fn append_log(app: &AppHandle, line: &str) {
-        let Ok(dir) = app.path().app_data_dir() else {
-            return;
-        };
-        let seconds = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0);
-        let stamp = i64::try_from(seconds)
-            .ok()
-            .and_then(|s| time::OffsetDateTime::from_unix_timestamp(s).ok())
-            .map(|t| {
-                format!(
-                    "{:04}-{:02}-{:02} {:02}:{:02}:{:02} UTC",
-                    t.year(),
-                    u8::from(t.month()),
-                    t.day(),
-                    t.hour(),
-                    t.minute(),
-                    t.second()
-                )
-            })
-            .unwrap_or_else(|| seconds.to_string());
-        let _ = std::fs::create_dir_all(&dir);
-        if let Ok(mut file) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(dir.join("webview-crashes.log"))
-        {
-            let _ = writeln!(file, "{stamp} {line}");
-        }
     }
 }
 

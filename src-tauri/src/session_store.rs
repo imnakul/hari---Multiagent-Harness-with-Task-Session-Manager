@@ -736,7 +736,11 @@ pub(crate) fn session_delete_blocking(
     let scratch_cwd = match scratch_cwd {
         Some(cwd) => {
             let shared: bool = conn
-                .query_row("SELECT EXISTS(SELECT 1 FROM sessions WHERE cwd = ?1)", [&cwd], |row| row.get(0))
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM sessions WHERE cwd = ?1)",
+                    [&cwd],
+                    |row| row.get(0),
+                )
                 .unwrap_or(true);
             (!shared).then_some(cwd)
         }

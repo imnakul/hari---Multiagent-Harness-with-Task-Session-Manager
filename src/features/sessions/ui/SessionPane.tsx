@@ -159,6 +159,7 @@ import {
   resolveTabGroupColor,
 } from "../../workspace/model/tabGroups";
 import { useLookExperiment } from "../../settings/model/lookExperimentFlags";
+import { useCentreShift } from "./useCentreShift";
 import { useTurnMood } from "./useTurnMood";
 import { canEditLastTurn, lastTurnRecall } from "../model/editLastTurn";
 import {
@@ -780,6 +781,10 @@ const LocalSessionPane = memo(function LocalSessionPane({
   // finish ripple; the working edge takes the project's colour.
   const workingEdgeOn = useLookExperiment("workingEdge");
   const finishMomentsOn = useLookExperiment("finishMoments");
+  // Fork (L-518): with one chat open, centre its column on the window.
+  const centreChatOn = useLookExperiment("centreChat");
+  const chatColumn = useRef<HTMLDivElement>(null);
+  const chatCentreShift = useCentreShift(chatColumn, centreChatOn && !inSplit);
   const turnMood = useTurnMood(!!session.busy, session.blocks, workingEdgeOn || finishMomentsOn);
   const projectAccent =
     workingEdgeOn
@@ -1375,7 +1380,15 @@ const LocalSessionPane = memo(function LocalSessionPane({
         ref={paneRow}
         className="relative flex min-h-0 min-w-0 flex-1"
       >
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <div
+          ref={chatColumn}
+          style={
+            chatCentreShift
+              ? ({ "--chat-centre-shift": `${chatCentreShift}px` } as CSSProperties)
+              : undefined
+          }
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+        >
           {visible && historyNotice ? (
             <SessionProviderStrip
               history={
@@ -1767,7 +1780,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
               ref={composerDockMotion.dockedRef}
               data-session-composer
               inert={btw.open}
-              className="mx-auto w-full max-w-4xl shrink-0"
+              className="chat-centre mx-auto w-full max-w-4xl shrink-0"
             >
               {agent ? (
                 <>

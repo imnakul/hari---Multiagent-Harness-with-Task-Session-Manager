@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
 import { canSaveToDownloads, openNativeFile, pickedFileName } from "@/features/liveUpdates/nativeLive";
+import { pickProblem } from "@/features/sessions/attachments";
 import { withLiftHeld } from "@/features/sessions/liftHold";
 import { Markdown } from "@/features/sessions/Markdown";
 import { fillsWidth } from "@/features/sessions/markdownParser";
@@ -702,7 +703,7 @@ function ShareComposer({
         return next.slice(0, MAX_SHARE_FILES);
       });
     } catch (reason) {
-      Alert.alert("Couldn’t pick the files", why(reason));
+      Alert.alert("Couldn’t pick the files", pickProblem(reason));
     }
   };
 

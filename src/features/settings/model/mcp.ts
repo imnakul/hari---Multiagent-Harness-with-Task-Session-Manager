@@ -7,6 +7,8 @@ export type McpConnection = {
   configPath: string;
   transport: string;
   enabled?: boolean;
+  /** Fork (L-517): a MonoCode account holds a different copy (or none). */
+  accountsDiffer?: boolean;
 };
 
 export const MCP_PROVIDER_LABELS: Record<McpConnection["provider"], string> = {

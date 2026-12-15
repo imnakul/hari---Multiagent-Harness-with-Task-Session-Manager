@@ -167,6 +167,32 @@ pub(crate) fn prepare(app: &AppHandle, account_id: Option<&str>) -> Result<MonoC
     })
 }
 
+/// Fork (L-517): MonoCode edits a Codex `config.toml` by replacing the file,
+/// which leaves a Windows hard link in a Mono Codex store pointing at the old
+/// text. Link each store's `config.toml` to its source again, so a running
+/// Codex reloads the new servers. A store that fails is left for its next
+/// prepare.
+pub(crate) fn relink_configs(app: &AppHandle) {
+    let Ok(root) = app.path().app_data_dir().map(|dir| dir.join("codex-monos")) else {
+        return;
+    };
+    for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+        let id = entry.file_name().to_string_lossy().into_owned();
+        let Ok((source, home)) = locations(app, Some(&id)) else {
+            continue;
+        };
+        let Ok(source) = source.canonicalize() else {
+            continue;
+        };
+        let config = source.join("config.toml");
+        if config.is_file() && home.is_dir() {
+            if let Err(error) = link_entry(&config, &home.join("config.toml")) {
+                eprintln!("[codex] could not refresh Mono Codex config link: {error}");
+            }
+        }
+    }
+}
+
 fn private_entry(name: &str) -> bool {
     STATE_NAMES.contains(&name)
         || name.contains(".sqlite")

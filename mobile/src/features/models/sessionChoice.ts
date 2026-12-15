@@ -1,5 +1,4 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { Alert } from "react-native";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
 import {
@@ -11,6 +10,7 @@ import { useWorkspace } from "@/features/workspace/WorkspaceProvider";
 
 import { DEFAULT_ACCESS } from "./access";
 import type { ModelPick, RuntimeMode } from "./types";
+import { showNotice } from "@/ui/notices";
 
 /** What the model picker set for a session, or for a new one in a project. */
 type Picked = {
@@ -45,10 +45,12 @@ const set = (scope: string, next: Partial<Picked>) => {
 // A slider drag picks step after step; the desktop hears only where it stops.
 const applying = new Map<string, ReturnType<typeof setTimeout>>();
 
+// Fork (Hari, L-506): the app's notice, not a black Android alert.
 const failed = (reason: unknown) =>
-  Alert.alert(
+  showNotice(
     "Could not change the session",
     reason instanceof Error ? reason.message : String(reason),
+    "error",
   );
 
 /**

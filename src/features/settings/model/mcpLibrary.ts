@@ -1,6 +1,6 @@
 import type { McpConnection } from "./mcp";
 
-/** Providers a server can be copied to (their user-scope config). */
+/** Apps MonoCode manages (their global config), in the order the page lists them. */
 export type CopyTarget = "claude" | "codex" | "opencode" | "antigravity-cli";
 export const COPY_TARGETS: readonly CopyTarget[] = [
   "claude",
@@ -9,7 +9,7 @@ export const COPY_TARGETS: readonly CopyTarget[] = [
   "antigravity-cli",
 ];
 
-/** has: the provider lists it · add: it can be copied there · signIn: needs sign-in · none: cannot take it. */
+/** has: the app lists it · add: it can be copied there · signIn: needs sign-in · none: cannot take it. */
 export type McpBadge = "has" | "add" | "signIn" | "none";
 
 export type McpLibraryRow = McpConnection & { status?: string };
@@ -18,23 +18,24 @@ export type McpServerGroup = {
   name: string;
   rows: McpLibraryRow[];
   badges: Record<CopyTarget, McpBadge>;
-  /** On for this project in at least one provider that has a switch (or one without). */
-  enabledHere: boolean;
+  /** Managed apps where at least one copy is on, in COPY_TARGETS order. */
+  onIn: CopyTarget[];
+  /** A MonoCode account differs from main, or a copy needs sign-in. */
+  warn: boolean;
   /** Length of the tools JSON, from a probe. Set by the page once it is known. */
   contextChars?: number;
   transport: string;
 };
 
-/** Providers whose entries have an on/off switch the page can drive. */
-const SWITCHABLE = new Set<McpConnection["provider"]>([
-  "claude",
-  "codex",
-  "opencode",
-  "antigravity-cli",
-]);
+const MANAGED = new Set<McpConnection["provider"]>(COPY_TARGETS);
+
+/** Project files belong to the repo; CLI-only rows have no file. Neither is edited here. */
+export function isReadOnly(row: McpLibraryRow): boolean {
+  return row.scope === "project" || row.configPath.length === 0;
+}
 
 export function isSwitchable(row: McpLibraryRow): boolean {
-  return row.configPath.length > 0 && SWITCHABLE.has(row.provider);
+  return MANAGED.has(row.provider) && !isReadOnly(row);
 }
 
 export function signInKey(provider: string, name: string): string {
@@ -55,7 +56,7 @@ const COPY_SOURCE_ORDER: readonly McpConnection["provider"][] = [
   "claude_desktop",
 ];
 
-/** The row a copy reads from: one that has a file, preferring the providers MonoCode writes. */
+/** The row a copy reads from: one that has a file, preferring the apps MonoCode writes. */
 export function copySource(group: McpServerGroup): McpLibraryRow | undefined {
   return [...group.rows]
     .filter((row) => row.configPath.length > 0)
@@ -66,10 +67,23 @@ export function copySource(group: McpServerGroup): McpLibraryRow | undefined {
     )[0];
 }
 
-function canTake(target: CopyTarget, transport: string): boolean {
-  if (transport === "ws") return false;
-  if (target === "codex" && transport === "sse") return false;
-  return true;
+/** Why an app can't take this transport, or null when it can. */
+export function cannotTake(target: CopyTarget, transport: string): string | null {
+  if (transport === "ws") return "WebSocket servers can't be copied";
+  if (target === "codex" && transport === "sse") return "Codex doesn't support SSE servers";
+  return null;
+}
+
+/** One app's rows for a server: its global (user) copy first, then local, then project files. */
+export function providerRows(
+  group: McpServerGroup,
+  provider: McpConnection["provider"],
+): McpLibraryRow[] {
+  const rank = (row: McpLibraryRow) =>
+    row.scope === "user" ? 0 : row.scope === "local" ? 1 : 2;
+  return group.rows
+    .filter((row) => row.provider === provider)
+    .sort((a, b) => rank(a) - rank(b));
 }
 
 /**
@@ -88,8 +102,7 @@ export function groupMcpConnections(
     byName.set(row.name, list);
   }
   return [...byName].map(([name, group]) => {
-    const transport =
-      group.find((row) => row.transport)?.transport ?? "";
+    const transport = group.find((row) => row.transport)?.transport ?? "";
     const hasSource = group.some((row) => row.configPath.length > 0);
     const badges = {} as Record<CopyTarget, McpBadge>;
     for (const target of COPY_TARGETS) {
@@ -102,19 +115,21 @@ export function groupMcpConnections(
             : "has";
       } else {
         badges[target] =
-          hasSource && canTake(target, transport) ? "add" : "none";
+          hasSource && cannotTake(target, transport) === null ? "add" : "none";
       }
     }
-    const switchable = group.filter(isSwitchable);
+    const onIn = COPY_TARGETS.filter((target) =>
+      group.some((row) => row.provider === target && row.enabled !== false),
+    );
     return {
       name,
       rows: group,
       badges,
       transport,
-      enabledHere:
-        switchable.length === 0
-          ? group.some((row) => row.enabled !== false)
-          : switchable.some((row) => row.enabled !== false),
+      onIn,
+      warn:
+        group.some((row) => row.accountsDiffer === true) ||
+        COPY_TARGETS.some((target) => badges[target] === "signIn"),
     };
   });
 }
@@ -128,20 +143,16 @@ export function formatContext(chars: number): string {
   return `~${contextThousands(chars)} k context`;
 }
 
-export type McpFilter = "all" | "on" | "signIn" | "off";
+export type McpFilter = "all" | "on" | "off";
 
-export function needsSignIn(group: McpServerGroup): boolean {
-  return COPY_TARGETS.some((target) => group.badges[target] === "signIn");
-}
-
+/** On: on in at least one managed app. Off: the rest. */
 export function matchesFilter(group: McpServerGroup, filter: McpFilter): boolean {
-  if (filter === "on") return group.enabledHere;
-  if (filter === "off") return !group.enabledHere;
-  if (filter === "signIn") return needsSignIn(group);
+  if (filter === "on") return group.onIn.length > 0;
+  if (filter === "off") return group.onIn.length === 0;
   return true;
 }
 
-/** Search by server name or by a provider that has it (its id or label). */
+/** Search by server name or by an app that has it (its id or label). */
 export function matchesSearch(
   group: McpServerGroup,
   query: string,
@@ -159,41 +170,12 @@ export function matchesSearch(
   );
 }
 
-export type McpPreset = { name: string; servers: string[] };
-
-/** What a preset would change in this project. Only servers that exist are counted. */
-export function presetChanges(
-  groups: readonly McpServerGroup[],
-  preset: McpPreset,
-): { turnOn: McpServerGroup[]; turnOff: McpServerGroup[] } {
-  const wanted = new Set(preset.servers);
-  const switchable = groups.filter((group) => group.rows.some(isSwitchable));
-  return {
-    turnOn: switchable.filter(
-      (group) => wanted.has(group.name) && !group.enabledHere,
-    ),
-    turnOff: switchable.filter(
-      (group) => !wanted.has(group.name) && group.enabledHere,
-    ),
-  };
+/** Folder name of a project file path (the folder holding `.mcp.json`, `.codex`, …). */
+export function projectFolder(configPath: string): string {
+  const parts = configPath.split(/[\\/]/).filter(Boolean);
+  parts.pop();
+  while (parts.length > 1 && /^\.(codex|cursor|opencode|gemini|vscode|antigravity)$/i.test(parts[parts.length - 1])) {
+    parts.pop();
+  }
+  return parts[parts.length - 1] ?? configPath;
 }
-
-/** Footer: servers on here and the context their tools add, when it is known. */
-export function summarizeOnHere(groups: readonly McpServerGroup[]): {
-  count: number;
-  contextChars: number | undefined;
-} {
-  const on = groups.filter((group) => group.enabledHere);
-  const known = on.filter((group) => group.contextChars !== undefined);
-  return {
-    count: on.length,
-    contextChars:
-      known.length === 0
-        ? undefined
-        : known.reduce((sum, group) => sum + (group.contextChars ?? 0), 0),
-  };
-}
-
-/** Which provider tooltip applies (T3): these edit their file, so the switch is global. */
-export const GLOBAL_SWITCH_PROVIDERS: ReadonlySet<McpConnection["provider"]> =
-  new Set(["opencode", "antigravity-cli"]);

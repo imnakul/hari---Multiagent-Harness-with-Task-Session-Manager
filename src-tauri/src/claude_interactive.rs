@@ -663,13 +663,21 @@ fn observe_background(state: &mut LiveState, value: &Value) {
             value["background_tasks"].as_array(),
             value["session_crons"].as_array(),
         ) {
-            state.background.retain(|key| !key.starts_with("task:"));
+            // Fork (L-516): the snapshot lists subagents too, so it replaces
+            // every key. A stopped subagent never gets its SubagentStop, and
+            // its leftover key kept the session from ever looking idle.
+            state.background.clear();
             state.uncertain_background = !crons.is_empty();
             for task in tasks {
                 match (task["id"].as_str(), task["status"].as_str()) {
                     (Some(id), Some(status)) => {
                         if !matches!(status, "completed" | "failed" | "killed" | "stopped") {
-                            state.background.insert(format!("task:{id}"));
+                            let prefix = if task["type"] == "subagent" {
+                                "agent"
+                            } else {
+                                "task"
+                            };
+                            state.background.insert(format!("{prefix}:{id}"));
                         }
                     }
                     _ => state.uncertain_background = true,
@@ -1661,18 +1669,22 @@ mod tests {
             &json!({"hook_event_name":"PreToolUse", "tool_input":{"run_in_background":true}}),
         );
         assert!(state.uncertain_background);
+        // Fork (L-516): the snapshot replaces every key, so the subagent it
+        // does not list is no longer waited on even without its SubagentStop,
+        // and the one it lists keeps its own key.
         observe_background(
             &mut state,
-            &json!({"hook_event_name":"Stop", "background_tasks":[{"id":"b", "status":"running"}], "session_crons":[]}),
+            &json!({"hook_event_name":"Stop", "background_tasks":[{"id":"b", "status":"running"}, {"id":"c", "type":"subagent", "status":"running"}], "session_crons":[]}),
         );
         assert_eq!(
             state.background,
-            HashSet::from(["agent:a".into(), "task:b".into()])
+            HashSet::from(["task:b".into(), "agent:c".into()])
         );
         observe_background(
             &mut state,
-            &json!({"hook_event_name":"SubagentStop", "agent_id":"a"}),
+            &json!({"hook_event_name":"SubagentStop", "agent_id":"c"}),
         );
+        assert_eq!(state.background, HashSet::from(["task:b".into()]));
         observe_background(
             &mut state,
             &json!({"hook_event_name":"Stop", "background_tasks":[], "session_crons":[]}),

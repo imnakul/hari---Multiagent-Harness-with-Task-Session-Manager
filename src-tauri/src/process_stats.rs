@@ -434,7 +434,8 @@ mod tests {
 
     #[test]
     fn describes_webview_helpers_by_role_and_shortens_other_commands() {
-        let gpu = r"C:\x\msedgewebview2.exe --type=gpu-process --noerrdialogs --gpu-preferences=AAAA";
+        let gpu =
+            r"C:\x\msedgewebview2.exe --type=gpu-process --noerrdialogs --gpu-preferences=AAAA";
         assert_eq!(
             describe_command("msedgewebview2.exe", gpu).as_deref(),
             Some("--type=gpu-process")
@@ -453,6 +454,9 @@ mod tests {
             Some("cmd /c aside.exe mcp")
         );
         let long = "x".repeat(500);
-        assert_eq!(describe_command("node.exe", &long).unwrap().chars().count(), 401);
+        assert_eq!(
+            describe_command("node.exe", &long).unwrap().chars().count(),
+            401
+        );
     }
 }

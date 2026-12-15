@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Modal,
   Pressable,
   ScrollView,
   Text,
@@ -11,6 +10,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "./Icon";
+import { GlassSheet } from "./GlassSheet";
 import { themedStyles, useColors } from "./theme";
 
 export type MenuAction = {
@@ -93,50 +93,40 @@ export function ChoiceSheet({
   const insets = useSafeAreaInsets();
   const groups = sections.filter((group) => group.length > 0);
   return (
-    <Modal
-      visible={open}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={onClose}
+    <GlassSheet
+      open={open}
+      title={title}
+      closeLabel="Close menu"
+      onClose={onClose}
       onDismiss={runChosen}
     >
-      <View style={styles.overlay}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={onClose} style={styles.backdrop} />
-        <View accessibilityViewIsModal style={styles.sheet}>
-          <View style={styles.handle} />
-          <View style={styles.header}>
-            <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-              {title}
-            </Text>
-          </View>
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={{ ...styles.content, paddingBottom: insets.bottom + 16 }}
-            showsVerticalScrollIndicator={false}
-          >
-            {groups.map((group, index) => (
-              <View key={index} style={styles.card}>
-                {group.map((action, row) => (
-                  <View key={`${row}:${action.label}`}>
-                    {row > 0 ? <View style={[styles.divider, !action.icon && styles.dividerFlush]} /> : null}
-                    <MenuRow
-                      action={action}
-                      onPress={() => {
-                        chosen.current = action.onPress;
-                        onClose();
-                        // In case the close is never reported.
-                        timer.current = setTimeout(runChosen, 400);
-                      }}
-                    />
-                  </View>
-                ))}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={{ ...styles.content, paddingBottom: insets.bottom + 16 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {groups.map((group, index) => (
+          <View key={index} style={styles.card}>
+            {group.map((action, row) => (
+              <View key={`${row}:${action.label}`}>
+                {row > 0 ? (
+                  <View style={[styles.divider, !action.icon && styles.dividerFlush]} />
+                ) : null}
+                <MenuRow
+                  action={action}
+                  onPress={() => {
+                    chosen.current = action.onPress;
+                    onClose();
+                    // In case the close is never reported.
+                    timer.current = setTimeout(runChosen, 400);
+                  }}
+                />
               </View>
             ))}
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+          </View>
+        ))}
+      </ScrollView>
+    </GlassSheet>
   );
 }
 
@@ -163,36 +153,7 @@ export function MenuRow({ action, onPress }: { action: MenuAction; onPress: () =
   );
 }
 
-// As WorkspaceMenu.android's sheet.
 const useStyles = themedStyles((colors) => ({
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(0,0,0,0.4)",
-  },
-  backdrop: { flex: 1 },
-  sheet: {
-    maxHeight: "80%",
-    backgroundColor: colors.sheet,
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    overflow: "hidden",
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.faint,
-    alignSelf: "center",
-    marginTop: 8,
-  },
-  header: {
-    height: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-  },
-  title: { color: colors.content, fontSize: 20, fontWeight: "600" },
   scroll: { flexGrow: 0 },
   content: { paddingHorizontal: 16, paddingTop: 4, gap: 12 },
   card: {

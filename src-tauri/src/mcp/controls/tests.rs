@@ -1,4 +1,5 @@
 use super::*;
+use crate::mcp::read_json;
 
 struct Fixture(PathBuf);
 impl Fixture {
@@ -32,7 +33,7 @@ impl Fixture {
             &self.project(),
             None,
             None,
-            &[],
+            &crate::mcp::Accounts::default(),
             provider,
             scope,
             &path.to_string_lossy(),
@@ -47,7 +48,7 @@ impl Fixture {
             None,
             &self.home().join("desktop.json"),
             None,
-            &[],
+            &crate::mcp::Accounts::default(),
         )
     }
 }
@@ -227,72 +228,105 @@ fn creates_missing_project_preferences_without_reformatting_config() {
 }
 
 #[test]
-fn selected_config_does_not_change_another_definition_with_the_same_name() {
+fn project_files_are_read_only_and_the_user_file_switches() {
     let fixture = Fixture::new();
     let user = fixture.home().join(".config/opencode/opencode.json");
     let project = fixture.project().join("opencode.json");
     let raw = r#"{"mcp":{"docs":{"type":"local","command":["node"]}}}"#;
     fixture.write(&user, raw);
     fixture.write(&project, raw);
-    fixture
+    let error = fixture
         .toggle("opencode", "project", &project, "docs", false)
+        .unwrap_err();
+    assert!(error.contains("read-only"));
+    assert_eq!(std::fs::read_to_string(&project).unwrap(), raw);
+    let user_path = fixture
+        .rows()
+        .into_iter()
+        .find(|row| row.provider == "opencode" && row.scope == "user")
+        .unwrap()
+        .config_path;
+    fixture
+        .toggle("opencode", "user", Path::new(&user_path), "docs", false)
         .unwrap();
-    assert_eq!(std::fs::read_to_string(user).unwrap(), raw);
+    assert_eq!(std::fs::read_to_string(&project).unwrap(), raw);
     let rows = fixture.rows();
     assert!(
-        rows.iter()
+        !rows
+            .iter()
             .find(|row| row.provider == "opencode" && row.scope == "user")
             .unwrap()
             .enabled
     );
-    assert!(
-        !rows
-            .iter()
-            .find(|row| row.provider == "opencode" && row.scope == "project")
-            .unwrap()
-            .enabled
-    );
 }
-
 #[test]
-fn codex_switch_is_per_project_and_leaves_the_file_alone() {
+fn codex_switch_edits_the_main_file_and_reaches_every_account() {
     let fixture = Fixture::new();
     let path = fixture.home().join(".codex").join("config.toml");
-    let raw = "[mcp_servers.docs]\ncommand='node'\n";
-    fixture.write(&path, raw);
-    fixture
-        .toggle("codex", "user", &path, "docs", false)
+    fixture.write(&path, "model = 'x'\n[mcp_servers.docs]\ncommand='node'\n");
+    let with_file = fixture.0.join("accounts/a/config.toml");
+    fixture.write(
+        &with_file,
+        "model = 'y'\n[mcp_servers.other]\ncommand='else'\n",
+    );
+    let without_file = fixture.0.join("accounts/b/config.toml");
+    std::fs::create_dir_all(without_file.parent().unwrap()).unwrap();
+    let accounts = crate::mcp::Accounts {
+        claude: Vec::new(),
+        codex: vec![with_file.clone(), without_file.clone()],
+    };
+    let rows = |accounts: &crate::mcp::Accounts| {
+        discover(
+            &fixture.home(),
+            &fixture.project(),
+            None,
+            &fixture.home().join("desktop.json"),
+            None,
+            accounts,
+        )
+    };
+    let docs = rows(&accounts)
+        .into_iter()
+        .find(|row| row.provider == "codex" && row.name == "docs")
         .unwrap();
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), raw);
-    assert_eq!(
-        super::super::on_demand::off_list(&fixture.home(), &fixture.project(), "codex"),
-        ["docs"]
-    );
-    assert!(
-        !fixture
-            .rows()
-            .iter()
-            .find(|row| row.provider == "codex")
-            .unwrap()
-            .enabled
-    );
-    fixture
-        .toggle("codex", "user", &path, "docs", true)
-        .unwrap();
-    assert!(
-        super::super::on_demand::off_list(&fixture.home(), &fixture.project(), "codex").is_empty()
-    );
-    assert!(
-        fixture
-            .rows()
-            .iter()
-            .find(|row| row.provider == "codex")
-            .unwrap()
-            .enabled
-    );
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), raw);
+    assert!(docs.accounts_differ);
+    set_enabled(
+        &fixture.home(),
+        &fixture.project(),
+        None,
+        None,
+        &accounts,
+        "codex",
+        "user",
+        &path.to_string_lossy(),
+        "docs",
+        false,
+    )
+    .unwrap();
+    for file in [&path, &with_file, &without_file] {
+        let value: toml::Value = toml::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+        assert_eq!(
+            value["mcp_servers"]["docs"]["enabled"].as_bool(),
+            Some(false)
+        );
+        assert_eq!(
+            value["mcp_servers"]["docs"]["command"].as_str(),
+            Some("node")
+        );
+    }
+    let account = std::fs::read_to_string(&with_file).unwrap();
+    assert!(account.starts_with("model = 'y'\n[mcp_servers.other]\ncommand='else'\n"));
+    let found = rows(&accounts);
+    let docs: Vec<_> = found.iter().filter(|row| row.name == "docs").collect();
+    // The account copies fold into the main row, and now match it.
+    assert_eq!(docs.len(), 1);
+    assert!(!docs[0].enabled);
+    assert!(!docs[0].accounts_differ);
+    // A server only an account has stays its own row.
+    assert!(found
+        .iter()
+        .any(|row| row.name == "other" && Path::new(&row.config_path) == with_file));
 }
-
 #[test]
 fn codex_switching_on_also_undoes_a_file_that_turned_it_off() {
     let fixture = Fixture::new();
@@ -334,61 +368,96 @@ fn forged_paths_scopes_and_stale_rows_cannot_write_config() {
 }
 
 #[test]
-fn claude_discovery_reflects_native_project_choice_across_scopes() {
+fn claude_user_switch_is_global_and_project_rows_are_read_only() {
     let fixture = Fixture::new();
     let user = fixture.home().join(".claude.json");
     let project = fixture.project().join(".mcp.json");
-    let root = serde_json::json!({"mcpServers":{"docs":{"command":"node"}},"projects":{fixture.project().to_string_lossy().as_ref():{"mcpServers":{"docs":{"command":"local"}},"disabledMcpServers":["other"]}}});
+    let key = fixture.project().to_string_lossy().into_owned();
+    let root = serde_json::json!({"mcpServers":{"docs":{"command":"node"}},"projects":{key.as_str():{"mcpServers":{"docs":{"command":"local"}},"disabledMcpServers":["other","docs"]},"/elsewhere":{"disabledMcpServers":["docs"]}}});
     fixture.write(&user, &root.to_string());
     fixture.write(&project, r#"{"mcpServers":{"docs":{"command":"project"}}}"#);
-    fixture
+    assert!(fixture
         .toggle("claude", "project", &project, "docs", false)
-        .unwrap();
-    let rows = fixture.rows();
-    let docs: Vec<_> = rows
-        .iter()
-        .filter(|row| row.provider == "claude" && row.name == "docs")
-        .collect();
-    assert_eq!(docs.len(), 3);
-    assert!(docs.iter().all(|row| !row.enabled));
+        .unwrap_err()
+        .contains("read-only"));
     fixture
-        .toggle("claude", "local", &user, "docs", true)
+        .toggle("claude", "user", &user, "docs", false)
         .unwrap();
-    // Fork (L-362): the user-scope row stays off until switched on.
+    let settings = fixture.home().join(".claude/settings.json");
+    assert_eq!(
+        read_json(&settings).unwrap()["deniedMcpServers"],
+        serde_json::json!([{"serverName":"docs"}])
+    );
+    let user_row = |rows: &[super::super::McpConnection]| {
+        rows.iter()
+            .find(|row| row.provider == "claude" && row.scope == "user")
+            .unwrap()
+            .enabled
+    };
+    assert!(!user_row(&fixture.rows()));
     fixture
         .toggle("claude", "user", &user, "docs", true)
         .unwrap();
-    assert!(fixture
-        .rows()
-        .iter()
-        .filter(|row| row.provider == "claude")
-        .all(|row| row.enabled));
+    assert!(user_row(&fixture.rows()));
     assert_eq!(
-        read_json(&user).unwrap()["projects"][fixture.project().to_string_lossy().as_ref()]
-            ["disabledMcpServers"],
+        read_json(&settings).unwrap()["deniedMcpServers"],
+        serde_json::json!([])
+    );
+    // Switching on clears old per-project off choices for that name only.
+    let config = read_json(&user).unwrap();
+    assert_eq!(
+        config["projects"][key.as_str()]["disabledMcpServers"],
         serde_json::json!(["other"])
     );
+    assert_eq!(
+        config["projects"]["/elsewhere"]["disabledMcpServers"],
+        serde_json::json!([])
+    );
+}
+#[test]
+fn deny_list_edits_keep_other_entries_and_comments() {
+    let raw = "{\n  // keep\n  \"deniedMcpServers\": [{\"serverCommand\": [\"x\"]}, {\"serverName\": \"docs\"}, {\"serverName\": \"docs\"}],\n  \"theme\": 1\n}\n";
+    let result = set_claude_denied(raw, "docs", false).unwrap();
+    assert!(result.contains("// keep"));
+    assert_eq!(
+        json_value(&result).unwrap()["deniedMcpServers"],
+        serde_json::json!([{"serverCommand":["x"]}])
+    );
+    let added = set_claude_denied(&result, "web", true).unwrap();
+    assert_eq!(
+        json_value(&added).unwrap()["deniedMcpServers"],
+        serde_json::json!([{"serverCommand":["x"]},{"serverName":"web"}])
+    );
+    assert_eq!(set_claude_denied(&added, "web", true).unwrap(), added);
+    let fresh = set_claude_denied("{}", "web", true).unwrap();
+    assert_eq!(
+        json_value(&fresh).unwrap(),
+        serde_json::json!({"deniedMcpServers":[{"serverName":"web"}]})
+    );
+    assert_eq!(set_claude_denied("{}", "web", false).unwrap(), "{}");
 }
 
 #[test]
-fn project_server_can_be_disabled_before_user_config_exists() {
-    let fixture = Fixture::new();
-    let project = fixture.project().join(".mcp.json");
-    fixture.write(&project, r#"{"mcpServers":{"docs":{"command":"node"}}}"#);
-    fixture
-        .toggle("claude", "project", &project, "docs", false)
-        .unwrap();
-    assert!(
-        !fixture
-            .rows()
-            .iter()
-            .find(|row| row.provider == "claude")
-            .unwrap()
-            .enabled
+fn removing_a_property_keeps_the_rest_of_the_text() {
+    let raw = "{\n  \"mcpServers\": {\n    \"a\": {\"command\": \"x\"},\n    // about b\n    \"b\": {\"command\": \"y\"},\n    \"c\": {}\n  },\n  \"keep\": true\n}\n";
+    let first = remove_json_property(raw, &["mcpServers"], "a").unwrap();
+    assert_eq!(
+        first,
+        "{\n  \"mcpServers\": {\n    // about b\n    \"b\": {\"command\": \"y\"},\n    \"c\": {}\n  },\n  \"keep\": true\n}\n"
     );
-    assert!(fixture.home().join(".claude.json").exists());
+    let last = remove_json_property(raw, &["mcpServers"], "c").unwrap();
+    assert_eq!(
+        json_value(&last).unwrap()["mcpServers"],
+        serde_json::json!({"a":{"command":"x"},"b":{"command":"y"}})
+    );
+    let only = remove_json_property(r#"{"mcp":{"a":{},}}"#, &["mcp"], "a").unwrap();
+    assert_eq!(only, r#"{"mcp":{}}"#);
+    assert_eq!(remove_json_property(raw, &["missing"], "a").unwrap(), raw);
+    assert_eq!(
+        remove_json_property(raw, &["mcpServers"], "z").unwrap(),
+        raw
+    );
 }
-
 #[test]
 fn concurrent_external_writer_is_not_overwritten() {
     let fixture = Fixture::new();
@@ -461,11 +530,9 @@ fn antigravity_cli_discovery_and_toggle_preserve_scope_transport_and_config() {
     let user = f.home().join(".gemini/config/mcp_config.json");
     let project = f.project().join(".agents/mcp_config.json");
     let raw = "{\r\n // keep\r\n \"mcpServers\": {\"docs\": {\"serverUrl\": \"https://example.test/mcp\", \"headers\": {\"Auth\": \"keep\"}, \"disabled\": false,}, \"other\": {\"command\": \"node\"}},\r\n}\r\n";
-    f.write(&project, raw);
-    f.write(
-        &user,
-        r#"{"mcpServers":{"docs":{"command":"node","disabled":true}}}"#,
-    );
+    f.write(&user, raw);
+    let project_raw = r#"{"mcpServers":{"docs":{"command":"node","disabled":true}}}"#;
+    f.write(&project, project_raw);
     let rows = f.rows();
     let cli: Vec<_> = rows
         .iter()
@@ -474,44 +541,40 @@ fn antigravity_cli_discovery_and_toggle_preserve_scope_transport_and_config() {
     assert_eq!(cli.len(), 3);
     let local = cli
         .iter()
-        .find(|row| row.name == "docs" && row.scope == "project")
+        .find(|row| row.name == "docs" && row.scope == "user")
         .unwrap();
     assert_eq!(local.transport, "http");
     assert!(local.enabled);
-    assert!(!cli.iter().find(|row| row.scope == "user").unwrap().enabled);
-    f.toggle("antigravity-cli", "project", &project, "docs", false)
-        .unwrap();
-    assert_eq!(
-        std::fs::read_to_string(&project).unwrap(),
-        raw.replace("false", "true")
-    );
-    assert_eq!(
-        json_value(&std::fs::read_to_string(&user).unwrap()).unwrap()["mcpServers"]["docs"]
-            ["disabled"],
-        true
-    );
-    f.toggle("antigravity-cli", "project", &project, "docs", true)
-        .unwrap();
-    assert_eq!(std::fs::read_to_string(&project).unwrap(), raw);
-    f.toggle("antigravity-cli", "user", &user, "docs", true)
-        .unwrap();
     assert!(
-        f.rows()
-            .iter()
-            .find(|row| row.provider == "antigravity-cli" && row.scope == "user")
+        !cli.iter()
+            .find(|row| row.scope == "project")
             .unwrap()
             .enabled
     );
+    f.toggle("antigravity-cli", "user", &user, "docs", false)
+        .unwrap();
+    assert_eq!(
+        std::fs::read_to_string(&user).unwrap(),
+        raw.replace("false", "true")
+    );
+    assert!(f
+        .toggle("antigravity-cli", "project", &project, "docs", true)
+        .unwrap_err()
+        .contains("read-only"));
+    assert_eq!(std::fs::read_to_string(&project).unwrap(), project_raw);
+    f.toggle("antigravity-cli", "user", &user, "docs", true)
+        .unwrap();
+    assert_eq!(std::fs::read_to_string(&user).unwrap(), raw);
 }
 
 #[test]
 fn antigravity_cli_rejects_invalid_flags_and_undiscovered_paths() {
     let f = Fixture::new();
-    let path = f.project().join(".agents/mcp_config.json");
+    let path = f.home().join(".gemini/config/mcp_config.json");
     let raw = r#"{"mcpServers":{"docs":{"command":"node","disabled":"false"}}}"#;
     f.write(&path, raw);
     assert!(f
-        .toggle("antigravity-cli", "project", &path, "docs", false)
+        .toggle("antigravity-cli", "user", &path, "docs", false)
         .unwrap_err()
         .contains("boolean"));
     assert_eq!(std::fs::read_to_string(&path).unwrap(), raw);
@@ -546,26 +609,42 @@ fn claude_account_configs_are_listed_and_toggled_in_their_own_file() {
             None,
             &fixture.home().join("desktop.json"),
             None,
-            configs,
+            &crate::mcp::Accounts {
+                claude: configs.to_vec(),
+                codex: Vec::new(),
+            },
         )
     };
     let found = rows(&configs);
+    // The account's copy of "aside" folds into the main row, which warns that
+    // the copies differ.
+    assert!(
+        found
+            .iter()
+            .find(|row| row.name == "aside")
+            .unwrap()
+            .accounts_differ
+    );
     let account_rows: Vec<_> = found
         .iter()
         .filter(|row| Path::new(&row.config_path) == account)
         .collect();
-    assert_eq!(account_rows.len(), 2);
+    assert_eq!(account_rows.len(), 1);
     assert!(account_rows
         .iter()
         .all(|row| row.provider == "claude" && row.scope == "user"));
-    // Fork (L-362): user-scope servers switch on and off in MonoCode's list.
-    for (name, on) in [("aside", true), ("aside-cu", true), ("aside-cu", false)] {
+    // Fork (L-517): an account's own server switches in that account's settings.
+    let accounts = crate::mcp::Accounts {
+        claude: configs.clone(),
+        codex: Vec::new(),
+    };
+    for (name, on) in [("aside-cu", true), ("aside-cu", false)] {
         set_enabled(
             &fixture.home(),
             &fixture.project(),
             None,
             None,
-            &configs,
+            &accounts,
             "claude",
             "user",
             &configs[0].to_string_lossy(),
@@ -575,14 +654,11 @@ fn claude_account_configs_are_listed_and_toggled_in_their_own_file() {
         .unwrap();
     }
     assert_eq!(
-        crate::mcp::on_demand::on_list(&fixture.home(), &fixture.project()),
-        ["aside"]
+        read_json(&account.with_file_name("settings.json")).unwrap()["deniedMcpServers"],
+        serde_json::json!([{"serverName":"aside-cu"}])
     );
+    assert!(!fixture.home().join(".claude/settings.json").exists());
     assert!(read_json(&account).unwrap().get("projects").is_none());
-    assert!(read_json(&fixture.home().join(".claude.json"))
-        .unwrap()
-        .get("projects")
-        .is_none());
     let found = rows(&configs);
     let enabled = |path: &Path, name: &str| {
         found
@@ -592,6 +668,5 @@ fn claude_account_configs_are_listed_and_toggled_in_their_own_file() {
             .enabled
     };
     assert!(!enabled(&account, "aside-cu"));
-    assert!(enabled(&account, "aside"));
     assert!(enabled(&fixture.home().join(".claude.json"), "aside"));
 }

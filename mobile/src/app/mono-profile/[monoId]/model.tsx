@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 
 import { ModelList } from "@/features/models/ModelPicker";
@@ -25,9 +25,6 @@ export default function MonoModelScreen() {
         projectId=""
         sessionId={monoConversationId(monoId)}
         query={query}
-        onOpenOptions={() =>
-          router.push({ pathname: "/mono-profile/[monoId]/model-options", params: { monoId } })
-        }
       />
     </>
   );

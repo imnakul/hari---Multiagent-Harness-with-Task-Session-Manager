@@ -53,9 +53,12 @@ export function useShareUnseen(): boolean {
 
   useEffect(() => {
     load();
-    const changes = listen(SHARE_CHANGE_EVENT, load);
+    const changes = listen(SHARE_CHANGE_EVENT, load).catch((reason: unknown) => {
+      console.warn("Share: could not listen for changes", reason);
+      return undefined;
+    });
     return () => {
-      void changes.then((unlisten) => unlisten());
+      void changes.then((unlisten) => unlisten?.());
     };
   }, [load]);
 

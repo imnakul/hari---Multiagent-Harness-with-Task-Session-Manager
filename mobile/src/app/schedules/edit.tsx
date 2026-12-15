@@ -1,15 +1,18 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useMemo, useState } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { useMemo, useState, type ReactNode } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useConnection } from "@/features/connection/ConnectionProvider";
-import { HeaderButton } from "@/features/files/codeScreen";
 import { useSessionChoice } from "@/features/models/sessionChoice";
 import { type ScheduleInput } from "@/features/schedules/scheduleModel";
 import { saveSchedule, schedulesFor } from "@/features/schedules/scheduleStore";
-import { SettingsPage } from "@/features/settings/SettingsUI";
 import { ChoiceMenu, type MenuAction } from "@/ui/ChoiceMenu";
+import { CircleButton } from "@/ui/CircleButton";
+import { RouteGlassSheet } from "@/ui/GlassSheet";
 import { Icon, type IconName } from "@/ui/Icon";
+import { showNotice } from "@/ui/notices";
 import { radii, themedStyles, useColors, withAlpha } from "@/ui/theme";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -49,6 +52,11 @@ const hourLabel = (hour: number) =>
  * project, a new chat (with its model) or an existing one, the day and time,
  * and the prompt. Saved on the computer when it answers, else queued with the
  * phone's alarm set either way.
+ *
+ * Fork (Hari, L-508): in the app's glass bottom sheet, over the list, not a
+ * page of its own: it opens part way and drags up (or rises with the
+ * keyboard) to near the top; dragged down or Back, it slides away. Save is
+ * at its top right too, so it stays in reach above the keyboard.
  */
 export default function ScheduleEditScreen() {
   const styles = useStyles();
@@ -169,8 +177,9 @@ export default function ScheduleEditScreen() {
     try {
       const outcome = await saveSchedule(fingerprint, command, schedule, connected);
       router.back();
+      // Fork (Hari, L-506): the app's notice, not a black Android alert.
       if (outcome === "queued")
-        Alert.alert(
+        showNotice(
           "Saved on this phone",
           "Your computer isn’t reachable now. Hari sends this to it when it is, or wakes it at the set time.",
         );
@@ -183,31 +192,34 @@ export default function ScheduleEditScreen() {
 
   if (id && !existing) {
     return (
-      <SettingsPage>
-        <Stack.Screen options={{ title: "Edit schedule" }} />
+      <FormSheet title="Edit schedule">
         <Text style={styles.empty}>This schedule is gone. It may have been deleted on your computer.</Text>
-      </SettingsPage>
+      </FormSheet>
     );
   }
   if (existing && existing.status !== "waiting") {
     return (
-      <SettingsPage>
-        <Stack.Screen options={{ title: "Edit schedule" }} />
+      <FormSheet title="Edit schedule">
         <Text style={styles.empty}>This schedule has already run, so it can’t be changed.</Text>
-      </SettingsPage>
+      </FormSheet>
     );
   }
 
   return (
-    <SettingsPage>
-      <Stack.Screen
-        options={{
-          title: existing ? "Edit schedule" : "Schedule a prompt",
-          headerRight: () => (
-            <HeaderButton icon="check" label="Save" round onPress={() => void save()} />
-          ),
-        }}
-      />
+    <FormSheet
+      title={existing ? "Edit schedule" : "Schedule a prompt"}
+      accessory={
+        catalog.projects.length ? (
+          <CircleButton
+            icon="check"
+            label={existing ? "Save changes" : "Schedule"}
+            size={40}
+            on
+            onPress={() => void save()}
+          />
+        ) : null
+      }
+    >
       {!catalog.projects.length ? (
         <Text style={styles.empty}>Add a project in Settings → Workspace to schedule a prompt for it.</Text>
       ) : (
@@ -274,11 +286,29 @@ export default function ScheduleEditScreen() {
           </Text>
         </View>
       )}
-    </SettingsPage>
+    </FormSheet>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** The form's sheet and its scroll, which keeps the focused field above the keyboard. */
+function FormSheet({ title, accessory, children }: { title: string; accessory?: ReactNode; children: ReactNode }) {
+  const styles = useStyles();
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <RouteGlassSheet title={title} closeLabel="Close" accessory={accessory} expandable>
+      <KeyboardAwareScrollView
+        bottomOffset={24}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottom + 24 }]}
+      >
+        {children}
+      </KeyboardAwareScrollView>
+    </RouteGlassSheet>
+  );
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
   const styles = useStyles();
   return (
     <View style={styles.field}>
@@ -313,7 +343,8 @@ function Choice({
 }
 
 const useStyles = themedStyles((colors) => ({
-  form: { gap: 16, paddingHorizontal: 4 },
+  scroll: { paddingHorizontal: 20, paddingTop: 4 },
+  form: { gap: 16 },
   field: { gap: 6 },
   label: { color: colors.muted, fontSize: 13, fontWeight: "600" },
   chip: {

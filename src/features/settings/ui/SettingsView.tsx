@@ -956,7 +956,7 @@ export function SettingsView({
               {section === "keybindings" ? <KeybindingsPage /> : null}
               {section === "monos" ? <MonosPage /> : null}
               {section === "mcp" ? (
-                <McpSettings cwd={cwd} recents={recents} />
+                <McpSettings cwd={cwd} />
               ) : null}
               {section === "providers" ? (
                 <ProvidersPage cwd={cwd} recents={recents} />

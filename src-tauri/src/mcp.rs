@@ -8,8 +8,68 @@ use crate::dirs_home;
 use crate::fs::expand_home;
 
 pub(crate) mod controls;
+pub(crate) mod global;
 pub(crate) mod library;
-pub(crate) mod on_demand;
+
+/// Fork (L-517): the MonoCode accounts of each app. Claude: each account's
+/// `.claude.json` that exists. Codex: each account's `config.toml`, which may
+/// not exist yet (syncing creates it).
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Accounts {
+    pub claude: Vec<PathBuf>,
+    pub codex: Vec<PathBuf>,
+}
+
+pub(crate) fn accounts(app: &AppHandle) -> Accounts {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map(|dir| dir.join("provider-accounts"));
+    Accounts {
+        claude: claude_account_configs(app),
+        codex: dir
+            .map(|dir| codex_account_configs_in(&dir.join("codex")))
+            .unwrap_or_default(),
+    }
+}
+
+fn codex_account_configs_in(accounts: &Path) -> Vec<PathBuf> {
+    let mut configs: Vec<PathBuf> = std::fs::read_dir(accounts)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.path().is_dir())
+        .map(|entry| entry.path().join("config.toml"))
+        .collect();
+    configs.sort();
+    configs
+}
+
+pub(crate) fn codex_home_env() -> Option<PathBuf> {
+    std::env::var_os("CODEX_HOME")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
+pub(crate) fn opencode_config_env() -> Option<PathBuf> {
+    std::env::var_os("OPENCODE_CONFIG").map(PathBuf::from)
+}
+
+/// `discover` with the paths the environment sets.
+pub(crate) fn discover_with_env(
+    home: &Path,
+    project: &Path,
+    accounts: &Accounts,
+) -> Vec<McpConnection> {
+    discover(
+        home,
+        project,
+        codex_home_env().as_deref(),
+        &claude_desktop_config(home),
+        opencode_config_env().as_deref(),
+        accounts,
+    )
+}
 
 /// Fork (L-272): the `.claude.json` of every MonoCode Claude account
 /// (`<app data>/provider-accounts/claude/<id>/`). Chats on those accounts run
@@ -496,25 +556,28 @@ pub struct McpConnection {
     config_path: String,
     transport: String,
     enabled: bool,
+    /// Fork (L-517): a MonoCode account holds a different copy (or none).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    accounts_differ: bool,
 }
 
 #[tauri::command]
 pub async fn mcp_discover(app: AppHandle, cwd: String) -> Result<Vec<McpConnection>, String> {
-    let claude_accounts = claude_account_configs(&app);
+    let accounts = accounts(&app);
     tauri::async_runtime::spawn_blocking(move || {
-        let home = dirs_home().ok_or("Home directory not found")?;
-        let project = expand_home(&cwd);
-        let codex_home = std::env::var_os("CODEX_HOME").map(PathBuf::from);
-        let desktop_config = claude_desktop_config(Path::new(&home));
-        let opencode_config = std::env::var_os("OPENCODE_CONFIG").map(PathBuf::from);
-        Ok(discover(
-            Path::new(&home),
-            &project,
-            codex_home.as_deref(),
-            &desktop_config,
-            opencode_config.as_deref(),
-            &claude_accounts,
-        ))
+        let home = PathBuf::from(dirs_home().ok_or("Home directory not found")?);
+        let project = if cwd.trim().is_empty() {
+            home.clone()
+        } else {
+            expand_home(&cwd)
+        };
+        let claude_configs: Vec<PathBuf> = std::iter::once(home.join(".claude.json"))
+            .chain(accounts.claude.iter().cloned())
+            .collect();
+        if let Err(error) = global::migrate_once(&home, &claude_configs) {
+            eprintln!("[mcp] one-time move to global switches failed: {error}");
+        }
+        Ok(discover_with_env(&home, &project, &accounts))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -526,8 +589,9 @@ fn discover(
     codex_home_override: Option<&Path>,
     desktop_config: &Path,
     opencode_config: Option<&Path>,
-    claude_accounts: &[PathBuf],
+    accounts: &Accounts,
 ) -> Vec<McpConnection> {
+    let claude_accounts = accounts.claude.as_slice();
     let mut connections = Vec::new();
     let claude = home.join(".claude.json");
     for path in std::iter::once(&claude).chain(claude_accounts) {
@@ -578,15 +642,11 @@ fn discover(
         "mcpServers",
     );
 
-    let codex_home = codex_home_override
-        .map(Path::to_path_buf)
-        .unwrap_or_else(|| home.join(".codex"));
-    add_toml_file(
-        &mut connections,
-        "codex",
-        "user",
-        &codex_home.join("config.toml"),
-    );
+    let codex_main = controls::codex_main(home, codex_home_override);
+    add_toml_file(&mut connections, "codex", "user", &codex_main);
+    for account in &accounts.codex {
+        add_toml_file(&mut connections, "codex", "user", account);
+    }
 
     for file in ["opencode.json", "opencode.jsonc"] {
         add_json_file(
@@ -653,13 +713,20 @@ fn discover(
             &b.config_path,
         ))
     });
+    let claude_main = home.join(".claude.json");
     for connection in &mut connections {
         if connection.provider != "claude" {
             continue;
         }
-        // Claude's native disable choice applies to a server name in the
-        // selected project, independently of its config scope. An account's
-        // own rows follow that account's file; the rest follow ~/.claude.json.
+        if connection.scope == "user" {
+            // Fork (L-517): a Claude user server is off when the settings
+            // beside its file deny it, in every project.
+            let settings = global::claude_settings_for(home, Path::new(&connection.config_path));
+            connection.enabled = !global::claude_denied(&settings).contains(&connection.name);
+            continue;
+        }
+        // Servers defined for one project follow Claude's own per-project
+        // off list. An account's own rows follow that account's file.
         let source = claude_disable_source(&claude, claude_accounts, &connection.config_path);
         if let Some(config) = read_json(source) {
             let key = controls::claude_project_key(&config, project);
@@ -675,16 +742,38 @@ fn discover(
             }
         }
     }
-    // Fork (L-362): Claude's own servers stay off until switched on here.
-    let on = on_demand::on_list(home, project);
-    // Fork (L-473): a Codex server switched off for this project.
-    let codex_off = on_demand::off_list(home, project, "codex");
-    for connection in &mut connections {
-        if connection.provider == "claude" && connection.scope == "user" {
-            connection.enabled = connection.enabled && on.contains(&connection.name);
+    // Fork (L-517): an account's copy of a main server is not its own row; the
+    // main row says when the copies differ.
+    let is_main = |row: &McpConnection| {
+        let path = Path::new(&row.config_path);
+        match row.provider.as_str() {
+            "claude" => path == claude_main,
+            "codex" => path == codex_main,
+            _ => true,
         }
-        if connection.provider == "codex" && codex_off.contains(&connection.name) {
-            connection.enabled = false;
+    };
+    let main_names: std::collections::HashSet<(String, String)> = connections
+        .iter()
+        .filter(|row| row.scope == "user" && is_main(row))
+        .map(|row| (row.provider.clone(), row.name.clone()))
+        .collect();
+    connections.retain(|row| {
+        row.scope != "user"
+            || is_main(row)
+            || !main_names.contains(&(row.provider.clone(), row.name.clone()))
+    });
+    for row in &mut connections {
+        if row.scope == "user"
+            && matches!(row.provider.as_str(), "claude" | "codex")
+            && is_main(row)
+        {
+            row.accounts_differ = global::accounts_differ(
+                home,
+                accounts,
+                &row.provider,
+                Path::new(&row.config_path),
+                &row.name,
+            );
         }
     }
     connections
@@ -756,6 +845,7 @@ fn add_json_servers(
                 || (!is_antigravity(provider)
                     && config.get("enabled").and_then(Value::as_bool) != Some(false)
                     && config.get("disabled").and_then(Value::as_bool) != Some(true)),
+            accounts_differ: false,
         });
     }
 }
@@ -783,6 +873,7 @@ fn add_toml_file(connections: &mut Vec<McpConnection>, provider: &str, scope: &s
             }
             .into(),
             enabled: entry.get("enabled").and_then(toml::Value::as_bool) != Some(false),
+            accounts_differ: false,
         });
     }
 }
@@ -1281,7 +1372,7 @@ mod tests {
         let codex_config: toml::Value = toml::from_str(&codex_raw).unwrap();
         assert!(codex_config.get("mcp_servers").is_some());
         std::fs::write(home.join(".config/opencode/opencode.jsonc"), "{\"mcp\": {\"servers\": {\"four\": {\"type\": \"remote\", \"url\": \"https://example.com\",},},}}").unwrap();
-        let found = discover(&home, &project, None, &desktop, None, &[]);
+        let found = discover(&home, &project, None, &desktop, None, &Accounts::default());
         let names: Vec<_> = found
             .iter()
             .map(|entry| (entry.provider.as_str(), entry.name.as_str()))
@@ -1408,7 +1499,14 @@ mod tests {
             r#"{"mcpServers":{"servers":{"command":"npx"},"docs":{"command":"node"}}}"#,
         )
         .unwrap();
-        let found = discover(&root, &project, None, &root.join("desktop.json"), None, &[]);
+        let found = discover(
+            &root,
+            &project,
+            None,
+            &root.join("desktop.json"),
+            None,
+            &Accounts::default(),
+        );
         assert_eq!(found.len(), 2);
         assert!(found.iter().all(|server| server.scope == "user"));
         assert!(found.iter().any(|server| server.name == "servers"));

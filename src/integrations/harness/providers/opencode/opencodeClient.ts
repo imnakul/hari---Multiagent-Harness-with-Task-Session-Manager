@@ -93,6 +93,15 @@ export class OpenCodeClient {
     return normalized;
   }
 
+  /** Fork (L-517): connect or disconnect one MCP server on the running server. */
+  async setMcpConnected(name: string, connected: boolean): Promise<void> {
+    await this.request<unknown>(
+      "POST",
+      this.path(`/mcp/${enc(name)}/${connected ? "connect" : "disconnect"}`),
+      { timeoutMs: 15_000 },
+    );
+  }
+
   async getMessages(sessionID: string): Promise<OpenCodeMessage[]> {
     const messages = await this.request<unknown[]>(
       "GET",

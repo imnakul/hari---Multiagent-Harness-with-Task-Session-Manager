@@ -58,6 +58,18 @@ describe("a file named outside the chat's project (L-369)", () => {
     expect(list).not.toHaveBeenCalledWith(parent);
   });
 
+  it("opens a file outside the project that exists, not a same-named one inside it (L-515)", async () => {
+    const global = "C:/Users/me/AppData/Roaming/claude/CLAUDE.md";
+    stat.mockImplementation(async (paths) =>
+      paths.map((path) => ({ path, mtimeMs: path === global ? 1 : null })),
+    );
+    list.mockImplementation(async () => [
+      file(teacher, "Backup/CLAUDE.md"),
+      file(teacher, "landing-page/CLAUDE.md"),
+    ]);
+    await expect(resolveOpenablePath(teacher, global)).resolves.toBe(global);
+  });
+
   it("falls back to the joined path when nothing is found", async () => {
     await expect(resolveOpenablePath(teacher, "NOWHERE.md")).resolves.toBe(`${teacher}/NOWHERE.md`);
   });

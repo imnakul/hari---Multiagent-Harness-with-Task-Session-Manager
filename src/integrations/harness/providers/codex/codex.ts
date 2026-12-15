@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import { TurnNotReadyError } from "../../core/types";
 import { finiteCount, type UsageMeasurement, type UsageScope } from "../../../../features/debug-inspector/model/trace";
 import { nativeModelId } from "../../../../features/sessions/model/models";
@@ -126,8 +125,6 @@ type Live = {
   /** Thread-level network policy used when this app-server opened the thread. */
   controlsAgents: boolean;
   ephemeral: boolean;
-  /** Fork (L-473): MCP servers this app-server was started without (off for this project). */
-  mcpOff: string[];
   codexStore?: "mono";
   runtimeMode: RuntimeMode;
   planning: boolean;
@@ -600,34 +597,23 @@ export function hasLiveCodexSession(
   );
 }
 
-const offListByCwd = new Map<string, Promise<string[]>>();
-
-/** Fork (L-473): a server was switched on or off; the next message reads the list again. */
-export function forgetMcpOffLists(): void {
-  offListByCwd.clear();
-}
-
-/** Server names are TOML bare keys in `-c mcp_servers.<name>.enabled=false`. */
-const MCP_NAME = /^[A-Za-z0-9_-]+$/;
-
-/** MCP servers switched off for this project; a failed read must not block a chat. */
-function codexOffList(cwd: string): Promise<string[]> {
-  let list = offListByCwd.get(cwd);
-  if (!list) {
-    list = Promise.resolve(invoke<unknown>("mcp_project_off_list", { cwd, provider: "codex" }))
-      .then((names) =>
-        Array.isArray(names)
-          ? names.filter((name): name is string => typeof name === "string" && MCP_NAME.test(name)).sort()
-          : [],
-      )
-      .catch(() => []);
-    offListByCwd.set(cwd, list);
-  }
-  return list;
-}
-
-function sameNames(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((name, index) => name === b[index]);
+/**
+ * Fork (L-517): Settings → MCP changed config.toml. Ask every running Codex
+ * app-server to read its MCP servers again, so the change applies without a
+ * new session. A server that fails keeps its old list until it restarts.
+ */
+export async function reloadCodexMcpServers(): Promise<{
+  reloaded: number;
+  failed: number;
+}> {
+  const running = [...liveByThread.values()].filter(
+    (live) => !live.rpc.isClosed,
+  );
+  const results = await Promise.allSettled(
+    running.map((live) => live.rpc.request("config/mcpServer/reload", {})),
+  );
+  const failed = results.filter((result) => result.status === "rejected").length;
+  return { reloaded: results.length - failed, failed };
 }
 
 async function ensureLive(input: HarnessSessionInput): Promise<Live> {
@@ -674,7 +660,6 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
       input.providerAccountId,
     );
   const controlsAgents = input.controlsAgents === true;
-  const mcpOff = await codexOffList(input.cwd);
   // An exact native resume must never degrade into a new ephemeral thread.
   const ephemeral = nativeId
     ? false
@@ -695,11 +680,7 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
     ) &&
     existing.controlsAgents === controlsAgents &&
     existing.ephemeral === ephemeral &&
-    existing.codexStore === codexStore &&
-    // A switch never interrupts a turn: it applies at the next message.
-    (existing.activeTurnId !== null ||
-      existing.turnDone !== null ||
-      sameNames(existing.mcpOff, mcpOff))
+    existing.codexStore === codexStore
   ) {
     existing.onEvent = input.onEvent;
     return existing;
@@ -836,10 +817,7 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
   await spawnChild(
     input.sessionId,
     path,
-    [
-      ...mcpOff.flatMap((name) => ["-c", `mcp_servers.${name}.enabled=false`]),
-      "app-server",
-    ],
+    ["app-server"],
     input.cwd,
     {
       provider: "codex",
@@ -987,7 +965,6 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
       providerAccountId: input.providerAccountId,
       controlsAgents,
       ephemeral,
-      mcpOff,
       codexStore,
       runtimeMode: input.runtimeMode,
       planning: input.intent === "plan",
@@ -2210,7 +2187,6 @@ export function __codexTestReset(): void {
   mcpGrantsByThread.clear();
   mcpServerGrantsByThread.clear();
   cancelledThreads.clear();
-  offListByCwd.clear();
 }
 
 export function __codexTestResumeMap(): Map<string, Resume> {

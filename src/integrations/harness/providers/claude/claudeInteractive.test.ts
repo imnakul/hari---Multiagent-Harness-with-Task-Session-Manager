@@ -5,6 +5,7 @@ import {
   type HarnessEvent,
 } from "../../core/types";
 import { appendUser, applyHarnessEvent, stopStreaming } from "../../core/apply";
+import { noteClaudeMcpChanged } from "./claudeMcpGeneration";
 import { newSession } from "../../../../features/sessions/model/session";
 
 const mocks = vi.hoisted(() => ({
@@ -932,6 +933,23 @@ describe("interactive turn delivery", () => {
       calls.lastIndexOf("claude_interactive_start"),
     );
   });
+  it("restarts on the same conversation after MCP servers change", async () => {
+    const first = sendInteractiveClaude(input());
+    await waitFor(() => onAccepted.mock.calls.length === 1);
+    finish();
+    await vi.advanceTimersByTimeAsync(1000);
+    await first;
+    const nativeId = mocks.starts[0].nativeId;
+    noteClaudeMcpChanged();
+    const second = sendInteractiveClaude(input());
+    await waitFor(() => onAccepted.mock.calls.length === 2);
+    finish();
+    await vi.advanceTimersByTimeAsync(1000);
+    await second;
+    expect(mocks.starts).toHaveLength(2);
+    expect(mocks.starts[1]).toMatchObject({ resume: true, nativeId });
+    expect(mocks.sends).toEqual([]);
+  });
   it("fails remote/headless mode before launching a local process", async () => {
     mocks.headless.mockReturnValue(true);
     await expect(sendInteractiveClaude(input())).rejects.toThrow(
@@ -1583,6 +1601,56 @@ describe("interactive observation and parking", () => {
     finish();
     await vi.advanceTimersByTimeAsync(1000);
     await next.catch(() => undefined);
+  });
+  it("stops waiting on a subagent the Stop snapshot no longer lists (L-516)", async () => {
+    await idle();
+    hook("SubagentStart", { agent_id: "wf1" });
+    await vi.advanceTimersByTimeAsync(1600);
+    const stops = () =>
+      mocks.invoke.mock.calls.filter(([cmd]) => cmd === "claude_interactive_stop").length;
+    const before = stops();
+    // The subagent was stopped, so Claude never sends its SubagentStop; the
+    // snapshot on the next Stop is what says it is gone.
+    finish();
+    await vi.advanceTimersByTimeAsync(1600);
+    const turn = sendInteractiveClaude(input({ model: "claude:opus-5-5", text: "after the stop" }));
+    await waitFor(() => mocks.starts.length === 2);
+    expect(stops()).toBe(before + 1);
+    expect(mocks.starts[1].model).toContain("opus");
+    expect(events.some((event) => event.type === "status" && event.text.includes("background"))).toBe(false);
+    finish();
+    await vi.advanceTimersByTimeAsync(1000);
+    await turn.catch(() => undefined);
+  });
+  it("keeps waiting on a subagent the Stop snapshot still lists as running (L-516)", async () => {
+    await idle();
+    hook("SubagentStart", { agent_id: "wf2" });
+    hook("Stop", {
+      background_tasks: [{ id: "wf2", type: "subagent", status: "running", description: "review:bugs" }],
+      session_crons: [],
+    });
+    await vi.advanceTimersByTimeAsync(1600);
+    const stops = () =>
+      mocks.invoke.mock.calls.filter(([cmd]) => cmd === "claude_interactive_stop").length;
+    const before = stops();
+    const turn = sendInteractiveClaude(input({ model: "claude:opus-5-5", text: "while it runs" }));
+    await waitFor(() => onAccepted.mock.calls.length === 2);
+    hook("Stop", {
+      background_tasks: [{ id: "wf2", type: "subagent", status: "running", description: "review:bugs" }],
+      session_crons: [],
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    await turn;
+    expect(stops()).toBe(before);
+    expect(
+      events.some((event) => event.type === "status" && event.text.includes("review:bugs")),
+    ).toBe(true);
+    hook("SubagentStop", { agent_id: "wf2" });
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(events.filter((e) => e.type === "background.updated").at(-1)).toEqual({
+      type: "background.updated",
+      tasks: [],
+    });
   });
   it("rejects a historical fork before launch so the existing copied-context fallback can run", async () => {
     await expect(

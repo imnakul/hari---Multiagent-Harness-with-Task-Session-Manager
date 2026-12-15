@@ -164,10 +164,13 @@ export function BackdropWindow({
   layer,
   right,
   bottom,
+  blur,
 }: {
   layer: BackdropLayer;
   right: number;
   bottom: number;
+  /** Fork (Hari, L-508): at least this soft, whatever the wallpaper's own setting. */
+  blur?: number;
 }) {
   const frame = useSafeAreaFrame();
   return (
@@ -175,7 +178,7 @@ export function BackdropWindow({
       pointerEvents="none"
       style={[styles.window, { right: -right, bottom: -bottom, width: frame.width, height: frame.height }]}
     >
-      <BackdropImage layer={layer} />
+      <BackdropImage layer={blur === undefined ? layer : { ...layer, blur: Math.max(layer.blur, blur) }} />
     </View>
   );
 }

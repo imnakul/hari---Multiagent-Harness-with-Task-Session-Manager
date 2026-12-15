@@ -9,6 +9,11 @@ const labels = vi.hoisted(() => new Map<string, string>());
 vi.mock("./useSessionMetadata", () => ({
   useSessionLabel: (id: string | null | undefined) => (id ? (labels.get(id) ?? null) : null),
 }));
+const accounts = vi.hoisted(() => new Map<string, string>());
+vi.mock("./useCompactModelLabels", () => ({
+  useSessionAccountLabel: (session: { providerAccountId?: string }) =>
+    session.providerAccountId ? (accounts.get(session.providerAccountId) ?? null) : null,
+}));
 
 let container: HTMLDivElement;
 let root: Root;
@@ -52,6 +57,7 @@ beforeEach(() => {
 
 afterEach(() => {
   labels.clear();
+  accounts.clear();
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
@@ -278,6 +284,50 @@ describe("LiveAgentsPreview (L-482)", () => {
     const liveRegion = container.querySelector('[aria-live="polite"]')!;
     expect(liveRegion.textContent).toBe("2 working agents");
     expect(container.querySelector("[role=status]")).toBeNull();
+  });
+
+  it("shows the model, effort and account a run uses (L-514)", () => {
+    accounts.set("acct-work", "work");
+    render({
+      agents: [
+        agent("a", "/repo/a", { model: "Claude Opus 5.5", effort: "High", providerAccountId: "acct-work" }),
+        agent("b", "/repo/b", { model: "GPT-5.5", providerAccountId: "acct-solo" }),
+      ],
+      ...plain,
+    });
+    const overlay = openPanel();
+    const card = overlay.querySelector<HTMLButtonElement>('[data-live-agent-card="a"]')!;
+    expect(card.querySelector("[data-live-agent-run]")!.textContent).toBe("Claude Opus 5.5 · High · work");
+    expect(card.getAttribute("aria-label")).toContain("Claude Opus 5.5 · High · work");
+    expect(card.textContent).toContain("a");
+    // One account for the provider: no account name, no stray separator.
+    const solo = overlay.querySelector<HTMLButtonElement>('[data-live-agent-card="b"]')!;
+    expect(solo.querySelector("[data-live-agent-run]")!.textContent).toBe("GPT-5.5");
+  });
+
+  it("folds onto the Working row itself, not a strip beside it (L-514)", () => {
+    const row = new DOMRect(8, 600, 232, 32);
+    const rects = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.matches("[data-live-agents-open]") ? row : new DOMRect();
+      });
+    render({ agents: [agent("a", "/repo/a")], ...plain });
+    const frame = openPanel();
+    rects.mockRestore();
+    // Before its first frames the panel is folded; that is also where it ends on close.
+    const match = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+), ([\d.]+)\)/.exec(
+      frame.style.transform,
+    );
+    expect(match, frame.style.transform).not.toBeNull();
+    const [tx, ty, sx, sy] = match!.slice(1).map(Number);
+    const left = parseFloat(frame.style.left);
+    const top = window.innerHeight - parseFloat(frame.style.bottom) - parseFloat(frame.style.height);
+    expect(frame.style.transformOrigin).toBe("0 0");
+    expect(left + tx).toBeCloseTo(row.left);
+    expect(top + ty).toBeCloseTo(row.top);
+    expect(parseFloat(frame.style.width) * sx).toBeCloseTo(row.width);
+    expect(parseFloat(frame.style.height) * sy).toBeCloseTo(row.height);
   });
 
   it("renders nothing without agents", () => {

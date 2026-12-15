@@ -405,10 +405,25 @@ mod tests {
             pick_background(&squash("expo start --port 8081"), 100, &ids, &rows, lines),
             Some(101)
         );
-        assert_eq!(pick_background(&squash("npm run dev"), 100, &ids, &rows, lines), None);
+        assert_eq!(
+            pick_background(&squash("npm run dev"), 100, &ids, &rows, lines),
+            None
+        );
         // Two separate matches are ambiguous: the app asks Claude instead.
-        let twin = |pid: u32| Some(if pid == 101 || pid == 103 { "npm run dev" } else { "x" }.into());
-        assert_eq!(pick_background(&squash("npm run dev"), 100, &ids, &rows, twin), None);
+        let twin = |pid: u32| {
+            Some(
+                if pid == 101 || pid == 103 {
+                    "npm run dev"
+                } else {
+                    "x"
+                }
+                .into(),
+            )
+        };
+        assert_eq!(
+            pick_background(&squash("npm run dev"), 100, &ids, &rows, twin),
+            None
+        );
     }
     fn sample(pid: u32, parent: u32, birth: u64) -> Sample {
         Sample {

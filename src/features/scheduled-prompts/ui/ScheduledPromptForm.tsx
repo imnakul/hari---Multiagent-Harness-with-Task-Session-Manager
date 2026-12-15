@@ -163,9 +163,10 @@ export function ScheduledPromptForm({
 
   return (
     <Modal title={schedule ? "Edit scheduled prompt" : "Schedule a prompt"} size="md" onClose={onClose}>
+      {/* The Modal pads only its header; the body lines up with it (px-4). */}
       <form
         noValidate
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-4 px-4 pb-4 pt-3"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();

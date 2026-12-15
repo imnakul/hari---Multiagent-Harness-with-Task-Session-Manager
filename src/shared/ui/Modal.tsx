@@ -1,6 +1,14 @@
 import { NativePopupHost } from "./NativePopupHost";
 import { X } from "./icons";
-import { useContext, useEffect, useId, useRef, type ReactNode } from "react";
+import {
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import { useLockOverscroll } from "../hooks/useLockOverscroll";
 import { LAYER } from "../lib/layers";
@@ -38,9 +46,17 @@ type Props = {
   fitViewport?: boolean;
   /**
    * "composer": the floating Quick Composer's lighter glass (its tint, a light
-   * scrim) for composer-like dialogs; "default" keeps the standard dialog fill.
+   * scrim) for composer-like dialogs; "panel": the Share panel’s clear glass,
+   * a blur with almost no fill, for a dialog that should read as a page over
+   * the wallpaper (fork L-526); "default" keeps the standard dialog fill.
    */
-  glass?: "default" | "composer";
+  glass?: "default" | "composer" | "panel";
+  /**
+   * Fork (L-526): centre the dialog over this element instead of the window.
+   * A page that sits beside the sidebar needs it: the dialog is portalled to
+   * the body, so window centring reads as off-centre over the page.
+   */
+  centerOn?: RefObject<HTMLElement | null>;
   children: ReactNode;
 };
 
@@ -55,6 +71,7 @@ export function ModalPanel({
   className,
   fitViewport = false,
   glass = "default",
+  centerOn,
   children,
 }: Props) {
   const popupHost = useContext(NativePopupHost);
@@ -64,9 +81,31 @@ export function ModalPanel({
   const titleId = `${uid}-title`;
   const descriptionId = description ? `${uid}-desc` : undefined;
 
+  const [centerX, setCenterX] = useState<number | null>(null);
+
   useEffect(() => {
     if (!minimalHeader) closeRef.current?.focus();
   }, [minimalHeader]);
+
+  // Fork (L-526): follow the element it centres on, so a resized sidebar or
+  // window keeps the dialog over the page rather than over the whole window.
+  useEffect(() => {
+    const target = centerOn?.current;
+    if (!target) return;
+    const measure = (): void => {
+      const box = target.getBoundingClientRect();
+      if (box.width > 0) setCenterX(box.left + box.width / 2);
+    };
+    measure();
+    const observer =
+      typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    observer?.observe(target);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [centerOn]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -93,8 +132,9 @@ export function ModalPanel({
       className={
         popupHost
           ? "relative z-[1] w-full"
-          : `absolute z-[1] left-1/2 ${fitViewport ? "top-1/2 -translate-y-1/2" : TOP[size]} ${WIDTH[size]} -translate-x-1/2`
+          : `absolute z-[1] ${centerX === null ? "left-1/2" : ""} ${fitViewport ? "top-1/2 -translate-y-1/2" : TOP[size]} ${WIDTH[size]} -translate-x-1/2`
       }
+      style={centerX === null ? undefined : { left: centerX }}
     >
       <div
         role="dialog"
@@ -108,7 +148,9 @@ export function ModalPanel({
           className={
             glass === "composer"
               ? "modal-surface-composer"
-              : "modal-surface bg-background-base dark:bg-background-base/55"
+              : glass === "panel"
+                ? "modal-surface-panel"
+                : "modal-surface bg-background-base dark:bg-background-base/55"
           }
         />
         <div className="modal-panel relative z-[1] flex min-h-0 flex-1 flex-col">
@@ -167,7 +209,7 @@ export function Modal(props: Props) {
   return createPortal(
     <div className="fixed inset-0" style={{ zIndex: LAYER.dialog }}>
       <div
-        className={`modal-backdrop absolute inset-0 z-0 ${props.glass === "composer" ? "dialog-scrim-composer" : "dialog-scrim bg-black/40"}`}
+        className={`modal-backdrop absolute inset-0 z-0 ${props.glass === undefined || props.glass === "default" ? "dialog-scrim bg-black/40" : "dialog-scrim-composer"}`}
         onMouseDown={props.onClose}
       />
       <ModalPanel {...props} />

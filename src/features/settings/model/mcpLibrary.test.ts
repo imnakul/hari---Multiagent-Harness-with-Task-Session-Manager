@@ -6,9 +6,8 @@ import {
   groupMcpConnections,
   matchesFilter,
   matchesSearch,
-  presetChanges,
+  projectFolder,
   signInKey,
-  summarizeOnHere,
   type McpLibraryRow,
 } from "./mcpLibrary";
 import { MCP_PROVIDER_LABELS } from "./mcp";
@@ -74,7 +73,7 @@ it("marks a target that cannot take the transport and a group with no file", () 
   expect(cliOnly.badges.codex).toBe("none");
 });
 
-it("is on here when any switchable row is on, and uses the file-backed row as copy source", () => {
+it("lists the apps a server is on in, and uses the file-backed row as copy source", () => {
   const [group] = groupMcpConnections(
     [
       row({ enabled: false }),
@@ -83,10 +82,12 @@ it("is on here when any switchable row is on, and uses the file-backed row as co
     ],
     new Set(),
   );
-  expect(group.enabledHere).toBe(true);
+  expect(group.onIn).toEqual(["codex"]);
   expect(copySource(group)?.provider).toBe("claude");
   const [off] = groupMcpConnections([row({ enabled: false })], new Set());
-  expect(off.enabledHere).toBe(false);
+  expect(off.onIn).toEqual([]);
+  const [differ] = groupMcpConnections([row({ accountsDiffer: true })], new Set());
+  expect(differ.warn).toBe(true);
 });
 
 it("rounds context to one decimal of thousands of tokens", () => {
@@ -97,18 +98,14 @@ it("rounds context to one decimal of thousands of tokens", () => {
 
 it("filters by state and searches name and provider", () => {
   const groups = groupMcpConnections(
-    [
-      row({ name: "a", enabled: true }),
-      row({ name: "b", enabled: false }),
-      row({ name: "c", transport: "http", status: "Needs authentication" }),
-    ],
+    [row({ name: "a", enabled: true }), row({ name: "b", enabled: false })],
     new Set(),
   );
   const names = (filter: Parameters<typeof matchesFilter>[1]) =>
     groups.filter((group) => matchesFilter(group, filter)).map((g) => g.name);
-  expect(names("on")).toEqual(["a", "c"]);
+  expect(names("all")).toEqual(["a", "b"]);
+  expect(names("on")).toEqual(["a"]);
   expect(names("off")).toEqual(["b"]);
-  expect(names("signIn")).toEqual(["c"]);
   const label = (provider: keyof typeof MCP_PROVIDER_LABELS) =>
     MCP_PROVIDER_LABELS[provider];
   expect(matchesSearch(groups[0], "A", label)).toBe(true);
@@ -116,20 +113,7 @@ it("filters by state and searches name and provider", () => {
   expect(matchesSearch(groups[0], "opencode", label)).toBe(false);
 });
 
-it("computes what a preset changes and the footer totals", () => {
-  const groups = groupMcpConnections(
-    [
-      row({ name: "a", enabled: true }),
-      row({ name: "b", enabled: false }),
-      row({ name: "c", enabled: true }),
-    ],
-    new Set(),
-  ).map((group) =>
-    group.name === "a" ? { ...group, contextChars: 8_000 } : group,
-  );
-  const changes = presetChanges(groups, { name: "Web", servers: ["b", "c"] });
-  expect(changes.turnOn.map((g) => g.name)).toEqual(["b"]);
-  expect(changes.turnOff.map((g) => g.name)).toEqual(["a"]);
-  expect(summarizeOnHere(groups)).toEqual({ count: 2, contextChars: 8_000 });
-  expect(summarizeOnHere([]).contextChars).toBeUndefined();
+it("names a project file by its folder", () => {
+  expect(projectFolder("/work/my-app/.mcp.json")).toBe("my-app");
+  expect(projectFolder("C:\\work\\my-app\\.codex\\config.toml")).toBe("my-app");
 });

@@ -3,16 +3,18 @@ import { Button, Host, HStack, Menu, Spacer } from "@expo/ui/swift-ui";
 import { useNavigation } from "expo-router";
 import { accessibilityLabel, contentShape, frame, shapes } from "@expo/ui/swift-ui/modifiers";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Keyboard, Linking, Platform, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextStyle } from "react-native";
+import { ActivityIndicator, Alert, Keyboard, Linking, Platform, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextStyle } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
   FadeOut,
   interpolate,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useKeyboardHandler } from "react-native-keyboard-controller";
 
 import { PulsingDot, useOffline } from "@/features/connection/ConnectionNotice";
 import type { Harness } from "@/features/workspace/types";
@@ -20,7 +22,8 @@ import { FileTypeIcon } from "@/features/files/FileTypeIcon";
 import { openNativeFile } from "@/features/liveUpdates/nativeLive";
 import { File } from "expo-file-system";
 import { Icon, type IconName } from "@/ui/Icon";
-import { LiquidView } from "@/ui/LiquidView";
+import { showNotice } from "@/ui/notices";
+import * as Haptics from "@/ui/haptics";
 import { themedStyles, useColors, useScheme } from "@/ui/theme";
 
 import {
@@ -30,6 +33,7 @@ import {
   merge,
   pickFiles,
   pickPhotos,
+  pickProblem,
   sendProblem,
   settle,
   takePhoto,
@@ -42,6 +46,7 @@ import { FullImageViewer } from "./MessageAttachments";
 import { DictationBar } from "./DictationBar";
 import { canDictate, insertDictation } from "./dictation";
 import { TypingPostureFocus } from "./TypingPostureFocus";
+import { ComposerGlass } from "./ComposerGlass";
 import { ProviderLogo } from "./ProviderLogo";
 import { COMPOSER_INPUT_ID } from "./SessionScreen";
 
@@ -49,6 +54,8 @@ export const COMPOSER_PLACEHOLDER = "Plan, ask, build…";
 /** Mid-turn the desktop steers with the message or queues it, as its setting says. */
 const BUSY_PLACEHOLDER = "Send a follow-up…";
 const OFFLINE_PLACEHOLDER = "Reconnecting to desktop…";
+/** Fork (Hari, L-505): a chat that keeps messages until the computer is back. */
+const QUEUE_PLACEHOLDER = "Sends when your computer reconnects…";
 
 const BUTTON = 36;
 /** Gap between the round buttons and the composer's edge. */
@@ -68,7 +75,23 @@ const BOTTOM_ROW = BUTTON + EDGE * 2;
 const INPUT_MIN = 64;
 /** A compact field's least height once it has its own row: two lines. */
 const INPUT_MIN_COMPACT = 60;
+/** The field's greatest height on the smallest phones; taller ones get a share of the screen. */
 const INPUT_MAX = 160;
+/** Fork (Hari, L-503): the share of the screen a long draft may fill, as on the desktop. */
+const INPUT_MAX_SHARE = 0.3;
+/**
+ * Fork (Hari, L-511): while the keyboard is up the card gives the chat above
+ * it room to scroll and read. The field stops at this smaller share of the
+ * screen (its words scroll inside it), the attachments tuck into a small
+ * stack on the bottom row, and a context row that only informs folds away.
+ */
+const TYPING_INPUT_SHARE = 0.16;
+const STACK_THUMB = 28;
+const STACK_OVERLAP = 10;
+/** Thumbnails in the stack; past this the last one is a "+N". */
+const STACK_SHOWN = 3;
+/** Kept beside the model for the stack: its widest, and a gap. */
+const STACK_ROOM = STACK_THUMB + (STACK_SHOWN - 1) * (STACK_THUMB - STACK_OVERLAP) + 8;
 /** Inset from the screen edges: roomier as a pill, wider as a card. */
 const MARGIN_COLLAPSED = 20;
 const MARGIN_EXPANDED = 12;
@@ -76,6 +99,8 @@ const MARGIN_EXPANDED = 12;
 // card has opened by the time the keyboard is up rather than after it.
 const MORPH = { duration: 220, easing: Easing.out(Easing.cubic) };
 const DICTATION_FADE = { duration: 180, easing: Easing.out(Easing.cubic) };
+/** Fork (Hari, L-511): the typing fold with reduced motion on. */
+const INSTANT = { duration: 0 };
 
 /**
  * The prompt field. At rest it's a single glass pill: add, the field and the
@@ -95,6 +120,7 @@ export function Composer({
   effort,
   harness,
   onSend,
+  onQueue,
   busy = false,
   onStop,
   onModelPress,
@@ -105,7 +131,15 @@ export function Composer({
   reply,
   onClearReply,
   draftKey,
+  foldContext = false,
 }: {
+  /**
+   * Fork (Hari, L-511): the context row folds away while the keyboard is up
+   * even though it holds a `workspace` line (a session's, which only
+   * informs). A plain context always folds; a new chat's workspace picker
+   * stays.
+   */
+  foldContext?: boolean;
   /** Fork (Hari, L-235): the chat whose unsent message this keeps, across leaving and coming back. */
   draftKey?: string;
   /** Only the visible route may focus its composer in response to folding. */
@@ -118,6 +152,12 @@ export function Composer({
   effort?: string;
   harness?: Harness;
   onSend: (text: string, attachments: Attachment[]) => void | Promise<void>;
+  /**
+   * Fork (Hari, L-505): while the computer can't be reached, Send hands the
+   * message here to wait for it instead of holding the draft. Without it,
+   * the draft waits in the field.
+   */
+  onQueue?: (text: string, attachments: Attachment[]) => void;
   busy?: boolean;
   onStop?: () => Promise<void>;
   /** Opens the model sheet. */
@@ -156,7 +196,16 @@ export function Composer({
   // with them; the native field has no plain "set text" call.
   const [field, setField] = useState({ key: 0, seed: initialText, focus: false });
   const measureRef = useRef<((text: string) => void) | null>(null);
+  const heightRef = useRef<((text: string) => void) | null>(null);
   const [sending, setSending] = useState(false);
+  // Fork (Hari, L-512): held by a send until the composer has redrawn without
+  // its message. The words clear at once but the files and `sending` only on
+  // that redraw, so a second tap before it (photos make the first one slow)
+  // sent the photos again without the words, as a message of its own.
+  const sendLock = useRef(false);
+  useEffect(() => {
+    if (!sending) sendLock.current = false;
+  });
   const [attachments, setAttachments] = useState<Attachment[]>(() => readDraft(draftKey).attachments);
   const keptAttachments = useRef(attachments);
   const keep = (words: string, files: Attachment[]) =>
@@ -166,6 +215,7 @@ export function Composer({
     setHasWords(next.length > 0);
     setSendableWords(next.trim().length > 0);
     measureRef.current?.(next);
+    heightRef.current?.(next);
     keep(next, keptAttachments.current);
   };
   const setFieldText = (next: string) => {
@@ -189,6 +239,8 @@ export function Composer({
   }, [attachments]);
   const preparing = attachments.some((item) => item.preparing);
   const [inputHeight, setInputHeight] = useState(INPUT_MIN);
+  const { height: windowHeight } = useWindowDimensions();
+  const inputMax = Math.max(INPUT_MAX, Math.round(windowHeight * INPUT_MAX_SHARE));
   const [dictating, setDictating] = useState(false);
   // Where dictated words go: the cursor, or the selection they replace.
   const selection = useRef({ start: 0, end: 0 });
@@ -258,8 +310,47 @@ export function Composer({
   const marginExpanded = compact ? MARGIN_COLLAPSED : MARGIN_EXPANDED;
   const expandedHeight = topRow + replyRow + strip + inputHeight + BOTTOM_ROW;
 
+  // Dictation takes over the bottom row: its buttons, and the pill's field.
+  const dictation = useSharedValue(0);
+  // Fork (Hari, L-511): 0 to 1 as the keyboard comes up, and what the card
+  // gives back by then: the rows above the field, and the field past its
+  // typing share.
+  const typing = useSharedValue(0);
+  const reduceMotion = useReducedMotion();
+  const typingMax = Math.max(INPUT_MIN + 24, Math.round(windowHeight * TYPING_INPUT_SHARE));
+  const contextFold = topRow === TOP_ROW && (foldContext || !workspace) ? TOP_ROW - TOP_BARE : 0;
+  const aboveFold = contextFold + strip;
+  const fieldFold = Math.max(0, inputHeight - typingMax);
+  useKeyboardHandler(
+    {
+      // Android reports where the keyboard is going as it starts (its slide
+      // drags on); the card glides there with the screen's own lift.
+      onStart: (event) => {
+        "worklet";
+        if (Platform.OS === "android") typing.set(withTiming(event.progress, reduceMotion ? INSTANT : MORPH));
+      },
+      onMove: (event) => {
+        "worklet";
+        if (Platform.OS !== "android") typing.set(event.progress);
+      },
+      onInteractive: (event) => {
+        "worklet";
+        typing.set(event.progress);
+      },
+      onEnd: (event) => {
+        "worklet";
+        if (Platform.OS !== "android") typing.set(event.progress);
+      },
+    },
+    [reduceMotion],
+  );
+
   const containerStyle = useAnimatedStyle(() => ({
-    height: interpolate(progress.get(), [0, 1], [COLLAPSED, expandedHeight]),
+    height: interpolate(
+      progress.get(),
+      [0, 1],
+      [COLLAPSED, expandedHeight - typing.get() * (aboveFold + fieldFold)],
+    ),
     marginHorizontal: interpolate(progress.get(), [0, 1], [MARGIN_COLLAPSED, marginExpanded]),
   }));
   // The field slides from between the pill's buttons to its own band in the card.
@@ -268,12 +359,10 @@ export function Composer({
     return {
       left: interpolate(p, [0, 1], [EDGE + BUTTON + 8, 18]),
       right: interpolate(p, [0, 1], [EDGE + BUTTON + 8, 18]),
-      top: interpolate(p, [0, 1], [EDGE - 1, topRow + replyRow + strip]),
+      top: interpolate(p, [0, 1], [EDGE - 1, topRow + replyRow + strip - typing.get() * aboveFold]),
       bottom: interpolate(p, [0, 1], [EDGE, BOTTOM_ROW]),
     };
   });
-  // Dictation takes over the bottom row: its buttons, and the pill's field.
-  const dictation = useSharedValue(0);
   // Android still hit-tests transparent views. These absolute rows overlap the
   // collapsed input, so only their children may receive touches once the card
   // has finished opening. Keep this on the UI thread with the morph (no focus
@@ -286,6 +375,35 @@ export function Composer({
         ? "box-none" as const
         : "none" as const,
     } : {}),
+  }));
+  // Fork (Hari, L-511): as expandedOnly, for a part that also goes while
+  // typing (`folds` 1) or comes only then (`folds` -1).
+  const shownWhile = (folds: number) => {
+    "worklet";
+    const t = typing.get();
+    const typed = folds > 0 ? 1 - t : folds < 0 ? t : 1;
+    const touchable = folds > 0 ? t < 0.5 : folds < 0 ? t >= 0.5 : true;
+    return {
+      opacity:
+        interpolate(progress.get(), [0.35, 1], [0, 1], "clamp") * (1 - dictation.get()) * typed,
+      ...(Platform.OS === "android" ? {
+        pointerEvents: progress.get() === 1 && dictation.get() === 0 && touchable
+          ? "box-none" as const
+          : "none" as const,
+      } : {}),
+    };
+  };
+  const contextStyle = useAnimatedStyle(() => shownWhile(contextFold ? 1 : 0));
+  const replyStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -typing.get() * contextFold }],
+  }));
+  const stripStyle = useAnimatedStyle(() => ({
+    ...shownWhile(1),
+    transform: [{ translateY: -typing.get() * contextFold }],
+  }));
+  const stackStyle = useAnimatedStyle(() => ({
+    ...shownWhile(-1),
+    transform: [{ scale: interpolate(typing.get(), [0, 1], [0.92, 1]) }],
   }));
   useEffect(() => {
     dictation.set(withTiming(dictating ? 1 : 0, DICTATION_FADE));
@@ -361,7 +479,7 @@ export function Composer({
         );
         return;
       }
-      Alert.alert("Could not attach", reason instanceof Error ? reason.message : String(reason));
+      Alert.alert("Could not attach", pickProblem(reason));
     }
   };
 
@@ -369,15 +487,26 @@ export function Composer({
   // desktop never takes it. A Mono's chat keeps the keyboard up for the next
   // message, as a messaging app; a session's card lets go of it.
   const send = async () => {
-    // The draft stays put until the desktop can take it.
-    if (!canSend || blocked || offline) return;
+    // The draft stays put until the desktop can take it, unless the chat
+    // keeps messages for it (L-505).
+    if (!canSend || blocked || (offline && !onQueue) || sendLock.current) return;
     const problem = sendProblem(attachments);
     if (problem) {
-      Alert.alert("Message not sent", problem);
+      // Fork (Hari, L-506): the app's notice, not a black Android alert.
+      showNotice("Message not sent", problem, "error");
       return;
     }
+    sendLock.current = true;
     const message = textRef.current.trim();
     const files = attachments;
+    if (offline && onQueue) {
+      onQueue(message, files);
+      setFieldText("");
+      setAttachments([]);
+      morph(false);
+      void Haptics.selectionAsync();
+      return;
+    }
     setSending(true);
     setFieldText("");
     setAttachments([]);
@@ -391,7 +520,7 @@ export function Composer({
     } catch (reason) {
       if (!textRef.current) setFieldText(message);
       setAttachments((current) => (current.length ? current : files));
-      Alert.alert("Message not sent", reason instanceof Error ? reason.message : String(reason));
+      showNotice("Message not sent", reason instanceof Error ? reason.message : String(reason), "error");
     } finally {
       setSending(false);
     }
@@ -403,12 +532,10 @@ export function Composer({
         enabled={active && !blocked && !dictating && !sending}
         onEnterTypingPosture={() => input.current?.focus()}
       />
-      <LiquidView fill row={false} borderRadius={RADIUS} style={StyleSheet.absoluteFill}>
-        <View />
-      </LiquidView>
+      <ComposerGlass radius={RADIUS} />
 
       {topRow === TOP_ROW ? (
-        <Animated.View style={[styles.contextRow, expandedOnly]}>
+        <Animated.View style={[styles.contextRow, contextStyle]}>
           <View style={styles.picker}>
             {workspace ?? (
               <Text style={styles.context} numberOfLines={1}>
@@ -420,7 +547,7 @@ export function Composer({
       ) : null}
 
       {reply ? (
-        <Animated.View style={[styles.reply, { top: topRow - 2 }, expandedOnly]}>
+        <Animated.View style={[styles.reply, { top: topRow - 2 }, expandedOnly, replyStyle]}>
           <Text style={styles.replyText} numberOfLines={1}>
             {reply.replace(/\s+/g, " ").trim()}
           </Text>
@@ -436,7 +563,7 @@ export function Composer({
       ) : null}
 
       {attachments.length > 0 ? (
-        <Animated.View style={[styles.strip, { top: topRow + replyRow }, expandedOnly]}>
+        <Animated.View style={[styles.strip, { top: topRow + replyRow }, stripStyle]}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -476,15 +603,16 @@ export function Composer({
             focused.set(false);
             if (!opens) morph(false);
           }}
-          onContentSizeChange={(event) =>
-            setInputHeight(
-              Math.min(
-                INPUT_MAX,
-                Math.max(compact ? INPUT_MIN_COMPACT : INPUT_MIN, event.nativeEvent.contentSize.height + 12),
-              ),
-            )
+          // A card's field is sized by its measure below instead.
+          onContentSizeChange={
+            compact
+              ? (event) =>
+                  setInputHeight(
+                    Math.min(inputMax, Math.max(INPUT_MIN_COMPACT, event.nativeEvent.contentSize.height + 12)),
+                  )
+              : undefined
           }
-          placeholder={offline ? OFFLINE_PLACEHOLDER : busy ? BUSY_PLACEHOLDER : COMPOSER_PLACEHOLDER}
+          placeholder={offline ? (onQueue ? QUEUE_PLACEHOLDER : OFFLINE_PLACEHOLDER) : busy ? BUSY_PLACEHOLDER : COMPOSER_PLACEHOLDER}
           placeholderTextColor={colors.muted}
           multiline
           keyboardAppearance={scheme}
@@ -535,11 +663,22 @@ export function Composer({
           style={[styles.input, styles.measure]}
           onLines={(lines) => setWraps(lines > 1)}
         />
-      ) : null}
+      ) : (
+        // Fork (Hari, L-503): the card's field takes the draft's height from
+        // its words laid out unseen at the field's width. Android reports no
+        // content size for words the field is rebuilt with (a restored draft,
+        // dictation), so a long draft stayed two lines tall beside pictures.
+        <MeasureText
+          initial={initialText}
+          setterRef={heightRef}
+          style={[styles.input, styles.measureCard]}
+          onHeight={(height) => setInputHeight(Math.min(inputMax, Math.max(INPUT_MIN, height + 4)))}
+        />
+      )}
 
       {compact ? null : (
       <Animated.View
-        style={[styles.modelChip, expandedOnly]}
+        style={[styles.modelChip, attachments.length > 0 && styles.modelBesideStack, expandedOnly]}
       >
         <Pressable
           accessibilityRole="button"
@@ -558,6 +697,12 @@ export function Composer({
       </Animated.View>
       )}
 
+      {attachments.length > 0 ? (
+        <Animated.View style={[styles.stack, stackStyle]}>
+          <AttachmentStack attachments={attachments} onPress={() => Keyboard.dismiss()} />
+        </Animated.View>
+      ) : null}
+
       <Animated.View
         pointerEvents={blocked ? "none" : "auto"}
         style={[styles.button, styles.trailing, undictated, blocked && styles.disabled]}
@@ -567,10 +712,16 @@ export function Composer({
           <RoundButton
             icon="send"
             label="Send"
-            hint={offline ? "Available once your desktop reconnects" : undefined}
+            hint={
+              offline
+                ? onQueue
+                  ? "Keeps it to send when your computer reconnects"
+                  : "Available once your desktop reconnects"
+                : undefined
+            }
             onPress={() => void send()}
             primary
-            disabled={offline}
+            disabled={offline && !onQueue}
           />
         ) : busy && onStop ? (
           <RoundButton label="Stop" onPress={() => { void onStop().catch(reason => Alert.alert("Could not stop", String(reason))); }} primary disabled={offline}>
@@ -579,7 +730,7 @@ export function Composer({
         ) : (
           <RoundButton icon="mic" label="Dictate" onPress={dictate} />
         )}
-        {offline && canSend ? (
+        {offline && canSend && !onQueue ? (
           <View pointerEvents="none" style={styles.sendStatus}>
             <PulsingDot />
           </View>
@@ -600,6 +751,50 @@ export function Composer({
 }
 
 /**
+ * Fork (Hari, L-511): the attachments while the keyboard is up, a small
+ * overlapping stack on the bottom row. A tap lets the keyboard go, and the
+ * strip, with each one's remove button, comes back.
+ */
+function AttachmentStack({
+  attachments,
+  onPress,
+}: {
+  attachments: Attachment[];
+  onPress: () => void;
+}) {
+  const styles = useStyles();
+  const colors = useColors();
+  const count = attachments.length;
+  const shown = count > STACK_SHOWN ? attachments.slice(0, STACK_SHOWN - 1) : attachments;
+  const more = count - shown.length;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={count === 1 ? "1 attachment" : `${count} attachments`}
+      accessibilityHint="Closes the keyboard to show them"
+      hitSlop={6}
+      onPress={onPress}
+      style={({ pressed }) => [styles.stackRow, pressed && styles.pressed]}
+    >
+      {shown.map((attachment, index) => (
+        <View key={attachment.id} style={[styles.stackItem, index > 0 && styles.stackOverlap]}>
+          {isImage(attachment) ? (
+            <Image source={{ uri: attachment.uri }} style={styles.stackImage} resizeMode="cover" />
+          ) : (
+            <Icon name="attachment" size={14} color={colors.muted} />
+          )}
+        </View>
+      ))}
+      {more > 0 ? (
+        <View style={[styles.stackItem, styles.stackOverlap]}>
+          <Text style={styles.stackMore}>+{more}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/**
  * Fork (Hari, L-300): lays the draft out unseen, to tell when it wraps. Holds
  * the words itself, so only this re-renders as they change.
  */
@@ -608,11 +803,13 @@ function MeasureText({
   setterRef,
   style,
   onLines,
+  onHeight,
 }: {
   initial: string;
   setterRef: { current: ((text: string) => void) | null };
   style: StyleProp<TextStyle>;
-  onLines: (lines: number) => void;
+  onLines?: (lines: number) => void;
+  onHeight?: (height: number) => void;
 }) {
   const [text, setText] = useState(initial);
   useEffect(() => {
@@ -626,7 +823,8 @@ function MeasureText({
       aria-hidden
       pointerEvents="none"
       style={style}
-      onTextLayout={(event) => onLines(event.nativeEvent.lines.length)}
+      onTextLayout={onLines ? (event) => onLines(event.nativeEvent.lines.length) : undefined}
+      onLayout={onHeight ? (event) => onHeight(event.nativeEvent.layout.height) : undefined}
     >
       {text || " "}
     </Text>
@@ -953,6 +1151,16 @@ const useStyles = themedStyles((colors) => ({
     flex: 0,
     opacity: 0,
   },
+  // The card field's band (18 from each side), a little narrower than the
+  // field so its own padding can't make it wrap a line sooner.
+  measureCard: {
+    position: "absolute",
+    top: 0,
+    left: 22,
+    right: 22,
+    flex: 0,
+    opacity: 0,
+  },
   button: {
     position: "absolute",
     bottom: EDGE,
@@ -979,6 +1187,46 @@ const useStyles = themedStyles((colors) => ({
     left: EDGE + BUTTON + 8,
     right: EDGE + BUTTON + 8,
     flexDirection: "row",
+  },
+  // Fork (Hari, L-511): the attachments' stack takes the row's end while typing.
+  modelBesideStack: {
+    right: EDGE + BUTTON + 8 + STACK_ROOM,
+  },
+  stack: {
+    position: "absolute",
+    bottom: EDGE,
+    right: EDGE + BUTTON + 8,
+    height: BUTTON,
+    justifyContent: "center",
+  },
+  stackRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  stackItem: {
+    width: STACK_THUMB,
+    height: STACK_THUMB,
+    borderRadius: 8,
+    borderCurve: "continuous",
+    borderWidth: 1.5,
+    borderColor: colors.surfaceRaised,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.fill,
+  },
+  stackOverlap: {
+    marginLeft: -STACK_OVERLAP,
+  },
+  stackImage: {
+    width: "100%",
+    height: "100%",
+  },
+  stackMore: {
+    color: colors.content,
+    fontSize: 12,
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
   },
   // Shaped like the round buttons beside it: their height, tint and full rounding.
   modelPill: {

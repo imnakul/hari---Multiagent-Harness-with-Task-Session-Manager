@@ -6,6 +6,7 @@ use serde::Serialize;
 use crate::dirs_home;
 use crate::fs::expand_home;
 
+pub(crate) mod install;
 pub(crate) mod manage;
 
 const MAX_SKILLS: usize = 5_000;
@@ -154,6 +155,10 @@ pub(crate) fn list_skills_from(
         }
     }
     if let Some(home) = home {
+        // Fork (L-520): OpenCode's real user root is `~/.config/opencode/skills`
+        // (the skills CLI's agent table and the folder OpenCode itself writes);
+        // `~/.opencode/skills` above exists only as a project-style root.
+        add_root(home.join(".config/opencode/skills"), "user", "opencode");
         add_root(home.join(".pi/agent/skills"), "user", "pi");
         add_root(home.join(".omp/agent/skills"), "user", "omp");
         // New-provider roots come after every pre-existing root so an
@@ -863,6 +868,26 @@ mod tests {
         let user_skill = skills.iter().find(|s| s.name == "grok-global").unwrap();
         assert_eq!(user_skill.source, "grok");
         assert_eq!(user_skill.scope, "user");
+    }
+
+    /// Fork (L-520), AC-6: OpenCode's real user root. The `.opencode/skills`
+    /// spelling is a project root only; it does not exist under the home folder.
+    #[test]
+    fn discovers_opencode_skills_in_its_real_user_folder() {
+        let home = tmp("home-opencode-config");
+        write_skill(
+            &home.0.join(".config/opencode/skills"),
+            "opencode-global",
+            "---\nname: opencode-global\ndescription: OpenCode user skill\n---\n",
+        );
+
+        let skills = list_skills_from(&home.0.join("project"), Some(&home.0), None);
+        let found = skills
+            .iter()
+            .find(|skill| skill.name == "opencode-global")
+            .expect("skill in ~/.config/opencode/skills");
+        assert_eq!(found.source, "opencode");
+        assert_eq!(found.scope, "user");
     }
 
     #[test]

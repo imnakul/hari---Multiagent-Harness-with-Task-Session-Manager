@@ -757,7 +757,10 @@ fn set_limit(app: &AppHandle, limit: Option<u64>) -> Result<Value, String> {
     with(|share| {
         share.limit = Some(limit);
         if let Some(path) = share.path.as_ref() {
-            let _ = std::fs::write(path.with_file_name(SETTINGS_FILE), json!({ "limit": limit }).to_string());
+            let _ = std::fs::write(
+                path.with_file_name(SETTINGS_FILE),
+                json!({ "limit": limit }).to_string(),
+            );
         }
         trim(&mut share.entries, limit);
         save(share);

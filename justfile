@@ -272,6 +272,13 @@ phone-versions:
     @"Hari:     " + (({{adb}} shell dumpsys package {{release_package}} | Select-String versionName | Select-Object -First 1) -replace '\s+', ' ')
     @"Hari Dev: " + (({{adb}} shell dumpsys package {{dev_package}} | Select-String versionName | Select-Object -First 1) -replace '\s+', ' ')
 
+# ─── Code search ─────────────────────────────────────────────────────
+
+# Re-index GitNexus code search now (keeps concept search when the index has it; 0 = no node limit, this repo is over 50,000)
+[group('code search')]
+index:
+    @$extra = @(); if ((Get-Content .gitnexus/meta.json -Raw) -match '"embeddings"\s*:\s*[1-9]') { $extra = @('--embeddings', '0') }; node .gitnexus/run.cjs analyze --index-only @extra; if ($LASTEXITCODE) { throw "Indexing failed." }
+
 # ─── Release ─────────────────────────────────────────────────────────
 
 # Show the current app version

@@ -51,6 +51,13 @@ vi.mock("react-native", () => ({
   StyleSheet: { hairlineWidth: 1 },
   Alert: { alert: vi.fn() },
 }));
+const kept = vi.hoisted(() => new Map<string, string>());
+vi.mock("expo-sqlite/kv-store", () => ({
+  default: {
+    getItemSync: (key: string) => kept.get(key) ?? null,
+    setItemSync: (key: string, value: string) => void kept.set(key, value),
+  },
+}));
 vi.mock("expo-haptics", () => ({ selectionAsync: vi.fn() }));
 vi.mock("expo-router", () => ({ router: { dismissTo: desktop.dismissTo } }));
 vi.mock("@expo/ui", () => ({ Host: () => null, Slider: () => null }));
@@ -78,6 +85,18 @@ vi.mock("@/features/sessions/ProviderLogo", () => ({
   ProviderLogo: () => null,
 }));
 vi.mock("@/ui/Icon", () => ({ Icon: () => null }));
+vi.mock("@/ui/Collapsible", () => ({
+  Collapsible: ({ open, children }: { open: boolean; children?: ReactNode }) =>
+    open ? <div>{children}</div> : null,
+}));
+vi.mock("react-native-reanimated", () => ({
+  default: { View: ({ children }: { children?: ReactNode }) => <div>{children}</div> },
+  Easing: { out: () => null, cubic: null },
+  useAnimatedStyle: () => ({}),
+  useReducedMotion: () => false,
+  useSharedValue: (value: unknown) => ({ get: () => value, set: () => {} }),
+  withTiming: (value: unknown) => value,
+}));
 vi.mock("@/ui/theme", () => {
   const colors = {
     content: "white",
@@ -95,6 +114,7 @@ vi.mock("@/ui/theme", () => {
 vi.mock("@/features/workspace/WorkspaceProvider", () => ({
   useWorkspace: () => ({
     projects: [project],
+    allProjects: [project, elsewhere],
     sessions: [{ id: "existing", runtimeMode: "full-access" }],
     configureSession: desktop.configure,
     listModels: desktop.listModels,
@@ -105,6 +125,8 @@ vi.mock("@/features/workspace/WorkspaceProvider", () => ({
   globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 const project = { id: "project", defaultRuntimeMode: "supervised" } as Project;
+// On the computer but not in this phone's workspace (a schedule can use it).
+const elsewhere = { id: "elsewhere", defaultRuntimeMode: "supervised" } as Project;
 const catalog: ModelCatalog = {
   harnesses: [
     { id: "codex", label: "Codex" },
@@ -112,6 +134,7 @@ const catalog: ModelCatalog = {
   ],
   models: [
     { id: "codex:gpt", harness: "codex", name: "GPT", settings: [] },
+    { id: "codex:mini", harness: "codex", name: "Mini", settings: [] },
     { id: "claude:sonnet", harness: "claude", name: "Sonnet", settings: [] },
   ],
   runtimeModes: [],
@@ -134,22 +157,21 @@ describe("account picker in the model sheet", () => {
   let root: ReturnType<typeof createRoot>;
   let container: HTMLDivElement;
   let draft: ReturnType<typeof useSessionChoice>;
-  function Screen({ sessionId }: { sessionId?: string }) {
-    draft = useSessionChoice(project, undefined);
-    useForgetChoiceOnLeave(project.id, undefined);
-    useForgetChoiceOnLeave(project.id, "existing");
+  function Screen({ sessionId, target = project }: { sessionId?: string; target?: Project }) {
+    draft = useSessionChoice(target, undefined);
+    useForgetChoiceOnLeave(target.id, undefined);
+    useForgetChoiceOnLeave(target.id, "existing");
     return (
       <ModelList
-        projectId={project.id}
+        projectId={target.id}
         sessionId={sessionId}
         query=""
-        onOpenOptions={() => {}}
       />
     );
   }
-  const render = (sessionId?: string) =>
+  const render = (sessionId?: string, target?: Project) =>
     act(async () => {
-      root.render(<Screen sessionId={sessionId} />);
+      root.render(<Screen sessionId={sessionId} target={target} />);
       await Promise.resolve();
     });
   const click = (label: string) =>
@@ -200,6 +222,9 @@ describe("account picker in the model sheet", () => {
     click("Work");
     expect(draft.accounts.codex).toBe("account-work");
     expect(draft.chosen?.pick.harness).toBe("codex");
+    // Fork (Hari, L-502): a provider is chosen after Switch.
+    click("Switch from GPT");
+    expect(container.textContent).toContain("Choose a provider");
     click("Claude Code");
     await act(async () => {
       click("Sonnet");
@@ -258,6 +283,59 @@ describe("account picker in the model sheet", () => {
     });
     expect(draft.accounts).toEqual({});
     expect(desktop.configure).not.toHaveBeenCalled();
+  });
+
+  it("shows the models from the last connection while the computer is off", async () => {
+    desktop.fingerprint = "offline-desktop";
+    kept.set(`hari.modelCatalog.v1:offline-desktop\nproject\n`, JSON.stringify(catalog));
+    desktop.listModels.mockRejectedValue(new Error("Connect your desktop first"));
+    await render();
+    expect(container.textContent).toContain("GPT");
+    expect(container.textContent).toContain("from the last time");
+  });
+
+  it("keeps a project's models on the phone after they load", async () => {
+    await render();
+    expect(kept.get(`hari.modelCatalog.v1:model-picker-desktop\nproject\n`)).toBe(
+      JSON.stringify(catalog),
+    );
+    expect(container.textContent).not.toContain("from the last time");
+  });
+
+  it("loads the models of a project outside this phone's workspace", async () => {
+    await render(undefined, elsewhere);
+    expect(desktop.listModels).toHaveBeenCalledWith("elsewhere", undefined);
+    expect(container.textContent).toContain("GPT");
+  });
+
+  it("says so, rather than spinning, when the project is gone", async () => {
+    await render(undefined, { id: "gone", defaultRuntimeMode: "supervised" } as Project);
+    expect(desktop.listModels).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("isn’t on your computer");
+  });
+
+  it("changes the model within the provider from the folded list under the effort", async () => {
+    await render();
+    const toggle = () => container.querySelector('[aria-label="Codex models, 2"]')!;
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(container.textContent).not.toContain("Mini");
+    click("Codex models, 2");
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    await act(async () => {
+      click("Mini");
+    });
+    expect(draft.chosen?.pick.model).toBe("codex:mini");
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("opens the provider's models in place when Switch picks the provider in use", async () => {
+    await render();
+    click("Switch from GPT");
+    click("Codex, 2 models");
+    expect(container.textContent).not.toContain("Choose a provider");
+    expect(
+      container.querySelector('[aria-label="Codex models, 2"]')!.getAttribute("aria-expanded"),
+    ).toBe("true");
   });
 
   it("hides the previous desktop's profiles while a different desktop loads", async () => {

@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 
 import { ModelList } from "@/features/models/ModelPicker";
@@ -27,9 +27,6 @@ export default function ModelsScreen() {
         projectId={params.projectId}
         sessionId={params.sessionId}
         query={query}
-        onOpenOptions={() =>
-          router.push({ pathname: "/models/options", params })
-        }
       />
     </>
   );

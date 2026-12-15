@@ -133,9 +133,13 @@ describe("slideshow order (L-448)", () => {
 });
 
 describe("where each look switch lives (L-463)", () => {
-  it("keeps only Words ease in and Finish moments in Experimentation", async () => {
+  it("keeps Words ease in, Centre chat (L-518) and Finish moments in Experimentation", async () => {
     const { lookExperimentsIn } = await import("./lookExperimentFlags");
-    expect(lookExperimentsIn("experiment").map(({ key }) => key)).toEqual(["wordBlur", "finishMoments"]);
+    expect(lookExperimentsIn("experiment").map(({ key }) => key)).toEqual([
+      "wordBlur",
+      "centreChat",
+      "finishMoments",
+    ]);
     expect(lookExperimentsIn("wallpaper").map(({ key }) => key)).toEqual([
       "wallpaperDrift",
       "wallpaperSlideshow",

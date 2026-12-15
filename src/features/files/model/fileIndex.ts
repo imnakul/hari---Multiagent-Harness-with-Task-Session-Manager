@@ -238,6 +238,13 @@ export async function resolveOpenablePath(
   const exact = byPath.get(normalizedDirect);
   if (exact) return exact.path;
 
+  // Fork (L-515): a reference that already points at a real file opens that
+  // file. Everything below only repairs a reference that points nowhere, and
+  // its last resort matches on the bare file name, so without this check a
+  // path outside the project the chat is in — the global CLAUDE.md, a file in
+  // another repo — opened a same-named file inside the project instead.
+  if (await fileExists(direct)) return direct;
+
   const relHint = relativePathHint(href, cwd, direct);
   const exactRelative = files.find(
     (file) =>
@@ -261,6 +268,12 @@ export async function resolveOpenablePath(
   if (byName.length === 1) return byName[0].path;
 
   return pickOpenableFile(byName, cwd, relHint).path;
+}
+
+/** Whether a file exists where the path points. False when stat is unavailable. */
+async function fileExists(path: string): Promise<boolean> {
+  const [stat] = await statFiles([path]).catch(() => []);
+  return !!stat && stat.mtimeMs !== null;
 }
 
 /**

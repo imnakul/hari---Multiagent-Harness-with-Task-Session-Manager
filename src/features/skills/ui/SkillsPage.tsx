@@ -6,20 +6,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ChevronDown, Eye, RefreshCw, Search } from "../../../shared/ui/icons";
-import { RevealHeight } from "../../../shared/ui/RevealHeight";
+import { RefreshCw, Search, Sparkles } from "../../../shared/ui/icons";
+import { SegmentedSwitch } from "../../../shared/ui/SegmentedSwitch";
 import { CreateSkillForm } from "./SkillPicker";
 import { useLockOverscroll } from "../../../shared/hooks/useLockOverscroll";
 import { SecondaryButton } from "../../../shared/ui/SecondaryButton";
-import { SegmentedSwitch } from "../../../shared/ui/SegmentedSwitch";
 import { Modal } from "../../../shared/ui/Modal";
+import { Popover } from "../../../shared/ui/Popover";
 import {
   deletePath,
   listSkills,
   type DiscoveredSkill,
 } from "../../../platform/tauri/fs";
 import {
+  copySkillToLibrary,
   createBlankSkill,
+  deleteSkill,
   invalidateSkills,
   listOffSkills,
   listSkillCopies,
@@ -27,38 +29,56 @@ import {
   loadDisabledSkillPaths,
   loadDismissedSimilar,
   loadHomeBannerChoice,
-  loadSkillSteps,
+  loadSkillTypes,
   loadSkillUseCounts,
   migrateDisabledSkills,
+  pushSkill,
   saveDismissedSimilar,
   saveHomeBannerChoice,
   skillFolderOf,
-  saveSkillSteps,
+  saveSkillTypes,
   setSkillEnabledEverywhere,
+  setSkillProvider,
+  skillDeletePlan,
+  skillPlaces,
   SKILLS_CHANGE_EVENT,
   syncSkills,
+  type DeleteTarget,
   type DuplicateReport,
   type OffSkill,
   type SkillCopy,
+  type SkillPlaces,
   type SkillsSyncReport,
 } from "../model/skills";
 import {
-  SKILL_STEPS,
-  SKILL_STEP_LABELS,
+  EMPTY_SKILL_TYPES,
+  SKILL_ICON_IDS,
+  SKILL_TYPES,
+  SKILL_TYPE_HINTS,
+  SKILL_TYPE_LABELS,
   findSimilarSkills,
-  skillStep,
+  skillType,
+  skillTypeIsMine,
   skillsContextThousands,
-  type SkillStep,
-} from "../model/skillSteps";
+  type SkillIconId,
+  type SkillType,
+  type SkillTypeStore,
+} from "../model/skillTypes";
+import { SKILL_ICONS, skillIconFor } from "./skillIcons";
 import { SkillPanel, type PanelSkill } from "./SkillPanel";
+import { SkillRow } from "./SkillRow";
+import { SkillInstallPanel } from "./SkillInstallPanel";
 import { FixDuplicatesModal } from "./FixDuplicatesModal";
+import { categoriseSkills } from "../../../integrations/harness/core/skillTypeHelper";
+import { openPathWithDefaultApp } from "../../../platform/tauri/fs";
 
-type View = "step" | "provider" | "used";
 type Lock = "plugin" | "synced" | null;
 
 type Entry = {
   skill: DiscoveredSkill;
   providers: string[];
+  /** The raw folder sources behind `providers`, for the provider marks. */
+  sources: string[];
   paths: string[];
   lock: Lock;
   hidden: boolean;
@@ -94,28 +114,44 @@ export function SkillsPage({
   header?: ReactNode;
 }): ReactNode {
   const lockOverscroll = useLockOverscroll<HTMLDivElement>();
+  // Fork (L-526): the preview dialog centres on this pane, not on the window.
+  const pageRef = useRef<HTMLDivElement>(null);
   const previewOpener = useRef<string | null>(null);
   const previewButtons = useRef(new Map<string, HTMLButtonElement>());
   const filterInput = useRef<HTMLInputElement>(null);
   const closePreview = useRef<HTMLButtonElement>(null);
   const addSkillButton = useRef<HTMLButtonElement>(null);
+  const sortAbort = useRef<AbortController | null>(null);
   const [skills, setSkills] = useState<DiscoveredSkill[] | null>(null);
   const [copies, setCopies] = useState<SkillCopy[]>([]);
   const [offSkills, setOffSkills] = useState<OffSkill[]>([]);
-  const [steps, setSteps] = useState<Record<string, SkillStep>>({});
+  const [types, setTypes] = useState<SkillTypeStore>(EMPTY_SKILL_TYPES);
+  // The row opened in place, by SKILL.md path.
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [installing, setInstalling] = useState(false);
+  const [sorting, setSorting] = useState<string | null>(null);
+  const [picking, setPicking] = useState<{
+    name: string;
+    what: "type" | "icon";
+    anchor: HTMLElement;
+  } | null>(null);
+  // Fork (L-524): where each opened skill lives, by skill name.
+  const [places, setPlaces] = useState<Record<string, SkillPlaces>>({});
+  const [placesBusy, setPlacesBusy] = useState<ReadonlySet<string>>(new Set());
+  const [confirmDelete, setConfirmDelete] = useState<{
+    name: string;
+    targets: DeleteTarget[];
+    includeProject: boolean;
+  } | null>(null);
   const [duplicates, setDuplicates] = useState(EMPTY_DUPLICATES);
   const [syncReport, setSyncReport] = useState<SkillsSyncReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<View>("step");
-  // Sections folded on this page (step or provider names); not saved.
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
-  const toggleFold = (key: string) =>
-    setFolded((current) => {
-      const next = new Set(current);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
+  /**
+   * Fork (L-526): the type shown. One tab per type instead of a column of
+   * folding sections, so the list starts at the top of the page.
+   */
+  const [tab, setTab] = useState<SkillType | "all">("all");
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -159,19 +195,20 @@ export function SkillsPage({
         if (!cancelled) setError(errorText(err));
         return;
       }
-      const report = await syncSkills(cwd, false).catch(() => null);
+      // Fork (L-524): takes skills in; pushing out is the Sync button's job.
+      const report = await syncSkills(cwd, true, false).catch(() => null);
       if (cancelled) return;
       setSyncReport(report);
-      const [nextCopies, nextOff, nextSteps, nextDuplicates] = await Promise.all([
+      const [nextCopies, nextOff, nextTypes, nextDuplicates] = await Promise.all([
         listSkillCopies(cwd).catch((): SkillCopy[] => []),
         listOffSkills().catch((): OffSkill[] => []),
-        loadSkillSteps().catch((): Record<string, SkillStep> => ({})),
+        loadSkillTypes().catch((): SkillTypeStore => EMPTY_SKILL_TYPES),
         listSkillDuplicates(cwd).catch(() => EMPTY_DUPLICATES),
       ]);
       if (cancelled) return;
       setCopies(nextCopies);
       setOffSkills(nextOff);
-      setSteps(nextSteps);
+      setTypes(nextTypes);
       setDuplicates(nextDuplicates);
     })();
     return () => {
@@ -187,6 +224,8 @@ export function SkillsPage({
     window.addEventListener(SKILLS_CHANGE_EVENT, onChange);
     return () => window.removeEventListener(SKILLS_CHANGE_EVENT, onChange);
   }, []);
+
+  useEffect(() => () => sortAbort.current?.abort(), []);
 
   useEffect(() => {
     if (!panelOpen) return;
@@ -215,14 +254,16 @@ export function SkillsPage({
     }
     return (skills ?? []).map((skill) => {
       const same = byName.get(skill.name) ?? [];
-      const providers = [
+      const sources = [
         ...new Set([skill.source, ...same.map((copy) => copy.source)]),
-      ].map(providerLabel);
+      ];
+      const providers = sources.map(providerLabel);
       const paths = [...new Set([skill.path, ...same.map((copy) => copy.path)])];
       const lock = lockOf(skill.path);
       return {
         skill,
         providers,
+        sources,
         paths,
         lock,
         hidden: !lock && hiddenPaths.includes(skill.path),
@@ -259,7 +300,9 @@ export function SkillsPage({
       ),
     [entries, dismissed],
   );
-  const duplicateCount = duplicates.different.length + similar.length;
+  // Fork (L-526): only real clashes are counted — one name, two different
+  // files. Look-alike names are shown inside Fix, never as a warning here.
+  const duplicateCount = duplicates.different.length;
 
   const similarEntries = similar.map((names) =>
     names.flatMap((name) => {
@@ -268,13 +311,26 @@ export function SkillsPage({
     }),
   );
 
-  const stepOf = (skill: Pick<DiscoveredSkill, "name" | "description">): SkillStep => skillStep(skill, steps);
+  const typeOf = (skill: Pick<DiscoveredSkill, "name" | "description">): SkillType =>
+    skillType(skill, types);
 
-  const onStep = (name: string, step: SkillStep): void => {
-    const next = { ...steps, [name]: step };
-    setSteps(next);
-    void saveSkillSteps(next).catch((err: unknown) =>
-      setActionError(`Could not save the step. ${errorText(err)}`),
+  const saveTypes = (next: SkillTypeStore): void => {
+    setTypes(next);
+    void saveSkillTypes(next).catch((err: unknown) =>
+      setActionError(`Could not save that. ${errorText(err)}`),
+    );
+  };
+
+  /** A type the user picked by hand. It outranks anything the AI works out. */
+  const onType = (name: string, type: SkillType): void =>
+    saveTypes({ ...types, types: { ...types.types, [name]: type } });
+
+  const onIcon = (name: string, icon: SkillIconId): void =>
+    saveTypes({ ...types, icons: { ...types.icons, [name]: icon } });
+
+  const openFile = (path: string): void => {
+    void openPathWithDefaultApp(path).catch((err: unknown) =>
+      setActionError(`Could not open the file. ${errorText(err)}`),
     );
   };
 
@@ -328,6 +384,146 @@ export function SkillsPage({
       setSkillEnabledEverywhere(cwd, name, enabled),
       enabled ? `${name} is on.` : `${name} is off.`,
     );
+
+  /** Fork (L-524): reads where one skill lives, for the opened row. */
+  const loadPlaces = useCallback(
+    async (name: string): Promise<void> => {
+      setPlacesBusy((current) => new Set(current).add(name));
+      try {
+        const found = await skillPlaces(cwd, name);
+        setPlaces((current) => ({ ...current, [name]: found }));
+      } catch {
+        // The row just shows no switches; the page error stays for actions.
+      } finally {
+        setPlacesBusy((current) => {
+          const next = new Set(current);
+          next.delete(name);
+          return next;
+        });
+      }
+    },
+    [cwd],
+  );
+
+  /** Pushes one skill to every provider folder. */
+  const onRowSync = (name: string): void => {
+    setBusy(true);
+    setActionError(null);
+    setNotice(null);
+    void pushSkill(name)
+      .then(async (report) => {
+        const copied = report.copied.length + (report.linked?.length ?? 0);
+        setNotice(
+          copied === 0
+            ? `Every provider already had ${name}.`
+            : `Added ${name} to ${copied} provider folder${copied === 1 ? "" : "s"}.`,
+        );
+        await loadPlaces(name);
+      })
+      .catch((err: unknown) => setActionError(errorText(err)))
+      .finally(() => {
+        setBusy(false);
+        rescan();
+      });
+  };
+
+  /** One provider switch: on copies from the library, off deletes there. */
+  const onProvider = (name: string, provider: string, on: boolean): void => {
+    setBusy(true);
+    setActionError(null);
+    setNotice(null);
+    void setSkillProvider(name, provider, on)
+      .then(async () => {
+        setNotice(
+          on
+            ? `${name} is in ${provider} again.`
+            : `Removed ${name} from ${provider}. Your library still has it.`,
+        );
+        await loadPlaces(name);
+      })
+      .catch((err: unknown) => setActionError(errorText(err)))
+      .finally(() => {
+        setBusy(false);
+        rescan();
+      });
+  };
+
+  /** Switches every provider off at once; the library keeps the skill. */
+  const onAllProviders = (name: string, on: boolean): void => {
+    const slots = places[name]?.slots ?? [];
+    const todo = slots.filter((slot) => slot.on !== on);
+    if (todo.length === 0) return;
+    setBusy(true);
+    setActionError(null);
+    setNotice(null);
+    void (async () => {
+      for (const slot of todo) await setSkillProvider(name, slot.id, on);
+      setNotice(
+        on
+          ? `${name} is in every provider again.`
+          : `${name} is off in every provider. Your library still has it.`,
+      );
+      await loadPlaces(name);
+    })()
+      .catch((err: unknown) => setActionError(errorText(err)))
+      .finally(() => {
+        setBusy(false);
+        rescan();
+      });
+  };
+
+  /** Takes a project-only skill into the library so Sync can reach it. */
+  const onCopyToLibrary = (name: string): void => {
+    setBusy(true);
+    setActionError(null);
+    setNotice(null);
+    void copySkillToLibrary(cwd, name)
+      .then(async () => {
+        setNotice(`Copied ${name} into your library.`);
+        await loadPlaces(name);
+      })
+      .catch((err: unknown) => setActionError(errorText(err)))
+      .finally(() => {
+        setBusy(false);
+        rescan();
+      });
+  };
+
+  /** Delete asks first, listing every folder it would remove. */
+  const onAskDelete = (name: string): void => {
+    setBusy(true);
+    setActionError(null);
+    void skillDeletePlan(cwd, name)
+      .then((targets) => {
+        if (targets.length === 0) {
+          setNotice(`${name} is not in any folder MonoCode manages.`);
+          return;
+        }
+        setConfirmDelete({ name, targets, includeProject: false });
+      })
+      .catch((err: unknown) => setActionError(errorText(err)))
+      .finally(() => setBusy(false));
+  };
+
+  const onConfirmDelete = (): void => {
+    const ask = confirmDelete;
+    if (!ask) return;
+    setBusy(true);
+    setActionError(null);
+    void deleteSkill(cwd, ask.name, ask.includeProject)
+      .then((gone) => {
+        setConfirmDelete(null);
+        setOpenRow(null);
+        setNotice(
+          `Deleted ${ask.name} from ${gone.length} folder${gone.length === 1 ? "" : "s"}.`,
+        );
+      })
+      .catch((err: unknown) => setActionError(errorText(err)))
+      .finally(() => {
+        setBusy(false);
+        rescan();
+      });
+  };
 
   const onOpen = (
     skill: { path: string; name: string },
@@ -389,7 +585,7 @@ export function SkillsPage({
   const onUseAsHome = (): void => {
     setBusy(true);
     setActionError(null);
-    void syncSkills(cwd, true)
+    void syncSkills(cwd, true, true)
       .then((report) => {
         saveHomeBannerChoice("adopted");
         setBanner("adopted");
@@ -404,145 +600,171 @@ export function SkillsPage({
       .finally(() => setBusy(false));
   };
 
-  const card = (entry: Entry, key: string): ReactNode => {
+  /**
+   * Fork (L-520, L-521): the one button that does both halves of the job —
+   * every folder gets every skill, then the AI helper sorts whatever the user
+   * has not sorted by hand. Order matters: skills are taken in first, so the
+   * sort sees the full list and nothing is pushed out before it is adopted.
+   */
+  const onSyncAndSort = (): void => {
+    setBusy(true);
+    setActionError(null);
+    setNotice(null);
+    const controller = new AbortController();
+    sortAbort.current?.abort();
+    sortAbort.current = controller;
+    void (async () => {
+      const report = await syncSkills(cwd, true, true);
+      saveHomeBannerChoice("adopted");
+      setBanner("adopted");
+      setSyncReport(report);
+      const fresh = await listSkills(cwd).catch(() => skills ?? []);
+      const mine = await loadSkillTypes().catch(() => types);
+      const pending = fresh
+        .filter((skill) => !skillTypeIsMine(skill.name, mine))
+        .map((skill) => ({ name: skill.name, description: skill.description }));
+      const copied = report.copied.length + (report.linked?.length ?? 0);
+      const synced =
+        copied === 0
+          ? "Every provider already had your skills"
+          : `Copied ${copied} skill${copied === 1 ? "" : "s"} to your providers`;
+      if (pending.length === 0) {
+        setNotice(`${synced}. Every skill already has a type you chose.`);
+        return;
+      }
+      setSorting(`Sorting ${pending.length} skills with AI…`);
+      const outcome = await categoriseSkills({
+        skills: pending,
+        cwd,
+        signal: controller.signal,
+        onProgress: ({ done, total }) => setSorting(`Sorted ${done} of ${total}…`),
+      });
+      if (controller.signal.aborted) return;
+      if (!outcome.ok) {
+        setNotice(`${synced}.`);
+        if (!outcome.cancelled) setActionError(outcome.message);
+        return;
+      }
+      const sorted = Object.keys(outcome.choices).length;
+      // Saved before the rescan, so the reload reads the sorted types back.
+      const merged = { ...mine, auto: { ...mine.auto, ...outcome.choices } };
+      setTypes(merged);
+      await saveSkillTypes(merged);
+      setNotice(
+        `${synced}. Sorted ${sorted} skill${sorted === 1 ? "" : "s"} with AI.`,
+      );
+    })()
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) setActionError(errorText(err));
+      })
+      .finally(() => {
+        if (sortAbort.current === controller) sortAbort.current = null;
+        setSorting(null);
+        setBusy(false);
+        rescan();
+      });
+  };
+
+  const row = (entry: Entry, key: string): ReactNode => {
     const { skill } = entry;
+    const type = typeOf(skill);
     const selected = panel?.path === skill.path;
     return (
-      <div
+      <SkillRow
         key={key}
-        draggable={view === "step"}
-        onDragStart={(event) => {
-          event.dataTransfer.setData("text/plain", skill.name);
-          event.dataTransfer.effectAllowed = "move";
+        icon={skillIconFor(skill.name, types, type)}
+        name={skill.name}
+        description={skill.description}
+        providers={entry.providers}
+        sources={entry.sources}
+        type={type}
+        typeIsMine={skillTypeIsMine(skill.name, types)}
+        path={skill.path}
+        lock={entry.lock}
+        hidden={entry.hidden}
+        uses={useCounts[skill.name] ?? null}
+        open={openRow === skill.path}
+        previewOpen={selected && panelOpen}
+        busy={busy}
+        draggable
+        nameRef={registerButton(`name:${skill.path}`)}
+        eyeRef={registerButton(`icon:${skill.path}`)}
+        places={places[skill.name] ?? null}
+        placesBusy={placesBusy.has(skill.name)}
+        onSync={() => onRowSync(skill.name)}
+        onDelete={() => onAskDelete(skill.name)}
+        onProvider={(provider, on) => onProvider(skill.name, provider, on)}
+        onAllProviders={(on) => onAllProviders(skill.name, on)}
+        onCopyToLibrary={
+          places[skill.name]?.library === null &&
+          (places[skill.name]?.project.length ?? 0) > 0
+            ? () => onCopyToLibrary(skill.name)
+            : null
+        }
+        onDragStart={() => setOpenRow(null)}
+        onToggle={() => {
+          setOpenRow((current) => (current === skill.path ? null : skill.path));
+          if (openRow !== skill.path) void loadPlaces(skill.name);
         }}
-        className={`rounded-lg border border-content/10 bg-content/[0.03] px-2.5 py-2 ${selected ? "bg-content/10" : ""} ${entry.hidden ? "opacity-50" : ""}`}
-      >
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            className="mr-auto min-w-0 truncate rounded text-left font-sans text-[12px] text-content hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            title={`Preview ${skill.name}`}
-            ref={registerButton(`name:${skill.path}`)}
-            aria-expanded={selected && panelOpen}
-            onClick={() => onOpen(skill, "name")}
-          >
-            {skill.name}
-          </button>
-          {entry.lock ? (
-            <span className="shrink-0 rounded-full bg-content/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-content/60">
-              {entry.lock === "plugin" ? "Plugin" : "Synced"}
-            </span>
-          ) : null}
-          {entry.hidden ? (
-            <span className="shrink-0 rounded-full bg-content/10 px-1.5 py-0.5 text-[10px] text-content/60">
-              Hidden in MonoCode
-            </span>
-          ) : null}
-          <button
-            type="button"
-            aria-label={`Preview skill ${skill.name}`}
-            title="Preview skill"
-            ref={registerButton(`icon:${skill.path}`)}
-            aria-expanded={selected && panelOpen}
-            onClick={() => onOpen(skill, "icon")}
-            className="grid size-5 shrink-0 place-items-center rounded text-content/40 hover:bg-content/10 hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <Eye className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        </div>
-        <p className="mt-0.5 truncate text-[11px] text-content/45">
-          {entry.providers.join(" · ")}
-          {view === "used" ? ` · ${useCounts[skill.name] ?? 0} uses` : ""}
-        </p>
-        {skill.description ? (
-          <p
-            className="mt-0.5 line-clamp-2 text-[12px] text-content/55"
-            title={skill.description}
-          >
-            {skill.description}
-          </p>
-        ) : null}
-      </div>
+        onPreview={(from) => onOpen(skill, from)}
+        onOpenFile={() => openFile(skill.path)}
+        onPickType={(anchor) => setPicking({ name: skill.name, what: "type", anchor })}
+        onPickIcon={(anchor) => setPicking({ name: skill.name, what: "icon", anchor })}
+        onTurnOff={entry.lock ? null : () => onSetEnabled(skill.name, false)}
+      />
     );
   };
 
-  const stepColumns = (
-    <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))]">
-      {SKILL_STEPS.map((step) => {
-        const inStep = filtered.filter((entry) => stepOf(entry.skill) === step);
-        return (
-          <section
-            key={step}
-            aria-label={`${SKILL_STEP_LABELS[step]} skills`}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              const name = event.dataTransfer.getData("text/plain");
-              if (name) onStep(name, step);
-            }}
-            className="min-h-16 space-y-2 rounded-lg border border-dashed border-content/10 p-2"
-          >
-            <FoldHeader
-              label={SKILL_STEP_LABELS[step]}
-              count={inStep.length}
-              folded={folded.has(`step:${step}`)}
-              onToggle={() => toggleFold(`step:${step}`)}
-            />
-            <RevealHeight open={!folded.has(`step:${step}`)}>
-              <div className="space-y-2">
-                {inStep.map((entry) => card(entry, entry.skill.path))}
-              </div>
-            </RevealHeight>
-          </section>
-        );
-      })}
+  const rowList = (list: Entry[], prefix = ""): ReactNode => (
+    <ul className="divide-y divide-content/5 overflow-hidden rounded-xl border border-content/10 bg-content/3">
+      {list.map((entry) => row(entry, `${prefix}${entry.skill.path}`))}
+    </ul>
+  );
+
+  const inTab =
+    tab === "all" ? filtered : filtered.filter((entry) => typeOf(entry.skill) === tab);
+
+  const typeTabs = (
+    <div className="scrollbar-none -mx-1 overflow-x-auto px-1 pb-3">
+      <div className="w-max">
+        <SegmentedSwitch<SkillType | "all">
+          ariaLabel="Skill types"
+          size="md"
+          value={tab}
+          onChange={setTab}
+          onOptionDrop={(id, event) => {
+            const name = event.dataTransfer.getData("text/plain");
+            if (name && id !== "all") onType(name, id);
+          }}
+          options={[
+            { id: "all", label: "All", count: filtered.length },
+            ...SKILL_TYPES.map((type) => ({
+              id: type,
+              label: SKILL_TYPE_LABELS[type],
+              count: filtered.filter((entry) => typeOf(entry.skill) === type).length,
+            })),
+          ]}
+        />
+      </div>
     </div>
   );
 
-  const providerGroups = (): ReactNode => {
-    const groups = new Map<string, Entry[]>();
-    for (const entry of filtered) {
-      for (const provider of entry.providers) {
-        groups.set(provider, [...(groups.get(provider) ?? []), entry]);
-      }
-    }
-    return (
-      <div className="space-y-4">
-        {[...groups.entries()]
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([provider, list]) => (
-            <section key={provider} aria-label={`${provider} skills`}>
-              <FoldHeader
-                label={provider}
-                count={list.length}
-                folded={folded.has(`provider:${provider}`)}
-                onToggle={() => toggleFold(`provider:${provider}`)}
-              />
-              <RevealHeight open={!folded.has(`provider:${provider}`)}>
-                <div className="grid gap-2 pt-1 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
-                  {list.map((entry) =>
-                    card(entry, `${provider}:${entry.skill.path}`),
-                  )}
-                </div>
-              </RevealHeight>
-            </section>
-          ))}
-      </div>
-    );
-  };
-
-  const usedList = (): ReactNode => {
-    const sorted = [...filtered].sort(
-      (a, b) =>
-        (useCounts[b.skill.name] ?? 0) - (useCounts[a.skill.name] ?? 0) ||
-        a.skill.name.localeCompare(b.skill.name),
-    );
-    return (
-      <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
-        {sorted.map((entry) => card(entry, entry.skill.path))}
-      </div>
-    );
-  };
+  const typeList = (
+    <section aria-label={tab === "all" ? "All skills" : `${SKILL_TYPE_LABELS[tab]} skills`}>
+      {tab === "all" ? null : (
+        <p className="px-1 pb-2 text-[12px] text-content/35">{SKILL_TYPE_HINTS[tab]}</p>
+      )}
+      {inTab.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-content/15 px-3 py-4 text-[12px] text-content/35">
+          {tab === "all"
+            ? "No matching skills"
+            : `Nothing in ${SKILL_TYPE_LABELS[tab]} yet. Drag a skill onto this tab to put it here.`}
+        </p>
+      ) : (
+        rowList(inTab, `${tab}:`)
+      )}
+    </section>
+  );
 
   const contextK = skillsContextThousands(
     onEntries.map((entry) => entry.skill),
@@ -552,54 +774,53 @@ export function SkillsPage({
     <div className="@container/skills flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-row">
         <div
-          ref={lockOverscroll}
+          ref={(el) => {
+            pageRef.current = el;
+            lockOverscroll(el);
+          }}
           className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-none"
         >
           <div className="mx-auto w-full max-w-5xl px-8 py-8">
             {header}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-                <h2 className="shrink-0 text-[15px] font-semibold text-content">
-                  Skills
+            <div className="flex items-end gap-4 pb-2.5">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[13px] font-semibold text-content">
+                  Your skills
                 </h2>
-                <span className="shrink-0 text-[12px] text-content/40 tabular-nums">
+                <p className="mt-1 text-[12px] leading-relaxed text-content/45">
                   {skills == null
-                    ? "…"
-                    : `${filtered.length} ${filtered.length === 1 ? "skill" : "skills"}`}
-                </span>
-                <label className="flex h-7 w-52 min-w-0 flex-1 items-center gap-2 rounded-md border border-content/10 px-2 text-content/45 focus-within:border-content/20">
-                  <Search className="size-3.5 shrink-0" strokeWidth={1.75} />
-                  <input
-                    ref={filterInput}
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Filter"
-                    aria-label="Filter skills"
-                    spellCheck={false}
-                    autoComplete="off"
-                    className="min-w-0 flex-1 bg-transparent text-[12px] text-content outline-none placeholder:text-content/35"
-                  />
-                </label>
-                <button
-                  type="button"
-                  aria-label="Refresh skills"
-                  title="Rescan skill folders"
-                  disabled={skills === null && !error}
-                  onClick={() => {
-                    window.dispatchEvent(new Event(SKILLS_CHANGE_EVENT));
-                    rescan();
-                  }}
-                  className="grid size-6 shrink-0 place-items-center rounded-md text-content/45 hover:bg-content/10 hover:text-content"
-                >
-                  <RefreshCw className="size-3.5" strokeWidth={1.75} />
-                </button>
+                    ? "Reading your skill folders…"
+                    : `${filtered.length} ${filtered.length === 1 ? "skill" : "skills"}.`}{" "}
+                  Nothing syncs on its own: syncing adds every skill to every
+                  provider, including ones you switched off for a skill.
+                </p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2 pb-0.5">
                 {duplicateCount > 0 ? (
                   <SecondaryButton onClick={() => setFixing(true)}>
                     ⚠ {duplicateCount} duplicate{duplicateCount === 1 ? "" : "s"} · Fix
                   </SecondaryButton>
+                ) : similar.length > 0 ? (
+                  <SecondaryButton onClick={() => setFixing(true)}>
+                    {similar.length} look-alike name{similar.length === 1 ? "" : "s"}
+                  </SecondaryButton>
                 ) : null}
+                <SecondaryButton
+                  disabled={busy || skills === null}
+                  onClick={onSyncAndSort}
+                  title="Copy your skills to every provider, then let the AI helper sort them by type"
+                >
+                  <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  {sorting ?? "Sync & sort"}
+                </SecondaryButton>
+                <SecondaryButton
+                  aria-label={installing ? "Close install form" : "Install skill"}
+                  disabled={busy}
+                  onClick={() => setInstalling((value) => !value)}
+                  title="Install a skill with the Skills CLI"
+                >
+                  {installing ? "Close install" : "Install"}
+                </SecondaryButton>
                 <SecondaryButton
                   aria-label={adding ? "Close skill form" : "Add skill"}
                   ref={addSkillButton}
@@ -615,19 +836,34 @@ export function SkillsPage({
               </div>
             </div>
 
-            <div className="pb-3">
-              <SegmentedSwitch<View>
-                ariaLabel="Skills view"
-                value={view}
-                onChange={setView}
-                options={[
-                  { id: "step", label: "By step" },
-                  { id: "provider", label: "By provider" },
-                  { id: "used", label: "Most used" },
-                ]}
-              />
+            <div className="flex flex-wrap items-center gap-3 pb-3">
+              <label className="flex h-7 w-52 min-w-0 flex-1 items-center gap-2 rounded-md border border-content/10 px-2 text-content/45 focus-within:border-content/20">
+                <Search className="size-3.5 shrink-0" strokeWidth={1.75} />
+                <input
+                  ref={filterInput}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Filter"
+                  aria-label="Filter skills"
+                  spellCheck={false}
+                  autoComplete="off"
+                  className="min-w-0 flex-1 bg-transparent text-[13px] text-content outline-none placeholder:text-content/35"
+                />
+              </label>
+              <button
+                type="button"
+                aria-label="Refresh skills"
+                title="Rescan skill folders"
+                disabled={skills === null && !error}
+                onClick={() => {
+                  window.dispatchEvent(new Event(SKILLS_CHANGE_EVENT));
+                  rescan();
+                }}
+                className="grid size-7 shrink-0 place-items-center rounded-md text-content/45 hover:bg-content/10 hover:text-content"
+              >
+                <RefreshCw className="size-3.5" strokeWidth={1.75} />
+              </button>
             </div>
-
             {banner === "pending" && skills !== null ? (
               <div
                 role="region"
@@ -655,6 +891,17 @@ export function SkillsPage({
                   Not now
                 </SecondaryButton>
               </div>
+            ) : null}
+
+            {installing ? (
+              <SkillInstallPanel
+                busy={busy}
+                onDone={(message) => {
+                  setNotice(message);
+                  rescan();
+                }}
+                onClose={() => setInstalling(false)}
+              />
             ) : null}
 
             {adding ? (
@@ -699,17 +946,16 @@ export function SkillsPage({
                   ? "No skills found."
                   : "No matching skills"}
               </p>
-            ) : view === "step" ? (
-              stepColumns
-            ) : view === "provider" ? (
-              providerGroups()
             ) : (
-              usedList()
+              <>
+                {typeTabs}
+                {typeList}
+              </>
             )}
 
             {filteredOff.length > 0 ? (
               <section aria-label="Off" className="mt-5 space-y-2">
-                <h3 className="text-[12px] font-semibold text-content/70">
+                <h3 className="text-[13px] font-semibold text-content">
                   Off{" "}
                   <span className="font-normal text-content/40 tabular-nums">
                     {filteredOff.length}
@@ -727,7 +973,7 @@ export function SkillsPage({
                           title={`Preview ${off.name}`}
                           ref={registerButton(`name:${off.path}`)}
                           onClick={() => onOpen(off, "name", true)}
-                          className="mr-auto min-w-0 truncate rounded text-left font-sans text-[12px] text-content hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          className="mr-auto min-w-0 truncate rounded text-left font-sans text-[13px] font-medium text-content hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           {off.name}
                         </button>
@@ -739,7 +985,7 @@ export function SkillsPage({
                           Turn on
                         </SecondaryButton>
                       </div>
-                      <p className="mt-0.5 truncate text-[11px] text-content/45">
+                      <p className="mt-0.5 truncate text-[12px] text-content/45">
                         {providerLabel(off.source)}
                       </p>
                     </div>
@@ -750,7 +996,7 @@ export function SkillsPage({
 
             {syncReport && syncReport.editedOutside.length > 0 ? (
               <section aria-label="Edited outside MonoCode" className="mt-5 space-y-1">
-                <h3 className="text-[12px] font-semibold text-content/70">
+                <h3 className="text-[13px] font-semibold text-content">
                   Edited outside MonoCode
                 </h3>
                 <p className="text-[12px] text-content/50">
@@ -782,6 +1028,8 @@ export function SkillsPage({
             minimalHeader
             hideClose
             className="h-[min(860px,calc(100dvh-48px))]"
+            glass="panel"
+            centerOn={pageRef}
             onClose={() => setPanel(null)}
           >
             <SkillPanel
@@ -796,6 +1044,139 @@ export function SkillsPage({
           </Modal>
         ) : null}
       </div>
+      {picking ? (
+        <Popover
+          anchor={picking.anchor}
+          side="bottom"
+          align="end"
+          width={picking.what === "type" ? 240 : 268}
+          onDismiss={() => setPicking(null)}
+        >
+          {picking.what === "type" ? (
+            <div
+              role="dialog"
+              aria-label={`Type for ${picking.name}`}
+              className="flex flex-col gap-0.5 p-1.5"
+            >
+              {SKILL_TYPES.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => {
+                    onType(picking.name, type);
+                    setPicking(null);
+                  }}
+                  className="flex items-center gap-2 rounded-md px-2 py-1 text-left text-[12px] text-content/70 hover:bg-content/10 hover:text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                >
+                  <span className="min-w-0 flex-1 truncate">
+                    {SKILL_TYPE_LABELS[type]}
+                  </span>
+                  {types.types[picking.name] === type ? (
+                    <span className="shrink-0 text-[10px] text-content/40">
+                      Yours
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div
+              role="dialog"
+              aria-label={`Icon for ${picking.name}`}
+              className="grid grid-cols-8 gap-0.5 p-1.5"
+            >
+              {SKILL_ICON_IDS.map((id) => {
+                const Glyph = SKILL_ICONS[id];
+                const chosen = types.icons[picking.name] === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    title={id}
+                    aria-label={id}
+                    onClick={() => {
+                      onIcon(picking.name, id);
+                      setPicking(null);
+                    }}
+                    className={`grid size-7 place-items-center rounded-md text-content/60 hover:bg-content/10 hover:text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent ${chosen ? "bg-content/15 text-content" : ""}`}
+                  >
+                    <Glyph className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Popover>
+      ) : null}
+      {confirmDelete ? (
+        <Modal
+          title={`Delete ${confirmDelete.name}?`}
+          size="sm"
+          onClose={() => setConfirmDelete(null)}
+        >
+          <div className="space-y-3 p-4 text-[12px]">
+            <p className="text-content/70">
+              This removes these folders. It cannot be undone.
+            </p>
+            <ul className="max-h-56 space-y-1 overflow-y-auto">
+              {confirmDelete.targets
+                .filter((target) => target.kind !== "project")
+                .map((target) => (
+                  <li
+                    key={target.path}
+                    className="truncate font-mono text-[11px] text-content/55"
+                    title={target.path}
+                  >
+                    {target.path}
+                  </li>
+                ))}
+            </ul>
+            {confirmDelete.targets.some((target) => target.kind === "project") ? (
+              <label className="flex items-start gap-2 text-[12px] text-content/70">
+                <input
+                  type="checkbox"
+                  checked={confirmDelete.includeProject}
+                  onChange={(event) =>
+                    setConfirmDelete((current) =>
+                      current
+                        ? { ...current, includeProject: event.target.checked }
+                        : current,
+                    )
+                  }
+                  className="mt-0.5"
+                />
+                <span>
+                  Also delete the copies inside this project:
+                  {confirmDelete.targets
+                    .filter((target) => target.kind === "project")
+                    .map((target) => (
+                      <span
+                        key={target.path}
+                        className="mt-0.5 block truncate font-mono text-[11px] text-content/45"
+                        title={target.path}
+                      >
+                        {target.path}
+                      </span>
+                    ))}
+                </span>
+              </label>
+            ) : null}
+            <div className="flex justify-end gap-2">
+              <SecondaryButton onClick={() => setConfirmDelete(null)}>
+                Keep it
+              </SecondaryButton>
+              <SecondaryButton
+                danger
+                aria-label="Confirm delete"
+                disabled={busy}
+                onClick={onConfirmDelete}
+              >
+                Delete
+              </SecondaryButton>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
       {fixing ? (
         <FixDuplicatesModal
           report={duplicates}
@@ -817,37 +1198,3 @@ export function SkillsPage({
   );
 }
 
-/**
- * A section heading that folds its section: the whole row is the button, the
- * chevron sits at the right end and turns when folded.
- */
-function FoldHeader({
-  label,
-  count,
-  folded,
-  onToggle,
-}: {
-  label: string;
-  count: number;
-  folded: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <h3>
-      <button
-        type="button"
-        aria-expanded={!folded}
-        onClick={onToggle}
-        className="flex w-full items-center gap-1 rounded-md px-1 py-0.5 text-left text-[12px] font-semibold text-content/70 hover:bg-content/5 hover:text-content focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-      >
-        <span className="truncate">{label}</span>
-        <span className="font-normal text-content/40 tabular-nums">{count}</span>
-        <ChevronDown
-          aria-hidden
-          strokeWidth={1.75}
-          className={`ml-auto size-3.5 shrink-0 text-content/45 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none ${folded ? "-rotate-90" : ""}`}
-        />
-      </button>
-    </h3>
-  );
-}

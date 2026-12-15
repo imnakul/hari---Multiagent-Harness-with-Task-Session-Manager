@@ -107,6 +107,26 @@ describe("OpenCodeClient MCP status", () => {
     mocks.harnessHttp.mockReset();
   });
 
+  it("connects and disconnects one MCP server by name", async () => {
+    mocks.harnessHttp.mockResolvedValue({ status: 200, body: "true" });
+    const client = new OpenCodeClient("http://127.0.0.1:4096", "/repo");
+    await client.setMcpConnected("my docs", false);
+    expect(mocks.harnessHttp).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        method: "POST",
+        url: "http://127.0.0.1:4096/mcp/my%20docs/disconnect?directory=%2Frepo",
+      }),
+    );
+    await client.setMcpConnected("docs", true);
+    expect(mocks.harnessHttp).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        url: "http://127.0.0.1:4096/mcp/docs/connect?directory=%2Frepo",
+      }),
+    );
+    mocks.harnessHttp.mockResolvedValueOnce({ status: 404, body: "" });
+    await expect(client.setMcpConnected("gone", true)).rejects.toThrow();
+  });
+
   it("keeps the v1 MCP status route and map", async () => {
     const statuses = { socraticode: { status: "connected" } };
     mocks.harnessHttp.mockResolvedValueOnce({

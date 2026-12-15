@@ -7,7 +7,8 @@ Entry format: see "Records" in `docs/WORKING-AGREEMENT.md`.
 
 | File | Period | Highlights | Status |
 |---|---|---|---|
-| [CHANGELOG-06.md](CHANGELOG-06.md) | 2026-12-01 → — | — | Current |
+| [CHANGELOG-07.md](CHANGELOG-07.md) | 2026-12-11 → — | — | Current |
+| [CHANGELOG-06.md](CHANGELOG-06.md) | 2026-12-01 → 2026-12-11 | Scheduled prompts (desktop and Hari, background alarms), Hari offline send queue, notices and model chooser, desktop phone-bridge watchdog, Working panel, Aside link with OpenCode, skills links, Hari multi-computer pairing, visual answers, MCP and Skills pages, chats without a project, auto-hibernate, Tasks mode, live wallpapers and look experiments | Archived |
 | [CHANGELOG-05.md](CHANGELOG-05.md) | 2026-11-11 → 2026-12-01 | Hari Share, Computer control and notifications, Hari Tabs layout, ClickUp, Whiteboard backgrounds and draw tool, Command Code provider, Interactive Claude PDFs, project logos, justfile, Antigravity on `agy acp` | Archived |
 | [CHANGELOG-04.md](CHANGELOG-04.md) | 2026-10-17 → 2026-11-11 | Interactive lifecycle/actions, owned-process monitor, Hari phone app (Tasks, Notes, queue, Live Updates, releases), Activity tracker | Archived |
 | [CHANGELOG-03.md](CHANGELOG-03.md) | 2026-10-06 → 2026-10-17 | Antigravity CLI quota footer, MCP controls, custom agents and Interactive startup | Archived |

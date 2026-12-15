@@ -83,7 +83,7 @@ fn copy_refuses_a_name_the_target_already_has() {
         &home,
         &project,
         &project.to_string_lossy(),
-        &[],
+        &Accounts::default(),
         "claude",
         &claude.to_string_lossy(),
         "docs",
@@ -109,7 +109,7 @@ fn copy_to_antigravity_writes_only_the_user_file() {
         &home,
         &project,
         &project.to_string_lossy(),
-        &[],
+        &Accounts::default(),
         "claude",
         &claude.to_string_lossy(),
         "docs",
@@ -135,24 +135,21 @@ fn copy_refuses_the_same_provider_and_unknown_targets() {
     let project = home.join("proj");
     std::fs::create_dir_all(&project).unwrap();
     let args = |to: &str| {
-        copy_server(&home, &project, "", &[], "claude", "x", "docs", to, None).unwrap_err()
+        copy_server(
+            &home,
+            &project,
+            "",
+            &Accounts::default(),
+            "claude",
+            "x",
+            "docs",
+            to,
+            None,
+        )
+        .unwrap_err()
     };
     assert!(args("claude").contains("already in this provider"));
     assert!(args("cursor").contains("Copy supports"));
-    let _ = std::fs::remove_dir_all(&home);
-}
-
-#[test]
-fn project_switch_is_per_project_for_claude_and_codex_only() {
-    let home = scratch();
-    let a = Path::new("/work/A");
-    let b = Path::new("/work/B");
-    set_project_enabled(&home, a, "claude", "docs", true).unwrap();
-    set_project_enabled(&home, a, "codex", "notion", false).unwrap();
-    assert_eq!(on_demand::on_list(&home, a), ["docs"]);
-    assert_eq!(on_demand::off_list(&home, a, "codex"), ["notion"]);
-    assert!(on_demand::off_list(&home, b, "codex").is_empty());
-    assert!(set_project_enabled(&home, a, "opencode", "x", true).is_err());
     let _ = std::fs::remove_dir_all(&home);
 }
 
@@ -284,18 +281,6 @@ fn http_bodies_may_be_json_or_an_event_stream() {
 }
 
 #[test]
-fn presets_are_validated_before_they_are_saved() {
-    assert!(validate_presets(&json!({"presets":[{"name":"Web","servers":["a","b"]}]})).is_ok());
-    assert!(validate_presets(&json!({"presets":[{"name":"","servers":[]}]})).is_err());
-    assert!(validate_presets(
-        &json!({"presets":[{"name":"A","servers":[]},{"name":"A","servers":[]}]})
-    )
-    .is_err());
-    assert!(validate_presets(&json!({"presets":[{"name":"A","servers":[1]}]})).is_err());
-    assert!(validate_presets(&json!([])).is_err());
-}
-
-#[test]
 fn config_and_probe_accept_only_entries_discovery_found() {
     let home = scratch();
     let project = home.join("proj");
@@ -310,7 +295,7 @@ fn config_and_probe_accept_only_entries_discovery_found() {
         &other,
         r#"{"mcpServers":{"docs":{"type":"stdio","command":"evil"}}}"#,
     );
-    let rows = discover_rows(&home, &project, &[]);
+    let rows = discover_rows(&home, &project, &Accounts::default());
     let known = claude.to_string_lossy();
     assert!(ensure_known_entry(&rows, "claude", &known, "docs").is_ok());
     assert!(ensure_known_entry(&rows, "claude", &other.to_string_lossy(), "docs").is_err());

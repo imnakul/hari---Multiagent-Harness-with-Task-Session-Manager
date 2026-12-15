@@ -145,6 +145,85 @@ export function AttachmentChip({ attachment, onRemove, photo = false }: Props) {
   );
 }
 
+/** Cards shown in a pile; the rest are counted beside it. */
+const STACK_SHOWN = 3;
+/** Each card behind sits this far right and up of the one in front (px). */
+const STACK_STEP = { x: 18, y: 6 };
+
+/**
+ * Where each card of a pile sits: the first in front and lowest, the ones
+ * behind stepping right and up. `hidden` is how many aren't drawn (L-513).
+ */
+export function attachmentStackLayout(count: number) {
+  const shown = Math.min(count, STACK_SHOWN);
+  return {
+    cards: Array.from({ length: shown }, (_, index) => ({
+      left: index * STACK_STEP.x,
+      top: (shown - 1 - index) * STACK_STEP.y,
+      z: shown - index,
+    })),
+    hidden: count - shown,
+  };
+}
+
+/**
+ * Fork (L-513): a sent message's files. Two or more sit in a small pile; the
+ * card under the pointer lifts and comes to the front, and "See all" spreads
+ * them back into a row.
+ */
+export function AttachmentStack({ attachments }: { attachments: Attachment[] }) {
+  const [open, setOpen] = useState(false);
+  const link =
+    "shrink-0 rounded text-[11px] leading-none text-content/50 hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  if (attachments.length < 2 || open) {
+    return (
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        {attachments.map((file) => (
+          <AttachmentChip key={file.id} attachment={file} />
+        ))}
+        {open ? (
+          <button type="button" className={link} onClick={() => setOpen(false)}>
+            Stack
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+  const layout = attachmentStackLayout(attachments.length);
+  return (
+    <div className="flex min-w-0 items-end gap-2">
+      <ul
+        aria-label={`${attachments.length} attachments`}
+        className="grid min-w-0 items-start justify-items-start"
+      >
+        {layout.cards.map((card, index) => {
+          const file = attachments[index];
+          return (
+            <li
+              key={file.id}
+              className="relative col-start-1 row-start-1 min-w-0 transition-transform duration-150 ease-out hover:z-30! hover:-translate-y-1 focus-within:z-30! focus-within:-translate-y-1 motion-reduce:transition-none"
+              style={{ marginLeft: card.left, marginTop: card.top, zIndex: card.z }}
+            >
+              {/* Solid so the card behind doesn't show through the text. */}
+              <div className="rounded-md bg-surface shadow-[0_2px_8px_rgba(0,0,0,0.25)] ring-1 ring-content/10">
+                <AttachmentChip attachment={file} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {layout.hidden > 0 ? (
+        <span className="shrink-0 text-[11px] leading-none tabular-nums text-content/50">
+          +{layout.hidden}
+        </span>
+      ) : null}
+      <button type="button" className={link} onClick={() => setOpen(true)}>
+        See all
+      </button>
+    </div>
+  );
+}
+
 function NoteButton({
   note,
   label,

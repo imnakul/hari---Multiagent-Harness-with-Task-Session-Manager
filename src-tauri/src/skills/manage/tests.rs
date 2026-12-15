@@ -221,13 +221,19 @@ fn sync_links_provider_folders_to_the_home_copy() {
     assert!(is_link(&target));
 
     // An edit at home is seen through the link; a second sync changes nothing.
-    std::fs::write(&home_file, "---
+    std::fs::write(
+        &home_file,
+        "---
 name: plan
 description: v2
 ---
 v2
-").unwrap();
-    assert!(std::fs::read_to_string(target.join("SKILL.md")).unwrap().contains("v2"));
+",
+    )
+    .unwrap();
+    assert!(std::fs::read_to_string(target.join("SKILL.md"))
+        .unwrap()
+        .contains("v2"));
     let report = sync_in(&home, false).unwrap();
     assert!(report.linked.is_empty() && report.copied.is_empty());
     assert!(duplicates_in(&home, &home).identical.is_empty());
@@ -243,16 +249,22 @@ fn sync_swaps_a_copy_it_wrote_for_a_link_and_leaves_an_edited_one() {
     let mut manifest = BTreeMap::new();
     manifest.insert(norm(&target), folder_hash(&target).unwrap());
     write_manifest(&home, &manifest).unwrap();
-    std::fs::write(&home_file, "---
+    std::fs::write(
+        &home_file,
+        "---
 name: plan
 description: v2
 ---
 v2
-").unwrap();
+",
+    )
+    .unwrap();
     let report = sync_in(&home, false).unwrap();
     assert_eq!(report.linked, vec!["plan"]);
     assert!(is_link(&target));
-    assert!(std::fs::read_to_string(target.join("SKILL.md")).unwrap().contains("v2"));
+    assert!(std::fs::read_to_string(target.join("SKILL.md"))
+        .unwrap()
+        .contains("v2"));
 
     // A copy someone edited stays a real folder.
     skill(&home, ".agents/skills", "mine", "Home text");
@@ -487,10 +499,230 @@ fn civil_date_matches_known_days() {
 }
 
 #[test]
-fn steps_accept_only_known_steps() {
-    assert!(validate_steps(&json!({ "steps": { "review": "ship", "x": "tools" } })).is_ok());
-    assert!(validate_steps(&json!({ "steps": { "review": "party" } })).is_err());
-    assert!(validate_steps(&json!({ "review": "ship" })).is_err());
+fn types_accept_only_known_types_and_icon_shapes() {
+    assert!(validate_types(&json!({
+        "types": { "pr": "git", "animate": "motion" },
+        "icons": { "pr": "git-pull-request" },
+        "auto": { "eli5": { "type": "explore", "icon": "bulb" } },
+    }))
+    .is_ok());
+    // An empty store, and one that omits a key, are both fine.
+    assert!(validate_types(&json!({})).is_ok());
+    assert!(validate_types(&json!({ "types": { "pr": "git" } })).is_ok());
+    assert!(validate_types(&json!({ "auto": { "pr": {} } })).is_ok());
+
+    assert!(validate_types(&json!({ "types": { "pr": "ship" } })).is_err());
+    assert!(validate_types(&json!({ "types": { "": "git" } })).is_err());
+    assert!(validate_types(&json!({ "types": { "pr": 3 } })).is_err());
+    assert!(validate_types(&json!({ "icons": { "pr": "Git_Pull" } })).is_err());
+    assert!(validate_types(&json!({ "icons": { "pr": "-lead" } })).is_err());
+    assert!(validate_types(&json!({ "auto": { "pr": { "type": "nope" } } })).is_err());
+    assert!(validate_types(&json!({ "auto": { "pr": "git" } })).is_err());
+    assert!(validate_types(&json!("types")).is_err());
+}
+
+/// AC-13: the seven steps a user had sorted become the model's starting guess,
+/// and the old file is left alone.
+#[test]
+fn reading_types_the_first_time_migrates_the_old_steps_file() {
+    let home = scratch();
+    write_json(
+        &steps_file(&home),
+        &json!({ "steps": { "aside-browser": "think", "pr": "ship", "x": "nonsense" } }),
+    )
+    .unwrap();
+    let types = types_in(&home).unwrap();
+    assert_eq!(types["auto"]["aside-browser"]["type"], json!("explore"));
+    assert_eq!(types["auto"]["pr"]["type"], json!("git"));
+    assert_eq!(types["auto"]["x"], json!(null));
+    assert_eq!(types["types"], json!({}));
+    assert!(steps_file(&home).is_file());
+    assert!(types_file(&home).is_file());
+    // A second read comes from the new file, not the migration.
+    write_json(&steps_file(&home), &json!({ "steps": { "later": "plan" } })).unwrap();
+    assert_eq!(types_in(&home).unwrap()["auto"]["later"], json!(null));
+}
+
+#[test]
+fn reading_types_with_nothing_stored_returns_an_empty_store() {
+    let home = scratch();
+    let types = types_in(&home).unwrap();
+    assert_eq!(types, json!({ "types": {}, "icons": {}, "auto": {} }));
+    assert!(!types_file(&home).exists());
+}
+
+#[test]
+fn a_users_own_choice_is_kept_apart_from_the_models_guess() {
+    let home = scratch();
+    let stored = json!({
+        "types": { "pr": "review" },
+        "icons": {},
+        "auto": { "pr": { "type": "git", "icon": "git-pull-request" } },
+    });
+    write_json(&types_file(&home), &stored).unwrap();
+    let read = types_in(&home).unwrap();
+    assert_eq!(read["types"]["pr"], json!("review"));
+    assert_eq!(read["auto"]["pr"]["type"], json!("git"));
+}
+
+// ------------------------------------------------- sync targets (L-520)
+
+fn account_root(base: &Path, id: &str) -> PathBuf {
+    let dir = base
+        .join("provider-accounts/claude")
+        .join(id)
+        .join("skills");
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+/// AC-1 and AC-2: every folder MonoCode runs a provider in gets the skill, and
+/// the folders whose binaries already read `~/.agents/skills` do not.
+#[test]
+fn sync_reaches_claude_opencode_and_every_monocode_account() {
+    let home = scratch();
+    let data = scratch();
+    skill(&home, ".agents/skills", "animate", "Move things");
+    let accounts = vec![
+        account_root(&data, "account-one"),
+        account_root(&data, "account-two"),
+    ];
+
+    let report = sync_in_with(&home, false, true, &accounts).unwrap();
+
+    assert_eq!(report.linked, vec!["animate"]);
+    for target in [
+        home.join(".claude/skills/animate"),
+        home.join(".config/opencode/skills/animate"),
+        accounts[0].join("animate"),
+        accounts[1].join("animate"),
+    ] {
+        assert!(target.join("SKILL.md").is_file(), "missing {target:?}");
+        assert!(is_link(&target), "not a link: {target:?}");
+    }
+    // Codex reads the home folder itself; a second copy would list it twice.
+    assert!(!home.join(".codex/skills/animate").exists());
+    assert!(!home.join(".gemini/antigravity/skills/animate").exists());
+    assert!(!data.join("provider-accounts/codex").exists());
+}
+
+/// AC-3: a provider copy someone edited by hand is reported, never replaced.
+#[test]
+fn sync_leaves_an_account_copy_edited_elsewhere_and_reports_it() {
+    let home = scratch();
+    let data = scratch();
+    skill(&home, ".agents/skills", "pr", "Write a pull request");
+    let account = account_root(&data, "account-one");
+    skill(
+        &data,
+        "provider-accounts/claude/account-one/skills",
+        "pr",
+        "Their own version",
+    );
+
+    let report = sync_in_with(&home, false, true, &[account.clone()]).unwrap();
+
+    assert_eq!(report.edited_outside, vec!["pr"]);
+    assert!(std::fs::read_to_string(account.join("pr/SKILL.md"))
+        .unwrap()
+        .contains("Their own version"));
+    assert!(!is_link(&account.join("pr")));
+}
+
+/// AC-4: a provider copy the user turned off must not come back through sync,
+/// and the extra targets do not widen what "off" means — it stays the one
+/// folder the user turned off.
+#[test]
+fn sync_does_not_recreate_a_copy_that_was_turned_off() {
+    let home = scratch();
+    let data = scratch();
+    skill(&home, ".agents/skills", "pr", "Write a pull request");
+    let file = skill(&home, ".claude/skills", "pr", "Write a pull request");
+    set_enabled_in(&home, &path_text(&file), false).unwrap();
+    assert!(!home.join(".claude/skills/pr").exists());
+    let account = account_root(&data, "account-one");
+
+    sync_in_with(&home, false, true, &[account.clone()]).unwrap();
+
+    assert!(!home.join(".claude/skills/pr").exists());
+    assert!(account.join("pr/SKILL.md").is_file());
+    assert!(home.join(".config/opencode/skills/pr/SKILL.md").is_file());
+}
+
+/// A MonoCode account folder holds links MonoCode made, so it is not a place a
+/// skill can be turned off: the guard only accepts the known skill roots.
+#[test]
+fn an_account_copy_is_not_a_place_a_skill_can_be_turned_off() {
+    let home = scratch();
+    let data = scratch();
+    let file = skill(
+        &data,
+        "provider-accounts/claude/account-one/skills",
+        "pr",
+        "Write a pull request",
+    );
+    let error = set_enabled_in(&home, &path_text(&file), false).unwrap_err();
+    assert_eq!(
+        error,
+        "That skill is managed by a provider or plugin and cannot be moved"
+    );
+}
+
+/// AC-5: a skill that lives only inside a MonoCode account reaches home before
+/// anything is pushed out, so the push cannot lose it.
+#[test]
+fn adopt_takes_in_a_skill_that_only_a_monocode_account_has() {
+    let home = scratch();
+    let data = scratch();
+    let account = account_root(&data, "account-one");
+    skill(
+        &data,
+        "provider-accounts/claude/account-one/skills",
+        "discuss",
+        "Talk it through",
+    );
+
+    let report = sync_in_with(&home, true, true, &[account.clone()]).unwrap();
+
+    assert_eq!(report.adopted, vec!["discuss"]);
+    assert!(home.join(".agents/skills/discuss/SKILL.md").is_file());
+    assert!(home.join(".claude/skills/discuss/SKILL.md").is_file());
+    assert!(account.join("discuss/SKILL.md").is_file());
+}
+
+/// AC-5, the legacy Antigravity folder: adopted in, never synced back out,
+/// because the App and CLI read `~/.agents/skills` themselves.
+#[test]
+fn adopt_takes_in_opencode_and_legacy_antigravity_skills() {
+    let home = scratch();
+    skill(
+        &home,
+        ".config/opencode/skills",
+        "only-opencode",
+        "OpenCode only",
+    );
+    skill(
+        &home,
+        ".gemini/antigravity/skills",
+        "only-antigravity",
+        "Antigravity only",
+    );
+
+    let report = sync_in(&home, true).unwrap();
+
+    assert_eq!(report.adopted, vec!["only-antigravity", "only-opencode"]);
+    assert!(home.join(".agents/skills/only-opencode/SKILL.md").is_file());
+    assert!(home
+        .join(".agents/skills/only-antigravity/SKILL.md")
+        .is_file());
+    // Pushed into Claude and OpenCode; the legacy folder keeps its own copy and
+    // gets nothing new.
+    assert!(home
+        .join(".claude/skills/only-antigravity/SKILL.md")
+        .is_file());
+    assert!(!home
+        .join(".gemini/antigravity/skills/only-opencode")
+        .exists());
 }
 
 #[test]
@@ -504,4 +736,128 @@ fn copies_list_every_copy_with_a_text_hash() {
     assert_eq!(same.len(), 2);
     assert_eq!(same[0].hash, same[1].hash);
     assert!(copies.iter().all(|copy| copy.name != "ignored"));
+}
+
+// ---- provider switches, delete and copy to library (L-524)
+
+#[test]
+fn page_load_does_not_push_but_the_button_does() {
+    let home = scratch();
+    skill(&home, ".agents/skills", "review", "Review code");
+    std::fs::create_dir_all(home.join(".claude/skills")).unwrap();
+    // Taking in only: no provider folder gains the skill.
+    let report = sync_in_with(&home, true, false, &[]).unwrap();
+    assert!(report.copied.is_empty() && report.linked.is_empty());
+    assert!(skill_md_path(&home.join(".claude/skills/review")).is_none());
+    // The button pushes.
+    sync_in_with(&home, false, true, &[]).unwrap();
+    assert!(skill_md_path(&home.join(".claude/skills/review")).is_some());
+}
+
+#[test]
+fn one_skill_can_be_pushed_on_its_own() {
+    let home = scratch();
+    skill(&home, ".agents/skills", "review", "Review code");
+    skill(&home, ".agents/skills", "plan", "Plan work");
+    std::fs::create_dir_all(home.join(".claude/skills")).unwrap();
+    push_one_in(&home, "review", &[]).unwrap();
+    assert!(skill_md_path(&home.join(".claude/skills/review")).is_some());
+    assert!(skill_md_path(&home.join(".claude/skills/plan")).is_none());
+}
+
+#[test]
+fn switching_a_provider_off_deletes_only_that_copy() {
+    let home = scratch();
+    skill(&home, ".agents/skills", "review", "Review code");
+    std::fs::create_dir_all(home.join(".claude/skills")).unwrap();
+    std::fs::create_dir_all(home.join(".config/opencode/skills")).unwrap();
+    push_one_in(&home, "review", &[]).unwrap();
+
+    let places = places_in(&scratch(), &home, "review", &[]).unwrap();
+    assert!(places.library.is_some());
+    assert!(places.slots.iter().all(|slot| slot.on));
+
+    set_provider_in(&home, "review", "claude", false, &[]).unwrap();
+    assert!(skill_md_path(&home.join(".claude/skills/review")).is_none());
+    assert!(skill_md_path(&home.join(".config/opencode/skills/review")).is_some());
+    assert!(skill_md_path(&home.join(".agents/skills/review")).is_some());
+
+    let places = places_in(&scratch(), &home, "review", &[]).unwrap();
+    let claude = places
+        .slots
+        .iter()
+        .find(|slot| slot.id == "claude")
+        .expect("a Claude slot");
+    assert!(!claude.on);
+
+    // And back on again from the library.
+    set_provider_in(&home, "review", "claude", true, &[]).unwrap();
+    assert!(skill_md_path(&home.join(".claude/skills/review")).is_some());
+}
+
+#[test]
+fn a_provider_cannot_be_switched_without_a_library_copy() {
+    let home = scratch();
+    skill(&home, ".claude/skills", "review", "Review code");
+    let error = set_provider_in(&home, "review", "claude", false, &[]).unwrap_err();
+    assert!(error.contains("not in your library"), "{error}");
+    assert!(skill_md_path(&home.join(".claude/skills/review")).is_some());
+}
+
+#[test]
+fn an_unknown_provider_is_refused() {
+    let home = scratch();
+    skill(&home, ".agents/skills", "review", "Review code");
+    let error = set_provider_in(&home, "review", "codex", true, &[]).unwrap_err();
+    assert!(error.contains("no switch"), "{error}");
+}
+
+#[test]
+fn delete_lists_every_place_and_keeps_project_copies_unless_asked() {
+    let home = scratch();
+    let project = scratch();
+    skill(&home, ".agents/skills", "review", "Review code");
+    skill(&home, ".claude/skills", "review", "Review code");
+    skill(&project, ".claude/skills", "review", "Review code");
+
+    let plan = delete_plan_in(&project, &home, "review", &[]).unwrap();
+    assert_eq!(
+        plan.iter()
+            .filter(|target| target.kind == "project")
+            .count(),
+        1
+    );
+    assert!(plan.iter().any(|target| target.kind == "library"));
+
+    let gone = delete_in(&project, &home, "review", false, &[]).unwrap();
+    assert_eq!(gone.len(), 2);
+    assert!(!home.join(".agents/skills/review").exists());
+    assert!(!home.join(".claude/skills/review").exists());
+    assert!(project.join(".claude/skills/review").exists());
+
+    delete_in(&project, &home, "review", true, &[]).unwrap();
+    assert!(!project.join(".claude/skills/review").exists());
+}
+
+#[test]
+fn a_project_skill_can_be_copied_into_the_library() {
+    let home = scratch();
+    let project = scratch();
+    skill(&project, ".claude/skills", "review", "Review code");
+    let path = copy_to_library_in(&project, &home, "review").unwrap();
+    assert!(Path::new(&path).is_file());
+    assert!(skill_md_path(&home.join(".agents/skills/review")).is_some());
+    // The project copy stays where it is.
+    assert!(project.join(".claude/skills/review/SKILL.md").is_file());
+    let error = copy_to_library_in(&project, &home, "review").unwrap_err();
+    assert!(error.contains("already has"), "{error}");
+}
+
+#[test]
+fn a_skill_name_cannot_escape_its_folder() {
+    let home = scratch();
+    for bad in ["../evil", "..", "", "a/b", "a\\b", "C:evil"] {
+        assert!(safe_folder(bad).is_err(), "accepted {bad}");
+    }
+    assert!(set_provider_in(&home, "../evil", "claude", true, &[]).is_err());
 }

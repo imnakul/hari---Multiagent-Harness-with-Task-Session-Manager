@@ -1,9 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
-import { useState, type JSX } from "react";
+import { useLayoutEffect, useRef, useState, type JSX } from "react";
 import { Copy, ExternalLink, File, Paperclip, Send, X } from "../../../shared/ui/icons";
 import { isImagePath } from "../../files/model/filePreview";
 import { filesFromClipboard, readBlobBase64 } from "../../sessions/model/attachments";
+import { COMPOSER_MAX_HEIGHT, resizeComposer } from "../../sessions/model/composerResize";
 import { SHARE_SMALL_BUTTON } from "./PhoneStatus";
 
 /**
@@ -21,6 +22,9 @@ async function savePastedFiles(files: readonly File[]): Promise<string[]> {
   }
   return paths;
 }
+
+/** Fork (Hari, L-504): the share of the window a long message may fill before it scrolls. */
+const FIELD_MAX_SHARE = 0.4;
 
 const fileName = (path: string) => path.split(/[\\/]/).pop() || path;
 const isWebLink = (text: string) => /^https?:\/\/\S+$/i.test(text.trim());
@@ -48,6 +52,22 @@ export function ShareComposer({
   onStage: (paths: string[]) => void;
 }): JSX.Element {
   const [draft, setDraft] = useState("");
+  const field = useRef<HTMLTextAreaElement>(null);
+  // Fork (Hari, L-504): the box grows with the message, as the chat's does.
+  // A one-row textarea keeps its one row whatever it holds, so a long message
+  // was read through a single line. It scrolls only past a share of the window.
+  useLayoutEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    const fit = () => {
+      const max = Math.max(COMPOSER_MAX_HEIGHT, Math.round(window.innerHeight * FIELD_MAX_SHARE));
+      resizeComposer(el, max);
+      el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [draft]);
   const hasDraft = draft.trim().length > 0;
   const canSend = hasDraft || staged.length > 0;
   const link = staged.length === 0 && isWebLink(draft);
@@ -111,6 +131,7 @@ export function ShareComposer({
           </ul>
         ) : null}
         <textarea
+          ref={field}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -130,7 +151,7 @@ export function ShareComposer({
           rows={1}
           aria-label={staged.length ? "Caption" : "Text or a link for your phone"}
           placeholder={staged.length ? "Add a caption" : "Text or a link for your phone…"}
-          className="scrollbar-none relative block max-h-40 w-full resize-none bg-transparent px-3 py-3 font-sans text-sm leading-5.5 text-content outline-none placeholder:text-content/40"
+          className="scrollbar-none relative block w-full resize-none bg-transparent px-3 py-3 font-sans text-sm leading-5.5 text-content outline-none placeholder:text-content/40"
         />
         <div className="flex flex-wrap items-center gap-1 px-2 pb-2">
           <button

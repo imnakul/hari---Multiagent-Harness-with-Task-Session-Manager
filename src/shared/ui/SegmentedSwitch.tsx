@@ -1,4 +1,11 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import type { IconComponent } from "./icons";
 
 export type SegmentedOption<T extends string> = {
@@ -27,6 +34,7 @@ export function SegmentedSwitch<T extends string>({
   onChange,
   ariaLabel,
   size = "sm",
+  onOptionDrop,
 }: {
   options: readonly SegmentedOption<T>[];
   value: T;
@@ -34,11 +42,18 @@ export function SegmentedSwitch<T extends string>({
   ariaLabel: string;
   /** Fork (L-337): `md` matches a 13 px panel title, for tabs that stand in for one. */
   size?: "sm" | "md";
+  /**
+   * Fork (L-526): makes each option a drop target, so something can be
+   * dragged onto a tab (a skill onto its type). The option lights up while
+   * the pointer is over it.
+   */
+  onOptionDrop?: (id: T, event: DragEvent<HTMLButtonElement>) => void;
 }): ReactNode {
   const refs = useRef(new Map<T, HTMLButtonElement>());
   const box = useRef<HTMLDivElement>(null);
   const placed = useRef(false);
   const [mark, setMark] = useState<{ x: number; width: number; glide: boolean } | null>(null);
+  const [over, setOver] = useState<T | null>(null);
 
   useLayoutEffect(() => {
     const container = box.current;
@@ -107,6 +122,24 @@ export function SegmentedSwitch<T extends string>({
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(id)}
+            onDragOver={
+              onOptionDrop
+                ? (event) => {
+                    event.preventDefault();
+                    setOver(id);
+                  }
+                : undefined
+            }
+            onDragLeave={onOptionDrop ? () => setOver((current) => (current === id ? null : current)) : undefined}
+            onDrop={
+              onOptionDrop
+                ? (event) => {
+                    event.preventDefault();
+                    setOver(null);
+                    onOptionDrop(id, event);
+                  }
+                : undefined
+            }
             aria-label={Icon && iconOnly ? label : undefined}
             title={Icon && iconOnly ? label : undefined}
             className={`relative inline-flex items-center gap-1 rounded px-2 font-sans transition-colors duration-100 ${
@@ -115,7 +148,7 @@ export function SegmentedSwitch<T extends string>({
               selected
                 ? `text-content ${mark ? "" : "bg-selection-strong"}`
                 : "text-content/45 hover:text-content/80"
-            }`}
+            } ${over === id ? "ring-2 ring-accent ring-inset" : ""}`}
           >
             {Icon ? (
               <Icon aria-hidden className={size === "md" ? "size-3.5" : "size-3"} strokeWidth={1.75} />

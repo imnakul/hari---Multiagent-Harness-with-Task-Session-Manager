@@ -412,14 +412,18 @@ describe("app start", () => {
   it("copies nothing into provider folders before Use as home", async () => {
     localStorage.clear();
     vi.mocked(invoke).mockResolvedValue({ ran: true });
-    const report = await syncSkills("D:/repo", false);
+    const report = await syncSkills("D:/repo", true, false);
     expect(report.ran).toBe(false);
     expect(invoke).not.toHaveBeenCalledWith("skills_sync", expect.anything());
     saveHomeBannerChoice("later");
-    expect((await syncSkills("D:/repo", false)).ran).toBe(false);
+    expect((await syncSkills("D:/repo", true, false)).ran).toBe(false);
     saveHomeBannerChoice("adopted");
-    await syncSkills("D:/repo", false);
-    expect(invoke).toHaveBeenCalledWith("skills_sync", { cwd: "D:/repo", adopt: false });
+    await syncSkills("D:/repo", true, false);
+    expect(invoke).toHaveBeenCalledWith("skills_sync", {
+      cwd: "D:/repo",
+      adopt: true,
+      push: false,
+    });
   });
 
 

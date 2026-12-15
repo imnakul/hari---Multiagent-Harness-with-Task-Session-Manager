@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use super::{discover, read_json};
+use super::discover;
 
 #[tauri::command]
 pub async fn mcp_set_enabled(
@@ -17,8 +17,8 @@ pub async fn mcp_set_enabled(
     name: String,
     enabled: bool,
 ) -> Result<(), String> {
-    let claude_accounts = super::claude_account_configs(&app);
-    tauri::async_runtime::spawn_blocking(move || {
+    let accounts = super::accounts(&app);
+    let result = tauri::async_runtime::spawn_blocking(move || {
         let home = crate::dirs_home().ok_or("Home directory not found")?;
         let project = crate::fs::expand_home(&cwd);
         let codex_home = std::env::var_os("CODEX_HOME").map(PathBuf::from);
@@ -28,7 +28,7 @@ pub async fn mcp_set_enabled(
             &project,
             codex_home.as_deref(),
             opencode_config.as_deref(),
-            &claude_accounts,
+            &accounts,
             &provider,
             &scope,
             &config_path,
@@ -37,16 +37,24 @@ pub async fn mcp_set_enabled(
         )
     })
     .await
-    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())?;
+    if result.is_ok() {
+        crate::codex_mono_store::relink_configs(&app);
+    }
+    result
 }
 
+/// Fork (L-517): switches are global. A user-scope server switches in its
+/// app's own global config (Claude's `deniedMcpServers` in `settings.json`,
+/// the other apps' own flag), and a change to an app's main file reaches every
+/// MonoCode account of that app. Project files are read-only here.
 #[allow(clippy::too_many_arguments)]
-fn set_enabled(
+pub(super) fn set_enabled(
     home: &Path,
     project: &Path,
     codex_home: Option<&Path>,
     opencode_config: Option<&Path>,
-    claude_accounts: &[PathBuf],
+    accounts: &super::Accounts,
     provider: &str,
     scope: &str,
     config_path: &str,
@@ -70,7 +78,7 @@ fn set_enabled(
         codex_home,
         &super::claude_desktop_config(home),
         opencode_config,
-        claude_accounts,
+        accounts,
     );
     let row = rows
         .iter()
@@ -81,54 +89,43 @@ fn set_enabled(
                 && row.config_path == config_path
         })
         .ok_or("This MCP entry has changed or disappeared; refresh and try again")?;
+    if scope == "project" {
+        return Err(super::global::READ_ONLY.into());
+    }
     // Resolve links before replacing a file, so a config symlink remains intact.
     let selected = std::fs::canonicalize(&row.config_path).map_err(|error| error.to_string())?;
-    if provider == "claude" && scope == "user" {
-        // Fork (L-362): Claude's own servers switch on per project in
-        // MonoCode's list; switching on also clears Claude's own off choice.
-        super::on_demand::set_on(home, project, name, enabled)?;
-        if !enabled {
-            return Ok(());
+    match (provider, scope) {
+        ("claude", "user") => {
+            super::global::set_claude_user(home, &accounts.claude, &selected, name, enabled)
         }
-    }
-    if provider == "codex" {
-        // Fork (L-473): the switch means "on for this project". Off is kept in
-        // MonoCode's list and passed at launch; the file is touched only to
-        // undo a server that the file itself turned off.
-        super::on_demand::set_listed(home, project, "codex", name, !enabled)?;
-        if !enabled {
-            return Ok(());
-        }
-        return update_file(&selected, |raw| edit_codex_if_off(raw, name));
-    }
-    if provider == "claude" {
-        // Fork (L-272): a MonoCode account's row toggles in that account's file.
-        let home_config = home.join(".claude.json");
-        let path = super::claude_disable_source(&home_config, claude_accounts, &row.config_path);
-        update_file(path, |raw| {
-            // Recheck the selected server after taking the write lock.
-            let config = read_json(&selected).ok_or("MCP config is no longer readable")?;
-            let configured = match scope {
-                "user" | "project" => config.get("mcpServers"),
-                "local" => config
-                    .get("projects")
-                    .and_then(|projects| projects.get(claude_project_key(&config, project)))
-                    .and_then(|entry| entry.get("mcpServers")),
-                _ => None,
-            };
-            if !configured.is_some_and(|servers| servers.get(name).is_some_and(Value::is_object)) {
+        ("claude", _) => update_file(&selected, |raw| {
+            // A server defined for one project in ~/.claude.json: Claude's own
+            // per-project off list is the only switch it has.
+            let config = json_value(raw)?;
+            let defined = config
+                .get("projects")
+                .and_then(|projects| projects.get(claude_project_key(&config, project)))
+                .and_then(|entry| entry.get("mcpServers"))
+                .is_some_and(|servers| servers.get(name).is_some_and(Value::is_object));
+            if !defined {
                 return Err("This MCP entry disappeared; refresh and try again".into());
             }
             edit_claude(raw, project, name, enabled)
-        })
-    } else {
-        update_file(&selected, |raw| match provider {
-            "codex" => edit_codex(raw, name, enabled),
-            "opencode" => edit_opencode(raw, name, enabled),
-            "antigravity-cli" => edit_antigravity_cli(raw, name, enabled),
-            _ => unreachable!(),
-        })
+        }),
+        ("codex", _) => {
+            let main = codex_main(home, codex_home);
+            super::global::set_codex(&main, &accounts.codex, &selected, name, enabled)
+        }
+        ("opencode", _) => update_file(&selected, |raw| edit_opencode(raw, name, enabled)),
+        _ => update_file(&selected, |raw| edit_antigravity_cli(raw, name, enabled)),
     }
+}
+
+pub(super) fn codex_main(home: &Path, codex_home: Option<&Path>) -> PathBuf {
+    codex_home
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| home.join(".codex"))
+        .join("config.toml")
 }
 
 pub(super) fn claude_project_key(config: &Value, project: &Path) -> String {
@@ -170,7 +167,7 @@ fn edit_claude(raw: &str, project: &Path, name: &str, enabled: bool) -> Result<S
     }
 }
 
-fn edit_codex(raw: &str, name: &str, enabled: bool) -> Result<String, String> {
+pub(super) fn edit_codex(raw: &str, name: &str, enabled: bool) -> Result<String, String> {
     let parsed = toml_edit::Document::parse(raw)
         .map_err(|error| format!("Invalid Codex configuration: {error}"))?;
     let server = parsed
@@ -204,26 +201,7 @@ fn edit_codex(raw: &str, name: &str, enabled: bool) -> Result<String, String> {
     })
 }
 
-/// Switching a Codex server on for a project: keep the file as it is unless it
-/// holds `enabled = false` for this server.
-fn edit_codex_if_off(raw: &str, name: &str) -> Result<String, String> {
-    let parsed = toml_edit::Document::parse(raw)
-        .map_err(|error| format!("Invalid Codex configuration: {error}"))?;
-    let off = parsed
-        .get("mcp_servers")
-        .and_then(|servers| servers.get(name))
-        .and_then(toml_edit::Item::as_table_like)
-        .and_then(|server| server.get("enabled"))
-        .and_then(toml_edit::Item::as_bool)
-        == Some(false);
-    if off {
-        edit_codex(raw, name, true)
-    } else {
-        Ok(raw.to_owned())
-    }
-}
-
-fn edit_antigravity_cli(raw: &str, name: &str, enabled: bool) -> Result<String, String> {
+pub(super) fn edit_antigravity_cli(raw: &str, name: &str, enabled: bool) -> Result<String, String> {
     let config = json_value(raw)?;
     let server = config
         .get("mcpServers")
@@ -243,7 +221,7 @@ fn edit_antigravity_cli(raw: &str, name: &str, enabled: bool) -> Result<String, 
     )
 }
 
-fn edit_opencode(raw: &str, name: &str, enabled: bool) -> Result<String, String> {
+pub(super) fn edit_opencode(raw: &str, name: &str, enabled: bool) -> Result<String, String> {
     let config = json_value(raw)?;
     let mcp = config.get("mcp").ok_or("MCP configuration disappeared")?;
     let nested = mcp
@@ -280,8 +258,17 @@ fn edit_opencode(raw: &str, name: &str, enabled: bool) -> Result<String, String>
 
 /// Lock, preserve permissions, and atomically replace. Detect writers that do
 /// not share our lock before publishing, rather than overwriting their changes.
-fn update_file(
+pub(super) fn update_file(
     path: &Path,
+    edit: impl FnOnce(&str) -> Result<String, String>,
+) -> Result<(), String> {
+    update_file_or(path, "{}", edit)
+}
+
+/// `update_file` with the text a missing file starts from.
+pub(super) fn update_file_or(
+    path: &Path,
+    missing: &str,
     edit: impl FnOnce(&str) -> Result<String, String>,
 ) -> Result<(), String> {
     let path = if path.exists() {
@@ -313,7 +300,7 @@ fn update_file(
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
         Err(error) => return Err(error.to_string()),
     };
-    let result = edit(original.as_deref().unwrap_or("{}"))?;
+    let result = edit(original.as_deref().unwrap_or(missing))?;
     if original.as_deref() == Some(&result) {
         return Ok(());
     }
@@ -354,7 +341,7 @@ fn update_file(
     outcome
 }
 
-fn json_value(raw: &str) -> Result<Value, String> {
+pub(super) fn json_value(raw: &str) -> Result<Value, String> {
     serde_json::from_str(&super::strip_jsonc(raw))
         .map_err(|error| format!("Invalid JSON configuration: {error}"))
 }
@@ -363,6 +350,8 @@ fn json_value(raw: &str) -> Result<Value, String> {
 // only the value to change in JSON/JSONC, preserving all surrounding bytes.
 #[derive(Debug)]
 struct JsonSpan {
+    /// Where the property's name starts (equal to `start` outside objects).
+    key_start: usize,
     start: usize,
     end: usize,
     properties: Vec<(String, JsonSpan)>,
@@ -434,6 +423,7 @@ impl SpanReader<'_> {
                 self.trivia();
                 while self.raw.as_bytes().get(self.position) != Some(&close) {
                     if object {
+                        let key_start = self.position;
                         let key = self.string()?;
                         if properties.iter().any(|(existing, _)| existing == &key) {
                             return Err(
@@ -445,7 +435,9 @@ impl SpanReader<'_> {
                             return Err("Expected JSON colon".into());
                         }
                         self.position += 1;
-                        properties.push((key, self.value()?));
+                        let mut child = self.value()?;
+                        child.key_start = key_start;
+                        properties.push((key, child));
                     } else {
                         items.push(self.value()?);
                     }
@@ -478,6 +470,7 @@ impl SpanReader<'_> {
             None => return Err("Missing JSON value".into()),
         }
         Ok(JsonSpan {
+            key_start: start,
             start,
             end: self.position,
             properties,
@@ -486,7 +479,7 @@ impl SpanReader<'_> {
     }
 }
 
-fn set_json_path(raw: &str, path: &[&str], value: Value) -> Result<String, String> {
+pub(super) fn set_json_path(raw: &str, path: &[&str], value: Value) -> Result<String, String> {
     json_value(raw)?;
     let mut reader = SpanReader { raw, position: 0 };
     let root = reader.value()?;
@@ -526,7 +519,7 @@ fn set_json_path(raw: &str, path: &[&str], value: Value) -> Result<String, Strin
 
 /// Change membership without reserializing the array: comments and the other
 /// server names keep their original spelling and layout.
-fn set_name_in_array(
+pub(super) fn set_name_in_array(
     raw: &str,
     path: &[&str],
     name: &str,
@@ -611,4 +604,181 @@ fn set_name_in_array(
             }
         }
     }
+}
+
+// ------------------------------------------------- whole-entry JSON edits
+
+/// Cut one object property or array item out of its container, keeping every
+/// other byte. `ranges` are the siblings' (start, end) spans, in order.
+fn cut_sibling(raw: &str, ranges: &[(usize, usize)], index: usize) -> String {
+    let (start, end) = ranges[index];
+    let mut result = raw.to_owned();
+    if index > 0 {
+        // ", <this>" goes, from the end of the previous sibling.
+        result.replace_range(ranges[index - 1].1..end, "");
+    } else if ranges.len() > 1 {
+        // "<this>, " goes with the spaces after the comma; comments that
+        // belong to the next sibling stay.
+        let mut trivia = SpanReader { raw, position: end };
+        trivia.trivia();
+        let mut stop = trivia.position + 1;
+        while raw
+            .as_bytes()
+            .get(stop)
+            .is_some_and(u8::is_ascii_whitespace)
+        {
+            stop += 1;
+        }
+        result.replace_range(start..stop.min(ranges[1].0), "");
+    } else {
+        let mut trivia = SpanReader { raw, position: end };
+        trivia.trivia();
+        let stop = if raw.as_bytes().get(trivia.position) == Some(&b',') {
+            trivia.position + 1
+        } else {
+            end
+        };
+        result.replace_range(start..stop, "");
+    }
+    result
+}
+
+/// Remove the property `name` from the object at `path`. A missing object or
+/// property leaves the text unchanged.
+pub(super) fn remove_json_property(raw: &str, path: &[&str], name: &str) -> Result<String, String> {
+    json_value(raw)?;
+    let mut reader = SpanReader { raw, position: 0 };
+    let root = reader.value()?;
+    let mut node = &root;
+    for key in path {
+        match node.properties.iter().find(|(property, _)| property == key) {
+            Some((_, child)) => node = child,
+            None => return Ok(raw.to_owned()),
+        }
+    }
+    let Some(index) = node
+        .properties
+        .iter()
+        .position(|(property, _)| property == name)
+    else {
+        return Ok(raw.to_owned());
+    };
+    let ranges: Vec<(usize, usize)> = node
+        .properties
+        .iter()
+        .map(|(_, span)| (span.key_start, span.end))
+        .collect();
+    let result = cut_sibling(raw, &ranges, index);
+    json_value(&result)?;
+    Ok(result)
+}
+
+/// The server names Claude's `deniedMcpServers` holds by name.
+pub(super) fn claude_denied_names(settings: &Value) -> Vec<String> {
+    settings
+        .get("deniedMcpServers")
+        .and_then(Value::as_array)
+        .map(|entries| {
+            entries
+                .iter()
+                .filter_map(|entry| entry.get("serverName")?.as_str())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Add or remove `{ "serverName": name }` in Claude's `deniedMcpServers`.
+/// Entries that deny by command or URL are left alone.
+pub(super) fn set_claude_denied(raw: &str, name: &str, denied: bool) -> Result<String, String> {
+    let mut result = raw.to_owned();
+    loop {
+        json_value(&result)?;
+        let mut reader = SpanReader {
+            raw: &result,
+            position: 0,
+        };
+        let root = reader.value()?;
+        if result.as_bytes().get(root.start) != Some(&b'{') {
+            return Err("Claude settings must be an object".into());
+        }
+        let Some((_, list)) = root
+            .properties
+            .iter()
+            .find(|(key, _)| key == "deniedMcpServers")
+        else {
+            return if denied {
+                set_json_path(
+                    &result,
+                    &["deniedMcpServers"],
+                    serde_json::json!([{ "serverName": name }]),
+                )
+            } else {
+                Ok(result)
+            };
+        };
+        if result.as_bytes().get(list.start) != Some(&b'[') {
+            return Err("Claude deniedMcpServers must be an array".into());
+        }
+        let index = list.items.iter().position(|item| {
+            json_value(&result[item.start..item.end])
+                .ok()
+                .and_then(|value| value.get("serverName")?.as_str().map(str::to_owned))
+                .as_deref()
+                == Some(name)
+        });
+        match (denied, index) {
+            (true, Some(_)) | (false, None) => return Ok(result),
+            (true, None) => {
+                let entry = serde_json::json!({ "serverName": name }).to_string();
+                match list.items.last() {
+                    Some(last) => result.insert_str(last.end, &format!(", {entry}")),
+                    None => result.insert_str(list.start + 1, &entry),
+                }
+                json_value(&result)?;
+                return Ok(result);
+            }
+            (false, Some(index)) => {
+                let ranges: Vec<(usize, usize)> = list
+                    .items
+                    .iter()
+                    .map(|item| (item.start, item.end))
+                    .collect();
+                result = cut_sibling(&result, &ranges, index);
+                // Loop again: a hand-written file may name the server twice.
+            }
+        }
+    }
+}
+
+/// Take `name` out of every project's `disabledMcpServers` in a Claude
+/// config, so an old per-project choice cannot hide a server that is on.
+pub(super) fn clear_claude_project_disabled(raw: &str, name: &str) -> Result<String, String> {
+    let config = json_value(raw)?;
+    let keys: Vec<String> = config
+        .get("projects")
+        .and_then(Value::as_object)
+        .map(|projects| {
+            projects
+                .iter()
+                .filter(|(_, entry)| {
+                    entry
+                        .get("disabledMcpServers")
+                        .and_then(Value::as_array)
+                        .is_some_and(|names| names.iter().any(|item| item.as_str() == Some(name)))
+                })
+                .map(|(key, _)| key.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut result = raw.to_owned();
+    for key in keys {
+        result = set_name_in_array(
+            &result,
+            &["projects", &key, "disabledMcpServers"],
+            name,
+            false,
+        )?;
+    }
+    Ok(result)
 }

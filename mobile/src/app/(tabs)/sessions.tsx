@@ -121,7 +121,15 @@ export default function SessionsTab() {
         </SheetLayout>
       </View>
       <View style={styles.plus}>
-        <PlusButton label="New session" onPress={() => setNewOpen(true)} />
+        {/* Fork (Hari, L-501): inside one project, "+" starts there; only All asks which. */}
+        <PlusButton
+          label={current ? `New session in ${current.name}` : "New session"}
+          onPress={() =>
+            current
+              ? router.push({ pathname: "/project/[projectId]", params: { projectId: current.id } })
+              : setNewOpen(true)
+          }
+        />
       </View>
       <NewSessionSheet
         open={newOpen}

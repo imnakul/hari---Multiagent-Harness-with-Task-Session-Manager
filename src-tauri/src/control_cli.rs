@@ -883,7 +883,14 @@ mod tests {
     #[test]
     fn app_mode_exposes_activity_read() {
         assert!(matches!(
-            parse_args_for(&args(&["activity.read", "--json", "{\"start\":\"2026-11-01\",\"end\":\"2026-11-02\"}"]), true),
+            parse_args_for(
+                &args(&[
+                    "activity.read",
+                    "--json",
+                    "{\"start\":\"2026-11-01\",\"end\":\"2026-11-02\"}"
+                ]),
+                true
+            ),
             Ok(Parsed::Call(_, _, _))
         ));
         // App access only: the orchestration control CLI never reads activity.
@@ -896,7 +903,10 @@ mod tests {
     #[test]
     fn app_mode_exposes_whiteboard_draw_and_documents_its_ops() {
         assert!(matches!(
-            parse_args_for(&args(&["whiteboard.draw", "--json", "{\"ops\":{\"add\":[]}}"]), true),
+            parse_args_for(
+                &args(&["whiteboard.draw", "--json", "{\"ops\":{\"add\":[]}}"]),
+                true
+            ),
             Ok(Parsed::Call(_, _, _))
         ));
         // App access only: the orchestration control CLI never draws.

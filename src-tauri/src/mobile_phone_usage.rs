@@ -145,7 +145,8 @@ mod tests {
 
     #[test]
     fn a_missing_label_falls_back_to_the_package() {
-        let items = json!([{ "package": "com.example.mail", "start": NOW - 2_000, "end": NOW - 1_000 }]);
+        let items =
+            json!([{ "package": "com.example.mail", "start": NOW - 2_000, "end": NOW - 1_000 }]);
         let (valid, _) = validate_intervals(&items, NOW);
         assert_eq!(valid[0].label, "com.example.mail");
     }

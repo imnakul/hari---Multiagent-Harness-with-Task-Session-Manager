@@ -91,7 +91,9 @@ enum Phase {
     Off,
     Waiting,
     /// Epoch ms when the computer hibernates.
-    Countdown { ends_at: u64 },
+    Countdown {
+        ends_at: u64,
+    },
 }
 
 struct State {
@@ -208,7 +210,11 @@ pub fn init(app: &AppHandle) {
             settings,
             busy: HashSet::new(),
             quiet_since: now,
-            phase: if settings.on { Phase::Waiting } else { Phase::Off },
+            phase: if settings.on {
+                Phase::Waiting
+            } else {
+                Phase::Off
+            },
             last_tick: now,
         });
     }
@@ -358,7 +364,11 @@ pub(crate) fn phone(app: &AppHandle, params: &Value) -> Result<Value, String> {
     if params["snooze"].as_bool() == Some(true) {
         return Ok(snooze(app));
     }
-    let number = |key: &str| params[key].as_u64().map(|n| n.min(u64::from(u32::MAX)) as u32);
+    let number = |key: &str| {
+        params[key]
+            .as_u64()
+            .map(|n| n.min(u64::from(u32::MAX)) as u32)
+    };
     let patch = Patch {
         on: params["on"].as_bool().or_else(|| params["armed"].as_bool()),
         idle_minutes: number("idleMinutes"),
@@ -494,14 +504,23 @@ mod tests {
     #[test]
     fn off_stays_off() {
         let off = Settings { on: false, ..ON };
-        assert_eq!(next_phase(&off, false, u64::MAX, Phase::Waiting, 0), (Phase::Off, false));
+        assert_eq!(
+            next_phase(&off, false, u64::MAX, Phase::Waiting, 0),
+            (Phase::Off, false)
+        );
     }
 
     #[test]
     fn counts_down_only_after_the_idle_time_with_no_chat_working() {
         let idle = 10 * 60_000;
-        assert_eq!(next_phase(&ON, false, idle - 1, Phase::Waiting, 0).0, Phase::Waiting);
-        assert_eq!(next_phase(&ON, true, idle * 2, Phase::Waiting, 0).0, Phase::Waiting);
+        assert_eq!(
+            next_phase(&ON, false, idle - 1, Phase::Waiting, 0).0,
+            Phase::Waiting
+        );
+        assert_eq!(
+            next_phase(&ON, true, idle * 2, Phase::Waiting, 0).0,
+            Phase::Waiting
+        );
         assert_eq!(
             next_phase(&ON, false, idle, Phase::Waiting, 5_000),
             (Phase::Countdown { ends_at: 65_000 }, false),
@@ -512,15 +531,27 @@ mod tests {
     fn the_countdown_keeps_its_end_then_hibernates_once() {
         let idle = 10 * 60_000;
         let counting = Phase::Countdown { ends_at: 65_000 };
-        assert_eq!(next_phase(&ON, false, idle + 30_000, counting, 30_000), (counting, false));
-        assert_eq!(next_phase(&ON, false, idle + 60_000, counting, 65_000), (Phase::Waiting, true));
+        assert_eq!(
+            next_phase(&ON, false, idle + 30_000, counting, 30_000),
+            (counting, false)
+        );
+        assert_eq!(
+            next_phase(&ON, false, idle + 60_000, counting, 65_000),
+            (Phase::Waiting, true)
+        );
     }
 
     #[test]
     fn input_or_a_working_chat_cancels_the_countdown() {
         let counting = Phase::Countdown { ends_at: 65_000 };
-        assert_eq!(next_phase(&ON, false, 200, counting, 30_000), (Phase::Waiting, false));
-        assert_eq!(next_phase(&ON, true, u64::MAX, counting, 30_000), (Phase::Waiting, false));
+        assert_eq!(
+            next_phase(&ON, false, 200, counting, 30_000),
+            (Phase::Waiting, false)
+        );
+        assert_eq!(
+            next_phase(&ON, true, u64::MAX, counting, 30_000),
+            (Phase::Waiting, false)
+        );
     }
 
     #[test]

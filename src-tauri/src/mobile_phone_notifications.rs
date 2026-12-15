@@ -100,9 +100,9 @@ fn parse_items(value: &Value) -> Vec<Notice> {
     list.iter()
         .take(MAX_ITEMS)
         .filter_map(|raw| {
-            let key = raw["key"].as_str().filter(|key| {
-                !key.is_empty() && key.chars().count() <= MAX_KEY_CHARS
-            })?;
+            let key = raw["key"]
+                .as_str()
+                .filter(|key| !key.is_empty() && key.chars().count() <= MAX_KEY_CHARS)?;
             let package = raw["package"].as_str().filter(|package| {
                 !package.is_empty() && package.chars().count() <= MAX_PACKAGE_CHARS
             })?;
@@ -174,8 +174,7 @@ impl State {
             self.earlier.retain(|old| old.key != notice.key);
             self.earlier.insert(0, notice);
         }
-        self.earlier
-            .sort_by(|a, b| b.posted_at.cmp(&a.posted_at));
+        self.earlier.sort_by(|a, b| b.posted_at.cmp(&a.posted_at));
         self.on_phone = items;
         self.prune(now);
     }
@@ -395,12 +394,27 @@ mod tests {
     fn what_leaves_the_phone_moves_to_earlier_for_a_day() {
         let now = EARLIER_MS * 2;
         let mut state = State::default();
-        state.replace("phone", parse_items(&json!([notice("a", now - 10), notice("b", now - 5)])), now);
+        state.replace(
+            "phone",
+            parse_items(&json!([notice("a", now - 10), notice("b", now - 5)])),
+            now,
+        );
         state.replace("phone", parse_items(&json!([notice("b", now - 5)])), now);
         assert_eq!(state.on_phone.len(), 1);
-        assert_eq!(state.earlier.iter().map(|n| n.key.as_str()).collect::<Vec<_>>(), ["a"]);
+        assert_eq!(
+            state
+                .earlier
+                .iter()
+                .map(|n| n.key.as_str())
+                .collect::<Vec<_>>(),
+            ["a"]
+        );
         // Shown again on the phone: back out of earlier.
-        state.replace("phone", parse_items(&json!([notice("a", now - 10), notice("b", now - 5)])), now);
+        state.replace(
+            "phone",
+            parse_items(&json!([notice("a", now - 10), notice("b", now - 5)])),
+            now,
+        );
         assert!(state.earlier.is_empty());
         state.replace("phone", Vec::new(), now);
         state.prune(now + EARLIER_MS);
@@ -419,9 +433,17 @@ mod tests {
     #[test]
     fn a_dismissed_one_stays_hidden_until_the_phone_clears_it() {
         let mut state = State::default();
-        state.replace("phone", parse_items(&json!([notice("a", 1), notice("b", 1)])), 10);
+        state.replace(
+            "phone",
+            parse_items(&json!([notice("a", 1), notice("b", 1)])),
+            10,
+        );
         assert!(state.dismiss("a", 10));
-        state.replace("phone", parse_items(&json!([notice("a", 1), notice("b", 1)])), 20);
+        state.replace(
+            "phone",
+            parse_items(&json!([notice("a", 1), notice("b", 1)])),
+            20,
+        );
         assert_eq!(state.on_phone.len(), 1);
         assert!(state.earlier.is_empty());
         // Not on the phone: nothing to tell it.

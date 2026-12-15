@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import {
   createPath,
   homeDir,
@@ -14,7 +15,14 @@ import { isMarkdownBlockquotePosition } from "../../sessions/model/quoteDraft";
 import type { HarnessId } from "../../sessions/model/session";
 import { getHarness } from "../../../integrations/harness/core/registry";
 import type { NativeCommand } from "../../../integrations/harness/core/nativeCommands";
-import { isSkillStep, type SkillStep } from "./skillSteps";
+import {
+  EMPTY_SKILL_TYPES,
+  isSkillIconId,
+  isSkillType,
+  type SkillIconId,
+  type SkillType,
+  type SkillTypeStore,
+} from "./skillTypes";
 import {
   CREATE_SKILL_BODY,
   CREATE_SKILL_DESCRIPTION,
@@ -161,18 +169,107 @@ const SYNC_SKIPPED: SkillsSyncReport = {
 };
 
 /**
- * Copies home skills into provider folders. Until the user picks "Use as
- * home" (adopt), nothing is copied: sync must never fill a provider folder
- * the user did not agree to (AC-21).
+ * Two halves. `adopt` takes skills into the library from provider folders, and
+ * `push` copies the library out to every provider.
+ *
+ * Fork (L-524): only a button pushes. Taking in still runs on page load,
+ * because it only fills gaps in the library and can never put back a skill the
+ * user switched off for a provider.
  */
 export function syncSkills(
   cwd: string,
   adopt: boolean,
+  push: boolean,
 ): Promise<SkillsSyncReport> {
-  if (!adopt && loadHomeBannerChoice() !== "adopted") {
+  // Until the user picks "Use as home", nothing automatic runs: the two
+  // button presses (Use as home, Sync & sort) are the ones that pass push.
+  if (!push && loadHomeBannerChoice() !== "adopted") {
     return Promise.resolve(SYNC_SKIPPED);
   }
-  return invoke<SkillsSyncReport>("skills_sync", { cwd, adopt });
+  return invoke<SkillsSyncReport>("skills_sync", { cwd, adopt, push });
+}
+
+/** Fork (L-524): pushes one library skill to every provider folder. */
+export async function pushSkill(name: string): Promise<SkillsSyncReport> {
+  const report = await invoke<SkillsSyncReport>("skills_push_one", { name });
+  invalidateSkills();
+  return report;
+}
+
+export type ProviderSlot = {
+  id: string;
+  label: string;
+  on: boolean;
+  paths: string[];
+};
+
+export type SkillPlaces = {
+  library: string | null;
+  slots: ProviderSlot[];
+  project: string[];
+};
+
+/** Where one skill is right now: the library, each provider, the project. */
+export function skillPlaces(cwd: string, name: string): Promise<SkillPlaces> {
+  return invoke<SkillPlaces>("skill_places", { cwd, name });
+}
+
+/** On copies the library skill into that provider; off deletes it there. */
+export async function setSkillProvider(
+  name: string,
+  provider: string,
+  on: boolean,
+): Promise<string[]> {
+  const touched = await invoke<string[]>("skill_provider_set", {
+    name,
+    provider,
+    on,
+  });
+  invalidateSkills();
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SKILLS_CHANGE_EVENT));
+  }
+  return touched;
+}
+
+export type DeleteTarget = {
+  path: string;
+  kind: "library" | "provider" | "project" | "off";
+};
+
+/** Every folder Delete would remove, for the confirm. */
+export function skillDeletePlan(
+  cwd: string,
+  name: string,
+): Promise<DeleteTarget[]> {
+  return invoke<DeleteTarget[]>("skill_delete_plan", { cwd, name });
+}
+
+export async function deleteSkill(
+  cwd: string,
+  name: string,
+  includeProject: boolean,
+): Promise<string[]> {
+  const gone = await invoke<string[]>("skill_delete", {
+    cwd,
+    name,
+    includeProject,
+  });
+  invalidateSkills();
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SKILLS_CHANGE_EVENT));
+  }
+  return gone;
+}
+
+/** Takes a project skill into the library so it can reach the providers. */
+export async function copySkillToLibrary(
+  cwd: string,
+  name: string,
+): Promise<string> {
+  const path = await invoke<string>("skill_copy_to_library", { cwd, name });
+  invalidateSkills();
+  return path;
 }
 
 export function listSkillDuplicates(cwd: string): Promise<DuplicateReport> {
@@ -194,21 +291,94 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export async function loadSkillSteps(): Promise<Record<string, SkillStep>> {
-  const raw = await invoke<unknown>("skill_steps_get");
-  const steps: Record<string, SkillStep> = {};
-  if (isRecord(raw) && isRecord(raw.steps)) {
-    for (const [name, step] of Object.entries(raw.steps)) {
-      if (isSkillStep(step)) steps[name] = step;
+function readTypeMap(raw: unknown): Record<string, SkillType> {
+  const types: Record<string, SkillType> = {};
+  if (isRecord(raw)) {
+    for (const [name, type] of Object.entries(raw)) {
+      if (isSkillType(type)) types[name] = type;
     }
   }
-  return steps;
+  return types;
 }
 
-export function saveSkillSteps(
-  steps: Readonly<Record<string, SkillStep>>,
-): Promise<void> {
-  return invoke("skill_steps_set", { steps: { steps } });
+function readIconMap(raw: unknown): Record<string, SkillIconId> {
+  const icons: Record<string, SkillIconId> = {};
+  if (isRecord(raw)) {
+    for (const [name, icon] of Object.entries(raw)) {
+      if (isSkillIconId(icon)) icons[name] = icon;
+    }
+  }
+  return icons;
+}
+
+/**
+ * Fork (L-521): the type and icon of every skill. `types` and `icons` hold the
+ * user's own choices; `auto` holds what the AI helper worked out, so sorting
+ * again never moves a skill the user placed by hand.
+ */
+export async function loadSkillTypes(): Promise<SkillTypeStore> {
+  const raw = await invoke<unknown>("skill_types_get");
+  if (!isRecord(raw)) return EMPTY_SKILL_TYPES;
+  const auto: Record<string, { type?: SkillType; icon?: SkillIconId }> = {};
+  if (isRecord(raw.auto)) {
+    for (const [name, value] of Object.entries(raw.auto)) {
+      if (!isRecord(value)) continue;
+      const entry: { type?: SkillType; icon?: SkillIconId } = {};
+      if (isSkillType(value.type)) entry.type = value.type;
+      if (isSkillIconId(value.icon)) entry.icon = value.icon;
+      if (entry.type || entry.icon) auto[name] = entry;
+    }
+  }
+  return {
+    types: readTypeMap(raw.types),
+    icons: readIconMap(raw.icons),
+    auto,
+  };
+}
+
+export function saveSkillTypes(types: SkillTypeStore): Promise<void> {
+  return invoke("skill_types_set", {
+    types: { types: types.types, icons: types.icons, auto: types.auto },
+  });
+}
+
+/** Fork (L-522): what `npx skills` would be run as, for the user to read first. */
+export function previewSkillInstall(
+  source: string,
+  update: boolean,
+): Promise<string> {
+  return invoke<string>("skills_install_preview", { source, update });
+}
+
+/** Runs it. Output arrives on `onSkillInstallLog`, the result on `onSkillInstallExit`. */
+export function installSkill(source: string, update: boolean): Promise<void> {
+  return invoke("skills_install", { source, update });
+}
+
+export function cancelSkillInstall(): Promise<void> {
+  return invoke("skills_install_cancel");
+}
+
+export type SkillInstallLine = { stream: "out" | "err"; line: string };
+
+export function onSkillInstallLog(
+  onLine: (line: SkillInstallLine) => void,
+): Promise<UnlistenFn> {
+  return listen<SkillInstallLine>("skills-install-log", (event) => {
+    const { stream, line } = event.payload ?? {};
+    if (typeof line === "string") {
+      onLine({ stream: stream === "err" ? "err" : "out", line });
+    }
+  });
+}
+
+/** `code` is the command's exit code; `-2` means the user stopped it. */
+export function onSkillInstallExit(
+  onExit: (code: number) => void,
+): Promise<UnlistenFn> {
+  return listen<{ code?: number }>("skills-install-exit", (event) => {
+    onExit(typeof event.payload?.code === "number" ? event.payload.code : -1);
+  });
 }
 
 /**
@@ -774,9 +944,10 @@ export function warmNativeSkills(
     startupSyncDone = true;
     // Old local "off" lists move first, so sync never copies a skill the
     // user had turned off before this version.
+    // Fork (L-524): takes skills in, pushes nothing. Only a button pushes.
     void migrateDisabledSkills()
       .catch(() => undefined)
-      .then(() => syncSkills(context.cwd, false))
+      .then(() => syncSkills(context.cwd, true, false))
       .catch(() => undefined);
   }
   if (!hasNativeCommands(context.harness)) return;
@@ -852,6 +1023,11 @@ export async function createBlankSkill(input: {
   await writeTextFile(path, blankSkillMarkdown(name));
   invalidateSkills({ cwd: input.cwd });
   invalidateProjectFiles(input.cwd);
-  void syncSkills(input.cwd, false).catch(() => undefined);
+  // A skill that was just created exists nowhere else, so this push cannot
+  // undo a provider switch (L-524). It still waits for "Use as home", which is
+  // what agrees to MonoCode writing into provider folders at all.
+  if (loadHomeBannerChoice() === "adopted") {
+    void pushSkill(name).catch(() => undefined);
+  }
   return path;
 }

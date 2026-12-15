@@ -1,0 +1,13 @@
+﻿html body #root {
+  background: radial-gradient(ellipse at 103% 105%, #366760 0%, transparent 40%),
+    radial-gradient(ellipse at 0 85%, #364a64, transparent 52%),
+    linear-gradient(130deg,#192332,#151b24);
+  color-scheme: dark;
+}
+option {background: var(--color-background-base);color:var(--color-content)}
+button,select {cursor:pointer}
+[role=switch] span {left:2px;transition:transform 160ms ease-out}
+[role=switch][aria-checked=true] span {transform:translateX(16px)}
+.detail {animation: reveal 180ms ease-out}
+@keyframes reveal {from {opacity:0;transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){* {transition:none!important;animation:none!important}}

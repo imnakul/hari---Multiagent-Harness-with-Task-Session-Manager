@@ -54,6 +54,10 @@ vi.mock("@/features/sessions/MonoCards", () => ({
   MonoMessageActions: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("@/features/sessions/MonoMenu", () => ({ MonoMenu: () => null }));
+// The offline queue has its own tests (outbox.test.ts, L-505).
+vi.mock("@/features/sessions/OutboxStrip", () => ({ OutboxStrip: () => null }));
+// Pins have their own tests (sessionPins.test.ts); the strip needs focus events.
+vi.mock("@/features/sessions/PinnedStrip", () => ({ PinnedStrip: () => null }));
 vi.mock("@/ui/Timed", () => ({ Timed: ({ children }: { children: ReactNode }) => children }));
 vi.mock("react-native-svg", () => ({ default: () => <svg />, Path: () => null }));
 vi.mock("react-native", () => ({

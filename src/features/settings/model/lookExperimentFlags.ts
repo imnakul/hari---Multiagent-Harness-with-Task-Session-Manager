@@ -55,6 +55,13 @@ export const LOOK_EXPERIMENTS = [
     description: "Streamed words fade in from a slight blur instead of opacity only.",
   },
   {
+    key: "centreChat",
+    placement: "experiment",
+    label: "Centre chat in the window",
+    description:
+      "With one chat open, its column centres on the whole window instead of the space beside the sidebars. When the window is too narrow it centres in its pane as before.",
+  },
+  {
     key: "finishMoments",
     placement: "experiment",
     label: "Finish moments",

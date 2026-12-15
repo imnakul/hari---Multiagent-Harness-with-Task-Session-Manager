@@ -1,11 +1,13 @@
 import { composeToolTitle } from "../../../integrations/harness/core/preview";
 import { isInFlightSession } from "./inFlight";
+import { modelEffortLabel, resolveModel } from "./models";
 import { displayPath } from "../../../shared/lib/paths";
 import {
   sessionDisplayTitle,
   type Block,
   type HarnessId,
   type Session,
+  type TurnModel,
 } from "./session";
 
 export type LiveAgent = {
@@ -23,7 +25,23 @@ export type LiveAgent = {
   done: boolean;
   /** Fork (L-485): a finished run the user has opened since (Completed). */
   seen: boolean;
+  /** Fork (L-514): the model the run used, by name ("Opus 5.5"). */
+  model?: string;
+  /** Fork (L-514): its effort ("High"), for models that have one. */
+  effort?: string;
+  /** Fork (L-514): the provider account it ran on; the card names it. */
+  providerAccountId?: string;
 };
+
+/** Fork (L-514): what the latest turn ran with, as recorded when it started;
+ * none when it recorded nothing, and the chat's current choice stands in. */
+function latestTurnModel(blocks: Block[]): TurnModel | undefined {
+  for (let index = blocks.length - 1; index >= 0; index -= 1) {
+    const block = blocks[index];
+    if (block.role === "user" && !block.draft) return block.turnModel;
+  }
+  return undefined;
+}
 
 /** Inbox discussions and orchestration workers have their own panels and
  * never appear as live agents. */
@@ -115,6 +133,10 @@ function toLiveAgent(
   const pendingQuestion = session.pendingQuestion;
   const done = (unseenFinished || completed) && !isInFlightSession(session);
   const activityBlock = pending ?? lastActivityBlock(session.blocks);
+  const turn = latestTurnModel(session.blocks);
+  const model = turn
+    ? resolveModel(turn.harness, turn.id)
+    : resolveModel(session.harness, session.model);
   return {
     id: session.id,
     cwd: session.cwd,
@@ -133,6 +155,11 @@ function toLiveAgent(
     needsApproval: Boolean(pending) || Boolean(pendingQuestion),
     done,
     seen: done && !unseenFinished,
+    model: turn?.name || model.name,
+    effort: modelEffortLabel(model, turn?.settings ?? session.modelSettings),
+    ...(session.providerAccountId
+      ? { providerAccountId: session.providerAccountId }
+      : {}),
   };
 }
 

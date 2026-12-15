@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { hasHeadlessChildBackend, resolveClaudeBinary } from "../../core/child";
+import { claudeMcpGeneration } from "./claudeMcpGeneration";
 import {
   HarnessNeedsAttentionError,
   NativeForkError,
@@ -90,6 +91,8 @@ type Live = {
   id: string;
   binding: Binding;
   key: string;
+  /** Fork (L-517): the MCP change count this Claude started on. */
+  mcpGeneration: number;
   terminal: InteractiveTerminal;
   stopped: boolean;
   fault?: string;
@@ -433,8 +436,12 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
       Array.isArray(row.background_tasks) &&
       Array.isArray(row.session_crons)
     ) {
-      for (const key of live.background)
-        if (key.startsWith("task:")) live.background.delete(key);
+      // Fork (L-516): the snapshot lists subagents too (`type: "subagent"`,
+      // its id the SubagentStart `agent_id`), so it is the whole truth about
+      // background work and replaces every key, not only the `task:` ones.
+      // A stopped subagent never gets its SubagentStop, so keeping its key
+      // left the session pinned to its launch model and effort for good.
+      live.background.clear();
       live.uncertainBackground = row.session_crons.length > 0;
       for (const raw of row.background_tasks) {
         const entry = asRecord(raw);
@@ -447,8 +454,9 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
         else if (
           !["completed", "failed", "killed", "stopped"].includes(entry.status)
         ) {
-          live.background.add(`task:${entry.id}`);
-          showBackground(live, `task:${entry.id}`, entry.description);
+          const key = `${entry.type === "subagent" ? "agent" : "task"}:${entry.id}`;
+          live.background.add(key);
+          showBackground(live, key, entry.description);
         }
       }
     } else live.uncertainBackground = true;
@@ -918,6 +926,26 @@ async function ensureLive(
     checkEpoch(input.sessionId, epoch);
     live = undefined;
   }
+  // Fork (L-517): MCP servers changed in Settings since this Claude started.
+  // Restart it on the same conversation when it is fully idle; while it is
+  // busy or has background tasks, send on the running Claude instead and
+  // restart at the first idle message.
+  if (live && live.mcpGeneration !== claudeMcpGeneration()) {
+    const idle =
+      !live.pending &&
+      !live.external &&
+      !live.approvals.size &&
+      live.phase === "ready" &&
+      !live.terminal.owner &&
+      live.terminal.ready() &&
+      live.background.size === 0 &&
+      !live.uncertainBackground;
+    if (idle) {
+      await stopInteractiveClaude(input.sessionId, true);
+      checkEpoch(input.sessionId, epoch);
+      live = undefined;
+    }
+  }
   if (live) {
     live.onEvent = input.onEvent;
     resendBackground(live);
@@ -972,6 +1000,7 @@ async function ensureLive(
     id: input.sessionId,
     binding: nextBinding,
     key,
+    mcpGeneration: claudeMcpGeneration(),
     terminal,
     stopped: false,
     phase: "starting",

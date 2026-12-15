@@ -32,6 +32,8 @@ class HariScheduleTask : HeadlessJsTaskService() {
     val data = Arguments.createMap()
     data.putString("id", intent?.getStringExtra(HariSchedule.EXTRA_ID) ?: "")
     data.putString("fingerprint", intent?.getStringExtra(HariSchedule.EXTRA_FINGERPRINT) ?: "")
+    // Fork (Hari, L-500): when the alarm went off, to say if it was late.
+    data.putDouble("firedAt", (intent?.getLongExtra(HariSchedule.EXTRA_FIRED_AT, 0L) ?: 0L).toDouble())
     // Up to 8 minutes: a wake and a slow start take a while.
     return HeadlessJsTaskConfig(TASK, data, 8 * 60_000L, true)
   }
@@ -41,15 +43,19 @@ class HariScheduleTask : HeadlessJsTaskService() {
     private const val CHANNEL = "hari-schedules"
     private const val NOTIFICATION_ID = 0x5C4ED
 
-    fun start(context: Context, id: String, fingerprint: String) {
+    /** False when Android refused to start it (no background start allowed). */
+    fun start(context: Context, id: String, fingerprint: String): Boolean {
       val intent = Intent(context, HariScheduleTask::class.java)
         .putExtra(HariSchedule.EXTRA_ID, id)
         .putExtra(HariSchedule.EXTRA_FINGERPRINT, fingerprint)
-      try {
+        .putExtra(HariSchedule.EXTRA_FIRED_AT, System.currentTimeMillis())
+      return try {
         HeadlessJsTaskService.acquireWakeLockNow(context)
         if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
+        true
       } catch (error: Exception) {
         Log.w("HariSchedule", "Could not start the scheduled prompt", error)
+        false
       }
     }
 

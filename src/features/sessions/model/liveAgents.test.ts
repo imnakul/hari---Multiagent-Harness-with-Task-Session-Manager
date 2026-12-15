@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   formatFinishedAt,
   formatLiveElapsed,
   liveAgentsFromSessions,
 } from "./liveAgents";
+import { resetHarnessModelOverlays, setHarnessModels } from "./models";
 import { newSession, type Block, type Session } from "./session";
 
 function chat(cwd: string, patch: Partial<Session> = {}): Session {
@@ -81,6 +82,7 @@ describe("liveAgentsFromSessions", () => {
         needsApproval: false,
         done: false,
         seen: false,
+        model: "Claude Sonnet 5",
       },
     ]);
   });
@@ -181,6 +183,7 @@ describe("liveAgentsFromSessions", () => {
         needsApproval: false,
         done: true,
         seen: false,
+        model: "Claude Sonnet 5",
       },
     ]);
   });
@@ -220,6 +223,72 @@ describe("liveAgentsFromSessions", () => {
         new Set([finished.id]),
       ).map((row) => row.cwd),
     ).toEqual(["/tmp/a", "/tmp/b"]);
+  });
+});
+
+describe("liveAgentsFromSessions: what a run uses (L-514)", () => {
+  afterEach(() => resetHarnessModelOverlays());
+
+  function catalog() {
+    setHarnessModels("codex", [
+      {
+        id: "codex:fast",
+        harness: "codex",
+        name: "Fast model",
+        settings: [{
+          id: "effort",
+          label: "Effort",
+          kind: "select",
+          value: "medium",
+          options: [
+            { value: "medium", label: "Medium" },
+            { value: "high", label: "High" },
+          ],
+        }],
+      },
+      { id: "codex:plain", harness: "codex", name: "Plain model" },
+    ]);
+  }
+
+  it("shows the model, effort and account the latest turn ran with", () => {
+    catalog();
+    const session = chat("/repo", {
+      id: "run",
+      harness: "codex",
+      model: "codex:plain",
+      modelSettings: {},
+      providerAccountId: "work",
+      busy: true,
+      blocks: [
+        { id: "u1", role: "user", text: "first", turnModel: { harness: "codex", id: "codex:plain", name: "Plain model" } },
+        { id: "u2", role: "user", text: "second", turnModel: { harness: "codex", id: "codex:fast", name: "Fast model", settings: { effort: "high" } } },
+        { id: "u3", role: "user", text: "not sent", draft: true },
+      ],
+    });
+    const [agent] = liveAgentsFromSessions([session]);
+    expect(agent).toMatchObject({ model: "Fast model", effort: "High", providerAccountId: "work" });
+  });
+
+  it("falls back to the chat's model and effort when the turn recorded none", () => {
+    catalog();
+    const session = chat("/repo", {
+      id: "run",
+      harness: "codex",
+      model: "codex:fast",
+      modelSettings: { effort: "medium" },
+      busy: true,
+    });
+    const [agent] = liveAgentsFromSessions([session]);
+    expect(agent).toMatchObject({ model: "Fast model", effort: "Medium" });
+    expect(agent.providerAccountId).toBeUndefined();
+  });
+
+  it("names no effort for a model without one", () => {
+    catalog();
+    const session = chat("/repo", { id: "run", harness: "codex", model: "codex:plain", busy: true });
+    const [agent] = liveAgentsFromSessions([session]);
+    expect(agent.model).toBe("Plain model");
+    expect(agent.effort).toBeUndefined();
   });
 });
 

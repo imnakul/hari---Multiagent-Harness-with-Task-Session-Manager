@@ -104,6 +104,10 @@ class HariLiveModule : Module() {
     }
     Function("cancelSchedule") { id: String -> HariSchedule.cancel(context, id) }
     Function("armedSchedules") { fingerprint: String -> HariSchedule.armed(context, fingerprint) }
+    // Fork (Hari, L-500): what lets a schedule go while Hari is closed.
+    Function("scheduleBackground") { HariSchedule.background(context) }
+    Function("allowScheduleBackground") { open(HariSchedule.allowBackground(context)) }
+    Function("openAutostart") { open(HariSchedule.autostart()) }
 
     AsyncFunction("wake") { macs: List<String>, broadcasts: List<String> -> HariPc.wake(macs, broadcasts) }
 

@@ -203,7 +203,7 @@ fn windows_home_from_parts(
 }
 
 #[cfg(windows)]
-const WINDOWS_BACKGROUND_CREATION_FLAGS: u32 = 0x0800_0000; // CREATE_NO_WINDOW
+pub(crate) const WINDOWS_BACKGROUND_CREATION_FLAGS: u32 = 0x0800_0000; // CREATE_NO_WINDOW
 
 #[cfg(all(test, windows))]
 mod background_command_tests {
@@ -437,6 +437,7 @@ pub fn run() {
             artifacts::serve_html(ctx.app_handle(), &request)
         })
         .manage(harness::HarnessHost::new())
+        .manage(std::sync::Arc::new(skills::install::InstallHost::default()))
         .manage(pty::PtyHost::new())
         .manage(claude_interactive::InteractiveHost::default())
         .manage(process_stats::ProcessStats::default())
@@ -793,10 +794,19 @@ pub fn run() {
             skills::manage::skills_disabled_list,
             skills::manage::list_skill_copies,
             skills::manage::skills_sync,
+            skills::manage::skills_push_one,
+            skills::manage::skill_places,
+            skills::manage::skill_provider_set,
+            skills::manage::skill_delete_plan,
+            skills::manage::skill_delete,
+            skills::manage::skill_copy_to_library,
             skills::manage::skills_duplicates,
             skills::manage::skill_keep,
-            skills::manage::skill_steps_get,
-            skills::manage::skill_steps_set,
+            skills::manage::skill_types_get,
+            skills::manage::skill_types_set,
+            skills::install::skills_install,
+            skills::install::skills_install_cancel,
+            skills::install::skills_install_preview,
             search::search_project,
             search::cancel_project_search,
             cursor_store::cursor_tool_calls,
@@ -810,14 +820,13 @@ pub fn run() {
             harness::claude_mcp_list,
             mcp::mcp_discover,
             mcp::library::mcp_copy_to,
-            mcp::library::mcp_set_project_enabled,
-            mcp::library::mcp_project_off_list,
             mcp::library::mcp_probe,
             mcp::library::mcp_probe_cancel,
             mcp::library::mcp_probe_cached,
             mcp::library::mcp_server_config,
-            mcp::library::mcp_presets_get,
-            mcp::library::mcp_presets_set,
+            mcp::global::mcp_remove,
+            mcp::global::mcp_sync_accounts,
+            mcp::global::mcp_add_everywhere,
             attachment_storage::attachment_storage_scan,
             attachment_storage::attachment_storage_delete,
             mcp::controls::mcp_set_enabled,

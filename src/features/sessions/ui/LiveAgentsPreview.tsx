@@ -21,6 +21,7 @@ import { HarnessIcon } from "./HarnessIcon";
 import { ProjectMascot } from "../../projects/ui/ProjectMascot";
 import { TerminalSpinner } from "./TerminalSpinner";
 import { useSessionLabel } from "./useSessionMetadata";
+import { useSessionAccountLabel } from "./useCompactModelLabels";
 
 /** Fork (L-482): one agent is enough to show the Working card. */
 const LIVE_AGENT_MIN = 1;
@@ -316,15 +317,21 @@ function WorkingOverlay({
   // Fork (L-495): the whole frame grows out of the Working row and folds back
   // into it. A transform, not opacity: opacity under 1 would drop the glass's
   // blur mid-animation, which is why the frame used to vanish at once on close.
-  const collapsedX = Math.min(1, Math.max(0.2, from.width / box.width));
+  // Fork (L-514): folded, the frame is moved and scaled onto the row's own
+  // rectangle, every edge onto the row's edge, so it lands on the button. A
+  // scale around the row's middle left a flat strip above it and to its right.
+  const frameTop = window.innerHeight - box.bottom - box.height;
   const frameStyle: CSSProperties = {
     left: box.left,
     bottom: box.bottom,
     width: box.width,
     height: box.height,
     zIndex: LAYER.popover,
-    transformOrigin: `${Math.max(0, from.left + from.width / 2 - box.left)}px calc(100% + ${PANEL_GAP + from.height / 2}px)`,
-    transform: shown || reduced ? "none" : `scale(${collapsedX}, 0.04)`,
+    transformOrigin: "0 0",
+    transform:
+      shown || reduced
+        ? "none"
+        : `translate(${from.left - box.left}px, ${from.top - frameTop}px) scale(${Math.max(0.01, from.width / box.width)}, ${Math.max(0.01, from.height / box.height)})`,
     transition: `transform ${OVERLAY_MS}ms var(--motion-ease-out)`,
   };
   // The content fades faster than the frame folds, so it never shows squashed.
@@ -519,9 +526,12 @@ function LiveAgentCard({
   const finished =
     agent.done && agent.finishedAt != null ? formatFinishedAt(agent.finishedAt, now) : "";
   const finishedLabel = finished ? `Finished ${finished}` : "";
-  const title = [name, project, activity, finishedLabel, elapsed]
-    .filter(Boolean)
-    .join("\n");
+  // Fork (L-514): what the run uses: model, effort, and the account when the
+  // provider has more than one (L-196).
+  const account = useSessionAccountLabel(agent);
+  const runWith = [agent.model, agent.effort, account].filter(Boolean).join(" · ");
+  const details = [name, project, runWith, activity, finishedLabel, elapsed].filter(Boolean);
+  const title = details.join("\n");
 
   return (
     // A wrapper, so the dismiss button sits beside the card's button
@@ -530,9 +540,7 @@ function LiveAgentCard({
       <button
         type="button"
         title={title}
-        aria-label={[name, project, activity, finishedLabel, elapsed]
-          .filter(Boolean)
-          .join(", ")}
+        aria-label={details.join(", ")}
         aria-current={selected ? "true" : undefined}
         data-live-agent-card={agent.id}
         onClick={(event) => event.altKey ? onSelect?.(agent.id, { altKey: true }) : onSelect?.(agent.id)}
@@ -576,13 +584,11 @@ function LiveAgentCard({
           ) : (
             <TerminalSpinner className="inline-block w-3 select-none text-center text-[11px] leading-none" />
           )}
-          <span className="min-w-0 truncate">{activity}</span>
-        </span>
-        <span className="mt-1 flex min-w-0 items-center gap-1.5 pl-4 text-[11px] leading-tight text-content/45">
-          <HarnessIcon harness={agent.harness} className="size-3 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">{project}</span>
+          <span className="min-w-0 flex-1 truncate">{activity}</span>
+          {/* Fork (L-514): the time sits in the status line's free end, so the
+              line below has room for what the run uses. */}
           {finished ? (
-            <span className="shrink-0 tabular-nums">{finished}</span>
+            <span className="shrink-0 tabular-nums text-content/45">{finished}</span>
           ) : null}
           {finished && elapsed ? (
             <span aria-hidden className="shrink-0 text-content/30">
@@ -590,8 +596,15 @@ function LiveAgentCard({
             </span>
           ) : null}
           {elapsed ? (
-            <span className="shrink-0 tabular-nums">{elapsed}</span>
+            <span className="shrink-0 tabular-nums text-content/45">{elapsed}</span>
           ) : null}
+        </span>
+        <span className="mt-1 flex min-w-0 items-center gap-1.5 pl-4 text-[11px] leading-tight text-content/45">
+          <HarnessIcon harness={agent.harness} className="size-3 shrink-0" />
+          <span data-live-agent-run className="min-w-0 flex-1 truncate">
+            {runWith}
+          </span>
+          <span className="min-w-0 max-w-[45%] shrink truncate">{project}</span>
         </span>
       </button>
       {onDismiss ? (

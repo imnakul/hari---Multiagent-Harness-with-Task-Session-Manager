@@ -9,7 +9,7 @@ import {
   type DuplicateGroup,
   type DuplicateReport,
 } from "../model/skills";
-import { similarGroupKey } from "../model/skillSteps";
+import { similarGroupKey } from "../model/skillTypes";
 
 export type SimilarEntry = { name: string; path: string };
 

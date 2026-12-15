@@ -145,13 +145,13 @@ pub struct HarnessProbe {
 }
 
 #[cfg(windows)]
-struct WindowsJob {
+pub(crate) struct WindowsJob {
     handle: usize,
 }
 
 #[cfg(windows)]
 impl WindowsJob {
-    fn attach(pid: u32) -> Option<Self> {
+    pub(crate) fn attach(pid: u32) -> Option<Self> {
         use std::mem::{size_of, zeroed};
         use windows_sys::Win32::Foundation::CloseHandle;
         use windows_sys::Win32::System::JobObjects::{
@@ -4168,7 +4168,7 @@ fn windows_command_candidates(name: &str) -> Vec<String> {
         .collect()
 }
 
-fn which_in_path(path: &str, name: &str) -> Option<PathBuf> {
+pub(crate) fn which_in_path(path: &str, name: &str) -> Option<PathBuf> {
     #[cfg(windows)]
     {
         let candidates = windows_command_candidates(name);

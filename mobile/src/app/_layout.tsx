@@ -34,6 +34,8 @@ import { FinishedRunsSync } from "@/features/tabs/finishedRuns";
 import { WorkspaceProvider } from "@/features/workspace/WorkspaceProvider";
 import { WorkspaceLayout } from "@/features/workspace/WorkspaceLayout";
 import { Timed } from "@/ui/Timed";
+import { NoticeHost } from "@/ui/Notice";
+import { OutboxSync } from "@/features/sessions/OutboxSync";
 import {
   codeScreenOptions,
   HEADER_OWN_BLUR,
@@ -169,6 +171,8 @@ export default function RootLayout() {
               <WorkspaceGate>
                 <LinkedWorkspace />
               </WorkspaceGate>
+              {/* Fork (Hari, L-506): the app's notices, above every screen. */}
+              <NoticeHost />
             </ConnectionProvider>
           </SafeAreaProvider>
         </ThemeProvider>
@@ -210,6 +214,8 @@ function LinkedWorkspace() {
       <ShareSync />
       {/* Fork (Hari, L-494): scheduled prompts and their alarms. */}
       <ScheduleSync />
+      {/* Fork (Hari, L-505): messages written while the computer was away. */}
+      <OutboxSync />
       {/* Fork (Hari, L-325): the phone's notifications in the computer's Share. */}
       <PhoneNotificationsSync />
       {/* Fork (Hari, L-398): the phone's screen time on the computer's Activity page. */}

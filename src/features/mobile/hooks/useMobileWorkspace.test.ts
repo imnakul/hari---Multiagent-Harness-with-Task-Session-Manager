@@ -97,6 +97,25 @@ describe("new mobile session publication", () => {
     });
   });
 
+  it("answers the desktop's ping while another phone request is stuck", async () => {
+    command.mockReturnValue(new Promise(() => {}));
+    act(() => root.render(createElement(Probe)));
+    send("stuck");
+    request({
+      payload: { id: "ping", commandId: "ping", method: "bridge.ping", params: {} },
+    });
+    await flush();
+    expect(desktop.invoke).toHaveBeenCalledWith("mobile_reply", {
+      id: "ping",
+      response: { ok: true, result: null },
+    });
+    expect(desktop.invoke).not.toHaveBeenCalledWith(
+      "mobile_reply",
+      expect.objectContaining({ id: "stuck" }),
+    );
+    expect(command).toHaveBeenCalledTimes(1);
+  });
+
   it("makes a new session routable before returning its ID to the phone", async () => {
     const published = deferred<void>();
     desktop.invoke.mockImplementation(async (method: string) => {

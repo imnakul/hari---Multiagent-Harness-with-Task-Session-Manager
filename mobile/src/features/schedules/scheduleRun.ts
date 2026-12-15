@@ -76,9 +76,18 @@ async function wake(pairing: Pairing): Promise<"woke" | "no-cards" | "timeout"> 
   return "timeout";
 }
 
-async function notify(schedule: Schedule): Promise<void> {
+/** Minutes after its time a run started, or 0 when on time (under 2 minutes). */
+function lateMinutes(runAt: number, startedAt: number): number {
+  const minutes = Math.round((startedAt - runAt) / 60_000);
+  return minutes >= 2 ? minutes : 0;
+}
+
+async function notify(schedule: Schedule, late = 0): Promise<void> {
   const failed = schedule.status === "failed";
-  const preview = promptPreview(schedule.text);
+  // Fork (Hari, L-500): an alarm held back by the phone, so the person knows why.
+  const preview = late
+    ? `${promptPreview(schedule.text)}\nSent ${late} min late: the phone held Hari back. Schedules shows how to allow it.`
+    : promptPreview(schedule.text);
   try {
     await Notifications.scheduleNotificationAsync({
       // The computer's bell entry for this run has the same id, so the
@@ -103,7 +112,7 @@ async function notify(schedule: Schedule): Promise<void> {
   }
 }
 
-async function run(id: string, fingerprint: string): Promise<void> {
+async function run(id: string, fingerprint: string, firedAt: number): Promise<void> {
   const schedule = schedulesFor(fingerprint).find((item) => item.id === id);
   // Deleted, or already run on the computer.
   if (!schedule || schedule.status !== "waiting") return;
@@ -139,7 +148,8 @@ async function run(id: string, fingerprint: string): Promise<void> {
     });
     const result = settleRun(fingerprint, answer.schedule);
     // Still sending on the computer: it puts the result in its bell.
-    if (result && (result.status === "sent" || result.status === "failed")) await notify(result);
+    if (result && (result.status === "sent" || result.status === "failed"))
+      await notify(result, result.status === "sent" ? lateMinutes(schedule.runAt, firedAt) : 0);
   } catch (reason) {
     if (why(reason).includes("This schedule was deleted")) return forgetSchedule(fingerprint, id);
     const error = /Unsupported mobile operation/i.test(why(reason))
@@ -158,8 +168,10 @@ export function runScheduleTask(data: unknown): Promise<void> {
   const fingerprint = typeof data === "object" && data ? Reflect.get(data, "fingerprint") : undefined;
   if (typeof id !== "string" || typeof fingerprint !== "string" || !id || !fingerprint)
     return Promise.resolve();
+  const fired = typeof data === "object" && data ? Reflect.get(data, "firedAt") : undefined;
+  const firedAt = typeof fired === "number" && fired > 0 ? fired : Date.now();
   queue = queue
-    .then(() => run(id, fingerprint))
+    .then(() => run(id, fingerprint, firedAt))
     .catch((error: unknown) => console.warn("Scheduled prompt: the run failed", error));
   return queue;
 }

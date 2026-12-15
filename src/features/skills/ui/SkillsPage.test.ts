@@ -58,6 +58,25 @@ const syncReport = {
   conflicts: [],
 };
 const noDuplicates = { different: [], identical: [], editedOutside: [] };
+// Fork (L-524): where one skill lives, and what Delete would remove.
+const places = {
+  library: "C:/Users/test/.agents/skills/guide/SKILL.md",
+  slots: [
+    {
+      id: "claude",
+      label: "Claude",
+      on: true,
+      paths: ["C:/Users/test/.claude/skills/guide"],
+    },
+    { id: "opencode", label: "OpenCode", on: false, paths: [] },
+  ],
+  project: ["D:/repo/.claude/skills/guide/SKILL.md"],
+};
+const deletePlan = [
+  { path: "C:/Users/test/.agents/skills/guide", kind: "library" },
+  { path: "C:/Users/test/.claude/skills/guide", kind: "provider" },
+  { path: "D:/repo/.claude/skills/guide", kind: "project" },
+];
 let container: HTMLDivElement;
 let root: Root;
 
@@ -118,8 +137,8 @@ beforeEach(() => {
     if (command === "skills_disabled_list") return [];
     if (command === "skills_sync") return syncReport;
     if (command === "skills_duplicates") return noDuplicates;
-    if (command === "skill_steps_get") return { steps: {} };
-    if (command === "skill_steps_set") return undefined;
+    if (command === "skill_types_get") return { types: {}, icons: {}, auto: {} };
+    if (command === "skill_types_set") return undefined;
     throw new Error(`Unexpected command: ${command}`);
   });
   container = document.createElement("div");
@@ -534,7 +553,7 @@ describe("Settings skill preview", () => {
     });
     expect(loadDisabledSkillPaths()).toEqual([skills[1].path]);
     // It stays in the old list, so it cannot move: marked, with no switch.
-    expect(container.textContent).toContain("Hidden in MonoCode");
+    expect(container.textContent).toContain("Hidden");
     expect(dialog.querySelector('[role="switch"]')).toBeNull();
     expect(button("Copy path of Personal guide")).toBeDefined();
     expect(button("Reveal Personal guide in file explorer")).toBeDefined();
@@ -557,11 +576,18 @@ function respondWith(overrides: Overrides): void {
     if (command === "skills_disabled_list") return [];
     if (command === "skills_sync") return syncReport;
     if (command === "skills_duplicates") return noDuplicates;
-    if (command === "skill_steps_get") return { steps: {} };
-    if (command === "skill_steps_set") return undefined;
+    if (command === "skill_types_get") return { types: {}, icons: {}, auto: {} };
+    if (command === "skill_types_set") return undefined;
     if (command === "skill_set_enabled") return "/moved/SKILL.md";
     if (command === "skill_set_enabled_everywhere") return ["/moved/SKILL.md"];
     if (command === "skill_keep") return undefined;
+    if (command === "skills_push_one") return syncReport;
+    if (command === "skill_places") return places;
+    if (command === "skill_provider_set") return ["C:/Users/test/.claude/skills/guide"];
+    if (command === "skill_delete_plan") return deletePlan;
+    if (command === "skill_delete") return deletePlan.map((target) => target.path);
+    if (command === "skill_copy_to_library")
+      return "C:/Users/test/.agents/skills/guide/SKILL.md";
     throw new Error(`Unexpected command: ${command}`);
   });
 }
@@ -593,14 +619,67 @@ describe("Skills page redesign", () => {
     ]);
   });
 
-  it("folds a step section from its whole header row", async () => {
+  it("takes skills in on load and pushes nothing out", async () => {
+    localStorage.setItem("monocode.skillsHomeBanner", "adopted");
+    respondWith({});
     await render();
-    const header = [...container.querySelectorAll<HTMLButtonElement>("h3 > button")][0];
-    expect(header.getAttribute("aria-expanded")).toBe("true");
-    await act(async () => header.click());
-    expect(header.getAttribute("aria-expanded")).toBe("false");
-    await act(async () => header.click());
-    expect(header.getAttribute("aria-expanded")).toBe("true");
+    expect(calls("skills_sync")).toEqual([
+      { cwd: "D:/repo", adopt: true, push: false },
+    ]);
+  });
+
+  it("syncs one skill from its row", async () => {
+    localStorage.setItem("monocode.skillsHomeBanner", "adopted");
+    respondWith({});
+    await render();
+    await click("Open the details for Project guide");
+    await click("Sync Project guide to every provider");
+    expect(calls("skills_push_one")).toEqual([{ name: "Project guide" }]);
+  });
+
+  it("switches one provider off and leaves the library alone", async () => {
+    localStorage.setItem("monocode.skillsHomeBanner", "adopted");
+    respondWith({});
+    await render();
+    await click("Open the details for Project guide");
+    expect(calls("skill_places")).toEqual([
+      { cwd: "D:/repo", name: "Project guide" },
+    ]);
+    expect(container.textContent).toContain(
+      "Sync adds this skill to every provider",
+    );
+    await click("Claude has Project guide");
+    expect(calls("skill_provider_set")).toEqual([
+      { name: "Project guide", provider: "claude", on: false },
+    ]);
+  });
+
+  it("lists the folders Delete would remove and keeps project copies unless ticked", async () => {
+    localStorage.setItem("monocode.skillsHomeBanner", "adopted");
+    respondWith({});
+    await render();
+    await click("Open the details for Project guide");
+    await click("Delete Project guide");
+    expect(calls("skill_delete")).toEqual([]);
+    expect(container.ownerDocument.body.textContent).toContain(
+      "C:/Users/test/.claude/skills/guide",
+    );
+    await click("Confirm delete");
+    expect(calls("skill_delete")).toEqual([
+      { cwd: "D:/repo", name: "Project guide", includeProject: false },
+    ]);
+  });
+
+  it("shows one type at a time from the tabs", async () => {
+    await render();
+    const tabs = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs[0].textContent).toMatch(/^All/);
+    expect(tabs[0].getAttribute("aria-selected")).toBe("true");
+    const review = tabs.find((tab) => tab.textContent?.startsWith("Review"))!;
+    await act(async () => review.click());
+    expect(review.getAttribute("aria-selected")).toBe("true");
+    expect(container.querySelector('[aria-label="Review skills"]')).not.toBeNull();
+    expect(container.querySelector('[aria-label="All skills"]')).toBeNull();
   });
 
   it("lists each provider that has the skill on a compact card", async () => {
@@ -622,8 +701,27 @@ describe("Skills page redesign", () => {
       ],
     });
     await render();
+    await click("Open the details for Personal guide");
     expect(container.textContent).toContain("Agents · Claude · Codex");
     expect(container.textContent).toContain("Skills on: 3");
+  });
+
+  it("marks the closed row with the providers that hold the skill", async () => {
+    respondWith({
+      list_skill_copies: [
+        { ...copies[1], name: "Personal guide", source: "agents" },
+        {
+          ...copies[1],
+          name: "Personal guide",
+          source: "claude",
+          path: "C:/Users/test/.claude/skills/personal/SKILL.md",
+        },
+      ],
+    });
+    await render();
+    const marks = container.querySelector('[aria-label="On in Agents, Claude"]');
+    expect(marks).not.toBeNull();
+    expect(marks?.childElementCount).toBe(2);
   });
 
   it("turns old hidden skills off once, then removes the old list", async () => {
@@ -649,7 +747,7 @@ describe("Skills page redesign", () => {
     respondWith({ skill_set_enabled: new Error("Plugin skills cannot move") });
     await render();
     expect(loadDisabledSkillPaths()).toEqual([skills[1].path]);
-    expect(container.textContent).toContain("Hidden in MonoCode");
+    expect(container.textContent).toContain("Hidden");
   });
 
   it("gives Plugin and Synced skills badges and no move, delete or sync actions", async () => {
@@ -735,17 +833,26 @@ describe("Skills page redesign", () => {
     );
   });
 
-  it("stores the step a card is dropped on and shows the context footer", async () => {
+  it("stores the type a row is dropped on and shows the context footer", async () => {
     respondWith({});
     await render();
-    const column = container.querySelector('[aria-label="Review skills"]')!;
+    const transfer = { getData: () => "Project guide", setData: () => {}, effectAllowed: "" };
+    const dragged = container.querySelector('li')!;
+    const start = Object.assign(
+      new Event("dragstart", { bubbles: true, cancelable: true }),
+      { dataTransfer: transfer },
+    );
+    await act(async () => dragged.dispatchEvent(start));
+    const column = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
+      (tab) => tab.textContent?.startsWith("Review"),
+    )!;
     const drop = Object.assign(
       new Event("drop", { bubbles: true, cancelable: true }),
-      { dataTransfer: { getData: () => "Project guide" } },
+      { dataTransfer: transfer },
     );
     await act(async () => column.dispatchEvent(drop));
-    expect(calls("skill_steps_set")).toEqual([
-      { steps: { steps: { "Project guide": "review" } } },
+    expect(calls("skill_types_set")).toEqual([
+      { types: { types: { "Project guide": "review" }, icons: {}, auto: {} } },
     ]);
     expect(container.textContent).toMatch(/Skills on: 3 · ~\d+(\.\d+)?k context/);
   });
@@ -797,7 +904,11 @@ describe("Skills page redesign", () => {
       "Keep one copy of your skills in ~/.agents/skills",
     );
     await click("Use as home");
-    expect(calls("skills_sync")).toContainEqual({ cwd: "D:/repo", adopt: true });
+    expect(calls("skills_sync")).toContainEqual({
+      cwd: "D:/repo",
+      adopt: true,
+      push: true,
+    });
     expect(localStorage.getItem("monocode.skillsHomeBanner")).toBe("adopted");
     expect(container.textContent).not.toContain("Keep one copy of your skills");
   });
@@ -812,23 +923,6 @@ describe("Skills page redesign", () => {
       container.querySelector('[aria-label="Edited outside MonoCode"]')
         ?.textContent,
     ).toContain("guide");
-  });
-
-  it("groups skills by provider and by use", async () => {
-    localStorage.setItem(
-      "monocode.skillUseCounts",
-      JSON.stringify({ "Other guide": 3 }),
-    );
-    respondWith({});
-    await render();
-    await click("By provider");
-    expect(container.querySelector('[aria-label="Claude skills"]')).not.toBeNull();
-    await click("Most used");
-    const names = Array.from(
-      container.querySelectorAll("button[title^='Preview ']"),
-    ).map((item) => item.textContent);
-    expect(names[0]).toBe("Other guide");
-    expect(container.textContent).toContain("3 uses");
   });
 
   it("says when there are no skills", async () => {

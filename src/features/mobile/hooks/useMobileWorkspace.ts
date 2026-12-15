@@ -239,6 +239,16 @@ export function useMobileWorkspace(options: Options) {
     const listening = listen<Request>(
       "monocode-mobile-request",
       ({ payload }) => {
+        // Fork (L-507): the desktop asks this after a request went unanswered,
+        // to tell a stuck request from a page that stopped running.
+        if (payload.method === "bridge.ping") {
+          void invoke("mobile_reply", { id: payload.id, response: { ok: true, result: null } }).catch(
+            (error: unknown) => {
+              if (!disposed) console.error("Mobile reply failed", error);
+            },
+          );
+          return;
+        }
         void (async () => {
           let response: unknown;
           try {

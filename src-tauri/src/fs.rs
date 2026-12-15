@@ -6460,7 +6460,9 @@ fn count_files(dir: &Path, cap: u64) -> u64 {
     let mut count = 0;
     let mut pending = vec![dir.to_path_buf()];
     while let Some(next) = pending.pop() {
-        let Ok(entries) = std::fs::read_dir(&next) else { continue };
+        let Ok(entries) = std::fs::read_dir(&next) else {
+            continue;
+        };
         for entry in entries.flatten() {
             // Never follows links out of the folder.
             match entry.file_type() {
@@ -6494,7 +6496,9 @@ fn scratch_chat_folder_in(home: &Path, cwd: &str) -> Option<PathBuf> {
 /// Fork (L-469): creates a no-project chat's folder just before an agent
 /// starts in it. Other folders are left to the caller's own checks.
 pub(crate) fn ensure_scratch_workdir(workdir: &Path) {
-    let Some(dir) = workdir.to_str().and_then(scratch_chat_folder) else { return };
+    let Some(dir) = workdir.to_str().and_then(scratch_chat_folder) else {
+        return;
+    };
     if let Err(error) = std::fs::create_dir_all(&dir) {
         eprintln!("Couldn't create the chat folder {}: {error}", dir.display());
     }
@@ -6503,7 +6507,9 @@ pub(crate) fn ensure_scratch_workdir(workdir: &Path) {
 /// Fork (L-469): deletes a deleted no-project chat's folder and everything in
 /// it. Does nothing for any other path.
 pub(crate) fn remove_scratch_chat_folder(cwd: &str) {
-    let Some(dir) = scratch_chat_folder(cwd) else { return };
+    let Some(dir) = scratch_chat_folder(cwd) else {
+        return;
+    };
     let Ok(_reservation) = crate::worktree_lifecycle::reserve_removal(&dir) else {
         eprintln!("Chat folder busy, kept: {}", dir.display());
         return;
@@ -7705,9 +7711,15 @@ mod tests {
         );
         let root = home.join(".monocode").join("scratch");
         assert_eq!(scratch_chat_folder_in(home, &root.to_string_lossy()), None);
-        assert_eq!(scratch_chat_folder_in(home, &chat.join("sub").to_string_lossy()), None);
+        assert_eq!(
+            scratch_chat_folder_in(home, &chat.join("sub").to_string_lossy()),
+            None
+        );
         assert_eq!(scratch_chat_folder_in(home, "/home/u/projects/app"), None);
-        assert_eq!(scratch_chat_folder_in(home, "/home/u/.monocode/scratch/../x"), None);
+        assert_eq!(
+            scratch_chat_folder_in(home, "/home/u/.monocode/scratch/../x"),
+            None
+        );
     }
 
     #[test]
