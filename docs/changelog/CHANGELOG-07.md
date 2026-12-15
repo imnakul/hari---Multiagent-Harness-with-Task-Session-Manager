@@ -8,7 +8,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: the view switch is gone and the types are tabs across the top (All first, each with its count); one type shows at a time, so the list starts at the top of the page instead of behind a column of folding headers. Dragging a skill onto a tab still moves it to that type — `SegmentedSwitch` takes an optional `onOptionDrop`, and the tab lights up while the pointer is over it. A row is now a small card: the name as a 14px semibold heading with the provider marks (the same logos the session list uses) at the right end of that line, the description on the line below, and the type pill moved into the opened row, where it has space and a label. The preview opens on a new `glass="panel"` surface — the Share panel's treatment, a blur with a 4% fill — and `Modal` takes a `centerOn` ref so the dialog centres over the Settings pane and follows it when the sidebar or window resizes. `findSimilarSkills` now only groups names that are the same name written another way (case, separators and a trailing s), so look-alikes stop being flagged; the warning button counts real clashes only, and look-alike groups are reachable through a quiet button when there are no clashes.
 - Files: `src/shared/ui/Modal.tsx`, `src/shared/ui/SegmentedSwitch.tsx`, `src/styles/index.css`, `src/features/skills/ui/SkillRow.tsx`, `src/features/skills/ui/SkillsPage.tsx`, `src/features/skills/model/skillTypes.ts`, `src/features/skills/model/skillTypes.test.ts`, `src/features/skills/ui/SkillsPage.test.ts`
 - Checks: `npx tsc --noEmit` clean; `npx vitest run src/features/skills` 145 passed; `npx vitest run src/shared/ui src/features/mobile` 174 passed; `npx vitest run src/shared/ui src/features/sessions/ui/ChatPanel.test.ts` 53 passed; `npx vitest run src/features/settings src/shared/ui/Modal.test.ts` 551 passed.
-- Commit: uncommitted
+- Commit: fe744739; hari-landing changelog f489–f505
 
 ## 2026-12-15 18:05 IST — Skills page on the Settings look: one scrolling list, glass preview, actions inside the open row (L-525)
 - Type: change
@@ -16,14 +16,14 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: the page now uses the same type scale and card as every other Settings page (13px section heading with a 12px description, 13px/12px rows, `rounded-xl border-content/10 bg-content/3`), the filter, rescan and view switch sit on their own row above the card, and the whole filtered list scrolls on one page — no page numbers. The skill preview opens on the app's glass (`glass="composer"`) instead of a dark fill. Sync, Copy to library and Delete only appear when the row is opened, next to the provider switches, and each provider is a full-width line with its folder path on the left and the switch at the right edge. The collapsed row keeps the name, type pill, uses and the open control only.
 - Files: `src/features/skills/ui/SkillsPage.tsx`, `src/features/skills/ui/SkillRow.tsx`, `src/features/skills/ui/SkillInstallPanel.tsx`, `src/features/skills/ui/SkillsPage.test.ts`, `src/features/skills/ui/SkillsPageInstall.test.ts`
 - Checks: `npx tsc --noEmit` clean; `npx vitest run src/features/skills` 145 passed.
-- Commit: uncommitted
+- Commit: fe744739
 
 ## 2026-12-15 17:05 IST — Skills: one library, a switch per provider, sync only on a button (L-524)
 - Type: feature
 - Why: sync ran by itself on app start and on every visit to the Skills page, so there was no way to keep a skill out of one provider: the next automatic run copied it straight back. Turning a skill off was all-or-nothing and moved folders into `~/.monocode/disabled-skills`, which is a second place to lose a skill.
 - What: `~/.agents/skills` is the one library, and each skill's row carries a switch per provider that has its own folder (Claude, OpenCode; Codex and Antigravity read the library itself, so they have no switch). Switching a provider off deletes that provider's copy of that one skill and nothing else; switching it on re-creates it from the library, as a junction where the file system allows one. Nothing is pushed out on its own any more: app start and page load only take skills in (which can only fill gaps in the library), and copies go out when the user presses Sync — the global Sync & sort, or the Sync button that appears on a row on hover or keyboard focus. The helper text under both says a sync adds the skill to every provider, including ones switched off. Delete now lists the exact folders it would remove and keeps copies inside the project unless that line is ticked. A project-only skill gets Copy to library so Sync can reach it.
 - Files: `src-tauri/src/skills/manage.rs` (`sync_to_targets` takes one folder, `sync_in_with` takes `push`, `push_one_in`, `places_in`, `set_provider_in`, `delete_plan_in`, `delete_in`, `copy_to_library_in`, `safe_folder`, `SWITCHABLE`), `src-tauri/src/lib.rs`, `src/features/skills/model/skills.ts`, `src/features/skills/ui/SkillRow.tsx`, `src/features/skills/ui/SkillsPage.tsx`
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: `cargo fmt --check` clean · `cargo check --lib` clean (one unrelated pre-existing warning) · `cargo clippy --lib --all-targets` adds nothing in `skills/manage.rs` · `cargo test --lib skills` 77 passed · `npx tsc --noEmit` clean · `npx vitest run src/features/skills src/integrations/harness/core/skillTypeHelper.test.ts` 155 passed. The desktop check by hand is still open.
 
 ## 2026-12-15 14:13 IST — Skills: types and icons, sync to every provider, install by command (L-520, L-521, L-522, L-523)
@@ -31,7 +31,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Why: skills were only copied to a few folders, so a skill that lived in one MonoCode account or in OpenCode's own folder was invisible everywhere else; the page grouped skills by seven "steps" that did not match how they are actually used; and adding a skill meant leaving MonoCode for a terminal to run the Skills CLI by hand.
 - What: sync now writes into every MonoCode Claude account folder and `~/.config/opencode/skills`, and adopts from those plus `~/.gemini/antigravity/skills` before copying anything out (Codex and Antigravity read `~/.agents/skills` themselves, per Antigravity's own docs, so they need no copies). Steps are replaced by ten types with a per-skill icon, stored in `~/.monocode/skill-types.json` as the user's own choices plus a separate `auto` half for the model's, so a re-run never overwrites a hand-picked type; the old `skill-steps.json` migrates once. One "Sync & sort" button syncs, rescans and then asks the AI helper model (same target list as the whiteboard helper, batches of 40) to sort what the user has not sorted. "Install" runs `npx skills add <source> -g -a codex -y` with the audit left on, shows the exact command first, streams stdout and stderr, and stops the whole process tree on Stop; "Update all" runs `npx skills update -g -y`. The list itself is now one row per skill, twelve to a page, opening in place for the path, Open file and Turn off.
 - Files: [manage.rs](src-tauri/src/skills/manage.rs), [install.rs](src-tauri/src/skills/install.rs), [skills.rs](src-tauri/src/skills.rs), [lib.rs](src-tauri/src/lib.rs), [skillTypes.ts](src/features/skills/model/skillTypes.ts), [skillIcons.ts](src/features/skills/ui/skillIcons.ts), [skillTypeHelper.ts](src/integrations/harness/core/skillTypeHelper.ts), [SkillRow.tsx](src/features/skills/ui/SkillRow.tsx), [SkillInstallPanel.tsx](src/features/skills/ui/SkillInstallPanel.tsx), [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [skills.ts](src/features/skills/model/skills.ts) — spec: [skills-types-sync-install-plan.md](../specs/skills-types-sync-install-plan.md)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: tsc ✅ · vitest src/features/skills + skillTypeHelper ✅ (151) · cargo fmt --check ✅ · cargo check --lib ✅ · cargo test --lib skills ✅ (69) · desktop UI still to be checked by hand (rows, pagination, pickers, a real `npx skills add` run).
 
 ## 2026-12-15 09:14 IST — MCP switches are global per app; Centre chat experiment; Hari sheet glass (L-517, L-518, L-519)
@@ -39,14 +39,14 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Why: MCP servers were switched per project and per provider in MonoCode's own list, so servers loaded where they weren't wanted and switching one needed a restart. The chat column sat off-centre beside the sidebars. Hari's New session sheet had a dark fill unlike the other sheets.
 - What: Settings → MCP is two columns: servers on the left (search, All / On / Off), and per app on the right a toggle, Edit (opens the file), Delete (with a confirm) and Connect. A switch writes the app's own global config (Claude `deniedMcpServers`, Codex `enabled = false`, OpenCode `enabled: false`, Antigravity `disabled: true`), the same in every account of that app, and open chats pick it up without a restart. Add puts a server into every app, switched off. Experimentation → "Centre chat in the window" centres the single chat column on the window when it fits. Hari's New session sheet, icon picker and (Android, with a wallpaper) composer use the Schedule sheet's glass. Also: the Phone button no longer leaves an unhandled error when it can't listen for share changes.
 - Files: [global.rs](src-tauri/src/mcp/global.rs), [controls.rs](src-tauri/src/mcp/controls.rs), [McpSettings.tsx](src/features/settings/ui/McpSettings.tsx), [McpServerDetail.tsx](src/features/settings/ui/McpServerDetail.tsx), [McpAddServerModal.tsx](src/features/settings/ui/McpAddServerModal.tsx), [mcpLibrary.ts](src/features/settings/model/mcpLibrary.ts), [mcpApply.ts](src/features/settings/model/mcpApply.ts), [claudeMcpGeneration.ts](src/integrations/harness/providers/claude/claudeMcpGeneration.ts), [codex.ts](src/integrations/harness/providers/codex/codex.ts), [centreShift.ts](src/features/sessions/model/centreShift.ts), [useCentreShift.ts](src/features/sessions/ui/useCentreShift.ts), [SessionPane.tsx](src/features/sessions/ui/SessionPane.tsx), [ShareButton.tsx](src/features/mobile/ui/ShareButton.tsx), [TabSheet.tsx](mobile/src/features/tabs/TabSheet.tsx), [ComposerGlass.tsx](mobile/src/features/sessions/ComposerGlass.tsx); spec [mcp-global-per-provider-plan.md](docs/specs/mcp-global-per-provider-plan.md)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: tsc ✅ vitest 836 files ✅ (no unhandled errors) · cargo fmt ✅ · cargo test 1079 ✅ / 2 ❌ (`fs.rs` git PATH tests, another session's work) · clippy ❌ only in other sessions' files (`harness.rs`, `claude_interactive.rs`, `attachment_storage.rs`, `clickup.rs`, `activity/store.rs`, `mobile_*`) · Hari tsc ✅ lint ✅ vitest 65 ✅ — desktop and phone checks pending
 
 ## 2026-12-13 — MCP panel layout exploration
 - What: Three isolated desktop layouts with sample provider connections. No shipped behavior changed.
 - Files: `prototypes/mcp/main.tsx` (line 1 onward), `Matrix.tsx`, `Provider.tsx`, `Inspector.tsx` and supporting files beside them.
 - Verified: Project and prototype type checks passed. `prototypes/mcp/check.cjs` passed in Edge. Layout selection pending.
-- Commit: uncommitted
+- Commit: fe744739
 
 ## 2026-12-12 11:12 IST — A stopped background agent no longer pins the model and effort (L-516)
 - Type: fix
@@ -54,7 +54,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Root cause: a subagent is tracked by its `SubagentStart`/`SubagentStop` pair, but a stopped subagent never gets a `SubagentStop`. The task list Claude sends with every `Stop` hook does list subagents (`type: "subagent"`, id equal to `agent_id` — confirmed against Claude CLI 2.1.346), yet the reconcile replaced only the `task:` keys, so the orphaned `agent:` key stayed forever. That key keeps `waitingOnBackground` true, which is what sends on the launch settings (L-365) and what blocks idle shutdown and compaction.
 - What: the `Stop` snapshot now replaces every tracked key, agents included, and re-keys each entry by its type so a later `SubagentStop` still matches.
 - Files: [claudeInteractive.ts (lines 430-460)](src/integrations/harness/providers/claude/claudeInteractive.ts:430), [claude_interactive.rs (lines 666-686)](src-tauri/src/claude_interactive.rs:666), [claudeInteractive.test.ts (lines 1586-1631)](src/integrations/harness/providers/claude/claudeInteractive.test.ts:1586)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: desktop tsc ✅ — vitest src/integrations/harness ✅ (1540) — cargo test --lib claude_interactive ✅ (17) — both new tests fail without the fix — payload shape checked against a live `claude -p` run with command hooks on Stop/SubagentStart/SubagentStop: a stopped subagent fires SubagentStart and no SubagentStop, and the Stop list comes back empty
 
 
@@ -64,7 +64,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Root cause: `resolveOpenablePath` matched the link against the project index and, on a miss, fell through to matching by file name alone — picking the shortest same-named file in the project. That repair is meant for a path the agent wrote loosely, but nothing stopped it from rewriting a full path to a real file somewhere else.
 - What: a link whose path exists now opens that file, and the by-name repair runs only when nothing exists where the link points.
 - Files: [fileIndex.ts (lines 240-246, 273-277)](src/features/files/model/fileIndex.ts:240), [fileIndex.related.test.ts (lines 61-72)](src/features/files/model/fileIndex.related.test.ts:61)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: desktop tsc ✅ — vitest src/features/files + AgentMarkdown ✅ (338) — the new test fails without the fix and returns the exact wrong path the user saw — no lint config on desktop — build not run (no routing/asset change)
 
 ## 2026-12-11 13:59 IST — Schedule dialog has its padding back (L-494)
@@ -73,7 +73,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Root cause: the shared Modal pads only its header (`px-4 pt-3`); each dialog pads its own body. The schedule form had no padding of its own.
 - What: the form now has the same 16px sides as the title, and room above and below.
 - Files: [ScheduledPromptForm.tsx (line 167)](src/features/scheduled-prompts/ui/ScheduledPromptForm.tsx:167)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: desktop tsc ✅ — no test (a padding class; the form has no render test) — desktop check pending
 
 ## 2026-12-11 13:58 IST — Working cards show model, effort and account; the panel folds onto its button (L-514)
@@ -82,7 +82,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Root cause (close): the frame was scaled around the row's middle (`scale(x, 0.04)`), which shrinks it toward that point but does not put its edges on the row's edges, so it ended wider than the row, shifted right, and sitting above it.
 - What: closing now moves and scales the frame onto the row's own rectangle (origin at its corner), still a transform only, so the glass keeps its blur and reduced motion stays instant. Each card's third line now reads harness icon, model · effort · account (account only when the provider has two or more), with the project at its right end; the finish time and duration moved to the end of the status line. The values come from what the latest turn recorded, else the chat's current choice. The card's tooltip and screen-reader label include them.
 - Files: [liveAgents.ts](src/features/sessions/model/liveAgents.ts), [LiveAgentsPreview.tsx](src/features/sessions/ui/LiveAgentsPreview.tsx), [liveAgents.test.ts](src/features/sessions/model/liveAgents.test.ts), [LiveAgentsPreview.test.ts](src/features/sessions/ui/LiveAgentsPreview.test.ts)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: desktop tsc ✅ vitest src/features/sessions + src/app/shell 2399 ✅ (the fold test fails on the old code) — desktop check pending
 
 ## 2026-12-11 13:51 IST — Sent files sit in a pile that lifts on hover (L-513)
@@ -90,7 +90,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Why: a message with several files showed them as a wrapping row of chips; a small pile reads quicker and takes less room.
 - What: in a sent message, two or more files (not the large photos) sit in an overlapping pile: the first in front, up to two more stepping right and up behind it, and "+N" for the rest. The card under the pointer (or holding keyboard focus) lifts slightly and comes to the front. "See all" spreads them into the old row, and "Stack" folds them back. Each card still opens and drags as before. The composer keeps its row so files stay removable.
 - Files: [AttachmentChip.tsx](src/features/sessions/ui/AttachmentChip.tsx), [AgentTranscript.tsx](src/features/sessions/ui/AgentTranscript.tsx), [AttachmentStack.test.ts](src/features/sessions/ui/AttachmentStack.test.ts), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: desktop tsc ✅ vitest src/features/sessions/ui 831 ✅ — desktop check pending
 
 ## 2026-12-11 13:35 IST — Hari no longer sends photos twice (L-512)
@@ -100,7 +100,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Ruled out: a resend of the same request by the phone link: the desktop answers a repeated command ID from its first run (`receipts` in `useMobileWorkspace`), and a resend would have carried the words.
 - What: a send holds a lock from the tap until the composer has redrawn without the message, so further taps until then do nothing. It lets go once the send finishes or fails, so a retry still works. The same covers a message kept on the phone while the computer is away.
 - Files: [Composer.tsx](mobile/src/features/sessions/Composer.tsx), [Composer.test.tsx](mobile/tests/Composer.test.tsx), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: regression tests failed before the fix (second send was `("", 4)`) and pass after. Hari tsc ✅ lint ✅ (changed files; the known `Composer.test.tsx` display-name error stays) vitest 489 ✅ (`watchFrames.test.ts` known load failure) — phone check pending
 
 ## 2026-12-11 10:37 IST — Hari composer gives the chat room while typing (L-511)
@@ -108,7 +108,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Why: with the keyboard open the composer (more so with images attached) took most of the screen, so past messages and the reply could hardly be scrolled or read.
 - What: as the keyboard rises, the card folds what it doesn't need for typing. A session's project and branch line fades away, the field stops at about a sixth of the screen (its text scrolls inside), and attachments tuck into a small overlapping stack of thumbnails ("+N" past three) beside the model. Tapping the stack lowers the keyboard, and the full strip with its remove buttons comes back. The fold follows the keyboard's own slide; with reduced motion it is instant. A new chat keeps its project picker.
 - Files: [Composer.tsx](mobile/src/features/sessions/Composer.tsx), [ProjectScreen.tsx](mobile/src/features/workspace/ProjectScreen.tsx), [Composer.test.tsx](mobile/tests/Composer.test.tsx), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: Hari tsc ✅ lint ✅ (changed files; the known `Composer.test.tsx` display-name error stays) vitest 487 ✅ (`watchFrames.test.ts` known load failure) — phone check pending
 
 ## 2026-12-11 10:37 IST — Model chooser lists models in place; attaching works again (L-510)
@@ -118,7 +118,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Root cause (attach): Expo's activity-result registry drops the pickers when Android destroys MainActivity for a configuration change it doesn't handle (font size or weight, display size, language) and doesn't register them again while Hari's process lives on (its foreground services keep it alive). Expo issue #50386; the fix (PR #49634) isn't released.
 - What: the chooser also looks in every project, and says the project isn't on the computer any more if it is gone. Under the effort slider a "Change model" card lists the provider's models, folded by default and opening in place; Switch is only for another provider. A config plugin lets MainActivity ride out those changes, so the pickers stay registered; if Android still resets them, the message says to close Hari fully and open it again.
 - Files: [ProviderModels.tsx](mobile/src/features/models/ProviderModels.tsx), [ModelPicker.tsx](mobile/src/features/models/ModelPicker.tsx), [with-main-activity-config-changes.js](mobile/plugins/with-main-activity-config-changes.js), [app.config.js](mobile/app.config.js), [attachments.ts](mobile/src/features/sessions/attachments.ts), [Composer.tsx](mobile/src/features/sessions/Composer.tsx), [SharePanel.tsx](mobile/src/features/share/SharePanel.tsx), tests (`ModelPicker`, `mainActivityConfigChanges`, `drafts`, `appConfig` fixture)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: Hari tsc ✅ lint ✅ vitest 487 ✅ — needs a native build (manifest); phone check pending
 
 ## 2026-12-11 10:37 IST — Hari sheets slide and drag; the schedule form is one; More menu dims (L-508, L-509)
@@ -126,5 +126,5 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Why: the sheets barely moved as they opened; the new or edit schedule form was a plain screen; the More drop-up showed the wallpaper behind it instead of the sheets' dimmed glass.
 - What: one `GlassSheet` for every sheet. It slides up from the bottom over a dimming screen (300 ms, a sheet's curve; 220 ms down) and follows a drag on its top: down far or fast enough closes it. The schedule form opens two thirds up as that sheet, drags up to near the top (and goes there when the keyboard opens), and scrolls inside, with its check beside the title. The More menu dims the screen and blurs the wallpaper under its glass.
 - Files: [GlassSheet.tsx](mobile/src/ui/GlassSheet.tsx), [ChoiceMenu.tsx](mobile/src/ui/ChoiceMenu.tsx), [SheetGlass.tsx](mobile/src/ui/SheetGlass.tsx), [Backdrop.tsx](mobile/src/features/wallpaper/Backdrop.tsx), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx), [ScheduleSheet.tsx](mobile/src/features/schedules/ScheduleSheet.tsx), [schedules/_layout.tsx](mobile/src/app/schedules/_layout.tsx), [schedules/edit.tsx](mobile/src/app/schedules/edit.tsx), [schedules/index.tsx](mobile/src/app/schedules/index.tsx), tests (`glassSheetMock.tsx`)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: Hari tsc ✅ lint ✅ vitest 487 ✅ — phone check pending

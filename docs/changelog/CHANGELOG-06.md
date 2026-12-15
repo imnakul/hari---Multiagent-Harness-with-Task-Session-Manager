@@ -6,7 +6,7 @@
 - Root cause: not confirmed. `webview-crashes.log` has nothing for the incident, so the page neither crashed nor was reported unresponsive. Ruled out: routing to a closed window (pruned) and a serial request queue (each request runs on its own). Left: a workspace call in the page that never settles, or a page that stopped running script; nothing recorded which.
 - What: after 25 s with no answer, the desktop pings the window (answered at once by the page). It answers → the phone hears MonoCode is still busy. It doesn't → the page is reloaded (at most 3 times in 2 minutes, as crash recovery) and the phone is told to try again, or to restart MonoCode past the limit. Every case goes to `mobile-bridge.log` in `%APPDATA%\com.monocode.desktop` with the method and window, so the next one shows which it was.
 - Files: [mobile_access.rs](src-tauri/src/mobile_access.rs), [webview_recovery.rs](src-tauri/src/webview_recovery.rs), [useMobileWorkspace.ts](src/features/mobile/hooks/useMobileWorkspace.ts), [useMobileWorkspace.test.ts](src/features/mobile/hooks/useMobileWorkspace.test.ts), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: desktop tsc ✅ vitest mobile + windowArgs 129 ✅; cargo check ✅ cargo test 1,077 ✅ (2 known macOS-only `fs.rs` failures) rustfmt ✅ — desktop check pending (next stall: read `mobile-bridge.log`)
 
 ## 2026-12-11 09:20 IST — Hari: in-app notices and an offline send queue (L-506, L-505)
@@ -14,7 +14,7 @@
 - Why: "Saved on this phone", "Message not sent" and "Could not change the session" were Android's black alerts; and a message typed while the computer was away couldn't be sent at all.
 - What: a glass notice at the top replaces those alerts and the Schedules errors (it hides itself; tap to dismiss); questions that need an answer stay system dialogs. In a chat, Send while the computer can't be reached keeps the message and its attachments on the phone ("Sends when your computer reconnects…"), listed above the composer with Remove. When the computer is back they go one by one, oldest first, only to the computer they were written for; a failed one stays with its reason and Retry and holds the rest back, so nothing is sent twice or out of order. New sessions still need the computer.
 - Files: [notices.ts](mobile/src/ui/notices.ts), [Notice.tsx](mobile/src/ui/Notice.tsx), [_layout.tsx](mobile/src/app/_layout.tsx), [sessionChoice.ts](mobile/src/features/models/sessionChoice.ts), [outbox.ts](mobile/src/features/sessions/outbox.ts), [OutboxSync.tsx](mobile/src/features/sessions/OutboxSync.tsx), [OutboxStrip.tsx](mobile/src/features/sessions/OutboxStrip.tsx), [Composer.tsx](mobile/src/features/sessions/Composer.tsx), [ProjectScreen.tsx](mobile/src/features/workspace/ProjectScreen.tsx), [outbox.test.ts](mobile/tests/outbox.test.ts), test mocks in Composer / ProjectScreen tests
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: Hari tsc ✅ lint ✅ vitest 477 ✅ — phone check pending
 
 ## 2026-12-11 09:20 IST — Composer heights: Hari with attachments, desktop Share panel (L-503, L-504)
@@ -23,7 +23,7 @@
 - Root causes: Hari's field is uncontrolled and is rebuilt with restored or dictated text, for which Android reports no content size, so its height stayed at the minimum. The Share box was a `rows={1}` textarea with nothing resizing it.
 - What: Hari measures the draft unseen at the field's width and sizes the field from that, up to 30% of the screen (at least 160 dp). The Share box uses the chat composer's `resizeComposer`, up to 40% of the window, then scrolls.
 - Files: [Composer.tsx](mobile/src/features/sessions/Composer.tsx), [ShareComposer.tsx](src/features/mobile/ui/ShareComposer.tsx), [Composer.test.tsx](mobile/tests/Composer.test.tsx) (mock)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: Hari tsc ✅ vitest ✅; desktop tsc ✅ — phone and desktop checks pending
 
 ## 2026-12-11 09:20 IST — Hari model chooser: current first, then Switch (L-502)
@@ -31,7 +31,7 @@
 - Why: the chooser opened on a list of every model; effort and accounts needed another tap.
 - What: it opens on the selected model with its effort and other options and the provider's accounts. Switch lists providers under "Switching from Provider · Model", then that provider's models; picking one applies it and shows its options. Search stays.
 - Files: [ModelPicker.tsx](mobile/src/features/models/ModelPicker.tsx), [models/index.tsx](mobile/src/app/models/index.tsx), [model.tsx](mobile/src/app/mono-profile/[monoId]/model.tsx), [ModelPicker.test.tsx](mobile/tests/ModelPicker.test.tsx)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: Hari tsc ✅ lint ✅ vitest ✅ — phone check pending
 
 ## 2026-12-11 09:20 IST — Schedules: glass sheets, details sheet, offline models, background runs, "+" in a project (L-498 – L-501)
@@ -40,7 +40,7 @@
 - Root cause (background runs): on Xiaomi / HyperOS a closed app isn't started by its alarm without Autostart and unrestricted battery; opening Hari re-armed the overdue alarm, which fired at once.
 - What: every ChoiceMenu drawer uses the More menu's glass (`SheetGlass`). The form keeps only Schedule. A row opens a glass details sheet with Edit / Delete at the top right. The model list is kept per computer and project, and shown offline with a note. Alarms are set as alarm clocks (Android shows the alarm icon). A Schedules card offers "Allow in the background" and, on Xiaomi, "Turn on Autostart". If Android refuses the send, a notification opens Hari to send it. A late send says so. "+" in one project starts a session there.
 - Files: [SheetGlass.tsx](mobile/src/ui/SheetGlass.tsx), [ChoiceMenu.tsx](mobile/src/ui/ChoiceMenu.tsx), [ScheduleSheet.tsx](mobile/src/features/schedules/ScheduleSheet.tsx), [BackgroundAccess.tsx](mobile/src/features/schedules/BackgroundAccess.tsx), [scheduleRun.ts](mobile/src/features/schedules/scheduleRun.ts), [schedules/index.tsx](mobile/src/app/schedules/index.tsx), [schedules/edit.tsx](mobile/src/app/schedules/edit.tsx), [useModelCatalog.ts](mobile/src/features/models/useModelCatalog.ts), [nativeLive.ts](mobile/src/features/liveUpdates/nativeLive.ts), [sessions.tsx](mobile/src/app/(tabs)/sessions.tsx), [HariSchedule.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariSchedule.kt), [HariScheduleTask.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariScheduleTask.kt), [HariLiveModule.kt](mobile/modules/hari-live/android/src/main/java/expo/modules/harilive/HariLiveModule.kt), module AndroidManifest.xml, test mocks (SessionToolbar, AndroidWorkspaceLine), [spec](docs/specs/hari-schedules-models-composer-plan.md), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
-- Commit: uncommitted
+- Commit: fe744739
 - Verified: Hari tsc ✅ lint ✅ vitest 477 ✅ (watchFrames load failure is pre-existing) — needs a native build; phone check pending (closed-app schedule on the Xiaomi)
 
 ## 2026-12-11 01:46 IST — Release 0.16.0-local98
