@@ -998,6 +998,7 @@ pub fn run() {
             resource_library::resources_import_file,
             resource_library::resources_write_file,
             resource_library::resources_remove_file,
+            resource_library::resources_download_image,
             resource_library::clipboard_text,
             resource_library::resources_git_status,
             resource_library::resources_git_set_remote,

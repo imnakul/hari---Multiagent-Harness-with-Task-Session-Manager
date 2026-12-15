@@ -24,14 +24,17 @@ export type BrowserMenuAction =
   | "link.copy"
   | "link.chat"
   | "link.phone"
+  | "link.resources"
   | "image.newTab"
   | "image.copy"
   | "image.chat"
   | "image.phone"
+  | "image.resources"
   | "selection.copy"
   | "selection.search"
   | "selection.chat"
   | "selection.phone"
+  | "selection.resources"
   | "page.back"
   | "page.forward"
   | "page.reload"
@@ -41,6 +44,7 @@ export type BrowserMenuAction =
   | "tools.area"
   | "tools.page"
   | "tools.pagePhone"
+  | "tools.pageResources"
   | "dev.selector"
   | "dev.html"
   | "dev.element"
@@ -91,6 +95,8 @@ export function browserMenuItems(
         item("link.copy", "Copy link address"),
         item("link.chat", "Add link to chat"),
         item("link.phone", "Send link to phone"),
+        // Fork (L-501).
+        item("link.resources", "Save link to Resources"),
       ]
     : [];
   const image =
@@ -100,6 +106,7 @@ export function browserMenuItems(
           item("image.copy", "Copy image address"),
           item("image.chat", "Add image to chat"),
           item("image.phone", "Send image address to phone"),
+          item("image.resources", "Save image to Resources"),
         ]
       : [];
   const text = target.selection.trim();
@@ -109,6 +116,7 @@ export function browserMenuItems(
         item("selection.search", `Search the web for “${clipLabel(text, 24)}”`),
         item("selection.chat", "Add selection to chat"),
         item("selection.phone", "Send selection to phone"),
+        item("selection.resources", "Save selection to Resources"),
       ]
     : [];
   const developer: Action & { submenu: Action[] } = {
@@ -144,6 +152,7 @@ export function browserMenuItems(
       item("tools.area", "Screenshot an area"),
       item("tools.page", "Add page address to chat"),
       item("tools.pagePhone", "Send page to phone"),
+      item("tools.pageResources", "Save page to Resources"),
     ],
     [developer, inspect],
     [

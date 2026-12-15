@@ -257,6 +257,21 @@ export async function writeResourceFile(
   });
 }
 
+/** Downloads a public web picture into an item's folder. */
+export async function downloadResourceImage(
+  id: string,
+  url: string,
+  name: string,
+): Promise<ResourceMedia> {
+  const root = await rootOrLoad();
+  return invoke<ResourceMedia>("resources_download_image", {
+    root,
+    id,
+    url,
+    name,
+  });
+}
+
 export async function removeResourceFile(
   id: string,
   file: string,

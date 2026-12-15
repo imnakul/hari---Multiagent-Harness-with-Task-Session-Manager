@@ -18,6 +18,7 @@ import {
 } from "./resourceModel";
 import {
   allResources,
+  downloadResourceImage,
   draftResource,
   importResourceFile,
   loadResources,
@@ -254,4 +255,31 @@ export async function captureClipboard(
   const text = await invoke<string>("clipboard_text").catch(() => "");
   if (text.trim()) return [(await saveText(text, { source })).resource];
   throw new Error("The clipboard is empty.");
+}
+
+/** Downloads a picture from the web into a new image item (Browser → Save image). */
+export async function saveImageUrl(
+  url: string,
+  options: SaveOptions & { pageUrl?: string },
+): Promise<Resource> {
+  const name = (() => {
+    try {
+      return decodeURIComponent(
+        new URL(url).pathname.split("/").pop() || "image",
+      );
+    } catch {
+      return "image";
+    }
+  })();
+  let resource = draftResource({
+    type: options.type ?? "image",
+    title: options.title?.trim() || name.replace(/\.[^.]+$/, "") || "Image",
+    url: options.pageUrl ?? url,
+    source: options.source,
+    tags: cleanTags(options.tags ?? []),
+    comments: options.note?.trim() ? [comment(options.note)] : [],
+  });
+  const media = await downloadResourceImage(resource.id, url, name);
+  resource = { ...resource, media: [media], cover: media.file };
+  return saveResource(resource);
 }

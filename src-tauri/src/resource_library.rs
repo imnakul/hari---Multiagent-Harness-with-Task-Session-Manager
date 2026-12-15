@@ -333,6 +333,39 @@ pub fn resources_write_file(
     })
 }
 
+/// Downloads a picture from the web into the item (Browser → Save image).
+#[tauri::command]
+pub async fn resources_download_image(
+    root: String,
+    id: String,
+    url: String,
+    name: Option<String>,
+) -> Result<MediaEntry, String> {
+    let dir = item_dir(&root, &id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let (bytes, extension) =
+            crate::link_preview::fetch_public_image(&url, LOCAL_ONLY_BYTES as usize)?;
+        let stem = name
+            .as_deref()
+            .map(|n| n.rsplit_once('.').map(|(stem, _)| stem).unwrap_or(n).to_string())
+            .filter(|n| !n.trim().is_empty())
+            .unwrap_or_else(|| "image".into());
+        let (target, file, local_only) =
+            media_target(&dir, &format!("{stem}.{extension}"), bytes.len() as u64);
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        write_atomic(&target, &bytes)?;
+        Ok(MediaEntry {
+            file,
+            bytes: bytes.len() as u64,
+            local_only,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub fn resources_remove_file(root: String, id: String, file: String) -> Result<(), String> {
     let dir = item_dir(&root, &id)?;

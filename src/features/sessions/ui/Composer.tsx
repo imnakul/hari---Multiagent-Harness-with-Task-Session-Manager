@@ -16,6 +16,7 @@ import {
   CursorMagicSelection,
   DashboardSquare,
   FilePlus,
+  Library,
   Whiteboard,
   Plus,
   Share,
@@ -155,6 +156,11 @@ import {
 } from "../../prompt-improve/ui/PromptImproveControls";
 import { RewriteReveal } from "../../prompt-improve/ui/RewriteReveal";
 import { AutocompleteList } from "../../prompt-improve/ui/AutocompleteList";
+import { resourceAttachments } from "../../resources/model/resourceAttach";
+import type { Resource } from "../../resources/model/resourceModel";
+import { ResourcePickerPanel } from "../../resources/ui/ResourcePickerPanel";
+import { ResourceTokenMenu } from "../../resources/ui/ResourceTokenMenu";
+import { useResourceTokenMenu } from "../../resources/ui/useResourceTokenMenu";
 import { PromptModeCards } from "../../prompt-improve/ui/PromptModeCards";
 import { usePromptAutocomplete } from "../../prompt-improve/ui/usePromptAutocomplete";
 import {
@@ -1331,6 +1337,19 @@ export function Composer({
   const promptMenu = useSavedPromptMenu({ apply: applyInsertedText });
   // `#` inserts a Todo task of this project or Personal (L-180).
   const taskMenu = useTaskPickerMenu({ cwd, apply: applyInsertedText });
+  // Fork (L-501): `~word` lists resources; + menu → Resources opens a panel.
+  const [resourcePanelOpen, setResourcePanelOpen] = useState(false);
+  const attachResources = useCallback(
+    async (list: Resource[]): Promise<void> => {
+      addAttachments(await resourceAttachments(list));
+    },
+    [addAttachments],
+  );
+  const resourceMenu = useResourceTokenMenu({
+    apply: applyInsertedText,
+    onAttach: (list) => void attachResources(list),
+    onBrowse: () => setResourcePanelOpen(true),
+  });
   // Fork (L-499): local ghost text and suggestions; pickers and rewrites win.
   const autocompleteFiles = useMemo(
     () => files.filter((file) => !file.isDir).map((file) => file.relative),
@@ -1345,6 +1364,8 @@ export function Composer({
       mentionOpen ||
       promptMenu.open ||
       taskMenu.open ||
+      resourceMenu.open ||
+      resourcePanelOpen ||
       promptImprove.running ||
       promptImprove.peekText !== null,
     cwd,
@@ -1364,6 +1385,7 @@ export function Composer({
     );
     promptMenu.sync(el);
     taskMenu.sync(el);
+    resourceMenu.sync(el);
   };
 
   const openSessionFolderPicker = useCallback(() => {
@@ -2021,6 +2043,7 @@ export function Composer({
     if (creatingSkill) return;
     if (promptMenu.onKeyDown(e)) return;
     if (taskMenu.onKeyDown(e)) return;
+    if (resourceMenu.onKeyDown(e)) return;
     // Esc cancels a running rewrite before it can stop the chat's turn.
     if (e.key === "Escape" && promptImprove.cancel()) {
       e.preventDefault();
@@ -2694,8 +2717,24 @@ export function Composer({
         {!pickerOpen && !mentionOpen && !promptMenu.open && !taskMenu.open ? (
           // Fork (L-498, L-499): Reframe / Sharpen cards and suggestions.
           <div className="pointer-events-none absolute inset-x-0 bottom-full z-30 mb-1 flex flex-col gap-2 empty:hidden">
-            <PromptModeCards improve={promptImprove} />
-            <AutocompleteList state={autocomplete} />
+            {resourcePanelOpen ? (
+              <ResourcePickerPanel
+                onAttach={attachResources}
+                onClose={() => {
+                  setResourcePanelOpen(false);
+                  ref.current?.focus();
+                }}
+              />
+            ) : resourceMenu.open ? (
+              <div className="pointer-events-auto">
+                <ResourceTokenMenu state={resourceMenu} onBrowse={resourceMenu.browse} />
+              </div>
+            ) : (
+              <>
+                <PromptModeCards improve={promptImprove} />
+                <AutocompleteList state={autocomplete} />
+              </>
+            )}
           </div>
         ) : null}
         {mentionOpen && !pickerOpen ? (
@@ -2927,6 +2966,26 @@ export function Composer({
                           : remote && !remoteFeatures?.attachments
                             ? "Update this machine’s host to attach files"
                             : `${HARNESS_TITLE[harness]} does not support attachments`}
+                      </span>
+                    </span>
+                  </button>
+                  {/* Fork (L-501): saved links, visuals, prompts and notes. */}
+                  <button
+                    type="button"
+                    data-shared-hover-item
+                    disabled={!attachmentsSupported}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setPlusOpen(false);
+                      setResourcePanelOpen(true);
+                    }}
+                    className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-content hover:bg-content/10 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Library className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
+                    <span className="min-w-0">
+                      <span className="block text-[13px]">Resources</span>
+                      <span className="block truncate whitespace-nowrap text-[11px] leading-4 text-content/45">
+                        Attach saved links, visuals and notes · type ~
                       </span>
                     </span>
                   </button>

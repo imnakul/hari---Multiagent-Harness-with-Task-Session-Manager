@@ -91,6 +91,23 @@ pub(crate) fn fetch_link_preview_sync(
 }
 
 /// A page's preview image, accepted only as a raster format the card can show.
+/// Fork (L-501): a picture from a public web address, for Save to Resources.
+/// Same checks as previews (public hosts only, every redirect checked), a
+/// size cap, and only PNG, JPEG, GIF or WebP. Returns the bytes and the
+/// file extension.
+pub(crate) fn fetch_public_image(raw: &str, max_bytes: usize) -> Result<(Vec<u8>, &'static str), String> {
+    let url = parse_public_url(raw)?;
+    let image = fetch_resource(url, "image/*", max_bytes)?;
+    let extension = match image_mime(image.content_type.as_deref(), &image.bytes) {
+        Some("image/png") => "png",
+        Some("image/jpeg") => "jpg",
+        Some("image/gif") => "gif",
+        Some("image/webp") => "webp",
+        _ => return Err("That address is not a PNG, JPEG, GIF or WebP picture.".into()),
+    };
+    Ok((image.bytes, extension))
+}
+
 fn fetch_image_data_url(url: Url) -> Option<String> {
     let image = fetch_resource(url, "image/*", MAX_IMAGE_BYTES).ok()?;
     let mime = image_mime(image.content_type.as_deref(), &image.bytes)
