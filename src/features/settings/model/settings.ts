@@ -36,6 +36,7 @@ export type SettingsSectionId =
   | "worktrees"
   | "archive"
   | "storage"
+  | "resources"
   | "migration"
   | "experimentation";
 
@@ -175,6 +176,16 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       "Pasted images and attached files saved for your chats: see them by chat or project, and delete the ones you no longer need.",
     keywords:
       "storage attachments images screenshots pasted files disk space delete clean up gallery",
+  },
+  {
+    // Fork (L-500 to L-502): the Resources library's folder, backup and shortcut.
+    id: "resources",
+    group: "workspace",
+    label: "Resources",
+    description:
+      "Where your Resources library lives, its backup to a private GitHub repository, and the shortcut that saves the clipboard from any app.",
+    keywords:
+      "resources library collection bookmarks inspiration github backup sync push git clipboard shortcut folder",
   },
   {
     id: "worktrees",
@@ -702,6 +713,36 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     section: "chat",
     label: "Improve prompt instructions",
     keywords: "improve prompt rewrite instructions style reset default",
+  },
+  {
+    id: "resources-folder",
+    section: "resources",
+    label: "Resources folder",
+    keywords: "resources library folder location path",
+  },
+  {
+    id: "resources-sync",
+    section: "resources",
+    label: "Backup to GitHub",
+    keywords: "resources github git backup sync push repository private",
+  },
+  {
+    id: "resources-repo",
+    section: "resources",
+    label: "GitHub repository for Resources",
+    keywords: "resources github repository remote url private backup",
+  },
+  {
+    id: "resources-push-times",
+    section: "resources",
+    label: "Push times",
+    keywords: "resources push schedule times daily sync",
+  },
+  {
+    id: "resources-capture",
+    section: "resources",
+    label: "Save from any app",
+    keywords: "resources clipboard shortcut hotkey ctrl alt h capture save",
   },
   {
     id: "prompt-reframe-instructions",

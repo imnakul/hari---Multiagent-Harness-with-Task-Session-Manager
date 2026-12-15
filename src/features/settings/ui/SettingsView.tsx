@@ -18,6 +18,7 @@ import {
   type SessionMetadataAiSettings,
 } from "../../sessions/model/sessionMetadataAi";
 import { DEFAULT_IMPROVE_INSTRUCTIONS } from "../../prompt-improve/model/promptImprove";
+import { ResourcesSettings } from "../../resources/ui/ResourcesSettings";
 import {
   DEFAULT_MODE_INSTRUCTIONS,
   PROMPT_MODE_META,
@@ -1001,6 +1002,7 @@ export function SettingsView({
               {section === "storage" ? (
                 <StorageSettings onOpenSession={onOpenSession} />
               ) : null}
+              {section === "resources" ? <ResourcesSettings /> : null}
               {section === "migration" ? (
                 <MigrationView onImportSessions={onImportSessions} />
               ) : null}

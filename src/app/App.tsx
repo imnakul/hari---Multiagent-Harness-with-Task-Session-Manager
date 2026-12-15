@@ -198,6 +198,9 @@ import {
 } from "../features/monos/ui/MonoOverview";
 import { MonoSettingsDialog } from "../features/monos/ui/MonoSettingsDialog";
 import { MonoActivityView } from "../features/monos/ui/MonoActivityView";
+import { ResourceSavedToast } from "../features/resources/ui/ResourceSavedToast";
+import { useResourcesBackground } from "../features/resources/ui/useResourceCapture";
+import { OPEN_RESOURCES_EVENT } from "../features/resources/model/resourceNotice";
 import {
   launchedSessionState,
   monoSpawnedSessions,
@@ -1260,6 +1263,13 @@ const NotesView = lazySurface(
   },
   { suspense: false },
 );
+// Fork (L-500): the Resources library.
+const ResourcesView = lazySurface(
+  async () => {
+    const module = await import("../features/resources/ui/ResourcesView");
+    return { default: module.ResourcesView };
+  },
+);
 const ActivityView = lazySurface(
   async () => {
     const module = await import("../features/activity/ui/ActivityView");
@@ -1867,7 +1877,7 @@ function Workspace({
     useState<InboxSessionPortal | null>(null);
   const openingInboxSessions = useRef(new Map<string, Promise<string>>());
   const [recordsViewOpen, setRecordsViewOpen] = useState(false);
-  const [recordKind, setRecordKind] = useState<"notes" | "tasks" | "kanban" | "activity">(
+  const [recordKind, setRecordKind] = useState<"notes" | "tasks" | "kanban" | "activity" | "resources">(
     "notes",
   );
   /** The shared session composer in a modal: Session Manager drafts, or Task Manager "Work on…" (`task`). */
@@ -1881,6 +1891,7 @@ function Workspace({
   const boardOpen = recordsViewOpen && recordKind === "kanban";
   const notesViewOpen = recordsViewOpen && recordKind === "notes";
   const activityViewOpen = recordsViewOpen && recordKind === "activity";
+  const resourcesViewOpen = recordsViewOpen && recordKind === "resources";
   const [boardWorkspaceHost, setBoardWorkspaceHost] =
     useState<HTMLElement | null>(null);
   const [boardPaneVisible, setBoardPaneVisible] = useState(false);
@@ -2062,7 +2073,7 @@ function Workspace({
     search: false,
     inbox: false,
     notes: false,
-    recordKind: "notes" as "notes" | "tasks" | "kanban" | "activity",
+    recordKind: "notes" as "notes" | "tasks" | "kanban" | "activity" | "resources",
     automations: false,
     whiteboard: false,
     share: false,
@@ -16569,6 +16580,25 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     });
   }, []);
 
+  // Fork (L-500): the Resources tab, a records view like Activity.
+  const onOpenResources = useCallback(() => {
+    workspaceNavigation.cancel();
+    startTransition(() => {
+      closeMonoView();
+      rememberAppView("resources");
+      setFilePickerOpen(false);
+      setSettingsOpen(false);
+      setSearchViewOpen(false);
+      setInboxViewOpen(false);
+      setAutomationsViewOpen(false);
+      setWhiteboardViewOpen(false);
+      setClickupViewOpen(false);
+      setBrowserViewOpen(false);
+      setRecordKind("resources");
+      setRecordsViewOpen(true);
+    });
+  }, []);
+
   const onLeaveNotes = useCallback(() => {
     setRecordsViewOpen(false);
   }, []);
@@ -16917,6 +16947,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       tasks: leavingFocus(onOpenTasks),
       kanban: leavingFocus(onOpenKanban),
       activity: leavingFocus(onOpenActivity),
+      resources: leavingFocus(onOpenResources),
       automations: leavingFocus(onOpenAutomations),
       whiteboard: leavingFocus(onOpenWhiteboard),
       clickup: leavingFocus(onOpenClickup),
@@ -16933,6 +16964,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     onOpenTasks,
     onOpenKanban,
     onOpenActivity,
+    onOpenResources,
     onOpenAutomations,
     onOpenWhiteboard,
     onOpenShare,
@@ -16940,6 +16972,14 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     onOpenSettings,
     onOpenNotificationSettings,
   ]);
+  // Fork (L-501, L-502): the clipboard shortcut and Resources git sync run
+  // while this window is open; "Show" on a saved toast opens the tab.
+  useResourcesBackground(true);
+  useEffect(() => {
+    const onOpen = (): void => sidebarPages.resources();
+    window.addEventListener(OPEN_RESOURCES_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_RESOURCES_EVENT, onOpen);
+  }, [sidebarPages]);
 
 
   const onOpenInboxIntegrations = useCallback(
@@ -17193,6 +17233,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           tasks: onOpenTasks,
           kanban: onOpenKanban,
           activity: onOpenActivity,
+          resources: onOpenResources,
           automations: onOpenAutomations,
           whiteboard: onOpenWhiteboard,
           clickup: onOpenClickup,
@@ -17260,7 +17301,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
         view === "notes" ||
         view === "tasks" ||
         view === "kanban" ||
-        view === "activity"
+        view === "activity" ||
+        view === "resources"
       ) {
         setRecordsViewOpen((open) => recordKindRef.current === view ? false : open);
       }
@@ -18846,6 +18888,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       onOpenNotes={notesEnabled ? sidebarPages.notes : undefined}
       onOpenAutomations={sidebarPages.automations}
       onOpenWhiteboard={sidebarPages.whiteboard}
+      onOpenResources={sidebarPages.resources}
       // Fork (L-387): ClickUp stays in the sidebar in every project; the page itself handles setup.
       onOpenClickup={sidebarPages.clickup}
       onOpenBrowser={sidebarPages.browser}
@@ -18857,6 +18900,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       activityActive={activityViewOpen}
       automationsActive={automationsViewOpen}
       whiteboardActive={whiteboardViewOpen}
+      resourcesActive={resourcesViewOpen}
       clickupActive={clickupViewOpen}
       browserActive={browserViewOpen}
       notesEnabled={notesEnabled}
@@ -19341,6 +19385,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                         onOpenNotes={notesEnabled ? onOpenNotes : undefined}
                         onOpenTasks={onOpenTasks}
                         onOpenWhiteboard={sidebarPages.whiteboard}
+                        onOpenResources={sidebarPages.resources}
                         onOpenBrowser={sidebarPages.browser}
                         onOpenKanban={onOpenKanban}
                         onZoomIn={() => {
@@ -19681,6 +19726,22 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                         recents={recents}
                         onClose={onLeaveNotes}
                         onToggleSidebar={onToggleSidebar}
+                      />
+                    </AppViewSurface>
+                  ) : null}
+                  {resourcesViewOpen ||
+                  (insetLayout && openAppViews.includes("resources")) ? (
+                    <AppViewSurface active={resourcesViewOpen}>
+                      <ResourcesView
+                        tabbed={insetLayout}
+                        active={resourcesViewOpen && !zenMode}
+                        besideRail={
+                          insetLayout || projectRailOpen || compactProjectRail
+                        }
+                        compactRail={!insetLayout && compactRailActive}
+                        onClose={onLeaveNotes}
+                        onToggleSidebar={onToggleSidebar}
+                        onOpenSettings={() => openSettings("resources")}
                       />
                     </AppViewSurface>
                   ) : null}
@@ -20042,6 +20103,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
             onHeightChange={setNewLayoutNoticeHeight}
           />
           <WebviewRecoveryNotice />
+          {/* Fork (L-501): "Saved to Resources", with Add note and Show. */}
+          <ResourceSavedToast />
 
           <ApprovalToasts
             notices={hiddenApprovalToasts}

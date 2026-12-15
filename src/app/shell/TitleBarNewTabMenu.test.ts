@@ -79,6 +79,7 @@ describe("new tab menu beside + (L-206)", () => {
       "Browser",
       "Whiteboard",
       "Notes",
+      "Resources",
       "Activity",
       "Task Manager",
       "Session Manager",

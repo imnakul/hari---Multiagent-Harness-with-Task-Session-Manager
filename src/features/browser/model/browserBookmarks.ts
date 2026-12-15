@@ -61,6 +61,11 @@ export function removeBookmark(url: string) {
   save(loadBookmarks().filter((item) => item.url !== url));
 }
 
+/** Fork (L-500): Resources lists bookmarks and refreshes when they change. */
+export function subscribeBookmarks(listener: () => void): () => void {
+  return subscribe(listener);
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);

@@ -1,0 +1,322 @@
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useSyncExternalStore } from "react";
+import {
+  loadBookmarks,
+  subscribeBookmarks,
+} from "../../browser/model/browserBookmarks";
+import {
+  loadPromptMemory,
+  subscribePromptMemory,
+} from "../../prompt-improve/model/promptImproveStore";
+import {
+  listSavedPrompts,
+  subscribeSavedPrompts,
+  type SavedPrompt,
+} from "../../prompts/model/savedPrompts";
+import {
+  newResourceId,
+  parseResourceItem,
+  toItem,
+  type Resource,
+  type ResourceItem,
+  type ResourceMedia,
+} from "./resourceModel";
+import {
+  loadResourceSettings,
+  subscribeResourceSettings,
+} from "./resourceSettings";
+
+/**
+ * The Resources library in memory (fork, L-500): loaded from the folder on
+ * first use, written back on every change, plus read-only items from saved
+ * prompts, the Improve glossary and Browser bookmarks (L-500 "show them in
+ * place"). One store per window; other windows reload on the change event.
+ */
+
+export const RESOURCES_CHANGED_EVENT = "monocode:resources-changed";
+
+type Record = { item: unknown; notes: string; dir: string };
+
+export type ResourceState = {
+  status: "idle" | "loading" | "ready" | "error";
+  error: string | null;
+  root: string | null;
+  own: Resource[];
+  linked: Resource[];
+};
+
+let state: ResourceState = {
+  status: "idle",
+  error: null,
+  root: null,
+  own: [],
+  linked: [],
+};
+const listeners = new Set<() => void>();
+let loading: Promise<void> | null = null;
+let savedPrompts: SavedPrompt[] = [];
+
+function emit(next: Partial<ResourceState>): void {
+  state = { ...state, ...next };
+  for (const listener of listeners) listener();
+}
+
+export function getResourceState(): ResourceState {
+  return state;
+}
+
+export function subscribeResources(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Folder-backed items first, then the linked ones. */
+export function allResources(current: ResourceState = state): Resource[] {
+  return [...current.own, ...current.linked];
+}
+
+function linkedResources(): Resource[] {
+  const out: Resource[] = [];
+  for (const prompt of savedPrompts) {
+    out.push({
+      id: `linked-prompt-${prompt.id}`
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "-"),
+      type: "prompt",
+      title: prompt.title || "Saved prompt",
+      text: prompt.body,
+      tags: [],
+      comments: [],
+      media: [],
+      source: "prompts",
+      createdAt: prompt.createdAt,
+      updatedAt: prompt.updatedAt,
+      notes: "",
+      dir: null,
+      linked: { kind: "prompt", ref: prompt.id },
+    });
+  }
+  const memory = loadPromptMemory();
+  for (const [key, project] of Object.entries(memory.projects)) {
+    for (const line of project.glossary.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      const [term = "", ...rest] = trimmed.split(/\s*[=:—–]\s*/);
+      const meaning = rest.join(" = ").trim();
+      out.push({
+        id: `linked-term-${key}-${term}`
+          .toLowerCase()
+          .replace(/[^a-z0-9-]/g, "-")
+          .slice(0, 64),
+        type: "term",
+        title: term || trimmed,
+        ...(meaning ? { text: meaning } : {}),
+        tags: [project.name.toLowerCase().replace(/\s+/g, "-")].filter(Boolean),
+        comments: [],
+        media: [],
+        source: "glossary",
+        createdAt: 0,
+        updatedAt: 0,
+        notes: "",
+        dir: null,
+        linked: { kind: "glossary", ref: key },
+      });
+    }
+  }
+  for (const bookmark of loadBookmarks()) {
+    out.push({
+      id: `linked-bookmark-${bookmark.url}`
+        .toLowerCase()
+        .replace(/[^a-z0-9-]/g, "-")
+        .slice(0, 64),
+      type: "website",
+      title: bookmark.title || bookmark.url,
+      url: bookmark.url,
+      tags: [],
+      comments: [],
+      media: [],
+      source: "bookmarks",
+      createdAt: 0,
+      updatedAt: 0,
+      notes: "",
+      dir: null,
+      linked: { kind: "bookmark", ref: bookmark.url },
+    });
+  }
+  return out;
+}
+
+function refreshLinked(): void {
+  emit({ linked: linkedResources() });
+}
+
+function toResource(record: Record): Resource | null {
+  const item = parseResourceItem(record.item);
+  return item ? { ...item, notes: record.notes ?? "", dir: record.dir } : null;
+}
+
+/** Loads (or reloads) the folder. Safe to call often: one load at a time. */
+export function loadResources(force = false): Promise<void> {
+  if (loading) return loading;
+  if (state.status === "ready" && !force) return Promise.resolve();
+  if (state.status !== "ready") emit({ status: "loading", error: null });
+  loading = (async () => {
+    try {
+      const { root } = await invoke<{ root: string; items: string }>(
+        "resources_init",
+        {
+          root: loadResourceSettings().root || null,
+        },
+      );
+      const records = await invoke<Record[]>("resources_list", { root });
+      const own = records
+        .map(toResource)
+        .filter((item): item is Resource => item !== null)
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+      try {
+        savedPrompts = await listSavedPrompts();
+      } catch {
+        savedPrompts = [];
+      }
+      emit({
+        status: "ready",
+        error: null,
+        root,
+        own,
+        linked: linkedResources(),
+      });
+    } catch (error) {
+      emit({
+        status: "error",
+        error: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      loading = null;
+    }
+  })();
+  return loading;
+}
+
+async function rootOrLoad(): Promise<string> {
+  if (!state.root || state.status !== "ready") await loadResources();
+  if (!state.root)
+    throw new Error(state.error ?? "The Resources folder could not be opened.");
+  return state.root;
+}
+
+function announce(): void {
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new CustomEvent(RESOURCES_CHANGED_EVENT));
+}
+
+/** Writes an item (new or changed) and puts it first. */
+export async function saveResource(resource: Resource): Promise<Resource> {
+  if (resource.linked) throw new Error("Edit this in its own page.");
+  const root = await rootOrLoad();
+  const next: Resource = { ...resource, updatedAt: Date.now() };
+  const dir = await invoke<string>("resources_write", {
+    root,
+    item: toItem(next),
+    notes: next.notes,
+  });
+  const saved = { ...next, dir };
+  emit({ own: [saved, ...state.own.filter((item) => item.id !== saved.id)] });
+  announce();
+  return saved;
+}
+
+/** Moves an item to the library's `.trash`. */
+export async function deleteResource(id: string): Promise<void> {
+  const root = await rootOrLoad();
+  await invoke("resources_delete", { root, id });
+  emit({ own: state.own.filter((item) => item.id !== id) });
+  announce();
+}
+
+/** Copies a file on disk into an item's folder. */
+export async function importResourceFile(
+  id: string,
+  source: string,
+): Promise<ResourceMedia> {
+  const root = await rootOrLoad();
+  return invoke<ResourceMedia>("resources_import_file", { root, id, source });
+}
+
+/** Writes base64 (or a data URL) into an item's folder. */
+export async function writeResourceFile(
+  id: string,
+  name: string,
+  data: string,
+): Promise<ResourceMedia> {
+  const root = await rootOrLoad();
+  return invoke<ResourceMedia>("resources_write_file", {
+    root,
+    id,
+    name,
+    data,
+  });
+}
+
+export async function removeResourceFile(
+  id: string,
+  file: string,
+): Promise<void> {
+  const root = await rootOrLoad();
+  await invoke("resources_remove_file", { root, id, file });
+}
+
+/** A fresh item, not saved yet. */
+export function draftResource(
+  patch: Partial<ResourceItem> & Pick<ResourceItem, "type">,
+): Resource {
+  const now = Date.now();
+  return {
+    id: newResourceId(now),
+    title: "Untitled",
+    tags: [],
+    comments: [],
+    media: [],
+    source: "page",
+    createdAt: now,
+    updatedAt: now,
+    notes: "",
+    dir: null,
+    ...patch,
+  };
+}
+
+let wired = false;
+
+function wire(): void {
+  if (wired || typeof window === "undefined") return;
+  wired = true;
+  subscribeBookmarks(refreshLinked);
+  subscribePromptMemory(refreshLinked);
+  subscribeSavedPrompts(() => {
+    void listSavedPrompts()
+      .then((prompts) => {
+        savedPrompts = prompts;
+        refreshLinked();
+      })
+      .catch(() => undefined);
+  });
+  let lastRoot = loadResourceSettings().root;
+  subscribeResourceSettings(() => {
+    const root = loadResourceSettings().root;
+    if (root === lastRoot) return;
+    lastRoot = root;
+    emit({ status: "idle", root: null, own: [] });
+    void loadResources(true);
+  });
+}
+
+/** The library for a view; `enabled` false loads nothing (closed pickers). */
+export function useResources(enabled = true): ResourceState {
+  const current = useSyncExternalStore(subscribeResources, getResourceState);
+  useEffect(() => {
+    if (!enabled) return;
+    wire();
+    void loadResources();
+  }, [enabled]);
+  return current;
+}

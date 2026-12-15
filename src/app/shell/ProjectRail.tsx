@@ -17,6 +17,7 @@ import {
   Settings,
   Zap,
   Whiteboard,
+  Library,
   SmartPhone,
   Globe,
   ListBullet,
@@ -170,6 +171,7 @@ type Props = {
   kanbanActive?: boolean;
   onOpenAutomations?: () => void;
   onOpenWhiteboard?: () => void;
+  onOpenResources?: () => void;
   /** Fork (L-381): shown while ClickUp is linked to the project in view. */
   onOpenClickup?: () => void;
   clickupActive?: boolean;
@@ -177,6 +179,7 @@ type Props = {
   onOpenBrowser?: () => void;
   automationsActive?: boolean;
   whiteboardActive?: boolean;
+  resourcesActive?: boolean;
   shareActive?: boolean;
   browserActive?: boolean;
   onTogglePanel?: () => void;
@@ -238,12 +241,14 @@ export function ProjectRail({
   kanbanActive = false,
   onOpenAutomations,
   onOpenWhiteboard,
+  onOpenResources,
   onOpenClickup,
   clickupActive = false,
   onOpenShare,
   onOpenBrowser,
   automationsActive = false,
   whiteboardActive = false,
+  resourcesActive = false,
   shareActive = false,
   browserActive = false,
   onTogglePanel,
@@ -450,6 +455,7 @@ export function ProjectRail({
     notesActive || activityActive || tasksActive || kanbanActive || selectedProvider !== null ||
     automationsActive ||
     whiteboardActive ||
+    resourcesActive ||
     shareActive ||
     browserActive ||
     !!monos?.activeId;
@@ -553,6 +559,15 @@ export function ProjectRail({
               active={automationsActive}
               ariaLabel="Automations"
             />
+            {onOpenResources ? (
+              <RailAction
+                label="Resources"
+                icon={Library}
+                onClick={onOpenResources}
+                active={resourcesActive}
+                ariaLabel="Resources"
+              />
+            ) : null}
             {onOpenWhiteboard ? (
               <RailAction
                 label="Whiteboard"
