@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  RESOURCES_COMMAND,
   consumeOperatorCommand,
   isOperatorUserTurn,
   operatorEnabledInThread,
@@ -60,27 +61,32 @@ describe("Operator composer command", () => {
       text: "list my notes",
       matched: true,
       whiteboard: false,
+      resources: false,
     });
     expect(consumeOperatorCommand("  /OPERATOR\nstart a session")).toEqual({
       text: "start a session",
       matched: true,
       whiteboard: false,
+      resources: false,
     });
     expect(consumeOperatorCommand("/operator-extra list notes")).toEqual({
       text: "/operator-extra list notes",
       matched: false,
       whiteboard: false,
+      resources: false,
     });
     expect(consumeOperatorCommand("Explain /operator")).toEqual({
       text: "Explain /operator",
       matched: false,
       whiteboard: false,
+      resources: false,
     });
     for (const alias of ["/mono", "/monocode"]) {
       expect(consumeOperatorCommand(`${alias} list notes`)).toEqual({
         text: "list notes",
         matched: true,
         whiteboard: false,
+        resources: false,
       });
     }
   });
@@ -90,10 +96,23 @@ describe("Operator composer command", () => {
       text: "draw the sign-in flow",
       matched: true,
       whiteboard: true,
+      resources: false,
     });
-    expect(consumeOperatorCommand("/Whiteboard")).toEqual({ text: "", matched: true, whiteboard: true });
+    expect(consumeOperatorCommand("/Whiteboard")).toEqual({ text: "", matched: true, whiteboard: true, resources: false });
     expect(consumeOperatorCommand("/whiteboards x").matched).toBe(false);
     expect(WHITEBOARD_COMMAND.invocation).toBe("whiteboard");
+  });
+
+  it("turns on app access and the Resources library for /resources (L-535)", () => {
+    expect(consumeOperatorCommand("/resources find the pricing page")).toEqual({
+      text: "find the pricing page",
+      matched: true,
+      whiteboard: false,
+      resources: true,
+    });
+    expect(consumeOperatorCommand("/Resources").resources).toBe(true);
+    expect(consumeOperatorCommand("/resourcesx find").matched).toBe(false);
+    expect(RESOURCES_COMMAND.invocation).toBe("resources");
   });
 
   it("keeps access for later turns when a submitted user turn enabled it", () => {

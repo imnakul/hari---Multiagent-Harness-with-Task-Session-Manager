@@ -8,6 +8,35 @@ import { useSyncExternalStore } from "react";
 
 export type ResourceLayout = "masonry" | "grid" | "list";
 
+/** When the AI analysis runs by itself (L-534). */
+export type AnalysisWhen = "manual" | "schedule" | "idle";
+
+export type AnalysisSettings = {
+  /** A harness id (`claude` is Claude Interactive). */
+  harness: string;
+  /** Empty: the harness's default model. */
+  model: string;
+  when: AnalysisWhen;
+  /** "HH:MM" for `schedule`, at most three. */
+  times: string[];
+  /** Minutes with no chat working, for `idle`. */
+  idleMinutes: number;
+  /** Item types the automatic runs take; empty is every type. */
+  types: string[];
+  /** Analyse an item soon after it is saved. */
+  autoNew: boolean;
+};
+
+export const DEFAULT_ANALYSIS_SETTINGS: AnalysisSettings = {
+  harness: "claude",
+  model: "",
+  when: "manual",
+  times: ["13:00"],
+  idleMinutes: 10,
+  types: [],
+  autoNew: false,
+};
+
 export type ResourceSettings = {
   /** Empty: `~/.monocode/resources`. */
   root: string;
@@ -20,11 +49,56 @@ export type ResourceSettings = {
   captureEnabled: boolean;
   captureShortcut: string;
   layout: ResourceLayout;
+  analysis: AnalysisSettings;
 };
 
 export const DEFAULT_PUSH_TIMES = ["11:00", "16:00", "21:00"] as const;
 export const MAX_PUSH_TIMES = 3;
-export const DEFAULT_CAPTURE_SHORTCUT = "Ctrl+Alt+L";
+/** The Keybindings spelling (Command, Control, Option, Shift, then a key code). */
+export const DEFAULT_CAPTURE_SHORTCUT = "Control+Option+KeyL";
+
+const MODIFIER_NAMES: Record<string, string> = {
+  ctrl: "Control",
+  control: "Control",
+  alt: "Option",
+  option: "Option",
+  shift: "Shift",
+  cmd: "Command",
+  command: "Command",
+  super: "Command",
+  win: "Command",
+  meta: "Command",
+};
+const MODIFIER_ORDER = ["Command", "Control", "Option", "Shift"];
+
+/**
+ * "Ctrl+Alt+L" (the L-530 spelling) → "Control+Option+KeyL", the one the
+ * Keybindings page writes. Already-canonical chords come back unchanged;
+ * null when it is not a chord with a key.
+ */
+export function normalizeCaptureShortcut(value: string): string | null {
+  const parts = value
+    .split("+")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const key = parts.pop();
+  if (!key) return null;
+  const modifiers = new Set<string>();
+  for (const part of parts) {
+    const name = MODIFIER_NAMES[part.toLowerCase()];
+    if (!name) return null;
+    modifiers.add(name);
+  }
+  if (modifiers.size === 0) return null;
+  const code = /^[a-z]$/i.test(key)
+    ? `Key${key.toUpperCase()}`
+    : /^[0-9]$/.test(key)
+      ? `Digit${key}`
+      : key;
+  return [...MODIFIER_ORDER.filter((name) => modifiers.has(name)), code].join(
+    "+",
+  );
+}
 
 export const DEFAULT_RESOURCE_SETTINGS: ResourceSettings = {
   root: "",
@@ -33,6 +107,7 @@ export const DEFAULT_RESOURCE_SETTINGS: ResourceSettings = {
   captureEnabled: true,
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
   layout: "masonry",
+  analysis: DEFAULT_ANALYSIS_SETTINGS,
 };
 
 const SETTINGS_KEY = "monocode.resources.settings";
@@ -59,6 +134,32 @@ export function cleanPushTimes(times: readonly unknown[]): string[] {
   return [...new Set(clean)].sort().slice(0, MAX_PUSH_TIMES);
 }
 
+export function parseAnalysisSettings(raw: unknown): AnalysisSettings {
+  if (typeof raw !== "object" || raw === null) return DEFAULT_ANALYSIS_SETTINGS;
+  const record = raw as Record<string, unknown>;
+  const idle = Number(record.idleMinutes);
+  return {
+    harness:
+      typeof record.harness === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(record.harness)
+        ? record.harness
+        : DEFAULT_ANALYSIS_SETTINGS.harness,
+    model: typeof record.model === "string" ? record.model.trim() : "",
+    when:
+      record.when === "schedule" || record.when === "idle"
+        ? record.when
+        : "manual",
+    times: Array.isArray(record.times)
+      ? cleanPushTimes(record.times)
+      : [...DEFAULT_ANALYSIS_SETTINGS.times],
+    idleMinutes:
+      Number.isFinite(idle) && idle >= 1 ? Math.min(240, Math.round(idle)) : 10,
+    types: Array.isArray(record.types)
+      ? record.types.filter((t): t is string => typeof t === "string")
+      : [],
+    autoNew: record.autoNew === true,
+  };
+}
+
 export function parseResourceSettings(raw: unknown): ResourceSettings {
   if (typeof raw !== "object" || raw === null) return DEFAULT_RESOURCE_SETTINGS;
   const record = raw as Record<string, unknown>;
@@ -70,14 +171,14 @@ export function parseResourceSettings(raw: unknown): ResourceSettings {
       : [...DEFAULT_PUSH_TIMES],
     captureEnabled: record.captureEnabled !== false,
     captureShortcut:
-      typeof record.captureShortcut === "string" &&
-      record.captureShortcut.trim()
-        ? record.captureShortcut.trim()
-        : DEFAULT_CAPTURE_SHORTCUT,
+      (typeof record.captureShortcut === "string" &&
+        normalizeCaptureShortcut(record.captureShortcut)) ||
+      DEFAULT_CAPTURE_SHORTCUT,
     layout:
       record.layout === "grid" || record.layout === "list"
         ? record.layout
         : "masonry",
+    analysis: parseAnalysisSettings(record.analysis),
   };
 }
 
@@ -149,6 +250,14 @@ export function updateResourceSettings(patch: Partial<ResourceSettings>): void {
   saveResourceSettings({ ...loadResourceSettings(), ...patch });
 }
 
+export function updateAnalysisSettings(patch: Partial<AnalysisSettings>): void {
+  const current = loadResourceSettings();
+  saveResourceSettings({
+    ...current,
+    analysis: { ...current.analysis, ...patch },
+  });
+}
+
 export function subscribeResourceSettings(listener: () => void): () => void {
   return subscribe(SETTINGS_KEY, SETTINGS_EVENT, listener);
 }
@@ -164,6 +273,8 @@ export type SyncRecord = {
   lastError?: string;
   /** The remote was found public and the owner said push anyway. */
   publicOk?: string;
+  /** The last scheduled AI analysis run (L-534), for `duePushTime`. */
+  lastAnalysisAt?: number;
 };
 
 export const loadSyncRecord = cached<SyncRecord>(

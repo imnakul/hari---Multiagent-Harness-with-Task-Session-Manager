@@ -56,6 +56,7 @@ const SOURCES: readonly ResourceSource[] = [
   "chat",
   "hotkey",
   "phone",
+  "agent",
 ];
 
 /** Filter beside search: exact types, tags, where it was saved from. */
@@ -166,7 +167,17 @@ export function ResourceFilterMenu({
           </section>
           <div className="flex items-center justify-between gap-3 border-t border-content/10 pt-3">
             <span className="text-[12px] text-content/70">
-              Hide saved prompts, glossary and bookmarks
+              Not analysed yet
+            </span>
+            <Toggle
+              label="Only items not analysed yet"
+              on={filters.notAnalysed === true}
+              onChange={(notAnalysed) => onChange({ ...filters, notAnalysed })}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[12px] text-content/70">
+              Hide glossary terms and bookmarks
             </span>
             <Toggle
               label="Hide linked items"

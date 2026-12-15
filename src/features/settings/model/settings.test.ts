@@ -617,6 +617,17 @@ describe("workspace navigation keybindings", () => {
       when: "Composer",
     });
   });
+  it("documents the Resources shortcuts (L-536)", () => {
+    expect(
+      KEYBINDINGS.find((row) => row.command === "Composer: Attach Resource"),
+    ).toEqual({
+      command: "Composer: Attach Resource",
+      keys: `${MOD}${ALT}E`,
+      when: "Composer",
+    });
+    const capture = KEYBINDINGS.find((row) => row.command === "App: Save to Resources");
+    if (capture) expect(capture.when).toBe("Anywhere");
+  });
   it("documents session and project cycling in the shortcut list", () => {
     const rows = KEYBINDINGS.filter((row) =>
       /^(Session|Project): (Previous|Next)$/.test(row.command),

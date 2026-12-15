@@ -300,6 +300,7 @@ export type SessionPaneProps = {
     sessionId: string,
     messageId: string,
     text: string,
+    attachments?: Attachment[],
   ) => void;
   onQueuedMessageEditingChange: (sessionId: string, messageId?: string) => void;
   onSteerQueuedMessage: (sessionId: string, messageId: string) => void;
@@ -1215,9 +1216,10 @@ const LocalSessionPane = memo(function LocalSessionPane({
       onDeleteQueuedMessage={(messageId) =>
         onDeleteQueuedMessage(session.id, messageId)
       }
-      onEditQueuedMessage={(messageId, text) =>
-        onEditQueuedMessage(session.id, messageId, text)
+      onEditQueuedMessage={(messageId, text, attachments) =>
+        onEditQueuedMessage(session.id, messageId, text, attachments)
       }
+      onSaveSelectionNote={notesEnabled ? saveSelectionNote : undefined}
       onQueuedMessageEditingChange={(messageId) =>
         onQueuedMessageEditingChange(session.id, messageId)
       }

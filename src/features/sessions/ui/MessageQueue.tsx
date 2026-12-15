@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Check,
   CornerDownRight,
   ListEnd,
   Pause,
+  Paperclip,
   Pencil,
   Play,
   Trash2,
-  X,
 } from "../../../shared/ui/icons";
-import { isImeComposition } from "../../../shared/lib/keyboard";
-import type { MessageQueueStatus, QueuedMessage } from "../model/session";
+import type {
+  Attachment,
+  MessageQueueStatus,
+  QueuedMessage,
+} from "../model/session";
+import { QueuedMessageEditor } from "./QueuedMessageEditor";
 
 export function MessageQueue({
   messages,
@@ -29,7 +32,12 @@ export function MessageQueue({
   status?: MessageQueueStatus;
   holdReason?: string;
   onDelete?: (messageId: string) => void;
-  onEdit?: (messageId: string, text: string) => void;
+  /** `attachments` is the message's full new file list (L-540). */
+  onEdit?: (
+    messageId: string,
+    text: string,
+    attachments: Attachment[],
+  ) => void;
   onEditingChange?: (messageId?: string) => void;
   onSteer?: (messageId: string) => void;
   /** Interactive Claude can't steer: its button stops the turn, then sends (L-193). */
@@ -39,7 +47,6 @@ export function MessageQueue({
   sendingId?: string;
 }) {
   const [editingId, setEditingId] = useState<string>();
-  const [editDraft, setEditDraft] = useState("");
   const onEditingChangeRef = useRef(onEditingChange);
   onEditingChangeRef.current = onEditingChange;
   const editingIdRef = useRef(editingId);
@@ -52,7 +59,6 @@ export function MessageQueue({
   useEffect(() => {
     if (status === "steering" && editingIdRef.current) {
       setEditingId(undefined);
-      setEditDraft("");
       onEditingChangeRef.current?.(undefined);
     }
   }, [status]);
@@ -66,21 +72,22 @@ export function MessageQueue({
     if (steering || sendingId === message.id || message.monoSessionCompletion)
       return;
     setEditingId(message.id);
-    setEditDraft(message.text);
     onEditingChange?.(message.id);
   };
   const cancelEdit = () => {
     if (steering) return;
     setEditingId(undefined);
-    setEditDraft("");
     onEditingChange?.(undefined);
   };
-  const saveEdit = (message: QueuedMessage) => {
+  const saveEdit = (
+    message: QueuedMessage,
+    text: string,
+    attachments: Attachment[],
+  ) => {
     if (steering) return;
-    if (!editDraft.trim() && message.attachments.length === 0) return;
-    onEdit?.(message.id, editDraft);
+    if (!text.trim() && attachments.length === 0) return;
+    onEdit?.(message.id, text, attachments);
     setEditingId(undefined);
-    setEditDraft("");
     onEditingChange?.(undefined);
   };
 
@@ -165,60 +172,48 @@ export function MessageQueue({
           return (
             <div
               key={message.id}
-              className={`flex min-h-8 items-center gap-2.5 text-[12px] ${
+              className={`flex min-h-8 gap-2.5 text-[12px] ${
+                editing ? "items-start" : "items-center"
+              } ${
                 index > 0 ? "border-t border-content/5" : ""
               }`}
             >
-              <ListEnd className="size-3.5 shrink-0 text-content/35" />
+              <ListEnd
+                className={`size-3.5 shrink-0 text-content/35 ${editing ? "mt-[11px]" : ""}`}
+              />
               {editing ? (
                 <>
-                  <textarea
-                    autoFocus
-                    aria-label="Edit queued message"
-                    value={editDraft}
-                    rows={1}
-                    onChange={(event) => setEditDraft(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (isImeComposition(event.nativeEvent)) return;
-                      if (event.key === "Escape") {
-                        event.preventDefault();
-                        cancelEdit();
-                      } else if (event.key === "Enter" && !event.shiftKey) {
-                        event.preventDefault();
-                        saveEdit(message);
-                      }
-                    }}
-                    className="min-h-6 min-w-0 flex-1 resize-none rounded-md border border-content/15 bg-content/5 px-1.5 py-0.5 text-[12px] text-content outline-none focus:border-content/30"
-                  />
-                  <button
-                    type="button"
-                    title="Save queued message"
-                    aria-label="Save queued message"
-                    disabled={
-                      steering ||
-                      (!editDraft.trim() && message.attachments.length === 0)
-                    }
-                    onClick={() => saveEdit(message)}
-                    className="grid size-6 shrink-0 place-items-center rounded-md hover:bg-content/10 hover:text-content disabled:opacity-30"
-                  >
-                    <Check className="size-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    title="Cancel queued message edit"
-                    aria-label="Cancel queued message edit"
-                    onClick={cancelEdit}
+                  <QueuedMessageEditor
+                    message={message}
                     disabled={steering}
-                    className="grid size-6 shrink-0 place-items-center rounded-md hover:bg-content/10 hover:text-content"
-                  >
-                    <X className="size-3.5" />
-                  </button>
+                    onSave={(text, attachments) => saveEdit(message, text, attachments)}
+                    onCancel={cancelEdit}
+                  />
                 </>
               ) : (
                 <>
                   <div className="min-w-0 flex-1 py-1">
-                    <div className="truncate text-content/75" title={label}>
-                      {label}
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <div className="truncate text-content/75" title={label}>
+                        {label}
+                      </div>
+                      {message.attachments.length > 0 &&
+                      message.text.trim() ? (
+                        <span
+                          title={message.attachments
+                            .map((attachment) => attachment.name)
+                            .join(", ")}
+                          className="flex shrink-0 items-center gap-0.5 text-[11px] tabular-nums text-content/45"
+                        >
+                          <Paperclip aria-hidden className="size-3" />
+                          {message.attachments.length}
+                          <span className="sr-only">
+                            {message.attachments.length === 1
+                              ? " file attached"
+                              : " files attached"}
+                          </span>
+                        </span>
+                      ) : null}
                     </div>
                     {message.error ? (
                       <p role="alert" className="text-red-400">

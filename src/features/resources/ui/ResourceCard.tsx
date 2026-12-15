@@ -27,6 +27,7 @@ import {
   type ResourceType,
 } from "../model/resourceModel";
 import type { ResourceLayout } from "../model/resourceSettings";
+import { ResourceAnalysisMark } from "./ResourceAnalysisMark";
 
 /**
  * Cards for the Resources page and the composer's picker (fork, L-529):
@@ -164,6 +165,9 @@ function Meta({ resource }: { resource: Resource }): ReactNode {
           )}
         </span>
       ) : null}
+      <span className="ml-auto flex shrink-0 items-center">
+        <ResourceAnalysisMark resource={resource} />
+      </span>
     </div>
   );
 }
@@ -349,6 +353,7 @@ export function ResourceCard({
             ))}
           </span>
         ) : null}
+        <ResourceAnalysisMark resource={resource} />
         {pick ? (
           <span
             aria-hidden

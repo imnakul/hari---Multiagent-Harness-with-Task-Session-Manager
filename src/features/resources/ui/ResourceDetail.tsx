@@ -23,6 +23,7 @@ import {
   saveResource,
 } from "../model/resourceStore";
 import { coverOf, mediaSrc } from "./ResourceCard";
+import { ResourceAnalysisSection } from "./ResourceAnalysisSection";
 
 const FIELD =
   "w-full rounded-lg border border-content/10 bg-content/5 px-2.5 text-[13px] text-content outline-none placeholder:text-content/35 focus:border-content/25";
@@ -36,8 +37,8 @@ const DATE = new Intl.DateTimeFormat(undefined, {
 });
 
 /**
- * One resource, editable (fork, L-529): title, type, tags, notes, comments
- * and files. Changes save a moment after typing stops. Linked items (saved
+ * One resource, editable (fork, L-529): title, source link (L-537), type,
+ * tags, notes, comments and files, plus its AI analysis (L-534). Changes save a moment after typing stops. Linked items (saved
  * prompts, glossary, bookmarks) are read here and edited in their own page.
  */
 export function ResourceDetail({
@@ -164,7 +165,7 @@ export function ResourceDetail({
                     : "Saved"}
             </span>
           </div>
-          {draft.url ? (
+          {readOnly && draft.url ? (
             <button
               type="button"
               onClick={() => void openUrl(draft.url!)}
@@ -179,6 +180,24 @@ export function ResourceDetail({
               {draft.description}
             </p>
           ) : null}
+          {readOnly ? null : <ResourceAnalysisSection resource={draft} />}
+          {readOnly ? null : (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12px] text-content/55">Source link</span>
+              <input
+                type="url"
+                inputMode="url"
+                value={draft.url ?? ""}
+                onChange={(event) => {
+                  const { url: _url, ...rest } = draft;
+                  const url = event.target.value.trim();
+                  persist(url ? { ...rest, url } : rest);
+                }}
+                placeholder="https://… where this came from"
+                className={`${FIELD} h-8`}
+              />
+            </label>
+          )}
           {readOnly ? (
             <p className="rounded-lg border border-content/10 bg-content/5 px-3 py-2 text-[12px] text-content/60">
               From {SOURCE_LABELS[draft.source]}. Edit it there; you can still

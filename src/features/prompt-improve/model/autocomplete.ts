@@ -4,7 +4,12 @@
  * with no AI call. The first suggestion is the grey ghost text.
  */
 
-export type SuggestionSource = "history" | "saved" | "glossary" | "file";
+export type SuggestionSource =
+  | "history"
+  | "saved"
+  | "glossary"
+  | "file"
+  | "chat";
 
 export type Suggestion = {
   /** Text appended at the end of the draft when accepted. */
@@ -21,6 +26,11 @@ export type AutocompleteSources = {
   glossary: readonly string[];
   /** Project-relative file paths. */
   files: readonly string[];
+  /**
+   * This chat's recent replies, newest first (L-539): the words and names
+   * the conversation is using right now.
+   */
+  chat: readonly string[];
 };
 
 export const EMPTY_SOURCES: AutocompleteSources = {
@@ -28,6 +38,7 @@ export const EMPTY_SOURCES: AutocompleteSources = {
   saved: [],
   glossary: [],
   files: [],
+  chat: [],
 };
 
 /** Shorter lines than this get no suggestions: too little to go on. */
@@ -134,6 +145,22 @@ function vocabulary(prompts: readonly string[]): string[] {
   return words;
 }
 
+/** Names quoted as code in replies (`useThing`, `src/a.ts`): no spaces. */
+function codeTerms(texts: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const terms: string[] = [];
+  for (const text of texts) {
+    for (const match of text.matchAll(/`([^`\s]{3,80})`/g)) {
+      const term = match[1]!;
+      const key = term.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      terms.push(term);
+    }
+  }
+  return terms;
+}
+
 /** Finish the word being typed from a list, keeping what was typed. */
 function finishWord(partial: string, options: readonly string[]): string[] {
   const lower = partial.toLowerCase();
@@ -194,10 +221,13 @@ export function suggestCompletions(
   add(linePrefixMatches(line, sources.saved), "saved");
   add(phraseMatches(line, sources.history), "history");
   add(phraseMatches(line, sources.saved), "saved");
+  add(phraseMatches(line, sources.chat), "chat");
 
   const partial = /(?:^|\s)(\S+)$/.exec(line)?.[1] ?? "";
   if (partial.length >= MIN_WORD_CHARS) {
     add(finishWord(partial, glossaryTerms(sources.glossary)), "glossary");
+    add(finishWord(partial, codeTerms(sources.chat)), "chat");
+    add(finishWord(partial, vocabulary(sources.chat)), "chat");
     add(finishFile(partial, sources.files), "file");
     add(finishWord(partial, vocabulary(sources.history)), "history");
   }

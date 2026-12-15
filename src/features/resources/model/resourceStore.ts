@@ -9,15 +9,11 @@ import {
   subscribePromptMemory,
 } from "../../prompt-improve/model/promptImproveStore";
 import {
-  listSavedPrompts,
-  subscribeSavedPrompts,
-  type SavedPrompt,
-} from "../../prompts/model/savedPrompts";
-import {
   newResourceId,
   parseResourceItem,
   toItem,
   type Resource,
+  type ResourceAnalysis,
   type ResourceItem,
   type ResourceMedia,
 } from "./resourceModel";
@@ -28,9 +24,11 @@ import {
 
 /**
  * The Resources library in memory (fork, L-529): loaded from the folder on
- * first use, written back on every change, plus read-only items from saved
- * prompts, the Improve glossary and Browser bookmarks (L-529 "show them in
- * place"). One store per window; other windows reload on the change event.
+ * first use, written back on every change, plus read-only items from the
+ * Improve glossary and Browser bookmarks (L-529 "show them in place"). Saved
+ * prompts stay on their own page (L-534): the Prompts tab is only prompts
+ * saved into Resources. One store per window; other windows reload on the
+ * change event.
  */
 
 export const RESOURCES_CHANGED_EVENT = "monocode:resources-changed";
@@ -54,7 +52,6 @@ let state: ResourceState = {
 };
 const listeners = new Set<() => void>();
 let loading: Promise<void> | null = null;
-let savedPrompts: SavedPrompt[] = [];
 
 function emit(next: Partial<ResourceState>): void {
   state = { ...state, ...next };
@@ -77,25 +74,6 @@ export function allResources(current: ResourceState = state): Resource[] {
 
 function linkedResources(): Resource[] {
   const out: Resource[] = [];
-  for (const prompt of savedPrompts) {
-    out.push({
-      id: `linked-prompt-${prompt.id}`
-        .toLowerCase()
-        .replace(/[^a-z0-9-]/g, "-"),
-      type: "prompt",
-      title: prompt.title || "Saved prompt",
-      text: prompt.body,
-      tags: [],
-      comments: [],
-      media: [],
-      source: "prompts",
-      createdAt: prompt.createdAt,
-      updatedAt: prompt.updatedAt,
-      notes: "",
-      dir: null,
-      linked: { kind: "prompt", ref: prompt.id },
-    });
-  }
   const memory = loadPromptMemory();
   for (const [key, project] of Object.entries(memory.projects)) {
     for (const line of project.glossary.split("\n")) {
@@ -173,11 +151,6 @@ export function loadResources(force = false): Promise<void> {
         .map(toResource)
         .filter((item): item is Resource => item !== null)
         .sort((a, b) => b.updatedAt - a.updatedAt);
-      try {
-        savedPrompts = await listSavedPrompts();
-      } catch {
-        savedPrompts = [];
-      }
       emit({
         status: "ready",
         error: null,
@@ -209,18 +182,50 @@ function announce(): void {
     window.dispatchEvent(new CustomEvent(RESOURCES_CHANGED_EVENT));
 }
 
-/** Writes an item (new or changed) and puts it first. */
-export async function saveResource(resource: Resource): Promise<Resource> {
+/** A library item by id, as the store has it now. */
+export function findResource(id: string): Resource | undefined {
+  return state.own.find((item) => item.id === id);
+}
+
+/**
+ * Writes an item (new or changed) and puts it first. The stored AI analysis
+ * wins over the one in `resource` unless `setAnalysis` is true, so an
+ * editor holding an older copy never wipes a result written meanwhile.
+ * `keepPlace` (an AI analysis run) leaves the item where it is in the list.
+ */
+export async function saveResource(
+  resource: Resource,
+  {
+    setAnalysis = false,
+    keepPlace = false,
+  }: { setAnalysis?: boolean; keepPlace?: boolean } = {},
+): Promise<Resource> {
   if (resource.linked) throw new Error("Edit this in its own page.");
   const root = await rootOrLoad();
-  const next: Resource = { ...resource, updatedAt: Date.now() };
+  const stored = findResource(resource.id);
+  const { analysis: incoming, ...rest } = resource;
+  const analysis: ResourceAnalysis | undefined = setAnalysis
+    ? incoming
+    : stored
+      ? stored.analysis
+      : incoming;
+  const next: Resource = {
+    ...rest,
+    ...(analysis ? { analysis } : {}),
+    updatedAt: keepPlace && stored ? stored.updatedAt : Date.now(),
+  };
   const dir = await invoke<string>("resources_write", {
     root,
     item: toItem(next),
     notes: next.notes,
   });
   const saved = { ...next, dir };
-  emit({ own: [saved, ...state.own.filter((item) => item.id !== saved.id)] });
+  const placed = keepPlace && state.own.some((item) => item.id === saved.id);
+  emit({
+    own: placed
+      ? state.own.map((item) => (item.id === saved.id ? saved : item))
+      : [saved, ...state.own.filter((item) => item.id !== saved.id)],
+  });
   announce();
   return saved;
 }
@@ -307,14 +312,6 @@ function wire(): void {
   wired = true;
   subscribeBookmarks(refreshLinked);
   subscribePromptMemory(refreshLinked);
-  subscribeSavedPrompts(() => {
-    void listSavedPrompts()
-      .then((prompts) => {
-        savedPrompts = prompts;
-        refreshLinked();
-      })
-      .catch(() => undefined);
-  });
   let lastRoot = loadResourceSettings().root;
   subscribeResourceSettings(() => {
     const root = loadResourceSettings().root;

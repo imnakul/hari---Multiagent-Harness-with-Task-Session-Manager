@@ -6,6 +6,7 @@ import {
   interactiveTranscriptEvents,
   isClaudeInteractive,
   isEmptyInteractivePrompt,
+  structuredClaude,
   newTranscriptState,
   type PromptScreen,
 } from "./claudeInteractiveProtocol";
@@ -296,5 +297,17 @@ describe("composerShowsPaste", () => {
     expect(composerShowsPaste("Q", "Q")).toBe(true);
     expect(composerShowsPaste("/compact", "/compact")).toBe(true);
     expect(composerShowsPaste("ह", "\n\t!हैलो")).toBe(false);
+  });
+});
+
+describe("structuredClaude (L-541)", () => {
+  it("turns a hidden Claude run back to Structured and leaves the rest", () => {
+    expect(
+      structuredClaude("claude", { claudeExecution: "interactive", effort: "high" }),
+    ).toEqual({ claudeExecution: "structured", effort: "high" });
+    const settings = { claudeExecution: "structured" };
+    expect(structuredClaude("claude", settings)).toBe(settings);
+    const codex = { claudeExecution: "interactive" };
+    expect(structuredClaude("codex", codex)).toBe(codex);
   });
 });

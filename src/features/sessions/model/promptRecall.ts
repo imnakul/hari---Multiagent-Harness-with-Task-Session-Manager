@@ -19,6 +19,29 @@ export function sentPrompts(blocks: readonly Block[]): string[] {
   return prompts;
 }
 
+const REPLY_LIMIT = 6;
+const REPLY_CHARS = 4_000;
+
+/**
+ * The chat's last few agent replies, newest first and cut to their ends
+ * (L-539), for autocomplete: the names and phrases the chat is using now.
+ */
+export function recentReplies(
+  blocks: readonly Block[],
+  limit = REPLY_LIMIT,
+): string[] {
+  const replies: string[] = [];
+  for (let index = blocks.length - 1; index >= 0; index -= 1) {
+    if (replies.length >= limit) break;
+    const block = blocks[index]!;
+    if (block.role !== "assistant" || block.streaming) continue;
+    const text = block.text.trim();
+    if (!text) continue;
+    replies.push(text.length > REPLY_CHARS ? text.slice(-REPLY_CHARS) : text);
+  }
+  return replies;
+}
+
 /** -1 is the empty box; 0 is the newest message. */
 export type PromptRecall = { index: number; text: string };
 

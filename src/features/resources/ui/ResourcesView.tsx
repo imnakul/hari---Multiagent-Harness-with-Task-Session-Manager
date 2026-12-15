@@ -50,6 +50,12 @@ import {
   useResources,
 } from "../model/resourceStore";
 import { NewResourceModal } from "./NewResourceModal";
+import {
+  AnalyseButton,
+  AnalyseSelectionBar,
+  analysableIds,
+} from "./ResourceAnalyseControls";
+import { quickComposerShortcutLabel } from "../../quick-composer/model/quickComposerShortcut";
 import { ResourceDetail } from "./ResourceDetail";
 import { ResourceFilterMenu } from "./ResourceFilterMenu";
 import { ResourceGrid, ResourceGridSkeleton } from "./ResourceGrid";
@@ -101,6 +107,9 @@ export function ResourcesView({
   const [openId, setOpenId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [dropError, setDropError] = useState<string | null>(null);
+  // Fork (L-534): select mode for AI analysis.
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const searchRef = useRef<HTMLInputElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -163,12 +172,32 @@ export function ResourcesView({
         updateResourceSettings({ layout: LAYOUTS[Number(event.key) - 1]!.id });
       } else if (event.key === "Escape") {
         event.preventDefault();
-        onCloseRef.current();
+        if (selecting) setSelecting(false);
+        else onCloseRef.current();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, creating, openId, query]);
+  }, [active, creating, openId, query, selecting]);
+
+  const startSelecting = (): void => {
+    if (selecting) {
+      setSelecting(false);
+      return;
+    }
+    setSelected(new Set(analysableIds(results)));
+    setSelecting(true);
+  };
+
+  const toggleSelected = (resource: Resource): void => {
+    if (resource.linked || resource.dir === null) return;
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (next.has(resource.id)) next.delete(resource.id);
+      else next.add(resource.id);
+      return next;
+    });
+  };
 
   // Paste on the page (not in a field) saves the link, text or picture.
   useEffect(() => {
@@ -318,6 +347,7 @@ export function ResourcesView({
           />
         </div>
         <div className="flex items-center justify-end gap-2 lg:flex-1 lg:basis-0">
+          <AnalyseButton selecting={selecting} onSelect={startSelecting} />
           <SegmentedSwitch
             ariaLabel="Layout"
             options={LAYOUTS}
@@ -327,6 +357,15 @@ export function ResourcesView({
           <ResourceSyncButton onOpenSettings={onOpenSettings} />
         </div>
       </div>
+
+      {selecting ? (
+        <AnalyseSelectionBar
+          resources={results}
+          selected={selected}
+          onChange={setSelected}
+          onDone={() => setSelecting(false)}
+        />
+      ) : null}
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6 pt-3 sm:px-4">
         {dropError ? (
@@ -366,7 +405,8 @@ export function ResourcesView({
             </p>
             <p className="text-[13px] leading-relaxed text-content/50">
               Paste a link here, drop images or videos, or press N. From any
-              app: copy something and press {settings.captureShortcut}. In the
+              app: copy something and press{" "}
+              {quickComposerShortcutLabel(settings.captureShortcut)}. In the
               Browser and in chats, right-click → Save to Resources.
             </p>
             <button
@@ -397,7 +437,11 @@ export function ResourcesView({
           <ResourceGrid
             resources={results}
             layout={settings.layout}
-            onActivate={(resource: Resource) => setOpenId(resource.id)}
+            pick={selecting}
+            selected={selected}
+            onActivate={(resource: Resource) =>
+              selecting ? toggleSelected(resource) : setOpenId(resource.id)
+            }
           />
         )}
       </div>

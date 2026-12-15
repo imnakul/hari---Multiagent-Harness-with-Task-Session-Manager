@@ -1,0 +1,307 @@
+import { useEffect, useRef } from "react";
+import { structuredClaude } from "../../integrations/harness/providers/claude/claudeInteractiveProtocol";
+import type { ControlOutcome } from "../../features/orchestration/model/orchestration";
+import { newSession, type Session } from "../../features/sessions/model/session";
+import { isHarnessId } from "../../features/sessions/model/models";
+import {
+  currentAnalysisRun,
+  enqueueAnalysis,
+  finishAnalysis,
+  getAnalysisQueue,
+  onAnalysisStop,
+  setAnalysisRun,
+  subscribeAnalysisQueue,
+  takeNextAnalysis,
+} from "../../features/resources/model/resourceAnalysis";
+import {
+  isAnalysable,
+  type Resource,
+} from "../../features/resources/model/resourceModel";
+import {
+  duePushTime,
+  loadResourceSettings,
+  loadSyncRecord,
+  updateSyncRecord,
+  type AnalysisSettings,
+} from "../../features/resources/model/resourceSettings";
+import {
+  allResources,
+  findResource,
+  getResourceState,
+  loadResources,
+  saveResource,
+  subscribeResources,
+} from "../../features/resources/model/resourceStore";
+import { resourceAnalysisPrompt } from "../../features/resources/model/resourceTool";
+
+const TICK_MS = 60_000;
+const POLL_MS = 2_000;
+/** Working time one item may take before it counts as failed. */
+export const ANALYSIS_TIMEOUT_MS = 6 * 60_000;
+
+/** Only the newest runner in a window works the queue (hot reload). */
+const OWNER = "__resourceAnalysisRunner";
+type OwnedWindow = Window & { [OWNER]?: symbol };
+
+export type ResourceAnalysisHost = {
+  sessions(): Session[];
+  /** Adds a hidden session to the app's state. */
+  add(session: Session): void;
+  /** Sends a turn and resolves once it settles. */
+  run(sessionId: string, prompt: string): Promise<ControlOutcome>;
+  /** Stops a session if it is busy, then deletes it. */
+  remove(sessionId: string): Promise<void>;
+  /** The app CLI command the agent calls, as in the operator context. */
+  cli(): Promise<string>;
+  /** Automatic runs (schedule, idle, new saves) start in one window only. */
+  automatic: boolean;
+};
+
+/** Items an automatic run picks: not analysed, not failed before, of the chosen types. */
+export function automaticCandidates(
+  resources: readonly Resource[],
+  settings: Pick<AnalysisSettings, "types">,
+): string[] {
+  return resources
+    .filter(
+      (resource) =>
+        isAnalysable(resource) &&
+        resource.analysis?.status !== "failed" &&
+        (!settings.types.length || settings.types.includes(resource.type)),
+    )
+    .map((resource) => resource.id);
+}
+
+/**
+ * Whether the agents have been quiet long enough for an idle run: nothing
+ * busy now and nothing busy for `idleMinutes`.
+ */
+export function idleFor(
+  lastBusyAt: number,
+  idleMinutes: number,
+  now: number,
+): boolean {
+  return now - lastBusyAt >= idleMinutes * 60_000;
+}
+
+/**
+ * Fork (L-534): works the AI analysis queue in hidden sessions, one item at a
+ * time, and starts automatic runs (at set times, when the agents are idle,
+ * or for new saves) as Settings → Resources asks. The result is written by
+ * the agent through `resources.update`; a run that ends without one is
+ * stored as failed (unless an earlier analysis is there to keep).
+ */
+export function useResourceAnalysis(host: ResourceAnalysisHost, enabled = true) {
+  const hostRef = useRef(host);
+  hostRef.current = host;
+
+  useEffect(() => {
+    if (!enabled) return;
+    const owner = Symbol("resource-analysis");
+    (window as OwnedWindow)[OWNER] = owner;
+    let stopped = false;
+    let draining = false;
+    let stopRequested = false;
+    let lastBusyAt = Date.now();
+    let known: Set<string> | null = null;
+    const mine = () => !stopped && (window as OwnedWindow)[OWNER] === owner;
+
+    const analyse = async (id: string): Promise<void> => {
+      const host = hostRef.current;
+      await loadResources();
+      const resource = findResource(id);
+      const root = getResourceState().root;
+      if (!resource || !root || resource.linked) {
+        finishAnalysis(id, "failed");
+        return;
+      }
+      const settings = loadResourceSettings().analysis;
+      const harness = isHarnessId(settings.harness) ? settings.harness : "claude";
+      const model = settings.model.trim() || undefined;
+      const base = newSession(harness, root, model, "full-access");
+      const session: Session = {
+        ...base,
+        modelSettings: structuredClaude(harness, base.modelSettings),
+        title: `Resources · ${resource.title}`,
+        ephemeral: true,
+      };
+      const startedAt = Date.now();
+      setAnalysisRun({
+        itemId: id,
+        sessionId: session.id,
+        provider: harness,
+        ...(model ? { model } : {}),
+        startedAt,
+      });
+      host.add(session);
+      let outcome: ControlOutcome;
+      try {
+        const prompt = resourceAnalysisPrompt(resource, await host.cli());
+        outcome = await watch(host, session.id, () => host.run(session.id, prompt));
+      } catch (error) {
+        outcome = {
+          status: "failed",
+          text: "",
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+      setAnalysisRun(null);
+      await host.remove(session.id).catch(() => undefined);
+      if (stopRequested) {
+        finishAnalysis(id, "stopped");
+        return;
+      }
+      const after = findResource(id);
+      const written =
+        after?.analysis?.status === "done" && after.analysis.at >= startedAt;
+      if (written) {
+        finishAnalysis(id, "done");
+        return;
+      }
+      // Keep an earlier finished analysis; otherwise record why it failed.
+      if (after && after.analysis?.status !== "done") {
+        await saveResource(
+          {
+            ...after,
+            analysis: {
+              status: "failed",
+              at: Date.now(),
+              provider: harness,
+              ...(model ? { model } : {}),
+              error:
+                outcome.status === "completed"
+                  ? "The agent finished without saving an analysis."
+                  : (outcome.error ?? "The run did not finish."),
+            },
+          },
+          { setAnalysis: true, keepPlace: true },
+        ).catch(() => undefined);
+      }
+      finishAnalysis(id, "failed");
+    };
+
+    /** Waits for the turn; working time past the limit, or Stop, ends it. */
+    const watch = async (
+      host: ResourceAnalysisHost,
+      sessionId: string,
+      start: () => Promise<ControlOutcome>,
+    ): Promise<ControlOutcome> => {
+      let settled: ControlOutcome | undefined;
+      const turn = start().then(
+        (outcome) => (settled = outcome),
+        (error: unknown) =>
+          (settled = {
+            status: "failed",
+            text: "",
+            error: error instanceof Error ? error.message : String(error),
+          }),
+      );
+      let working = 0;
+      while (!settled) {
+        await Promise.race([turn, new Promise((r) => setTimeout(r, POLL_MS))]);
+        if (settled) break;
+        if (stopRequested || stopped)
+          return { status: "failed", text: "", error: "Stopped." };
+        if (!host.sessions().some((entry) => entry.id === sessionId))
+          return { status: "failed", text: "", error: "The run was closed." };
+        working += POLL_MS;
+        if (working >= ANALYSIS_TIMEOUT_MS)
+          return {
+            status: "failed",
+            text: "",
+            error: "It took too long and was stopped.",
+          };
+      }
+      return settled;
+    };
+
+    const drain = async () => {
+      if (draining || !mine()) return;
+      draining = true;
+      try {
+        for (;;) {
+          if (!mine()) return;
+          const id = takeNextAnalysis();
+          if (!id) return;
+          stopRequested = false;
+          await analyse(id).catch((error) => {
+            console.warn("Resource analysis failed", error);
+            finishAnalysis(id, "failed");
+          });
+        }
+      } finally {
+        draining = false;
+        stopRequested = false;
+      }
+    };
+
+    const startAutomatic = async (now: number) => {
+      const settings = loadResourceSettings().analysis;
+      if (settings.when === "manual") return;
+      const queue = getAnalysisQueue();
+      if (queue.currentId || queue.queue.length) return;
+      if (settings.when === "schedule") {
+        const due = duePushTime(settings.times, loadSyncRecord().lastAnalysisAt, now);
+        if (due === null) return;
+        updateSyncRecord({ lastAnalysisAt: now });
+      } else if (!idleFor(lastBusyAt, settings.idleMinutes, now)) return;
+      await loadResources();
+      const ids = automaticCandidates(allResources(), settings);
+      if (ids.length) enqueueAnalysis(ids);
+    };
+
+    const tick = async () => {
+      if (!mine()) return;
+      const now = Date.now();
+      const run = currentAnalysisRun();
+      if (
+        hostRef.current
+          .sessions()
+          .some((session) => session.busy && session.id !== run?.sessionId)
+      )
+        lastBusyAt = now;
+      if (!hostRef.current.automatic) return;
+      await startAutomatic(now).catch((error) =>
+        console.warn("Could not start a Resources analysis run", error),
+      );
+    };
+
+    // New saves: ids that were not in the library when it first loaded.
+    const watchNew = () => {
+      if (!mine() || !hostRef.current.automatic) return;
+      const current = getResourceState();
+      if (current.status !== "ready") return;
+      const ids = current.own.map((item) => item.id);
+      if (!known) {
+        known = new Set(ids);
+        return;
+      }
+      const fresh = current.own.filter((item) => !known!.has(item.id));
+      for (const id of ids) known.add(id);
+      const settings = loadResourceSettings().analysis;
+      if (!settings.autoNew || !fresh.length) return;
+      const picked = automaticCandidates(fresh, settings);
+      if (picked.length) enqueueAnalysis(picked);
+    };
+
+    const stopQueue = subscribeAnalysisQueue(() => void drain());
+    const stopStop = onAnalysisStop(() => {
+      stopRequested = true;
+      const run = currentAnalysisRun();
+      if (run) void hostRef.current.remove(run.sessionId).catch(() => undefined);
+    });
+    const stopResources = subscribeResources(watchNew);
+    watchNew();
+    void drain();
+    const timer = window.setInterval(() => void tick(), TICK_MS);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      stopQueue();
+      stopStop();
+      stopResources();
+      if ((window as OwnedWindow)[OWNER] === owner)
+        delete (window as OwnedWindow)[OWNER];
+    };
+  }, [enabled]);
+}

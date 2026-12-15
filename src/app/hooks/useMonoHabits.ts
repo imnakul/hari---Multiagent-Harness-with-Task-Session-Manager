@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { structuredClaude } from "../../integrations/harness/providers/claude/claudeInteractiveProtocol";
 import type { ControlOutcome } from "../../features/orchestration/model/orchestration";
 import {
   newSession,
@@ -176,16 +177,18 @@ export function useMonoHabits(host: MonoHabitHost, enabled = true) {
       const record = findMono(monoId);
       if (!habit || stopped || !record) return;
       const look = monoLook(record);
+      const base = newSession(
+        mono.harness,
+        mono.cwd,
+        mono.model,
+        "full-access",
+        mono.modelSettings,
+      );
       const run: Session = {
         // Nobody is watching a habit's run, so it cannot stop to ask before
         // each step. Anything the harness still asks goes to the user below.
-        ...newSession(
-          mono.harness,
-          mono.cwd,
-          mono.model,
-          "full-access",
-          mono.modelSettings,
-        ),
+        ...base,
+        modelSettings: structuredClaude(mono.harness, base.modelSettings),
         title: `${look.name} · ${habit.name}`,
         ephemeral: true,
       };

@@ -200,6 +200,10 @@ import { MonoSettingsDialog } from "../features/monos/ui/MonoSettingsDialog";
 import { MonoActivityView } from "../features/monos/ui/MonoActivityView";
 import { ResourceSavedToast } from "../features/resources/ui/ResourceSavedToast";
 import { useResourcesBackground } from "../features/resources/ui/useResourceCapture";
+import { resourcesToolContext } from "../features/resources/model/resourceTool";
+import { resourcesToolHost } from "../features/resources/model/resourceToolHost";
+import { analysisItemOf } from "../features/resources/model/resourceAnalysis";
+import { useResourceAnalysis } from "./hooks/useResourceAnalysis";
 import { OPEN_RESOURCES_EVENT } from "../features/resources/model/resourceNotice";
 import {
   launchedSessionState,
@@ -10087,7 +10091,9 @@ function Workspace({
         ? operatorCommand.text.trim() ||
           (operatorCommand.whiteboard
             ? "Ask me what I would like drawn on the Whiteboard."
-            : "Explain what you can do in MonoCode with the app CLI.")
+            : operatorCommand.resources
+              ? "Ask me what I am looking for in my Resources library."
+              : "Explain what you can do in MonoCode with the app CLI.")
         : sendText;
       const rawCommand =
         !operatorCommand.matched &&
@@ -11314,10 +11320,12 @@ function Workspace({
           } else if (operatorCommand.matched || handAgent) {
             const cli = `${shellPath(await invoke<string>("app_cli_path"))} app`;
             appContext.push(
-              `<monocode_app>\n${handAgent ? "App access is always enabled in this thread, limited to your assigned projects." : "The user's Operator command enables app access in this thread, including later turns without the command."} You can start session tabs or split session panes right or down, list and create project worktrees, choose a new session's checkout, read, continue, stop, archive or delete other in-scope project sessions, save unsent drafts, organize session folders, read or write saved notes and Tasks, and draw diagrams on the Whiteboard (whiteboard.draw) through the local CLI. Use the supported CLI/API to create, submit and track sessions. Never insert or edit MonoCode internal SQLite database rows: that bypasses live agents, request receipts and the Session Manager run ledger, and stored assistant text is not proof a worker ran. Session Manager supports prepared Todos with session_manager.list/read/write/delete/start, plus run-scoped remove/clear of done and stopped cards (both shown in the Done column). Saving a Todo does not launch an agent; start it explicitly. Todos preserve project, provider/model/settings/effort, permissions, prompt, files/images, and workspace/base. Operator can manage Todos across local projects via projectCwd; Monos and habit runs must stay within their assigned projects. Task Manager uses the existing tasks.* actions. Tasks support status, tags, Personal/project association, source links, completion and deletion; tasks.list filters by status/statuses, tags (all or any), projectCwd and query with pagination. Only stop, archive, or delete eligible project sessions returned by sessions.list; never target this caller session, a Mono, a habit run, or an orchestrator session. Run \`${cli} --help\` for exact commands and JSON fields, then use it as needed for the user's request. When reading another session, start with its latest two or three user/assistant exchanges. Request older exchanges with nextBefore or a larger excerpt only if needed. The CLI uses a session credential already in your environment; never print it. New sessions inherit this session's permission mode unless runtimeMode is set explicitly. For a new session with a draft, call sessions.start with its prompt and draft:true; do not submit a seed prompt. Sessions you start appear in the sidebar under this session without opening; set placement right/down or reveal:true only when the user asks to see them. The returned ID can be used as besideSessionId to split its pane again or moved into a folder immediately. A normal sessions.start submits its prompt but returns after acceptance, so do not wait for that agent to finish before organizing it.\n</monocode_app>`,
+              `<monocode_app>\n${handAgent ? "App access is always enabled in this thread, limited to your assigned projects." : "The user's Operator command enables app access in this thread, including later turns without the command."} You can start session tabs or split session panes right or down, list and create project worktrees, choose a new session's checkout, read, continue, stop, archive or delete other in-scope project sessions, save unsent drafts, organize session folders, read or write saved notes and Tasks, search, read and save items in the user's Resources library (resources.*), and draw diagrams on the Whiteboard (whiteboard.draw) through the local CLI. Use the supported CLI/API to create, submit and track sessions. Never insert or edit MonoCode internal SQLite database rows: that bypasses live agents, request receipts and the Session Manager run ledger, and stored assistant text is not proof a worker ran. Session Manager supports prepared Todos with session_manager.list/read/write/delete/start, plus run-scoped remove/clear of done and stopped cards (both shown in the Done column). Saving a Todo does not launch an agent; start it explicitly. Todos preserve project, provider/model/settings/effort, permissions, prompt, files/images, and workspace/base. Operator can manage Todos across local projects via projectCwd; Monos and habit runs must stay within their assigned projects. Task Manager uses the existing tasks.* actions. Tasks support status, tags, Personal/project association, source links, completion and deletion; tasks.list filters by status/statuses, tags (all or any), projectCwd and query with pagination. Only stop, archive, or delete eligible project sessions returned by sessions.list; never target this caller session, a Mono, a habit run, or an orchestrator session. Run \`${cli} --help\` for exact commands and JSON fields, then use it as needed for the user's request. When reading another session, start with its latest two or three user/assistant exchanges. Request older exchanges with nextBefore or a larger excerpt only if needed. The CLI uses a session credential already in your environment; never print it. New sessions inherit this session's permission mode unless runtimeMode is set explicitly. For a new session with a draft, call sessions.start with its prompt and draft:true; do not submit a seed prompt. Sessions you start appear in the sidebar under this session without opening; set placement right/down or reveal:true only when the user asks to see them. The returned ID can be used as besideSessionId to split its pane again or moved into a folder immediately. A normal sessions.start submits its prompt but returns after acceptance, so do not wait for that agent to finish before organizing it.\n</monocode_app>`,
             );
             // Fork (L-394): the composer's Whiteboard item asks for a drawing.
             if (operatorCommand.whiteboard) appContext.push(whiteboardToolContext(cli));
+            // Fork (L-535): /resources adds the library instructions.
+            if (operatorCommand.resources) appContext.push(resourcesToolContext(cli));
           }
           // Fork (L-437): the task-list instructions go out once, then again after
           // a compaction or a new native session.
@@ -11781,6 +11789,39 @@ function Workspace({
       for (const relay of dropRelays(runId))
         decideMonoBlock(relay.monoId, relay.blockId, "cancelled");
     },
+  });
+
+  // Fork (L-534): AI analysis of Resources items, one hidden session at a time.
+  useResourceAnalysis({
+    sessions: () => sessionsRef.current,
+    add: (session) => {
+      sessionsRef.current = [...sessionsRef.current, session];
+      setSessions(sessionsRef.current);
+    },
+    run: (id, prompt) =>
+      new Promise((resolve) => {
+        void submitWithSettlement({
+          submit: (onSettled) => submitSession(id, prompt, [], { onSettled }),
+          onSettled: resolve,
+          rejectionMessage: "The analysis run could not start.",
+        });
+      }),
+    remove: async (id) => {
+      const open = await stopSessionForRemoval(id);
+      if (open)
+        await Promise.all(
+          sessionChildHarnesses(open).map((harness) =>
+            forgetHarnessSession(harness, id),
+          ),
+        );
+      await deleteSession(id, []);
+      sessionsRef.current = sessionsRef.current.filter(
+        (session) => session.id !== id,
+      );
+      setSessions(sessionsRef.current);
+    },
+    cli: async () => `${shellPath(await invoke<string>("app_cli_path"))} app`,
+    automatic: zenWindowLabel() === "main",
   });
 
   const automationSessionReservations = useRef(new Set<string>());
@@ -12960,7 +13001,13 @@ function Workspace({
   );
 
   const onEditQueuedMessage = useCallback(
-    (sessionId: string, messageId: string, text: string) => {
+    (
+      sessionId: string,
+      messageId: string,
+      text: string,
+      // Absent from the phone, which edits text only (L-540).
+      attachments?: Attachment[],
+    ) => {
       setSessions((prev) =>
         prev.map((session) => {
           if (session.id !== sessionId) return session;
@@ -12969,7 +13016,12 @@ function Workspace({
             ...session,
             queuedMessages: session.queuedMessages?.map((message) =>
               message.id === messageId
-                ? { ...message, text, error: undefined }
+                ? {
+                    ...message,
+                    text,
+                    ...(attachments ? { attachments } : {}),
+                    error: undefined,
+                  }
                 : message,
             ),
             editingQueuedMessageId: undefined,
@@ -15447,6 +15499,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
               read: readWhiteboard,
             },
             whiteboardSheetOf: (id) => whiteboardChatSheet(id),
+            resources: resourcesToolHost,
+            resourceRunItem: analysisItemOf,
             clickup: {
               linkedProject: () => loadClickupConfig().projectPath,
               run: (action, input) =>

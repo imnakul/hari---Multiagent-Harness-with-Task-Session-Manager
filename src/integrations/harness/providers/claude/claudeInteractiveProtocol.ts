@@ -27,6 +27,21 @@ export function isClaudeInteractive(
   return settings?.[CLAUDE_EXECUTION_SETTING] === "interactive";
 }
 
+/**
+ * Settings for a hidden background run (fork, L-541). New chats copy the last
+ * chat's settings, so after an Interactive chat a background Claude run came
+ * out Interactive too, and Interactive refuses hidden chats ("needs native
+ * transcript storage"). Background runs always use Structured.
+ */
+export function structuredClaude(
+  harness: string,
+  settings: Record<string, string>,
+): Record<string, string> {
+  return harness === "claude" && isClaudeInteractive(settings)
+    ? { ...settings, [CLAUDE_EXECUTION_SETTING]: "structured" }
+    : settings;
+}
+
 export type PromptScreen = {
   before: string;
   after: string;

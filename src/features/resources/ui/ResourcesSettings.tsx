@@ -10,9 +10,9 @@ import {
   X,
 } from "../../../shared/ui/icons";
 import { Group, Row } from "../../settings/ui/SettingsView";
+import { quickComposerShortcutLabel } from "../../quick-composer/model/quickComposerShortcut";
 import {
   cleanPushTimes,
-  DEFAULT_CAPTURE_SHORTCUT,
   MAX_PUSH_TIMES,
   updateResourceSettings,
   useResourceSettings,
@@ -26,6 +26,7 @@ import {
 } from "../model/resourceSync";
 import { applyCaptureShortcut } from "./useResourceCapture";
 import { getResourceState, useResources } from "../model/resourceStore";
+import { ResourceAnalysisSettings } from "./ResourceAnalysisSettings";
 
 const BUTTON =
   "flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-content/15 px-2.5 text-[12px] text-content/80 outline-none transition-[background-color,transform] duration-150 hover:bg-content/10 hover:text-content focus-visible:ring-1 focus-visible:ring-accent active:scale-96 disabled:opacity-40";
@@ -38,7 +39,8 @@ const DAY_TIME = new Intl.DateTimeFormat(undefined, {
 
 /**
  * Settings → Resources (fork, L-529 to L-531): the folder, the GitHub
- * backup with its push times, and the clipboard shortcut.
+ * backup with its push times, the clipboard shortcut (its keys live in
+ * Keybindings, L-536) and the AI analysis (L-534).
  */
 export function ResourcesSettings(): ReactNode {
   const settings = useResourceSettings();
@@ -49,7 +51,6 @@ export function ResourcesSettings(): ReactNode {
   const [busy, setBusy] = useState<"remote" | "push" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [publicRemote, setPublicRemote] = useState(false);
-  const [shortcut, setShortcut] = useState(settings.captureShortcut);
   const [shortcutError, setShortcutError] = useState<string | null>(null);
 
   useEffect(() => setRemoteText(status?.remote ?? ""), [status?.remote]);
@@ -287,23 +288,11 @@ export function ResourcesSettings(): ReactNode {
       >
         <Row
           label="Clipboard shortcut"
-          description={shortcutError ?? `Default ${DEFAULT_CAPTURE_SHORTCUT}.`}
+          description={
+            shortcutError ??
+            `${quickComposerShortcutLabel(settings.captureShortcut)}. Change the keys in Settings → Keybindings.`
+          }
         >
-          <input
-            aria-label="Clipboard shortcut"
-            value={shortcut}
-            onChange={(event) => setShortcut(event.target.value)}
-            onBlur={() => {
-              const next = shortcut.trim() || DEFAULT_CAPTURE_SHORTCUT;
-              void applyCaptureShortcut(settings.captureEnabled, next).then(
-                (error) => {
-                  setShortcutError(error);
-                  if (!error) updateResourceSettings({ captureShortcut: next });
-                },
-              );
-            }}
-            className={`${INPUT} w-32`}
-          />
           <Toggle
             label="Clipboard shortcut"
             on={settings.captureEnabled}
@@ -319,6 +308,8 @@ export function ResourcesSettings(): ReactNode {
           />
         </Row>
       </Group>
+
+      <ResourceAnalysisSettings />
     </div>
   );
 }

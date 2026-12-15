@@ -5,6 +5,7 @@ import {
   CircleDashed,
   CursorMagicSelection,
   DashboardSquare,
+  Library,
   MessageSquare,
   Share,
   Whiteboard,
@@ -14,6 +15,7 @@ import { BTW_COMMAND } from "../model/btw";
 import { DRAFT_COMMAND } from "../model/draftCommand";
 import {
   OPERATOR_COMMAND,
+  RESOURCES_COMMAND,
   TASKS_COMMAND,
   VISUAL_COMMAND,
   WHITEBOARD_COMMAND,
@@ -76,6 +78,22 @@ export const MODE_COMMAND_STYLES: Record<string, ModeCommandStyle> = {
       label: "Whiteboard",
       description: "Draw the answer on a new Whiteboard sheet",
       iconClassName: "text-teal-300/80",
+    },
+  },
+  // Fork (L-535).
+  [RESOURCES_COMMAND.name]: {
+    Icon: Library,
+    className: "text-amber-700 dark:text-amber-200/90",
+    pill: {
+      label: "Resources",
+      title: "Resources",
+      className:
+        "bg-amber-500/15 font-medium text-amber-700 hover:bg-amber-500/20 dark:bg-amber-400/10 dark:text-amber-200/90 dark:hover:bg-amber-400/15",
+    },
+    menu: {
+      label: "Resources",
+      description: "Find, read or save items in your Resources library",
+      iconClassName: "text-amber-300/80",
     },
   },
   // Fork (L-437).

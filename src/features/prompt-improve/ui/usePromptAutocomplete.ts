@@ -8,7 +8,10 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useSavedPrompts } from "../../prompts/ui/useSavedPrompts";
-import { sentPrompts } from "../../sessions/model/promptRecall";
+import {
+  recentReplies,
+  sentPrompts,
+} from "../../sessions/model/promptRecall";
 import type { Block } from "../../sessions/model/session";
 import {
   MIN_LINE_CHARS,
@@ -47,8 +50,8 @@ export type PromptAutocomplete = {
 
 /**
  * Local autocomplete for one composer (fork, L-528). Suggestions come from
- * this computer only: sent prompts, saved prompts, the project glossary and
- * file names. Nothing is sent anywhere while typing.
+ * this computer only: sent prompts, saved prompts, the project glossary,
+ * file names and this chat's recent replies (L-539). Nothing is sent anywhere while typing.
  */
 export function usePromptAutocomplete(options: {
   /** False for remote chats and composers where it can't run. */
@@ -97,6 +100,7 @@ export function usePromptAutocomplete(options: {
       saved: (saved ?? []).map((prompt) => prompt.body),
       glossary: glossary.split("\n").filter((line) => line.trim()),
       files: (options.files ?? []).slice(0, FILES_MAX),
+      chat: recentReplies(options.blocks ?? []),
     }),
     [options.blocks, history, saved, glossary, options.files],
   );

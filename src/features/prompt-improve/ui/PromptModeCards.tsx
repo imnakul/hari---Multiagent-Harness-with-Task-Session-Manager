@@ -22,6 +22,16 @@ import {
   type PromptMode,
 } from "../model/promptModes";
 import type { PromptImprove } from "./usePromptImprove";
+import { SharedHoverHighlight } from "../../sessions/ui/SharedHoverHighlight";
+import { TranscriptSelectionMenu } from "../../sessions/ui/TranscriptSelectionMenu";
+import type { TranscriptSelection } from "../../sessions/model/transcriptSelection";
+
+/** What a click on a new word can do (L-539), from the composer. */
+export type TermActions = {
+  /** Put the word into the draft at the caret. */
+  onAddToPrompt?: (text: string) => void;
+  onAddToNotes?: (text: string) => void | Promise<void>;
+};
 
 /**
  * Cards above the composer for Reframe and Sharpen (fork, L-527): progress
@@ -34,6 +44,14 @@ const CARD =
 
 const CARD_BUTTON =
   "inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium text-content/65 outline-none transition-[transform,background-color,color] duration-150 hover:bg-selection-hover hover:text-content focus-visible:ring-1 focus-visible:ring-accent active:scale-96 disabled:pointer-events-none disabled:opacity-40";
+
+/**
+ * The progress card's Stop (L-539): colour-only hover and no native tooltip.
+ * The card's text shimmers and its timer ticks every second, so a press
+ * scale and a tooltip on top made the button look like it twitched.
+ */
+const STOP_BUTTON =
+  "inline-flex h-6 shrink-0 items-center gap-0.5 rounded-md px-1.5 text-[11px] font-medium text-content/65 outline-none transition-[background-color,color] duration-150 hover:bg-selection-hover hover:text-content focus-visible:ring-1 focus-visible:ring-accent";
 
 const MODE_ICON: Record<PromptMode, typeof Repeat> = {
   improve: Sparkles,
@@ -57,6 +75,15 @@ function useElapsedSeconds(startedAt: number | null): number {
   return startedAt === null
     ? 0
     : Math.max(0, Math.floor((now - startedAt) / 1_000));
+}
+
+/** Same box for every step icon, so glyphs of different sizes line up. */
+function StepIcon({ children }: { children: ReactNode }): ReactNode {
+  return (
+    <span aria-hidden className="grid size-4 shrink-0 place-items-center">
+      {children}
+    </span>
+  );
 }
 
 /** "Sharpening your prompt…" with real steps: no step is shown before it starts. */
@@ -88,17 +115,19 @@ export function ModeProgressCard({
         <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-content/80">
           <Shimmer>{meta.running}</Shimmer>
         </span>
-        <span className="text-[11px] tabular-nums text-content/40">
+        <span className="min-w-[4ch] text-right text-[11px] tabular-nums text-content/40">
           {seconds}s
         </span>
         <button
           type="button"
-          title="Stop and keep your text (Esc)"
+          aria-label="Stop and keep your text (Esc)"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => improve.cancel()}
-          className={CARD_BUTTON}
+          className={STOP_BUTTON}
         >
-          <Square aria-hidden className="size-2 fill-current" strokeWidth={0} />
+          <StepIcon>
+            <Square className="size-2 fill-current" strokeWidth={0} />
+          </StepIcon>
           Stop
         </button>
       </div>
@@ -107,21 +136,27 @@ export function ModeProgressCard({
         <span className="prompt-mode-skeleton h-2 w-4/5 rounded-full [animation-delay:120ms]" />
         <span className="prompt-mode-skeleton h-2 w-1/2 rounded-full [animation-delay:240ms]" />
       </div>
-      <ol className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+      <ol className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] leading-4">
         <li className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-300/90">
-          <Check aria-hidden className="size-3" strokeWidth={2} />
+          <StepIcon>
+            <Check aria-hidden className="size-3.5" strokeWidth={2} />
+          </StepIcon>
           Read the draft and chat
         </li>
         <li className="flex items-center gap-1.5 text-accent">
-          <LoaderCircle
-            aria-hidden
-            className="size-3 motion-safe:animate-spin"
-            strokeWidth={1.8}
-          />
+          <StepIcon>
+            <LoaderCircle
+              aria-hidden
+              className="size-3 motion-safe:animate-spin"
+              strokeWidth={1.8}
+            />
+          </StepIcon>
           {WORKING_STEP[view.mode]}
         </li>
         <li className="flex items-center gap-1.5 text-content/40">
-          <CircleDashed aria-hidden className="size-3" strokeWidth={1.8} />
+          <StepIcon>
+            <CircleDashed aria-hidden className="size-3" strokeWidth={1.8} />
+          </StepIcon>
           Rewriting in place
         </li>
       </ol>
@@ -139,31 +174,58 @@ const KIND_LABEL: Record<LessonKind, string> = {
   proof: "Proven by",
 };
 
+/** The text a term's actions copy or save: the word and what it means. */
+export function termText(item: LessonItem): string {
+  return `${item.title}: ${item.detail}`;
+}
+
 function TermRow({
   item,
   improve,
+  onOpenMenu,
 }: {
   item: LessonItem;
   improve: PromptImprove;
+  onOpenMenu?: (item: LessonItem, rect: DOMRect) => void;
 }): ReactNode {
   const saved = improve.isTermSaved(item);
   return (
-    <li className="group flex items-start gap-2.5 rounded-lg px-2 py-1.5 transition-[background-color] duration-150 hover:bg-content/5">
+    <li
+      data-shared-hover-item
+      className="relative flex items-start gap-2.5 rounded-lg px-2 py-1.5"
+    >
       <BookOpen
         aria-hidden
-        className="mt-0.5 size-3.5 shrink-0 text-content/45"
+        className="relative mt-0.5 size-3.5 shrink-0 text-content/45"
         strokeWidth={1.7}
       />
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] leading-5 text-content/70">
-          <span className="font-semibold text-content">{item.title}.</span>{" "}
-          {item.detail}
-        </p>
-        {item.anchor ? (
-          <p className="mt-0.5 truncate text-[11px] text-content/45">
-            Names “{item.anchor}” in your draft
-          </p>
-        ) : null}
+      <div className="relative min-w-0 flex-1">
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-label={`${item.title}: copy, add to prompt, notes or Resources`}
+          disabled={!onOpenMenu}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={(event) => {
+            // At the pointer for a click; under the text for Enter or Space.
+            const rect =
+              event.detail > 0
+                ? new DOMRect(event.clientX, event.clientY, 1, 1)
+                : event.currentTarget.getBoundingClientRect();
+            onOpenMenu?.(item, rect);
+          }}
+          className="block w-full cursor-default rounded-md text-left outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:pointer-events-none"
+        >
+          <span className="block text-[13px] leading-5 text-content/70">
+            <span className="font-semibold text-content">{item.title}.</span>{" "}
+            {item.detail}
+          </span>
+          {item.anchor ? (
+            <span className="mt-0.5 block truncate text-[11px] text-content/45">
+              Names “{item.anchor}” in your draft
+            </span>
+          ) : null}
+        </button>
         <div className="mt-1 flex flex-wrap items-center gap-1">
           {item.link ? (
             <button
@@ -223,8 +285,18 @@ function PointRow({ item }: { item: LessonItem }): ReactNode {
 }
 
 /** "What changed and why": the lesson of the last Reframe or Sharpen. */
-export function LessonCard({ improve }: { improve: PromptImprove }): ReactNode {
+export function LessonCard({
+  improve,
+  actions,
+}: {
+  improve: PromptImprove;
+  actions?: TermActions;
+}): ReactNode {
   const { view } = improve;
+  const [menu, setMenu] = useState<{
+    item: LessonItem;
+    selection: TranscriptSelection;
+  } | null>(null);
   if (view.kind !== "applied" || view.mode === "improve" || !improve.lessonOpen)
     return null;
   if (view.lesson.length === 0 && view.choices.length === 0) return null;
@@ -236,6 +308,8 @@ export function LessonCard({ improve }: { improve: PromptImprove }): ReactNode {
       aria-label="What changed and why"
       className={`${CARD} flex max-h-[min(22rem,45vh)] flex-col`}
     >
+      {/* The same gliding hover as menus; each term row is one item. */}
+      <SharedHoverHighlight />
       <header className="flex items-center gap-2 px-4 pb-1 pt-3">
         <Bulb
           aria-hidden
@@ -312,11 +386,32 @@ export function LessonCard({ improve }: { improve: PromptImprove }): ReactNode {
             className={points.length > 0 ? "mt-1" : ""}
           >
             {terms.map((item) => (
-              <TermRow key={item.title} item={item} improve={improve} />
+              <TermRow
+                key={item.title}
+                item={item}
+                improve={improve}
+                onOpenMenu={(picked, rect) =>
+                  setMenu({
+                    item: picked,
+                    selection: { text: termText(picked), rect },
+                  })
+                }
+              />
             ))}
           </ul>
         ) : null}
       </div>
+      <TranscriptSelectionMenu
+        selection={menu?.selection ?? null}
+        addToChatLabel="Add to prompt"
+        onAddToChat={
+          actions?.onAddToPrompt && menu
+            ? () => actions.onAddToPrompt?.(menu.item.title)
+            : undefined
+        }
+        onAddToNotes={actions?.onAddToNotes}
+        onDismiss={() => setMenu(null)}
+      />
     </section>
   );
 }
@@ -324,14 +419,16 @@ export function LessonCard({ improve }: { improve: PromptImprove }): ReactNode {
 /** Both cards, stacked; nothing when neither has something to show. */
 export function PromptModeCards({
   improve,
+  termActions,
 }: {
   improve: PromptImprove;
+  termActions?: TermActions;
 }): ReactNode {
   if (!improve.visible) return null;
   return (
     <>
       <ModeProgressCard improve={improve} />
-      <LessonCard improve={improve} />
+      <LessonCard improve={improve} actions={termActions} />
     </>
   );
 }

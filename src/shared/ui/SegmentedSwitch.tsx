@@ -18,6 +18,8 @@ export type SegmentedOption<T extends string> = {
   dot?: string;
   /** Fork (L-381): a muted count after the label (e.g. tasks in a list). */
   count?: number;
+  /** Fork (L-538): an amber label for a set apart from the rest (Inactive). */
+  tone?: "warn";
 };
 
 /**
@@ -108,7 +110,7 @@ export function SegmentedSwitch<T extends string>({
           }`}
         />
       ) : null}
-      {options.map(({ id, label, icon: Icon, iconOnly, dot, count }) => {
+      {options.map(({ id, label, icon: Icon, iconOnly, dot, count, tone }) => {
         const selected = value === id;
         return (
           <button
@@ -146,8 +148,10 @@ export function SegmentedSwitch<T extends string>({
               size === "md" ? "h-7 text-[13px]" : "h-6 text-[11px]"
             } ${
               selected
-                ? `text-content ${mark ? "" : "bg-selection-strong"}`
-                : "text-content/45 hover:text-content/80"
+                ? `${tone === "warn" ? "text-amber-400" : "text-content"} ${mark ? "" : "bg-selection-strong"}`
+                : tone === "warn"
+                  ? "text-amber-400/70 hover:text-amber-400"
+                  : "text-content/45 hover:text-content/80"
             } ${over === id ? "ring-2 ring-accent ring-inset" : ""}`}
           >
             {Icon ? (

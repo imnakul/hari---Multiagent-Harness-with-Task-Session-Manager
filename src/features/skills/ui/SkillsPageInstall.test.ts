@@ -91,7 +91,16 @@ async function render(skills: DiscoveredSkill[] = many) {
   vi.mocked(invoke).mockImplementation(async (command, args) => {
     if (command === "list_skills") return skills;
     if (command === "list_skill_copies") {
-      return skills.map((skill) => ({ ...skill, hash: skill.name }));
+      // Synced: each library skill also has a Claude copy, so none is Inactive.
+      return skills.flatMap((skill) => [
+        { ...skill, hash: skill.name },
+        {
+          ...skill,
+          source: "claude",
+          path: skill.path.replace("/.agents/", "/.claude/"),
+          hash: skill.name,
+        },
+      ]);
     }
     if (command === "skills_disabled_list") return [];
     if (command === "skills_sync") return syncReport;

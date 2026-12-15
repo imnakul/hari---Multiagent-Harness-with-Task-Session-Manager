@@ -15,6 +15,7 @@ import {
   shortcutTokens,
 } from "../../quick-composer/model/quickComposerShortcut";
 import { readFlag, writeFlag } from "./storageFlags";
+import { loadResourceSettings } from "../../resources/model/resourceSettings";
 import type { HarnessId } from "../../sessions/model/session";
 import { DEFAULT_PROVIDER_ACCOUNT_ID } from "../../providers/model/providerAccounts";
 
@@ -743,6 +744,36 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     section: "resources",
     label: "Save from any app",
     keywords: "resources clipboard shortcut hotkey ctrl alt l capture save",
+  },
+  {
+    id: "resources-analysis",
+    section: "resources",
+    label: "AI analysis",
+    keywords: "resources ai analysis analyse summary index indexing schedule idle model provider",
+  },
+  {
+    id: "resources-analysis-when",
+    section: "resources",
+    label: "When AI analysis runs",
+    keywords: "resources analysis schedule times idle quiet automatic background",
+  },
+  {
+    id: "resources-analysis-new",
+    section: "resources",
+    label: "Analyse new items",
+    keywords: "resources analysis new items automatic save",
+  },
+  {
+    id: "resources-analysis-provider",
+    section: "resources",
+    label: "AI analysis provider and model",
+    keywords: "resources analysis provider model harness claude codex",
+  },
+  {
+    id: "resources-analysis-types",
+    section: "resources",
+    label: "Item types to analyse",
+    keywords: "resources analysis types kinds filter",
   },
   {
     id: "prompt-reframe-instructions",
@@ -1569,6 +1600,14 @@ export function saveShareBarShortcut(value: string): void {
   }
 }
 
+/**
+ * Fork (L-536): Save to Resources from any app. Its chord and on/off live in
+ * the Resources settings; Keybindings shows and edits them.
+ */
+export const RESOURCES_CAPTURE_COMMAND = "App: Save to Resources";
+/** Fork (L-536): opens the Resources picker in the focused composer. */
+export const RESOURCES_ATTACH_COMMAND = "Composer: Attach Resource";
+
 const LIVE_AGENTS_ENABLED_KEY = "monocode.liveAgentsEnabled";
 
 export const LIVE_AGENTS_ENABLED_DEFAULT = true;
@@ -2357,6 +2396,16 @@ export const KEYBINDINGS: KeybindingRow[] = [
   ...(IS_WIN
     ? [{ command: SHARE_BAR_COMMAND, keys: `${MOD}${ALT}H`, when: "Anywhere" }]
     : []),
+  // Fork (L-536): save the clipboard to Resources (Windows and macOS).
+  ...(IS_MAC || IS_WIN
+    ? [
+        {
+          command: RESOURCES_CAPTURE_COMMAND,
+          keys: `${MOD}${ALT}L`,
+          when: "Anywhere",
+        },
+      ]
+    : []),
   { command: "App: Toggle Sidebar", keys: `${MOD}B`, when: "Always" },
   {
     command: "App: Toggle Session Sidebar",
@@ -2397,6 +2446,12 @@ export const KEYBINDINGS: KeybindingRow[] = [
   {
     command: "Composer: Sharpen Prompt",
     keys: `${MOD}${ALT}S`,
+    when: "Composer",
+  },
+  // Fork (L-536): the Resources picker, like the paperclip menu's entry.
+  {
+    command: RESOURCES_ATTACH_COMMAND,
+    keys: `${MOD}${ALT}E`,
     when: "Composer",
   },
   { command: "View: Reload", keys: `${MOD}${SHIFT}R`, when: "Always" },
@@ -2575,7 +2630,9 @@ function shortcutOwners(): Map<string, string> {
         ? [loadQuickComposerShortcut()]
         : row.command === SHARE_BAR_COMMAND
           ? [loadShareBarShortcut()]
-          : defaultShortcutsFor(row.command);
+          : row.command === RESOURCES_CAPTURE_COMMAND
+            ? [loadResourceSettings().captureShortcut]
+            : defaultShortcutsFor(row.command);
     for (const chord of chords) owners.set(chord, row.command);
   }
   for (const [command, override] of Object.entries(loadKeybindingOverrides())) {
@@ -2761,6 +2818,15 @@ export function currentKeybindings(): KeybindingRow[] {
         ...row,
         keys: loadShareBarEnabled()
           ? quickComposerShortcutLabel(loadShareBarShortcut())
+          : "Disabled",
+      };
+    }
+    if (row.command === RESOURCES_CAPTURE_COMMAND) {
+      const capture = loadResourceSettings();
+      return {
+        ...row,
+        keys: capture.captureEnabled
+          ? quickComposerShortcutLabel(capture.captureShortcut)
           : "Disabled",
       };
     }

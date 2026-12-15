@@ -25,6 +25,20 @@ export const WHITEBOARD_COMMAND: BuiltinSkill = {
 };
 
 /**
+ * Fork (L-535): `/resources` turns on app access like /operator and tells the
+ * agent how to search, read, save and update the Resources library. Aside's
+ * chats send through the same path, so it works there too.
+ */
+export const RESOURCES_COMMAND: BuiltinSkill = {
+  kind: "builtin",
+  name: "resources",
+  invocation: "resources",
+  description: "Find, read or save items in your Resources library.",
+  scope: "builtin",
+  source: "monocode",
+};
+
+/**
  * Fork (L-437): the composer's Tasks item. It switches Tasks mode on or off for
  * the chat; the chat then reads and writes the task list and nothing else.
  */
@@ -56,14 +70,21 @@ export function consumeOperatorCommand(text: string): {
   matched: boolean;
   /** /whiteboard: app access plus the instruction to draw on the Whiteboard. */
   whiteboard: boolean;
+  /** /resources: app access plus the Resources library instructions (L-535). */
+  resources: boolean;
 } {
   // Keep the old spellings as unlisted aliases for existing drafts and threads.
-  const match = text.match(/^\s*\/(operator|mono|monocode|whiteboard)(?=\s|$)\s*/i);
-  if (!match) return { text, matched: false, whiteboard: false };
+  const match = text.match(
+    /^\s*\/(operator|mono|monocode|whiteboard|resources)(?=\s|$)\s*/i,
+  );
+  if (!match)
+    return { text, matched: false, whiteboard: false, resources: false };
+  const name = match[1]?.toLowerCase();
   return {
     text: text.slice(match[0].length),
     matched: true,
-    whiteboard: match[1]?.toLowerCase() === WHITEBOARD_COMMAND.name,
+    whiteboard: name === WHITEBOARD_COMMAND.name,
+    resources: name === RESOURCES_COMMAND.name,
   };
 }
 

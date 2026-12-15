@@ -23,6 +23,8 @@ type Props = {
   onAddToTask?: (text: string, blockId?: string) => void | Promise<void>;
   /** Saves the selected text as a bookmark in the Session overview (L-192). */
   onBookmark?: (text: string, blockId?: string) => void | Promise<void>;
+  /** "Add to chat" reads "Add to prompt" where the text goes into a draft (L-539). */
+  addToChatLabel?: string;
   onDismiss: () => void;
 };
 
@@ -32,6 +34,7 @@ export function TranscriptSelectionMenu({
   onAddToNotes,
   onAddToTask,
   onBookmark,
+  addToChatLabel = "Add to chat",
   onDismiss,
 }: Props) {
   const onDismissRef = useRef(onDismiss);
@@ -76,7 +79,7 @@ export function TranscriptSelectionMenu({
         </SelectionAction>
         {onAddToChat ? (
           <SelectionAction
-            label="Add to chat"
+            label={addToChatLabel}
             onSelect={() => onAddToChat(selection.text)}
             onDismiss={onDismiss}
           >

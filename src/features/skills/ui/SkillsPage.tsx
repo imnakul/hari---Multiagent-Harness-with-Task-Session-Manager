@@ -67,12 +67,16 @@ import {
 import { SKILL_ICONS, skillIconFor } from "./skillIcons";
 import { SkillPanel, type PanelSkill } from "./SkillPanel";
 import { SkillRow } from "./SkillRow";
+import { splitInactive } from "../model/skillInactive";
 import { SkillInstallPanel } from "./SkillInstallPanel";
 import { FixDuplicatesModal } from "./FixDuplicatesModal";
 import { categoriseSkills } from "../../../integrations/harness/core/skillTypeHelper";
 import { openPathWithDefaultApp } from "../../../platform/tauri/fs";
 
 type Lock = "plugin" | "synced" | null;
+
+/** Fork (L-538): Inactive holds library-only and turned-off skills. */
+type SkillTab = SkillType | "all" | "inactive";
 
 type Entry = {
   skill: DiscoveredSkill;
@@ -151,7 +155,7 @@ export function SkillsPage({
    * Fork (L-526): the type shown. One tab per type instead of a column of
    * folding sections, so the list starts at the top of the page.
    */
-  const [tab, setTab] = useState<SkillType | "all">("all");
+  const [tab, setTab] = useState<SkillTab>("all");
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -288,6 +292,12 @@ export function SkillsPage({
     [entries, needle],
   );
   const filteredOff = offSkills.filter(matches);
+  // Fork (L-538): library-only skills sit in the Inactive tab, not in All.
+  const { active: activeFiltered, inactive: inactiveFiltered } = useMemo(
+    () => splitInactive(filtered),
+    [filtered],
+  );
+  const inactiveCount = inactiveFiltered.length + filteredOff.length;
 
   const onEntries = entries.filter((entry) => !entry.hidden);
   const similar = useMemo(
@@ -722,34 +732,119 @@ export function SkillsPage({
   );
 
   const inTab =
-    tab === "all" ? filtered : filtered.filter((entry) => typeOf(entry.skill) === tab);
+    tab === "all"
+      ? activeFiltered
+      : tab === "inactive"
+        ? inactiveFiltered
+        : activeFiltered.filter((entry) => typeOf(entry.skill) === tab);
 
   const typeTabs = (
     <div className="scrollbar-none -mx-1 overflow-x-auto px-1 pb-3">
       <div className="w-max">
-        <SegmentedSwitch<SkillType | "all">
+        <SegmentedSwitch<SkillTab>
           ariaLabel="Skill types"
           size="md"
           value={tab}
           onChange={setTab}
           onOptionDrop={(id, event) => {
             const name = event.dataTransfer.getData("text/plain");
-            if (name && id !== "all") onType(name, id);
+            if (name && id !== "all" && id !== "inactive") onType(name, id);
           }}
           options={[
-            { id: "all", label: "All", count: filtered.length },
+            { id: "all", label: "All", count: activeFiltered.length },
             ...SKILL_TYPES.map((type) => ({
               id: type,
               label: SKILL_TYPE_LABELS[type],
-              count: filtered.filter((entry) => typeOf(entry.skill) === type).length,
+              count: activeFiltered.filter((entry) => typeOf(entry.skill) === type).length,
             })),
+            ...(inactiveCount > 0 || tab === "inactive"
+              ? [
+                  {
+                    id: "inactive" as const,
+                    label: "Inactive",
+                    count: inactiveCount,
+                    tone: "warn" as const,
+                  },
+                ]
+              : []),
           ]}
         />
       </div>
     </div>
   );
 
-  const typeList = (
+  const offGrid = (
+    <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
+      {filteredOff.map((off) => (
+        <div
+          key={off.path}
+          className="rounded-lg border border-content/10 px-2.5 py-2 opacity-70"
+        >
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              title={`Preview ${off.name}`}
+              ref={registerButton(`name:${off.path}`)}
+              onClick={() => onOpen(off, "name", true)}
+              className="mr-auto min-w-0 truncate rounded text-left font-sans text-[13px] font-medium text-content hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {off.name}
+            </button>
+            <SecondaryButton
+              aria-label={`Turn on ${off.name}`}
+              disabled={busy}
+              onClick={() => onSetEnabled(off.name, true)}
+            >
+              Turn on
+            </SecondaryButton>
+          </div>
+          <p className="mt-0.5 truncate text-[12px] text-content/45">
+            {providerLabel(off.source)}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+
+  const inactiveList = (
+    <section aria-label="Inactive skills" className="space-y-4">
+      <p className="px-1 text-[12px] text-content/35">
+        In your library (~/.agents/skills) but not copied to Claude Code or
+        OpenCode, plus skills you turned off. Codex and Antigravity read the
+        library folder directly, so they still see library skills. Turn one
+        on for a provider from its row.
+      </p>
+      {inactiveFiltered.length > 0 ? (
+        <div className="space-y-2">
+          <h3 className="px-1 text-[12px] font-medium text-content/55">
+            Only in the library{" "}
+            <span className="font-normal text-content/35 tabular-nums">
+              {inactiveFiltered.length}
+            </span>
+          </h3>
+          {rowList(inactiveFiltered, "inactive:")}
+        </div>
+      ) : null}
+      {filteredOff.length > 0 ? (
+        <div className="space-y-2">
+          <h3 className="px-1 text-[12px] font-medium text-content/55">
+            Turned off{" "}
+            <span className="font-normal text-content/35 tabular-nums">
+              {filteredOff.length}
+            </span>
+          </h3>
+          {offGrid}
+        </div>
+      ) : null}
+      {inactiveCount === 0 ? (
+        <p className="rounded-xl border border-dashed border-content/15 px-3 py-4 text-[12px] text-content/35">
+          Every skill is active.
+        </p>
+      ) : null}
+    </section>
+  );
+
+  const typeList = tab === "inactive" ? inactiveList : (
     <section aria-label={tab === "all" ? "All skills" : `${SKILL_TYPE_LABELS[tab]} skills`}>
       {tab === "all" ? null : (
         <p className="px-1 pb-2 text-[12px] text-content/35">{SKILL_TYPE_HINTS[tab]}</p>
@@ -757,7 +852,9 @@ export function SkillsPage({
       {inTab.length === 0 ? (
         <p className="rounded-xl border border-dashed border-content/15 px-3 py-4 text-[12px] text-content/35">
           {tab === "all"
-            ? "No matching skills"
+            ? inactiveCount > 0 && filtered.length > 0
+              ? "No active skills match. The rest are in Inactive."
+              : "No matching skills"
             : `Nothing in ${SKILL_TYPE_LABELS[tab]} yet. Drag a skill onto this tab to put it here.`}
         </p>
       ) : (
@@ -952,47 +1049,6 @@ export function SkillsPage({
                 {typeList}
               </>
             )}
-
-            {filteredOff.length > 0 ? (
-              <section aria-label="Off" className="mt-5 space-y-2">
-                <h3 className="text-[13px] font-semibold text-content">
-                  Off{" "}
-                  <span className="font-normal text-content/40 tabular-nums">
-                    {filteredOff.length}
-                  </span>
-                </h3>
-                <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">
-                  {filteredOff.map((off) => (
-                    <div
-                      key={off.path}
-                      className="rounded-lg border border-content/10 px-2.5 py-2 opacity-70"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          title={`Preview ${off.name}`}
-                          ref={registerButton(`name:${off.path}`)}
-                          onClick={() => onOpen(off, "name", true)}
-                          className="mr-auto min-w-0 truncate rounded text-left font-sans text-[13px] font-medium text-content hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                        >
-                          {off.name}
-                        </button>
-                        <SecondaryButton
-                          aria-label={`Turn on ${off.name}`}
-                          disabled={busy}
-                          onClick={() => onSetEnabled(off.name, true)}
-                        >
-                          Turn on
-                        </SecondaryButton>
-                      </div>
-                      <p className="mt-0.5 truncate text-[12px] text-content/45">
-                        {providerLabel(off.source)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ) : null}
 
             {syncReport && syncReport.editedOutside.length > 0 ? (
               <section aria-label="Edited outside MonoCode" className="mt-5 space-y-1">

@@ -12,6 +12,30 @@ import {
 } from "../../prompts/model/savedPrompts";
 import { searchResources, type Resource } from "../model/resourceModel";
 import { allResources, useResources } from "../model/resourceStore";
+import { ALT, MOD } from "../../../platform/tauri/platform";
+import {
+  keybindingPressed,
+  keybindingShortcutLabel,
+  RESOURCES_ATTACH_COMMAND,
+  type ShortcutEvent,
+} from "../../settings/model/settings";
+
+/** Mod+Alt+E (L-536) opens the Resources picker, by physical key. */
+export function isAttachResourceShortcut(event: ShortcutEvent): boolean {
+  return keybindingPressed(
+    RESOURCES_ATTACH_COMMAND,
+    event,
+    (event.metaKey || event.ctrlKey) &&
+      event.altKey &&
+      !event.shiftKey &&
+      event.code === "KeyE",
+  );
+}
+
+/** The picker's shortcut for menus, or null when turned off. */
+export function attachResourceShortcutLabel(): string | null {
+  return keybindingShortcutLabel(RESOURCES_ATTACH_COMMAND, `${MOD}${ALT}E`);
+}
 
 /** `~` opens the quick Resources list (fork, L-530). */
 export const RESOURCE_TRIGGER = "~";

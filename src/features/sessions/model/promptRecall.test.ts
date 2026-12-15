@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Block } from "./session";
-import { NO_RECALL, sentPrompts, stepPromptRecall } from "./promptRecall";
+import {
+  NO_RECALL,
+  recentReplies,
+  sentPrompts,
+  stepPromptRecall,
+} from "./promptRecall";
 
 const user = (text: string, extra: Partial<Block> = {}): Block => ({
   id: text,
@@ -47,5 +52,23 @@ describe("prompt recall (L-231)", () => {
     expect(stepPromptRecall(NO_RECALL, "ArrowUp", "typed", prompts)).toBeUndefined();
     const recalled = { index: 0, text: "b" };
     expect(stepPromptRecall(recalled, "ArrowUp", "b edited", prompts)).toBeUndefined();
+  });
+});
+
+describe("recentReplies (L-539)", () => {
+  it("keeps finished agent replies, newest first, cut to their ends", () => {
+    const blocks: Block[] = [
+      { id: "a1", role: "assistant", text: "older reply" },
+      user("question"),
+      { id: "a2", role: "assistant", text: "x".repeat(5_000) + "tail" },
+      { id: "a3", role: "assistant", text: "  " },
+      { id: "a4", role: "assistant", text: "still typing", streaming: true },
+    ];
+    const replies = recentReplies(blocks);
+    expect(replies).toHaveLength(2);
+    expect(replies[0]!.endsWith("tail")).toBe(true);
+    expect(replies[0]!.length).toBe(4_000);
+    expect(replies[1]).toBe("older reply");
+    expect(recentReplies(blocks, 1)).toHaveLength(1);
   });
 });

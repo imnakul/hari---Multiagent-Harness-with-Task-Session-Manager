@@ -94,6 +94,15 @@ function button(
   return found!;
 }
 
+/** A SegmentedSwitch tab, found by the label before its count. */
+async function clickTab(label: string) {
+  const target = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+  ).find((item) => item.textContent?.startsWith(label));
+  expect(target, `Tab: ${label}`).toBeDefined();
+  await act(async () => target!.click());
+}
+
 async function click(label: string) {
   const target = button(label);
   await act(async () => {
@@ -540,6 +549,8 @@ describe("Settings skill preview", () => {
   it("opens a hidden personal skill by name and shows the full Markdown and source without changing its preference", async () => {
     saveDisabledSkillPaths([skills[1].path]);
     await render();
+    // Library-only (no provider copy), so it sits in the Inactive tab (L-538).
+    await clickTab("Inactive");
     await click("Personal guide");
 
     const dialog = document.querySelector('[aria-label="Skill preview"]')!;
@@ -746,6 +757,7 @@ describe("Skills page redesign", () => {
     saveDisabledSkillPaths([skills[1].path]);
     respondWith({ skill_set_enabled: new Error("Plugin skills cannot move") });
     await render();
+    await clickTab("Inactive");
     expect(loadDisabledSkillPaths()).toEqual([skills[1].path]);
     expect(container.textContent).toContain("Hidden");
   });
@@ -778,7 +790,7 @@ describe("Skills page redesign", () => {
     expect(calls("skill_keep")).toEqual([]);
   });
 
-  it("turns a skill off from the panel and back on from the Off strip", async () => {
+  it("turns a skill off from the panel and back on from the Inactive tab", async () => {
     respondWith({});
     await render();
     await click("Preview skill Project guide");
@@ -799,8 +811,9 @@ describe("Skills page redesign", () => {
     };
     respondWith({ skills_disabled_list: [off], list_skills: [skills[1]] });
     await click("Refresh skills");
+    await clickTab("Inactive");
     expect(
-      container.querySelector('[aria-label="Off"]')?.textContent,
+      container.querySelector('[aria-label="Inactive skills"]')?.textContent,
     ).toContain("Project guide");
     await click("Turn on Project guide");
     expect(calls("skill_set_enabled_everywhere")).toContainEqual({
@@ -827,6 +840,7 @@ describe("Skills page redesign", () => {
       ),
     });
     await render();
+    await clickTab("Inactive");
     await click("Turn on Project guide");
     expect(container.querySelector('[role="alert"]')?.textContent).toContain(
       "already there",

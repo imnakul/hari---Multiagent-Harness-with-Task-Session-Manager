@@ -82,7 +82,7 @@ const ACTIONS: [&str; 12] = [
     "list", "delegate", "get", "steer", "message", "retry", "cancel", "wait", "review", "finish",
     "respond", "answer",
 ];
-const APP_ACTIONS: [&str; 50] = [
+const APP_ACTIONS: [&str; 54] = [
     "session_manager.list",
     "session_manager.read",
     "session_manager.write",
@@ -117,6 +117,10 @@ const APP_ACTIONS: [&str; 50] = [
     "activity.read",
     "whiteboard.draw",
     "whiteboard.read",
+    "resources.search",
+    "resources.read",
+    "resources.save",
+    "resources.update",
     "artifacts.list",
     "artifacts.read",
     "artifacts.write",
@@ -344,6 +348,25 @@ Actions:
                   label, colours. Without sheetId, the sheet list
                   [{sheetId,name,locked}]. A sheet's own chat reads and draws
                   on its sheet without a sheetId.
+
+  resources.search {"query":"auth flow","type":"repo","tag":"design","limit":20}
+                  Searches the user's Resources library (titles, notes, tags,
+                  comments, AI summaries). Returns {total,items:[{id,type,
+                  title,url,tags,summary}]}. Every field except query is
+                  optional; an empty query lists the newest items.
+  resources.read {"id":"..."}
+                  One item in full: text, notes, comments, files, analysis.
+  resources.save {"url":"https://...","title":"...","note":"why","tags":["..."]}
+                  Saves one of url, text, imageUrl (with sourceUrl) or files
+                  (paths on this computer). The same link again adds the note
+                  to the saved item.
+  resources.update {"id":"...","tags":["..."],"note":"...",
+                    "analysis":{"summary":"...","highlights":["..."],
+                    "whySaved":"...","whenUseful":"...",
+                    "product":{"price":"...","freeTier":"...","features":[]},
+                    "components":["..."]}}
+                  Adds tags or a note, changes title, url or description,
+                  or stores an AI analysis (summary required).
 
   artifacts.list {"limit":30,"offset":0}  Mono or habit only. Saved artifact titles.
   artifacts.read {"id":"..."}  Full content of one artifact.
@@ -925,6 +948,23 @@ mod tests {
         ));
         assert!(parse_args_for(&args(&["whiteboard.read", "--json", "{}"]), false).is_err());
         assert!(app_help().contains("whiteboard.read {\"sheetId\""));
+    }
+
+    #[test]
+    fn app_mode_exposes_resources_actions() {
+        for action in [
+            "resources.search",
+            "resources.read",
+            "resources.save",
+            "resources.update",
+        ] {
+            assert!(matches!(
+                parse_args_for(&args(&[action, "--json", "{}"]), true),
+                Ok(Parsed::Call(_, _, _))
+            ));
+            assert!(parse_args_for(&args(&[action, "--json", "{}"]), false).is_err());
+            assert!(app_help().contains(&format!("{action} {{")));
+        }
     }
 
     #[test]

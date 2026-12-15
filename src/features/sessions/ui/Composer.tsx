@@ -160,7 +160,11 @@ import { resourceAttachments } from "../../resources/model/resourceAttach";
 import type { Resource } from "../../resources/model/resourceModel";
 import { ResourcePickerPanel } from "../../resources/ui/ResourcePickerPanel";
 import { ResourceTokenMenu } from "../../resources/ui/ResourceTokenMenu";
-import { useResourceTokenMenu } from "../../resources/ui/useResourceTokenMenu";
+import {
+  attachResourceShortcutLabel,
+  isAttachResourceShortcut,
+  useResourceTokenMenu,
+} from "../../resources/ui/useResourceTokenMenu";
 import { PromptModeCards } from "../../prompt-improve/ui/PromptModeCards";
 import { usePromptAutocomplete } from "../../prompt-improve/ui/usePromptAutocomplete";
 import {
@@ -207,6 +211,7 @@ import {
   visualEnabledInThread,
   VISUAL_COMMAND,
   WHITEBOARD_COMMAND,
+  RESOURCES_COMMAND,
 } from "../model/operatorCommand";
 import {
   consumeOrchestratorCommand,
@@ -417,7 +422,13 @@ type Props = {
   onCompactContext?: () => boolean;
   onPlaceInFolder?: (target: SessionFolderTarget) => void;
   onDeleteQueuedMessage?: (messageId: string) => void;
-  onEditQueuedMessage?: (messageId: string, text: string) => void;
+  onEditQueuedMessage?: (
+    messageId: string,
+    text: string,
+    attachments?: Attachment[],
+  ) => void;
+  /** Saves text as a note; "Add to notes" on a New words term (L-539). */
+  onSaveSelectionNote?: (text: string) => void | Promise<void>;
   onQueuedMessageEditingChange?: (messageId?: string) => void;
   onSteerQueuedMessage?: (messageId: string) => void;
   onResumeQueue?: () => void;
@@ -558,6 +569,7 @@ export function Composer({
   onPlaceInFolder,
   onDeleteQueuedMessage,
   onEditQueuedMessage,
+  onSaveSelectionNote,
   onQueuedMessageEditingChange,
   onSteerQueuedMessage,
   onResumeQueue,
@@ -767,6 +779,7 @@ export function Composer({
             ...(onTasksToggle ? [TASKS_COMMAND] : []),
             ...(onVisualToggle ? [VISUAL_COMMAND] : []),
             WHITEBOARD_COMMAND,
+            RESOURCES_COMMAND,
             ...(hideTopBar ? [] : [ORCHESTRATOR_COMMAND]),
             PLAN_COMMAND,
             ...(canSaveDraft && onSaveDraft ? [DRAFT_COMMAND] : []),
@@ -774,7 +787,7 @@ export function Composer({
             ...(supportsBtwHarness(harness) ? [BTW_COMMAND] : []),
             ...skills.filter(
               (skill) =>
-                ![OPERATOR_COMMAND.name, TASKS_COMMAND.name, VISUAL_COMMAND.name, WHITEBOARD_COMMAND.name, "mono", "monocode"].includes(
+                ![OPERATOR_COMMAND.name, TASKS_COMMAND.name, VISUAL_COMMAND.name, WHITEBOARD_COMMAND.name, RESOURCES_COMMAND.name, "mono", "monocode"].includes(
                   skill.name,
                 ) &&
                 (skill.kind === "native" ||
@@ -1321,6 +1334,20 @@ export function Composer({
     onDraftChange?.(next);
     syncHasValue(next, attachmentsRef.current);
     el.focus();
+  };
+  // Fork (L-539): "Add to prompt" on a New words term puts it at the caret,
+  // with a space on either side when the neighbours are not already spaces.
+  const insertTermAtCaret = (term: string): void => {
+    const el = ref.current;
+    if (!el) return;
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? start;
+    const before = el.value.slice(0, start);
+    const after = el.value.slice(end);
+    const lead = before && !/\s$/.test(before) ? " " : "";
+    const trail = after && !/^\s/.test(after) ? " " : "";
+    const head = `${before}${lead}${term}`;
+    applyInsertedText(`${head}${trail}${after}`, head.length + trail.length);
   };
   // Fork (L-252): ✨ rewrites the draft in place; not for host sessions.
   const promptImprove = usePromptImprove({
@@ -2056,6 +2083,12 @@ export function Composer({
       promptImprove.run(promptMode);
       return;
     }
+    // Ctrl+Alt+E opens the Resources picker (L-536).
+    if (attachmentsSupported && isAttachResourceShortcut(e)) {
+      e.preventDefault();
+      setResourcePanelOpen(true);
+      return;
+    }
     // Tab takes a suggestion; Esc hides it (L-528).
     if (autocomplete.onKeyDown(e)) return;
     if (
@@ -2731,7 +2764,13 @@ export function Composer({
               </div>
             ) : (
               <>
-                <PromptModeCards improve={promptImprove} />
+                <PromptModeCards
+                  improve={promptImprove}
+                  termActions={{
+                    onAddToPrompt: insertTermAtCaret,
+                    onAddToNotes: onSaveSelectionNote,
+                  }}
+                />
                 <AutocompleteList state={autocomplete} />
               </>
             )}
@@ -2986,6 +3025,9 @@ export function Composer({
                       <span className="block text-[13px]">Resources</span>
                       <span className="block truncate whitespace-nowrap text-[11px] leading-4 text-content/45">
                         Attach saved links, visuals and notes · type ~
+                        {attachResourceShortcutLabel()
+                          ? ` · ${attachResourceShortcutLabel()}`
+                          : ""}
                       </span>
                     </span>
                   </button>

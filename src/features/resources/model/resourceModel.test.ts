@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   activeFilterCount,
+  analysisText,
+  isAnalysable,
+  parseAnalysis,
   attachableImages,
   cleanTags,
   findDuplicate,
@@ -268,5 +271,47 @@ describe("attaching (L-530)", () => {
         }),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("AI analysis (L-534)", () => {
+  it("cleans an analysis and drops empty ones", () => {
+    expect(parseAnalysis(null)).toBeNull();
+    expect(parseAnalysis({ status: "done" })).toBeNull();
+    expect(
+      parseAnalysis(
+        { summary: " A tracker ", highlights: ["Fast", 3], product: { price: "$8" }, junk: 1 },
+        5,
+      ),
+    ).toEqual({ status: "done", at: 5, summary: "A tracker", highlights: ["Fast"], product: { price: "$8" } });
+    expect(parseAnalysis({ status: "failed", error: "timed out", at: 2 })).toEqual({
+      status: "failed",
+      at: 2,
+      error: "timed out",
+    });
+  });
+
+  it("finds items by words that are only in the analysis", () => {
+    const list = [
+      resource({ id: "a", title: "Linear", analysis: { status: "done", at: 1, summary: "Kanban issue tracker" } }),
+      resource({ id: "b", title: "Other" }),
+    ];
+    expect(searchResources(list, "kanban", "all").map((r) => r.id)).toEqual(["a"]);
+    expect(analysisText(list[0]!.analysis)).toContain("Kanban issue tracker");
+    expect(analysisText({ status: "failed", at: 1 })).toBe("");
+  });
+
+  it("filters to items not analysed yet", () => {
+    const list = [
+      resource({ id: "a", analysis: { status: "done", at: 1, summary: "S" } }),
+      resource({ id: "b" }),
+      resource({ id: "c", analysis: { status: "failed", at: 1 } }),
+      resource({ id: "d", dir: null, linked: { kind: "glossary", ref: "x" } }),
+    ];
+    expect(
+      searchResources(list, "", "all", { ...NO_FILTERS, notAnalysed: true }).map((r) => r.id).sort(),
+    ).toEqual(["b", "c"]);
+    expect(isAnalysable(list[1]!)).toBe(true);
+    expect(isAnalysable(list[3]!)).toBe(false);
   });
 });

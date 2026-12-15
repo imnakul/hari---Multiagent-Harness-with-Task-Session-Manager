@@ -95,6 +95,31 @@ describe("suggestCompletions (L-528)", () => {
     ).toBe(" header");
   });
 
+  it("uses this chat's replies: their names and what came next (L-539)", () => {
+    const chat = [
+      "The jump comes from `usePromptAutocomplete`: hovering a row changes the ghost text, so the box grows.",
+    ];
+    expect(suggestCompletions("look at usePromptA", sources({ chat }))[0]).toEqual({
+      completion: "utocomplete",
+      source: "chat",
+    });
+    expect(
+      suggestCompletions("hovering a row ", sources({ chat }))[0],
+    ).toEqual({ completion: "changes the ghost text,", source: "chat" });
+  });
+
+  it("ranks your own prompts before the chat's replies", () => {
+    const result = suggestCompletions(
+      "fix the hover ",
+      sources({
+        history: ["fix the hover glide in Suggestions"],
+        chat: ["fix the hover loop first"],
+      }),
+    );
+    expect(result[0]?.source).toBe("history");
+    expect(result.some((item) => item.source === "chat")).toBe(true);
+  });
+
   it("returns at most the limit", () => {
     const result = suggestCompletions(
       "make it",

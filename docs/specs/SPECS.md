@@ -17,6 +17,7 @@ Small tasks have no spec (see the tier table in `docs/WORKING-AGREEMENT.md`).
 
 | Created (IST) | Spec | Notes |
 |---|---|---|
+| 2026-12-16 00:05 | [Review — Resources AI analysis, `resources.*` actions, shortcuts, Skills Inactive tab (L-534 to L-538)](resources-analysis-plan.md) | Background AI write-up per item (1 of N, set times or when idle, saved in item.json), `/resources` in any chat or Aside, Save to Resources and Attach Resource in Keybindings, editable source link, Prompts tab without Saved prompts, Skills Inactive tab. |
 | 2026-12-15 22:30 | [Review — Resources library (L-529 to L-532)](resources-library-plan.md) | New Resources tab (files + git sync at set times), attach from the composer (`~` and a Resources panel), save from the Browser, chat replies, Ctrl+Alt+H and the phone. Built; desktop and phone checks pending. |
 | 2026-12-15 20:30 | [Review — Reframe, Sharpen and autocomplete in the composer (L-527, L-528)](prompt-modes-plan.md) | Split ✨ menu adds pstack's Reframe (expert words, web-verified links on Claude helpers) and Sharpen (how a pro would do it) with a lesson card above the composer; local ghost-text autocomplete from glossary, saved prompts and prompt history. Built; desktop checks pending. |
 | 2026-12-06 19:46 | [Review — Hari: pair with several computers, switch between them (L-480)](hari-multiple-computers.md) | Settings → Computers: every paired computer, one in use at a time; add by QR or link, switch, remove. Active pairing key unchanged so the share sheet follows the computer in use. Built; phone checks pending. |

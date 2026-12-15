@@ -19,6 +19,12 @@ import {
 } from "../../sessions/model/sessionMetadataAi";
 import { DEFAULT_IMPROVE_INSTRUCTIONS } from "../../prompt-improve/model/promptImprove";
 import { ResourcesSettings } from "../../resources/ui/ResourcesSettings";
+import { applyCaptureShortcut } from "../../resources/ui/useResourceCapture";
+import {
+  DEFAULT_CAPTURE_SHORTCUT,
+  updateResourceSettings,
+  useResourceSettings,
+} from "../../resources/model/resourceSettings";
 import {
   DEFAULT_MODE_INSTRUCTIONS,
   PROMPT_MODE_META,
@@ -637,6 +643,7 @@ import {
   saveShareBarShortcut,
   SHARE_BAR_COMMAND,
   SHARE_BAR_DEFAULT_SHORTCUT,
+  RESOURCES_CAPTURE_COMMAND,
   subscribeKeybindings,
   type KeybindingOverride,
   saveTabAnimationsEnabled,
@@ -5254,6 +5261,46 @@ function ShareBarShortcutEditor() {
   );
 }
 
+/**
+ * Fork (L-536): Save to Resources from any app. The chord and its on/off are
+ * the Resources settings; the OS claim comes first, like the Share bar.
+ */
+function ResourcesCaptureShortcutEditor() {
+  const { captureEnabled, captureShortcut } = useResourceSettings();
+  const claim = async (enabled: boolean, next: string) => {
+    const error = await applyCaptureShortcut(enabled, next);
+    if (error) throw new Error(error);
+  };
+  const apply = async (next: string) => {
+    if (!isGlobalShortcut(next))
+      throw new Error("Save to Resources needs Ctrl, Win or Alt as a global hotkey");
+    validateKeybindingShortcut(RESOURCES_CAPTURE_COMMAND, next);
+    if (captureEnabled) await claim(true, next);
+    updateResourceSettings({ captureShortcut: next });
+  };
+  const reset = async () => {
+    validateKeybindingShortcut(RESOURCES_CAPTURE_COMMAND, DEFAULT_CAPTURE_SHORTCUT);
+    await claim(true, DEFAULT_CAPTURE_SHORTCUT);
+    updateResourceSettings({
+      captureEnabled: true,
+      captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
+    });
+  };
+  return (
+    <ShortcutEditor
+      name="Save to Resources"
+      display={captureEnabled ? quickComposerShortcutLabel(captureShortcut) : null}
+      resetVisible={!captureEnabled || captureShortcut !== DEFAULT_CAPTURE_SHORTCUT}
+      onApply={apply}
+      onDisable={async () => {
+        await claim(false, captureShortcut);
+        updateResourceSettings({ captureEnabled: false });
+      }}
+      onReset={reset}
+    />
+  );
+}
+
 function KeybindingShortcutEditor({
   command,
   display,
@@ -5354,6 +5401,8 @@ function KeybindingsPage() {
                 <QuickComposerShortcutEditor />
               ) : row.command === SHARE_BAR_COMMAND ? (
                 <ShareBarShortcutEditor />
+              ) : row.command === RESOURCES_CAPTURE_COMMAND ? (
+                <ResourcesCaptureShortcutEditor />
               ) : (
                 <KeybindingShortcutEditor
                   command={row.command}
