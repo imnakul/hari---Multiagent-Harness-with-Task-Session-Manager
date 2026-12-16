@@ -1105,9 +1105,18 @@ export async function sendInteractiveClaude(
     );
   // Fork (L-467): Tasks mode and Operator work here (the terminal gets the
   // app CLI key); orchestration leads and private chats still need Structured.
-  if (input.ephemeral || input.leadsAgents) {
+  // L-543: say which of the two it is. A private chat can't be Interactive
+  // because the claude CLI always saves the conversation to disk (it only
+  // skips that in print mode). An orchestration lead needs the run's control
+  // key and hidden worker-result turns, which the terminal does not have yet.
+  if (input.ephemeral) {
     throw new Error(
-      "Interactive mode needs native transcript storage. Use Structured for orchestration turns. No prompt was sent.",
+      "Private chats can't run Interactive: Claude's terminal always saves the conversation to disk. Switch this chat to Structured. No prompt was sent.",
+    );
+  }
+  if (input.leadsAgents) {
+    throw new Error(
+      "An orchestration lead can't run Interactive yet. Switch this chat to Structured to lead the run; the agents it starts can still use any provider. No prompt was sent.",
     );
   }
   if (!input.text.trim())

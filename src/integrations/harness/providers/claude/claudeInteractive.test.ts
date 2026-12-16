@@ -899,6 +899,15 @@ describe("interactive turn delivery", () => {
     expect(mocks.owner).toBe(true);
     expect(mocks.sends).toHaveLength(0);
   });
+  it("says why a private chat or an orchestration lead can't run Interactive (L-543)", async () => {
+    await expect(sendInteractiveClaude(input({ ephemeral: true }))).rejects.toThrow(
+      "Private chats can't run Interactive",
+    );
+    await expect(sendInteractiveClaude(input({ leadsAgents: true }))).rejects.toThrow(
+      "An orchestration lead can't run Interactive yet",
+    );
+    expect(mocks.sends).toHaveLength(0);
+  });
   it("still requires Return to chat while the native terminal holds a draft", async () => {
     await running();
     mocks.owner = true;

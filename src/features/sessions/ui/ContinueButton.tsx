@@ -35,8 +35,6 @@ type Props = {
   fromModel?: string;
   /** Project folder the last choice is remembered for. */
   projectCwd: string;
-  /** Operator is on in this chat, so a Claude chat must run Structured (L-193). */
-  operatorOn?: boolean;
   estimate: (choice: ContinueChoice) => ContinueEstimate;
   onContinue: (choice: ContinueChoice) => void;
   /** Show this text beside the icon, for a call to action (L-484). */
@@ -80,7 +78,6 @@ export function ContinueButton({
   from,
   fromModel,
   projectCwd,
-  operatorOn = false,
   estimate,
   onContinue,
   label,
@@ -122,10 +119,11 @@ export function ContinueButton({
         : supportsProviderAccounts(harness)
           ? selectedProviderAccountId(harness, projectCwd)
           : "";
+  // Operator works in Interactive Claude too (L-467), so the choice stands (L-543).
   const claudeExecution: ClaudeExecution =
-    operatorOn || choice.target.modelSettings.claudeExecution !== "interactive"
-      ? "structured"
-      : "interactive";
+    choice.target.modelSettings.claudeExecution === "interactive"
+      ? "interactive"
+      : "structured";
 
   const toggle = (): void => {
     if (!open) setChoice(initialChoice(from, fromModel, projectCwd));
@@ -148,20 +146,9 @@ export function ContinueButton({
       },
     }));
   const submit = (): void => {
-    // Operator can't run in Interactive Claude, so the new chat runs Structured.
-    const final: ContinueChoice =
-      operatorOn && harness === "claude"
-        ? {
-            ...choice,
-            target: {
-              ...choice.target,
-              modelSettings: { ...choice.target.modelSettings, claudeExecution: "structured" },
-            },
-          }
-        : choice;
-    saveContinueChoice(projectCwd, final);
+    saveContinueChoice(projectCwd, choice);
     setOpen(false);
-    onContinue(final);
+    onContinue(choice);
   };
 
   return (
@@ -256,25 +243,16 @@ export function ContinueButton({
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="shrink-0 text-content/50">Claude runs</span>
-                {operatorOn ? (
-                  <span className="text-content/80">Structured</span>
-                ) : (
-                  <SegmentedSwitch<ClaudeExecution>
-                    ariaLabel="Claude Code execution"
-                    options={[
-                      { id: "structured", label: "Structured" },
-                      { id: "interactive", label: "Interactive" },
-                    ]}
-                    value={claudeExecution}
-                    onChange={setExecution}
-                  />
-                )}
+                <SegmentedSwitch<ClaudeExecution>
+                  ariaLabel="Claude Code execution"
+                  options={[
+                    { id: "structured", label: "Structured" },
+                    { id: "interactive", label: "Interactive" },
+                  ]}
+                  value={claudeExecution}
+                  onChange={setExecution}
+                />
               </div>
-              {operatorOn ? (
-                <p className="text-[11px] leading-4 text-content/50 text-pretty">
-                  Operator is on in this chat, and Interactive can't use Operator.
-                </p>
-              ) : null}
             </div>
           ) : null}
 

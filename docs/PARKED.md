@@ -65,3 +65,35 @@ the user is still reading the reply.
   tests must still pass and the reply format must not change.
 - **Test.** Use the debug inspector's helper traces to compare time to first token per
   provider, on the same prompt, before and after.
+
+## Interactive Claude as an orchestration lead
+
+**Goal.** Lead an orchestration run from an Interactive Claude chat (the real `claude`
+CLI in a terminal), as Structured Claude can today. Checked 2026-12-16; Interactive
+refuses with "An orchestration lead can't run Interactive yet" (L-543).
+
+**Why it is refused, and what each part needs:**
+
+1. **Control key.** A lead runs the `control` CLI with `MONOCODE_CONTROL_TOKEN`, which
+   `configure_child` (`control.rs`) adds only when Hari spawns the provider. Interactive
+   Claude starts in a terminal (`claude_interactive.rs`), which strips `CONTROL_ENV` and
+   adds only the app key (`app_env`, L-467). Fix: a `control_env` like `app_env`, and
+   restart the terminal with `--resume` when a run starts (model changes already resume
+   the same native session), or give the terminal a standing control key that is usable
+   only while its run is active (the L-467 pattern).
+2. **Run instructions.** Each lead turn gets a long `<monocode_orchestration>` block
+   appended (`orchestration.ts`, about 2,500 characters). In a terminal it would be typed
+   into every message. Fix: pass it once at launch with `--append-system-prompt-file`,
+   which Claude Code's CLI reference lists without a print-only note (verify on the
+   installed version).
+3. **Hidden worker-result turns.** Worker results reach the lead as internal app turns
+   (`block.internal`). Interactive's transcript is rebuilt from Claude's own JSONL, where
+   they would look like the user's messages. Fix: mark them internal when the L-82
+   submission ledger matches the sent turn to its native copy.
+
+**Not fixable:** private (ephemeral) chats. Claude Code saves every interactive
+conversation to disk; `--no-session-persistence` works only with `-p`, and
+`cleanupPeriodDays: 0` would also break Interactive's own transcript reading.
+
+**Size.** Large (Rust + harness + transcript). Spec before building; desktop check by the
+user (signed-in Windows, a run with two workers, worker results hidden, Stop and Resume).

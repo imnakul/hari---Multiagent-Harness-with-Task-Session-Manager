@@ -81,6 +81,9 @@ export async function acceptQuickLaunch(
     );
   session.id = deliveryId;
   if (!existing && launch.sidebarHidden) session.sidebarHidden = true;
+  // Fork (L-543): an account chosen by the launcher (Operator's sessions.start).
+  if (!existing && launch.providerAccountId)
+    session.providerAccountId = launch.providerAccountId;
   if (launch.modelSettings) {
     session.modelSettings = mergeModelSettings(
       resolveModel(session.harness, session.model),

@@ -151,7 +151,8 @@ sessions.*, worktrees.*, folders.* and tasks.* actions to choose which one. It m
 left out when the Mono has a single project.
 
 Actions:
-  models.list    {}  Available providers, models, settings and permission modes.
+  models.list    {}  Available providers, models, settings, permission modes
+                  and each provider's accounts (id and name).
   sessions.list  {}  Project sessions with IDs, busy status, hasDraft and archived.
   sessions.read  {"sessionId":"...","before":"<turnId>","limit":3,"maxChars":1200}
                   Read up to 3 recent user/assistant exchanges. Tools and
@@ -171,7 +172,9 @@ Actions:
                   "effort":"high","reveal":false,
                   "workspaceMode":"current","worktreeCwd":"<path>","draft":false,
                   "placement":"right",
-                  "besideSessionId":"<visible session ID>"}
+                  "besideSessionId":"<visible session ID>",
+                  "account":"<account id or name>",
+                  "claudeExecution":"interactive"}
                   Start a session with the prompt. It waits in the sidebar,
                   under the calling session, until the user opens it. Set
                   reveal:true or placement right or down only when the user
@@ -181,7 +184,14 @@ Actions:
                   session in this project, including one just created. Set
                   draft:true to save the prompt unsent; no agent turn runs.
                   Otherwise the turn is submitted.
-                  A Mono's Claude sessions run Interactive.
+                  account runs the session on one of the provider's accounts
+                  from models.list (id or name); omit it for the account
+                  selected in this project. For harness claude,
+                  claudeExecution:"interactive" runs the real claude CLI in a
+                  terminal and "structured" runs it in the background; omit it
+                  to use the composer's choice. Remote projects run Structured.
+                  A Mono's Claude sessions run Interactive unless
+                  claudeExecution says otherwise.
                   Submitted sessions notify the calling Mono by default when
                   this turn completes, fails or is cancelled. The Mono reviews
                   it and reports back once idle. Set notifyOnComplete:false

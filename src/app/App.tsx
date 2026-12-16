@@ -14598,12 +14598,11 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       const source = sessionsRef.current.find((session) => session.id === sourceId);
       if (!source || source.worktreeRemoved) return;
       const { harness, model } = choice.target;
-      // Operator can't run in Interactive Claude (L-193).
-      const modelSettings =
-        harness === "claude" && operatorEnabledInThread(source.blocks)
-          ? { ...choice.target.modelSettings, claudeExecution: "structured" }
-          : choice.target.modelSettings;
-      const settings = mergeModelSettings(resolveModel(harness, model), modelSettings);
+      // Operator works in Interactive Claude too (L-467), so the choice stands (L-543).
+      const settings = mergeModelSettings(
+        resolveModel(harness, model),
+        choice.target.modelSettings,
+      );
       // The chosen account, if it still exists (L-193); otherwise the default.
       const accountId =
         choice.accountId &&

@@ -2,6 +2,13 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-16 04:10 IST — Operator picks the account and Interactive Claude for new chats (L-543)
+- Type: feature + fix
+- Why: an Operator chat could start Claude chats only on the project's selected account, and only Interactive when the new chat used the same model; Continue still forced Structured when Operator was on, although Operator works in Interactive since L-467; the "needs native transcript storage" refusal didn't say what was wrong.
+- What: `sessions.start` takes `account` (ID or name, listed by `models.list`) and `claudeExecution` (`interactive` / `structured`); an explicit choice wins over a Mono's Interactive default and remote projects refuse Interactive. Continue keeps the Interactive choice. The refusal now names the case: private chats (the claude CLI always saves the conversation; `--no-session-persistence` is print mode only) or orchestration leads (parked in `docs/PARKED.md` with a plan).
+- Files: [agentApp.ts](src/features/agent-app/model/agentApp.ts), [quickComposer.ts](src/features/quick-composer/model/quickComposer.ts), [quickLaunchSession.ts](src/app/model/quickLaunchSession.ts), [control_cli.rs](src-tauri/src/control_cli.rs), [ContinueButton.tsx](src/features/sessions/ui/ContinueButton.tsx), [AgentTranscript.tsx](src/features/sessions/ui/AgentTranscript.tsx), [App.tsx](src/app/App.tsx), [claudeInteractive.ts](src/integrations/harness/providers/claude/claudeInteractive.ts), [PARKED.md](docs/PARKED.md), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Verified: tsc clean; vitest on agent-app, quick launch, Continue, transcript and Interactive Claude pass; `cargo test --lib control_cli` 15 passed. Desktop check left to the user.
+
 ## 2026-12-16 03:00 IST — Antigravity AI helpers reuse one warm process (L-542)
 - Type: feature
 - Why: each helper call (Improve prompt, Reframe, Sharpen, titles…) on Antigravity started a new `agy acp`, so most of the wait was the CLI starting, not the model. Groundwork for reply suggestions, which need fast helpers.

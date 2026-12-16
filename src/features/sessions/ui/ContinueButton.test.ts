@@ -42,14 +42,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open(props: { operatorOn?: boolean; onContinue?: (choice: ContinueChoice) => void }) {
+function open(props: { onContinue?: (choice: ContinueChoice) => void }) {
   act(() =>
     root.render(
       createElement(ContinueButton, {
         from: "claude",
         fromModel: "claude-sonnet-4-6",
         projectCwd: "/repo",
-        operatorOn: props.operatorOn,
         estimate: () => ({ helperReads: 0, card: 100 }),
         onContinue: props.onContinue ?? (() => undefined),
       }),
@@ -99,7 +98,7 @@ describe("Continue popover pickers (L-193)", () => {
     );
   });
 
-  it("keeps Claude Structured when Operator is on, and says why", () => {
+  it("keeps an Interactive choice; Operator works there since L-467 (L-543)", () => {
     saveContinueChoice("/repo", {
       target: {
         harness: "claude",
@@ -109,12 +108,12 @@ describe("Continue popover pickers (L-193)", () => {
       preset: "quick",
     });
     const onContinue = vi.fn();
-    open({ operatorOn: true, onContinue });
-    expect(panel().textContent).toContain("Interactive can't use Operator");
-    expect(panel().querySelector('[aria-label="Claude Code execution"]')).toBeNull();
+    open({ onContinue });
+    expect(panel().textContent).not.toContain("can't use Operator");
+    expect(panel().querySelector('[aria-label="Claude Code execution"]')).not.toBeNull();
     continueClick();
     expect(onContinue.mock.calls[0]?.[0].target.modelSettings.claudeExecution).toBe(
-      "structured",
+      "interactive",
     );
   });
 

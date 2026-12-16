@@ -64,6 +64,8 @@ export type QuickLaunch = {
   /** Missing means the harness default, resolved by the workspace. */
   model?: string;
   modelSettings?: Record<string, string>;
+  /** Fork (L-543): the provider account to run on; missing means the project's selected account. */
+  providerAccountId?: string;
   runtimeMode?: RuntimeMode;
   /** Explicit Local/Remote choice from the quick composer; no provider starts here. */
   remoteControl?: boolean;

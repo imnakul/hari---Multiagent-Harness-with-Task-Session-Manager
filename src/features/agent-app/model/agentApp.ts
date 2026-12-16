@@ -24,6 +24,11 @@ import {
 } from "../../tasks";
 import { isHarnessAvailable } from "../../../integrations/harness/core/availability";
 import {
+  providerAccounts,
+  supportsProviderAccounts,
+  type ProviderAccount,
+} from "../../providers/model/providerAccounts";
+import {
   isRemoteProjectPath,
   looksLikeProject,
 } from "../../projects/model/recents";
@@ -307,6 +312,8 @@ const FIELDS = new Map<string, readonly string[]>([
       "besideSessionId",
       "project",
       "notifyOnComplete",
+      "account",
+      "claudeExecution",
     ],
   ],
   ["worktrees.list", ["project"]],
@@ -628,6 +635,59 @@ function fileInMonoFolder(
   );
 }
 
+function describeAccounts(accounts: ProviderAccount[]): string {
+  return accounts
+    .map((account) => `"${account.id}" (${account.label})`)
+    .join(", ");
+}
+
+/**
+ * Fork (L-543): `account` picks one of the provider accounts added in
+ * Settings → Providers, by its ID or its name (case-insensitive). Missing
+ * means the account selected for the project, as before.
+ */
+function launchAccount(
+  harness: HarnessId,
+  raw: unknown,
+): string | undefined {
+  const requested = optionalString(raw, "account", 200)?.trim();
+  if (!requested) return undefined;
+  if (!supportsProviderAccounts(harness))
+    throw new Error(`${harness} has no separate accounts; omit account`);
+  const accounts = providerAccounts(harness);
+  const wanted = requested.toLowerCase();
+  const match =
+    accounts.find((account) => account.id === requested) ??
+    accounts.find((account) => account.label.trim().toLowerCase() === wanted);
+  if (!match)
+    throw new Error(
+      `Unknown ${harness} account "${requested}". Use one of: ${describeAccounts(accounts)}`,
+    );
+  return match.id;
+}
+
+/**
+ * Fork (L-543): `claudeExecution` runs a Claude session Interactive (the real
+ * claude CLI in a terminal) or Structured. Remote projects can only run
+ * Structured.
+ */
+function launchClaudeExecution(
+  harness: HarnessId,
+  cwd: string,
+  raw: unknown,
+): "interactive" | "structured" | undefined {
+  if (raw === undefined) return undefined;
+  if (raw !== "interactive" && raw !== "structured")
+    throw new Error("claudeExecution must be interactive or structured");
+  if (harness !== "claude")
+    throw new Error("claudeExecution applies only to harness claude");
+  if (raw === "interactive" && isRemoteProjectPath(cwd))
+    throw new Error(
+      "Remote projects run Claude Structured; omit claudeExecution or use structured",
+    );
+  return raw;
+}
+
 function startLaunch(
   source: Session,
   input: Record<string, unknown>,
@@ -698,6 +758,8 @@ function startLaunch(
   const worktreeCwd = optionalString(input.worktreeCwd, "worktreeCwd");
   if (worktreeCwd && workspaceMode !== "current")
     throw new Error("worktreeCwd requires workspaceMode current");
+  const providerAccountId = launchAccount(chosenHarness, input.account);
+  const claudeExecution = launchClaudeExecution(chosenHarness, cwd, input.claudeExecution);
   const startingMono = host.monoOf?.(source.id);
   const currentWorktree =
     worktreeCwd ||
@@ -713,12 +775,16 @@ function startLaunch(
     ...(draft ? { draft: true } : {}),
     harness: chosenHarness,
     model: model.id,
-    modelSettings: mergeModelSettings(model, {
-      ...(chosenHarness === source.harness && model.id === source.model
-        ? source.modelSettings
-        : {}),
-      ...(requestedSettings as Record<string, string>),
-    }),
+    modelSettings: {
+      ...mergeModelSettings(model, {
+        ...(chosenHarness === source.harness && model.id === source.model
+          ? source.modelSettings
+          : {}),
+        ...(requestedSettings as Record<string, string>),
+      }),
+      ...(claudeExecution ? { claudeExecution } : {}),
+    },
+    ...(providerAccountId ? { providerAccountId } : {}),
     runtimeMode: runtimeMode as Session["runtimeMode"],
     // A Mono delegates work without navigating the user out of their chat.
     reveal: host.isMono(source.id) ? false : reveal,
@@ -1476,6 +1542,18 @@ export async function handleAgentApp(
         harnesses: HARNESSES.map((harness) => ({
           id: harness,
           available: isHarnessAvailable(harness),
+          // L-543: account IDs and names that sessions.start accepts.
+          ...(supportsProviderAccounts(harness)
+            ? {
+                accounts: providerAccounts(harness).map((account) => ({
+                  id: account.id,
+                  name: account.label,
+                })),
+              }
+            : {}),
+          ...(harness === "claude"
+            ? { claudeExecution: ["structured", "interactive"] }
+            : {}),
           models: modelsFor(harness).map((model) => ({
             id: model.id,
             name: model.name,
@@ -1578,7 +1656,8 @@ export async function handleAgentApp(
       // here, not in startLaunch, so session_manager.write is unchanged.
       const monoClaude = host.isMono(source.id) && launch.harness === "claude";
       const claudeRemote = monoClaude && isRemoteProjectPath(launch.cwd);
-      if (monoClaude && !claudeRemote)
+      // L-543: an explicit claudeExecution wins over the Mono default.
+      if (monoClaude && !claudeRemote && input.claudeExecution === undefined)
         launch.modelSettings = {
           ...launch.modelSettings,
           claudeExecution: "interactive",
@@ -1630,13 +1709,19 @@ export async function handleAgentApp(
         model: launch.model,
         submitted: !launch.draft,
         draft: !!launch.draft,
-        ...(monoClaude
+        ...(monoClaude || input.claudeExecution !== undefined
           ? {
-              claudeExecution: claudeRemote ? "structured" : "interactive",
+              claudeExecution:
+                launch.modelSettings?.claudeExecution === "interactive"
+                  ? "interactive"
+                  : "structured",
               ...(claudeRemote
                 ? { note: "Remote projects run Structured." }
                 : {}),
             }
+          : {}),
+        ...(launch.providerAccountId
+          ? { account: launch.providerAccountId }
           : {}),
         ...(notifyMonoId ? { notifyOnComplete: true } : {}),
       };

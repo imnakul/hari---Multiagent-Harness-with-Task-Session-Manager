@@ -13,6 +13,7 @@ import type { Note } from "../../notes";
 import type { Artifact } from "../../artifacts/artifacts";
 import type { Worktree } from "../../source-control/model/worktrees";
 import { handleAgentApp, notePreview, canAccessAgentAppProject, type AgentAppHost } from "./agentApp";
+import { saveProviderAccount } from "../../providers/model/providerAccounts";
 
 vi.mock("../../../integrations/harness/core/availability", () => ({
   isHarnessAvailable: (id: string) => id === "codex" || id === "claude",
@@ -1585,6 +1586,94 @@ describe("Mono-started Claude sessions run Interactive (L-382)", () => {
       vi.mocked(host.start).mock.calls[0][0].modelSettings?.claudeExecution,
     ).toBeUndefined();
     expect(result).not.toHaveProperty("claudeExecution");
+  });
+
+  describe("account and claudeExecution (L-543)", () => {
+    function workAccount(): void {
+      saveProviderAccount({ id: "account-work", provider: "claude", label: "Work" });
+    }
+
+    it("starts an Interactive Claude chat on another account, by name", async () => {
+      workAccount();
+      const { source, host } = monoFixture();
+      host.isMono = () => false;
+      const result = await handleAgentApp(
+        source,
+        "a1",
+        "sessions.start",
+        { ...startArgs, account: "work", claudeExecution: "interactive" },
+        host,
+      );
+      const launch = vi.mocked(host.start).mock.calls[0][0];
+      expect(launch.providerAccountId).toBe("account-work");
+      expect(launch.modelSettings?.claudeExecution).toBe("interactive");
+      expect(result).toMatchObject({ account: "account-work", claudeExecution: "interactive" });
+    });
+
+    it("accepts an account ID and leaves the account out when not asked", async () => {
+      workAccount();
+      const { source, host } = monoFixture();
+      host.isMono = () => false;
+      await handleAgentApp(source, "a2", "sessions.start", { ...startArgs, account: "account-work" }, host);
+      await handleAgentApp(source, "a3", "sessions.start", startArgs, host);
+      expect(vi.mocked(host.start).mock.calls[0][0].providerAccountId).toBe("account-work");
+      expect(vi.mocked(host.start).mock.calls[1][0]).not.toHaveProperty("providerAccountId");
+    });
+
+    it("lists the accounts when the name is unknown", async () => {
+      workAccount();
+      const { source, host } = monoFixture();
+      await expect(
+        handleAgentApp(source, "a4", "sessions.start", { ...startArgs, account: "home" }, host),
+      ).rejects.toThrow('Unknown claude account "home". Use one of: "default"');
+      expect(host.start).not.toHaveBeenCalled();
+    });
+
+    it("lets an explicit structured win over a Mono's Interactive default", async () => {
+      const { source, host } = monoFixture();
+      const result = await handleAgentApp(
+        source,
+        "a5",
+        "sessions.start",
+        { ...startArgs, claudeExecution: "structured" },
+        host,
+      );
+      expect(vi.mocked(host.start).mock.calls[0][0].modelSettings?.claudeExecution).toBe("structured");
+      expect(result).toMatchObject({ claudeExecution: "structured" });
+    });
+
+    it("refuses Interactive on a remote project and on other providers", async () => {
+      const { source, host } = monoFixture("remote://host/home/app");
+      await expect(
+        handleAgentApp(source, "a6", "sessions.start", { ...startArgs, claudeExecution: "interactive" }, host),
+      ).rejects.toThrow("Remote projects run Claude Structured");
+      await expect(
+        handleAgentApp(
+          source,
+          "a7",
+          "sessions.start",
+          { prompt: "Go", harness: "codex", model: "codex:test", claudeExecution: "interactive" },
+          host,
+        ),
+      ).rejects.toThrow("claudeExecution applies only to harness claude");
+      await expect(
+        handleAgentApp(source, "a8", "sessions.start", { ...startArgs, claudeExecution: "fast" }, host),
+      ).rejects.toThrow("claudeExecution must be interactive or structured");
+    });
+
+    it("lists accounts and execution choices in models.list", async () => {
+      workAccount();
+      const { source, host } = monoFixture();
+      const result = (await handleAgentApp(source, "a9", "models.list", {}, host)) as {
+        harnesses: Array<{ id: string; accounts?: unknown; claudeExecution?: unknown }>;
+      };
+      const claude = result.harnesses.find((entry) => entry.id === "claude");
+      expect(claude?.accounts).toEqual([
+        { id: "default", name: "Default account" },
+        { id: "account-work", name: "Work" },
+      ]);
+      expect(claude?.claudeExecution).toEqual(["structured", "interactive"]);
+    });
   });
 
   it("still rejects an explicit claudeExecution setting (AC-D6)", async () => {

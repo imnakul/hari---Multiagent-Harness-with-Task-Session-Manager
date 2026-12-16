@@ -182,6 +182,20 @@ it("starts a session without a workspace tab when asked, even if revealed", asyn
   expect(workspace.setProjectCwd).not.toHaveBeenCalled();
 });
 
+it("runs a launched session on the account the launcher chose (L-543)", async () => {
+  const { state, request, workspace } = setup();
+  await acceptQuickLaunch(
+    { ...request, providerAccountId: "account-work" },
+    "operator-launch",
+    workspace,
+  );
+  await acceptQuickLaunch(request, "plain-launch", workspace);
+  const launched = state.sessions.find((session) => session.id === "operator-launch");
+  const plain = state.sessions.find((session) => session.id === "plain-launch");
+  expect(launched?.providerAccountId).toBe("account-work");
+  expect(plain?.providerAccountId).toBeUndefined();
+});
+
 it("starts the first turn in the mode picked in the floating composer", async () => {
   const { request, workspace } = setup();
   request.intent = "orchestrate";
