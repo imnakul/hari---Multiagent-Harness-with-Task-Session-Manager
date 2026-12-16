@@ -2,6 +2,13 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-16 03:00 IST — Antigravity AI helpers reuse one warm process (L-542)
+- Type: feature
+- Why: each helper call (Improve prompt, Reframe, Sharpen, titles…) on Antigravity started a new `agy acp`, so most of the wait was the CLI starting, not the model. Groundwork for reply suggestions, which need fast helpers.
+- What: one `agy acp` started on first use in the empty helper folder serves every helper call as its own fresh session, closed afterwards. It forces the supervised mode, still fails a reply on any tool call, approval or question, stops after 10 idle minutes, restarts after a crash, and falls back to the old one-off process if it cannot start. Faster-helper ideas for Command Code and Claude are parked in `docs/PARKED.md`.
+- Files: [antigravityCliHelperPool.ts](src/integrations/harness/providers/antigravity-cli/antigravityCliHelperPool.ts), [antigravityCliHelper.ts](src/integrations/harness/providers/antigravity-cli/antigravityCliHelper.ts), [antigravityCli.ts](src/integrations/harness/providers/antigravity-cli/antigravityCli.ts), [antigravityCliAdapter.ts](src/integrations/harness/providers/antigravity-cli/antigravityCliAdapter.ts), [PARKED.md](docs/PARKED.md), [LOCAL-FEATURES.md](docs/LOCAL-FEATURES.md)
+- Verified: tsc clean; vitest on the Antigravity provider pass (9 new warm-process tests). Real `agy` timing and the desktop check left to the user.
+
 ## 2026-12-16 01:10 IST — Resources analysis failed on Interactive Claude; Deselect all (L-541)
 - Type: fix
 - Why: every analysis failed with "Interactive mode needs native transcript storage. Use Structured for orchestration turns. No prompt was sent." after an Interactive Claude chat; selecting items to analyse had no obvious way to deselect them.

@@ -1,0 +1,67 @@
+# Parked ideas
+
+Ideas we have looked into and decided to come back to later. Each section says what we
+are trying to do, what is already done, and what each parked idea needs before it can be
+built. When an idea is picked up, move it into a spec (`docs/specs/`) and delete it here.
+
+## Instant AI helpers (warm helper lane)
+
+**Goal.** AI helpers (Improve prompt, Reframe, Sharpen, chat titles, commit messages and
+the planned reply suggestions) should answer as fast as the model allows. Most of the
+wait today is the provider's CLI starting (Node or Bun boot, config, sign-in, MCP
+servers), not the model. Reply suggestions need this most: they should be ready while
+the user is still reading the reply.
+
+**Already warm** (checked 2026-12-16 on `nakul/windows-support-upstream-0.16.0`):
+
+- OpenCode: helpers run on a long-lived `opencode serve` (`opencodeText.ts`, `ensureLive`).
+- Claude: one live `stream-json` process is reused while its settings match (`claudeText.ts`).
+- Codex: the long-lived `codex app-server`.
+- Antigravity: done in L-542. One warm `agy acp` gives each helper call a fresh session.
+
+**Parked, in order of expected payoff:**
+
+### 1. Command Code: launch early, send the prompt later
+
+- **Context.** Command Code has no server or ACP mode. Its headless mode (`cmd -p`) runs
+  one query and exits, so every helper call pays the full start-up time
+  (`commandCodeHelper.ts`). Docs: <https://commandcode.ai/docs/core-concepts/headless>.
+- **Idea.** Command Code reads piped stdin when no query argument is given. Start
+  `cmd -p` early (for suggestions, when the reply starts streaming) with stdin left open,
+  so its start-up runs while the user is reading. Write the prompt and close stdin when it
+  is needed. Keep one spare process ready and replace it after each use.
+- **Unknowns to test first.** Does `cmd -p` do its start-up work before stdin closes, or
+  only after it has read the whole input? (If it waits, there is no gain.) How long does a
+  spare process stay usable (sign-in expiry)? What does an unused spare cost in memory?
+- **Test.** Time `cmd -p` with the prompt as an argument against a process launched
+  10 s earlier and fed through stdin. Ship it only if the saving is clear; otherwise keep
+  the one-off call.
+
+### 2. A separate Claude process for helpers
+
+- **Context.** `claudeText.ts` keeps a single live process (`let live`). Its settings key
+  includes `helperOnly` and `webTools`. Switching between helper calls (tools off) and
+  other text jobs (titles, commit messages, side questions), or between Reframe with web
+  and without, restarts that process, so helpers often start cold.
+- **Idea.** Keep one live process per settings key, at most two or three, each with its
+  own idle timeout (like L-542's 10 minutes). Helpers then stop evicting other text jobs.
+- **Watch.** Memory per extra Claude process. Interactive Claude (L-82) has its own owner
+  and must stay untouched. Account switching (`providerAccountId`) must still start a
+  matching process.
+- **Test.** Unit tests in the style of `claudeText` for two keys living side by side, plus
+  timing logs comparing helper calls before and after.
+
+### 3. Faster first word
+
+- **Context.** Even with a warm process, a helper waits for the model's first token.
+- **Ideas.**
+  - Put the fixed instructions first and the changing text (draft, reply) last in every
+    helper prompt, so the provider's prompt cache can reuse the shared start.
+  - Use the smallest non-reasoning model the helper allows, with thinking off.
+  - Cap output (for suggestions, about 150 tokens).
+  - Stream the output and show each suggestion chip as soon as its line is complete.
+- **Watch.** Which providers actually cache through their CLI is unknown; measure before
+  and after. Prompt-order changes touch `promptImprove.ts` and `promptModes.ts`, so their
+  tests must still pass and the reply format must not change.
+- **Test.** Use the debug inspector's helper traces to compare time to first token per
+  provider, on the same prompt, before and after.

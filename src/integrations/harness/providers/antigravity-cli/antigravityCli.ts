@@ -487,8 +487,6 @@ async function startLive(
     if (!acpSessionId) throw new Error("Antigravity did not return a conversation ID.");
     if (startup.stopped) throw new Error("Antigravity session stopped");
 
-    const models = asRecord(asRecord(setup)?.models);
-    const modes = asRecord(asRecord(setup)?.modes);
     const live: Live = {
       threadId: input.sessionId,
       rpc,
@@ -496,15 +494,7 @@ async function startLive(
       cwd: input.cwd,
       agent,
       subagents: new AcpSubagents(),
-      configOptions: readConfigOptions(asRecord(setup)?.configOptions),
-      availableModels: Array.isArray(models?.availableModels)
-        ? models.availableModels.flatMap((item) => {
-            const id = asRecord(item)?.modelId;
-            return typeof id === "string" && id.trim() ? [id] : [];
-          })
-        : [],
-      currentModelId: typeof models?.currentModelId === "string" ? models.currentModelId : "",
-      modeId: isModeId(modes?.currentModeId) ? modes.currentModeId : "",
+      ...readSessionSetup(setup),
       imagesAllowed: promptCapabilities?.image === true,
       muteUpdates: didLoad,
       cancelled: false,
@@ -540,12 +530,41 @@ function isModeId(value: unknown): value is AcpModeId {
   return value === "default" || value === "accept-edits" || value === "auto" || value === "plan";
 }
 
+/** What `session/new` or `session/load` reports about models, modes and options. */
+export type SessionSetupState = Pick<
+  Live,
+  "configOptions" | "availableModels" | "currentModelId" | "modeId"
+>;
+
+export function readSessionSetup(setup: unknown): SessionSetupState {
+  const models = asRecord(asRecord(setup)?.models);
+  const modes = asRecord(asRecord(setup)?.modes);
+  return {
+    configOptions: readConfigOptions(asRecord(setup)?.configOptions),
+    availableModels: Array.isArray(models?.availableModels)
+      ? models.availableModels.flatMap((item) => {
+          const id = asRecord(item)?.modelId;
+          return typeof id === "string" && id.trim() ? [id] : [];
+        })
+      : [],
+    currentModelId: typeof models?.currentModelId === "string" ? models.currentModelId : "",
+    modeId: isModeId(modes?.currentModeId) ? modes.currentModeId : "",
+  };
+}
+
+/** The parts of a session that model and mode changes read and update (L-542). */
+export type AcpSessionTarget = SessionSetupState &
+  Pick<Live, "rpc" | "acpSessionId" | "staleModel" | "onEvent">;
+
 /**
  * A named model is one of agy's slugs (`gemini-4-hydrogen-high`); its
  * Reasoning choice picks the matching variant. The configured default model
  * keeps agy's model and only takes the thinking level.
  */
-async function applyModelSelection(live: Live, input: HarnessSessionInput): Promise<void> {
+export async function applyModelSelection(
+  live: AcpSessionTarget,
+  input: Pick<HarnessSessionInput, "model" | "modelSettings">,
+): Promise<void> {
   const nativeId = nativeModelId(input.model).trim();
   const effort = input.modelSettings?.effort;
   if (nativeId && nativeId !== "default") {
@@ -585,9 +604,15 @@ async function applyModelSelection(live: Live, input: HarnessSessionInput): Prom
 }
 
 async function applyMode(live: Live): Promise<void> {
-  const modeId = acpModeId(live.runtimeMode, live.planning);
+  await setSessionMode(live, acpModeId(live.runtimeMode, live.planning));
+}
+
+/** Fail closed: a rejected downgrade must not leave a looser mode active. */
+export async function setSessionMode(
+  live: AcpSessionTarget,
+  modeId: AcpModeId,
+): Promise<void> {
   if (modeId === live.modeId) return;
-  // Fail closed: a rejected downgrade must not leave a looser mode active.
   await live.rpc.request(
     "session/set_mode",
     { sessionId: live.acpSessionId, modeId },

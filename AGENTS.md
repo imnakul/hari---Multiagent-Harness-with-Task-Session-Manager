@@ -27,6 +27,7 @@ it to the landing site's changelog (`hari-landing/src/data/changelog.json`); for
 | `docs/NOTES.md` | Taking upstream changes in (intake runbook); product calls (§0) are decided and not reopened | |
 | `docs/notes/archive/upstream-merge-*.md` | During an upstream merge, for past conflict decisions | |
 | `docs/PLANNED.md` | Roadmap or "what next" questions | |
+| `docs/PARKED.md` | Before re-researching an idea, or when picking parked work back up | Ideas looked into and set aside, with context and what to test first |
 | `docs/FEATURES.md` | Comparing with the T3 reference app | |
 | `docs/notes/…` | Only when a spec or changelog entry links to a file there | Large research records and logs; never browse |
 | `docs/remote-access.md` | Remote host questions | Upstream's own file: never edit, so merges stay clean |

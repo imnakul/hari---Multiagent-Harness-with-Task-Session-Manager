@@ -2,6 +2,7 @@ import type { NativeCommandProvider } from "../../core/nativeCommands";
 import { registerHarness, type HarnessAdapter } from "../../core/registry";
 import { refreshAntigravityCliCatalog } from "./antigravityCliCatalog";
 import { runAntigravityCliHelperPrompt } from "./antigravityCliHelper";
+import { warmupAntigravityCliHelper } from "./antigravityCliHelperPool";
 import { REPORT_COMMAND_LIST } from "./antigravityCliProtocol";
 import {
   bindCliSession,
@@ -51,6 +52,8 @@ export const antigravityCliAdapter: HarnessAdapter = {
   bindSession: bindCliSession,
   refreshCatalog: refreshAntigravityCliCatalog,
   runHelperPrompt: runAntigravityCliHelperPrompt,
+  // L-542: starts the warm helper process ahead of a helper call.
+  warmupText: () => warmupAntigravityCliHelper(),
 };
 
 let registered = false;

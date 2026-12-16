@@ -1,18 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SendTurnInput } from "../../core/types";
 
-const { mockInvoke, mockSend, mockForget } = vi.hoisted(() => ({
+const { mockInvoke, mockSend, mockForget, mockPooled } = vi.hoisted(() => ({
   mockInvoke: vi.fn(),
   mockSend: vi.fn(),
   mockForget: vi.fn(),
+  mockPooled: vi.fn(),
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mockInvoke }));
 vi.mock("./antigravityCli", () => ({
   sendCliTurn: mockSend,
   forgetCliSession: mockForget,
 }));
+vi.mock("./antigravityCliHelperPool", () => {
+  class HelperPoolStartError extends Error {}
+  return { HelperPoolStartError, runPooledHelperPrompt: mockPooled };
+});
 
 import { runAntigravityCliHelperPrompt } from "./antigravityCliHelper";
+import { HelperPoolStartError } from "./antigravityCliHelperPool";
 import {
   HelperToolAttemptError,
   HelperUnavailableError,
@@ -24,6 +30,24 @@ beforeEach(() => {
   mockInvoke.mockReset().mockResolvedValue("/helper");
   mockSend.mockReset();
   mockForget.mockReset().mockResolvedValue(undefined);
+  // The one-off path below runs only when the warm process cannot start (L-542).
+  mockPooled.mockReset().mockRejectedValue(new HelperPoolStartError("no warm process"));
+});
+
+describe("warm helper process (L-542)", () => {
+  it("uses the warm process when it answers", async () => {
+    mockPooled.mockResolvedValueOnce("Fix login");
+    await expect(runAntigravityCliHelperPrompt(input)).resolves.toBe("Fix login");
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("does not fall back when the warm process rejects a tool attempt", async () => {
+    mockPooled.mockRejectedValueOnce(new HelperToolAttemptError("antigravity-cli", "tool"));
+    await expect(runAntigravityCliHelperPrompt(input)).rejects.toBeInstanceOf(
+      HelperToolAttemptError,
+    );
+    expect(mockSend).not.toHaveBeenCalled();
+  });
 });
 
 describe("runAntigravityCliHelperPrompt", () => {

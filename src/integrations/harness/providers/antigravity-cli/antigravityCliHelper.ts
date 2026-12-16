@@ -5,13 +5,36 @@ import {
   HelperUnavailableError,
 } from "../../core/helperIsolation";
 import { forgetCliSession, sendCliTurn } from "./antigravityCli";
+import {
+  HelperPoolStartError,
+  runPooledHelperPrompt,
+} from "./antigravityCliHelperPool";
 
 /**
- * Fork (L-208, L-431): AI helpers on Antigravity run one short `agy acp`
- * process in an empty helper folder, stopped as soon as the reply lands, so
- * nothing stays behind. Any tool call or approval request fails the reply.
+ * Fork (L-542): AI helpers on Antigravity run on a warm `agy acp`, a fresh
+ * session per call. If that process cannot start or open a session, the call
+ * falls back to the one-off process below.
  */
 export async function runAntigravityCliHelperPrompt(
+  input: HelperPromptInput,
+): Promise<string> {
+  try {
+    return await runPooledHelperPrompt(input);
+  } catch (error) {
+    if (!(error instanceof HelperPoolStartError)) throw error;
+    console.warn(
+      `[antigravity-helper] warm process unavailable, using a one-off process: ${error.message}`,
+    );
+    return runOneOffHelperPrompt(input);
+  }
+}
+
+/**
+ * Fork (L-208, L-431): one short `agy acp` process in an empty helper folder,
+ * stopped as soon as the reply lands, so nothing stays behind. Any tool call or
+ * approval request fails the reply.
+ */
+export async function runOneOffHelperPrompt(
   input: HelperPromptInput,
 ): Promise<string> {
   let cwd: string;
