@@ -57,6 +57,32 @@ describe("reply suggestion helper (L-544)", () => {
     expect(call.prompt).toContain("Done. Want me to push?");
   });
 
+  it("uses the effort chosen in Settings, or none for Automatic (L-548)", async () => {
+    mocks.run.mockResolvedValue("- Yes\n- No");
+    const ask = () =>
+      suggestReplies({
+        turn,
+        cwd: "/repo",
+        harness: "claude",
+        targets: [opencode],
+        isAvailable: () => true,
+      });
+    savePromptImproveSettings({
+      ...DEFAULT_PROMPT_IMPROVE,
+      replySuggestionsEffort: "xhigh",
+    });
+    await ask();
+    expect(mocks.run.mock.calls[0]![1].modelSettings).toEqual({
+      effort: "xhigh",
+    });
+    savePromptImproveSettings({
+      ...DEFAULT_PROMPT_IMPROVE,
+      replySuggestionsEffort: "auto",
+    });
+    await ask();
+    expect(mocks.run.mock.calls[1]![1]).not.toHaveProperty("modelSettings");
+  });
+
   it("falls back to the next helper and returns null when none answers", async () => {
     mocks.run
       .mockRejectedValueOnce(new Error("boom"))

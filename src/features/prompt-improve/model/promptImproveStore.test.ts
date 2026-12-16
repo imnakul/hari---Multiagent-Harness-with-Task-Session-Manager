@@ -74,6 +74,7 @@ describe("parsing stored values (L-252)", () => {
       autocomplete: true,
       replySuggestions: true,
       replySuggestionsHelper: null,
+      replySuggestionsEffort: "low",
     });
     expect(
       parsePromptImproveSettings({
@@ -114,6 +115,14 @@ describe("parsing stored values (L-252)", () => {
     });
   });
   it("round-trips through storage and returns a stable value", () => {
+    expect(
+      parsePromptImproveSettings({ replySuggestionsEffort: "xhigh" })
+        .replySuggestionsEffort,
+    ).toBe("xhigh");
+    expect(
+      parsePromptImproveSettings({ replySuggestionsEffort: "huge" })
+        .replySuggestionsEffort,
+    ).toBe("low");
     savePromptImproveSettings({ ...DEFAULT_PROMPT_IMPROVE, effort: "low" });
     expect(loadPromptImproveSettings().effort).toBe("low");
     expect(loadPromptImproveSettings()).toBe(loadPromptImproveSettings());

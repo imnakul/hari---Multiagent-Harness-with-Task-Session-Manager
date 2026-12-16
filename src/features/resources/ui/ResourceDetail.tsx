@@ -60,7 +60,12 @@ export function ResourceDetail({
   const [draft, setDraft] = useState(resource);
   const [tagText, setTagText] = useState(resource.tags.join(", "));
   const [comment, setComment] = useState("");
-  const [status, setStatus] = useState<"saved" | "saving" | "error">("saved");
+  // Fork (L-546): "idle" shows nothing; "Saved" shows only after a change and
+  // fades a moment later.
+  const [status, setStatus] = useState<"idle" | "saved" | "saving" | "error">(
+    "idle",
+  );
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [attached, setAttached] = useState<"added" | "kept" | null>(null);
@@ -76,10 +81,14 @@ export function ResourceDetail({
     setDraft(next);
     if (readOnly) return;
     if (timer.current) clearTimeout(timer.current);
+    if (savedTimer.current) clearTimeout(savedTimer.current);
     setStatus("saving");
     const run = (): void => {
       void saveResource(latest.current)
-        .then(() => setStatus("saved"))
+        .then(() => {
+          setStatus("saved");
+          savedTimer.current = setTimeout(() => setStatus("idle"), 1800);
+        })
         .catch(() => setStatus("error"));
     };
     if (now) run();
@@ -89,6 +98,7 @@ export function ResourceDetail({
   // Leaving with a pending change still saves it.
   useEffect(
     () => () => {
+      if (savedTimer.current) clearTimeout(savedTimer.current);
       if (timer.current) {
         clearTimeout(timer.current);
         if (!readOnly) void saveResource(latest.current).catch(() => undefined);
@@ -100,7 +110,9 @@ export function ResourceDetail({
   const cover = coverOf(draft);
   const files = draft.media;
   // Fork (L-546): a tall picture or video sits on the left, the fields on the
-  // right; a wide one stays on top.
+  // right; a wide one stays on top. A tall picture fills the left side's width
+  // at its own height, and that side scrolls on its own when it is taller
+  // (long page screenshots).
   const portrait = cover
     ? (portraitBySrc[cover.src] ?? PORTRAIT.get(cover.src) ?? false)
     : false;
@@ -149,7 +161,32 @@ export function ResourceDetail({
             : "flex max-h-[min(78vh,760px)] flex-col overflow-y-auto overscroll-contain"
         }
       >
-        {cover ? (
+        {cover && portrait && cover.kind === "image" ? (
+          // Its own scroll area with strict containment, so scrolling a long
+          // screenshot repaints only this side, not the glass panel.
+          <div className="w-[42%] shrink-0 overflow-y-auto overscroll-contain bg-content/5 [contain:strict]">
+            <button
+              type="button"
+              aria-label="Open the picture full size"
+              onClick={() => setLightbox(cover.src)}
+              className="flex min-h-full w-full flex-col"
+            >
+              <img
+                src={cover.src}
+                alt=""
+                decoding="async"
+                draggable={false}
+                onLoad={(event) =>
+                  measure(
+                    event.currentTarget.naturalWidth,
+                    event.currentTarget.naturalHeight,
+                  )
+                }
+                className="my-auto block h-auto w-full"
+              />
+            </button>
+          </div>
+        ) : cover ? (
           <button
             type="button"
             aria-label="Open the picture full size"
@@ -179,6 +216,7 @@ export function ResourceDetail({
               <img
                 src={cover.src}
                 alt=""
+                decoding="async"
                 onLoad={(event) =>
                   measure(
                     event.currentTarget.naturalWidth,
@@ -214,7 +252,9 @@ export function ResourceDetail({
               className="min-w-0 flex-1 bg-transparent text-[17px] font-semibold text-content outline-none [text-wrap:balance]"
             />
             <span
-              className="mt-1 shrink-0 text-[11px] text-content/40"
+              className={`mt-1 shrink-0 text-[11px] transition-opacity duration-200 ${
+                status === "error" ? "text-red-400" : "text-content/40"
+              } ${readOnly || status !== "idle" ? "opacity-100" : "opacity-0"}`}
               role="status"
               aria-live="polite"
             >
@@ -224,7 +264,9 @@ export function ResourceDetail({
                   ? "Saving…"
                   : status === "error"
                     ? "Not saved"
-                    : "Saved"}
+                    : status === "saved"
+                      ? "Saved"
+                      : ""}
             </span>
           </div>
           {readOnly && draft.url ? (
@@ -257,14 +299,17 @@ export function ResourceDetail({
                   persist(url ? { ...rest, url } : rest);
                 }}
                 placeholder="https://… where this came from"
-                className={`${FIELD} h-8`}
+                className={`${FIELD} h-9`}
               />
             </label>
             {/* Fork (L-546): a dropdown in place of a row of type pills. */}
             <div className="flex w-40 shrink-0 flex-col gap-1.5">
               <span className="text-[12px] text-content/55">Type</span>
+              {/* Transparent like the fields beside it; the default "field"
+                  look has a solid dark fill that shows as black on glass. */}
               <SearchableSelect
                 label="Type"
+                variant="transparent"
                 value={draft.type}
                 options={TYPE_OPTIONS}
                 searchable={false}

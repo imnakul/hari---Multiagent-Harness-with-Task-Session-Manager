@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Save to Hari",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Right-click a picture, video, selected text, link or page to save it to Resources in Hari.",
   "minimum_chrome_version": "116",
   "permissions": ["contextMenus", "scripting", "storage", "alarms"],
@@ -15,7 +15,7 @@
   "icons": { "32": "icons/icon-32.png", "128": "icons/icon-128.png" },
   "commands": {
     "save-page": {
-      "suggested_key": { "default": "Alt+Shift+S" },
+      "suggested_key": { "default": "Alt+Shift+H" },
       "description": "Save this page to Hari"
     }
   }

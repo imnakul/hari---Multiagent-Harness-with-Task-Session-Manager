@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type Ref } from "react";
+import { memo, useRef, useState, type ReactNode, type Ref } from "react";
 import {
   ChevronDown,
   Copy,
@@ -46,8 +46,11 @@ const PROVIDER_HARNESS: Record<string, HarnessId> = {
  * Fork (L-526): the closed row reads as a card — the name as its heading with
  * the marks of the providers that hold it at the right end, the description on
  * the line below. The type pill moved into the opened row, where it has space.
+ *
+ * Memoized (see `sameRow`): opening one row re-renders only that row, not the
+ * whole list, so the reveal starts on the next frame.
  */
-export function SkillRow({
+export const SkillRow = memo(function SkillRow({
   icon: Icon,
   name,
   description,
@@ -68,6 +71,7 @@ export function SkillRow({
   nameRef,
   eyeRef,
   onDragStart,
+  onWarm,
   onToggle,
   onPreview,
   onOpenFile,
@@ -102,6 +106,8 @@ export function SkillRow({
   nameRef: Ref<HTMLButtonElement>;
   eyeRef: Ref<HTMLButtonElement>;
   onDragStart: () => void;
+  /** The pointer or focus reached the row: load its places ahead of a click. */
+  onWarm: () => void;
   onToggle: () => void;
   onPreview: (from: "name" | "icon") => void;
   onOpenFile: () => void;
@@ -115,9 +121,22 @@ export function SkillRow({
 }): ReactNode {
   const typeButton = useRef<HTMLButtonElement>(null);
   const iconButton = useRef<HTMLButtonElement>(null);
+  // The description stays cut to one line with "…" until the box around it
+  // has finished folding, so closing doesn't snap the text first.
+  const [clamped, setClamped] = useState(!open);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setClamped(false);
+    else if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+      setClamped(true);
+  }
   return (
     <li
-      className={hidden ? "opacity-50" : ""}
+      // Rows off screen skip layout and paint, so the rows below an opening
+      // one move cheaply on every frame.
+      className={`[contain-intrinsic-size:auto_62px] [content-visibility:auto] ${hidden ? "opacity-50" : ""}`}
+      onPointerEnter={onWarm}
       draggable={draggable}
       onDragStart={(event) => {
         event.dataTransfer.setData("text/plain", name);
@@ -125,14 +144,16 @@ export function SkillRow({
         onDragStart();
       }}
     >
-      <div className="flex items-center gap-3 px-4 py-3">
+      {/* Top-aligned with a fixed offset, so the icon, eye and chevron sit where
+          they did closed (centred on two lines) when the description opens. */}
+      <div className="flex items-start gap-3 px-4 py-3">
         <button
           type="button"
           ref={iconButton}
           title={`Change the icon for ${name}`}
           aria-label={`Change the icon for ${name}`}
           onClick={() => iconButton.current && onPickIcon(iconButton.current)}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-content/55 transition-colors hover:bg-content/10 hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="mt-1.25 grid size-7 shrink-0 place-items-center rounded-md text-content/55 transition-colors hover:bg-content/10 hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -191,15 +212,32 @@ export function SkillRow({
               </span>
             </span>
           </div>
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-label={`${open ? "Close" : "Open"} the details for ${name}`}
-            onClick={onToggle}
-            className="mt-1 block w-full truncate rounded px-0.5 text-left text-[12px] leading-snug text-content/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          {/* Fork (L-525): open, the one line grows into the whole description
+              in place, so it isn't shown twice. Its box eases from one line to
+              its full height, in step with the reveal below. */}
+          <div
+            className={`mt-1 overflow-hidden text-[12px] leading-snug transition-[height] [interpolate-size:allow-keywords] motion-reduce:transition-none ${
+              open
+                ? "h-auto duration-240 ease-[cubic-bezier(0.2,0,0,1)]"
+                : "h-lh duration-180 ease-[cubic-bezier(0.4,0,1,1)]"
+            }`}
+            onTransitionEnd={(event) => {
+              if (event.target === event.currentTarget && !open) setClamped(true);
+            }}
           >
-            {description}
-          </button>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-label={`${open ? "Close" : "Open"} the details for ${name}`}
+              onClick={onToggle}
+              onFocus={onWarm}
+              className={`block w-full rounded px-0.5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
+                open ? "text-content/60 [text-wrap:pretty]" : "text-content/45"
+              } ${clamped ? "line-clamp-1" : ""}`}
+            >
+              {description}
+            </button>
+          </div>
         </div>
         <button
           type="button"
@@ -208,7 +246,7 @@ export function SkillRow({
           title="Preview skill"
           aria-expanded={previewOpen}
           onClick={() => onPreview("icon")}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-content/40 hover:bg-content/10 hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="mt-1.25 grid size-7 shrink-0 place-items-center rounded-md text-content/40 hover:bg-content/10 hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <Eye className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -217,7 +255,7 @@ export function SkillRow({
           aria-hidden="true"
           tabIndex={-1}
           onClick={onToggle}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-content/40 hover:bg-content/10 hover:text-content"
+          className="mt-1.25 grid size-7 shrink-0 place-items-center rounded-md text-content/40 hover:bg-content/10 hover:text-content"
         >
           <ChevronDown
             aria-hidden
@@ -228,11 +266,6 @@ export function SkillRow({
       </div>
       <RevealHeight open={open}>
         <div className="space-y-3 px-4 pb-4 pl-[2.75rem]">
-          {description ? (
-            <p className="text-[12px] leading-relaxed text-content/60">
-              {description}
-            </p>
-          ) : null}
           {/* Fork (L-545): type, file and every action on one line. */}
           <div className="flex items-center gap-2">
             <button
@@ -356,4 +389,25 @@ export function SkillRow({
       </RevealHeight>
     </li>
   );
+}, sameRow);
+
+/**
+ * Rows compare everything but their handlers. The page passes new closures on
+ * every render, but they only forward to the page's latest functions (see
+ * `live` in SkillsPage), so a kept one still does the right thing. A handler
+ * that comes or goes (`onTurnOff`, `onCopyToLibrary`) still re-renders.
+ */
+function sameRow(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): boolean {
+  const keys = Object.keys(after);
+  if (keys.length !== Object.keys(before).length) return false;
+  return keys.every((key) => {
+    const a = before[key];
+    const b = after[key];
+    if (typeof a === "function" || typeof b === "function")
+      return typeof a === typeof b;
+    return Object.is(a, b);
+  });
 }

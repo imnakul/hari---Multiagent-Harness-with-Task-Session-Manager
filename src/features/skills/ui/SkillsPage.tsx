@@ -396,8 +396,12 @@ export function SkillsPage({
     );
 
   /** Fork (L-524): reads where one skill lives, for the opened row. */
+  // Names being read right now, known before the next render (a focus and
+  // the click after it land in the same tick).
+  const placesReading = useRef(new Set<string>());
   const loadPlaces = useCallback(
     async (name: string): Promise<void> => {
+      placesReading.current.add(name);
       setPlacesBusy((current) => new Set(current).add(name));
       try {
         const found = await skillPlaces(cwd, name);
@@ -405,6 +409,7 @@ export function SkillsPage({
       } catch {
         // The row just shows no switches; the page error stays for actions.
       } finally {
+        placesReading.current.delete(name);
         setPlacesBusy((current) => {
           const next = new Set(current);
           next.delete(name);
@@ -651,6 +656,33 @@ export function SkillsPage({
       });
   };
 
+  /** Loads where a skill lives once, ahead of opening its row. */
+  const warmPlaces = (name: string): void => {
+    if (places[name] || placesReading.current.has(name)) return;
+    void loadPlaces(name);
+  };
+
+  const toggleRow = (skill: { path: string; name: string }): void => {
+    const opening = openRow !== skill.path;
+    setOpenRow(opening ? skill.path : null);
+    if (!opening) return;
+    // Already loaded (usually on hover): refresh after the reveal so the row
+    // doesn't change height while it grows.
+    if (places[skill.name]) setTimeout(() => void loadPlaces(skill.name), 300);
+    else if (!placesReading.current.has(skill.name)) void loadPlaces(skill.name);
+  };
+
+  // Rows are memoized and keep the handlers from their last render (SkillRow
+  // `sameRow`), so each handler calls the page's latest function through here.
+  const live = useRef({
+    onRowSync, onAskDelete, onProvider, onCopyToLibrary, onOpen, openFile,
+    onSetEnabled, warmPlaces, toggleRow,
+  });
+  live.current = {
+    onRowSync, onAskDelete, onProvider, onCopyToLibrary, onOpen, openFile,
+    onSetEnabled, warmPlaces, toggleRow,
+  };
+
   const row = (entry: Entry, key: string): ReactNode => {
     const { skill } = entry;
     const type = typeOf(skill);
@@ -677,25 +709,27 @@ export function SkillsPage({
         eyeRef={registerButton(`icon:${skill.path}`)}
         places={places[skill.name] ?? null}
         placesBusy={placesBusy.has(skill.name)}
-        onSync={() => onRowSync(skill.name)}
-        onDelete={() => onAskDelete(skill.name)}
-        onProvider={(provider, on) => onProvider(skill.name, provider, on)}
+        onSync={() => live.current.onRowSync(skill.name)}
+        onDelete={() => live.current.onAskDelete(skill.name)}
+        onProvider={(provider, on) =>
+          live.current.onProvider(skill.name, provider, on)
+        }
         onCopyToLibrary={
           places[skill.name]?.library === null &&
           (places[skill.name]?.project.length ?? 0) > 0
-            ? () => onCopyToLibrary(skill.name)
+            ? () => live.current.onCopyToLibrary(skill.name)
             : null
         }
         onDragStart={() => setOpenRow(null)}
-        onToggle={() => {
-          setOpenRow((current) => (current === skill.path ? null : skill.path));
-          if (openRow !== skill.path) void loadPlaces(skill.name);
-        }}
-        onPreview={(from) => onOpen(skill, from)}
-        onOpenFile={() => openFile(skill.path)}
+        onWarm={() => live.current.warmPlaces(skill.name)}
+        onToggle={() => live.current.toggleRow(skill)}
+        onPreview={(from) => live.current.onOpen(skill, from)}
+        onOpenFile={() => live.current.openFile(skill.path)}
         onPickType={(anchor) => setPicking({ name: skill.name, what: "type", anchor })}
         onPickIcon={(anchor) => setPicking({ name: skill.name, what: "icon", anchor })}
-        onTurnOff={entry.lock ? null : () => onSetEnabled(skill.name, false)}
+        onTurnOff={
+          entry.lock ? null : () => live.current.onSetEnabled(skill.name, false)
+        }
       />
     );
   };

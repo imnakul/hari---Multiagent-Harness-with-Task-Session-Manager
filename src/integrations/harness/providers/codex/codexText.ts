@@ -89,6 +89,8 @@ function pickTextEffort(
   if (requested && (options.length === 0 || options.includes(requested))) {
     return requested;
   }
+  // Extra high on a model without it: the nearest level, not the lowest.
+  if (requested === "xhigh" && options.includes("high")) return "high";
   if (options.includes("low")) return "low";
   if (options.includes("none")) return "none";
   if (setting?.value && options.includes(setting.value)) return setting.value;

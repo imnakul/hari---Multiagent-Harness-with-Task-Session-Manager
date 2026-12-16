@@ -69,6 +69,7 @@ export async function suggestReplies(input: {
   isAvailable?: (target: AiHelperTarget) => boolean;
   run?: Run;
 }): Promise<string[] | null> {
+  const effort = loadPromptImproveSettings().replySuggestionsEffort;
   const run: Run =
     input.run ??
     ((target, prompt, timeoutMs) =>
@@ -78,8 +79,8 @@ export async function suggestReplies(input: {
         timeoutMs,
         providerAccountId: target.accountId,
         model: target.model,
-        // Short answers: the least thinking the provider offers.
-        modelSettings: { effort: "low" },
+        // Short answers, so Low by default; Settings can change it (L-548).
+        ...(effort === "auto" ? {} : { modelSettings: { effort } }),
       }));
   const result = await runHelperPipeline({
     targets: input.targets ?? replySuggestionTargets(input.harness),

@@ -22,9 +22,21 @@ export type SessionMetadataAiSettings = {
   effort?: SessionAiEffort;
 };
 
-/** Effort levels every helper provider with an effort setting understands. */
-export const SESSION_AI_EFFORTS = ["low", "medium", "high"] as const;
+/**
+ * Effort levels for helper runs. Low to high work on every provider with an
+ * effort setting; xhigh (L-548) only where the model offers it: Claude's older
+ * models get max, Codex models without it get high, and the rest keep their
+ * own level.
+ */
+export const SESSION_AI_EFFORTS = ["low", "medium", "high", "xhigh"] as const;
 export type SessionAiEffort = (typeof SESSION_AI_EFFORTS)[number];
+
+export const SESSION_AI_EFFORT_LABEL: Record<SessionAiEffort, string> = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  xhigh: "Extra high",
+};
 
 export const DEFAULT_NOTES_INSTRUCTIONS = `Group points by thread of work: one feature, bug, screen or task per bold heading, with its kind in brackets, e.g. **Rubrics (open-ended)** or **KaTeX in question bank (bug fix)**.
 - Under each heading, short bullets, keywords first, no full sentences. Name the feature, screen, file or endpoint.

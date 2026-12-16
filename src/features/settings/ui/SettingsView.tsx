@@ -12,6 +12,7 @@ import { useSessionOverviewReturn } from "../../sessions/ui/useSessionMetadata";
 import {
   DEFAULT_NOTES_INSTRUCTIONS,
   SESSION_AI_EFFORTS,
+  SESSION_AI_EFFORT_LABEL,
   loadSessionMetadataAi,
   saveSessionMetadataAi,
   subscribeSessionMetadataAi,
@@ -2297,7 +2298,7 @@ function SessionMetadataAiGroup() {
             { value: "auto", label: "Automatic" },
             ...SESSION_AI_EFFORTS.map((effort) => ({
               value: effort,
-              label: effort[0]!.toUpperCase() + effort.slice(1),
+              label: SESSION_AI_EFFORT_LABEL[effort],
             })),
           ]}
           onChange={(value) => {
@@ -2488,7 +2489,7 @@ function PromptImproveGroup() {
       <Row
         id="prompt-improve-effort"
         label="Effort"
-        description="Automatic lets the provider decide. Low is fastest; providers without an effort setting ignore it."
+        description="Automatic lets the provider decide. Low is fastest; providers without an effort setting ignore it, and Extra high only applies where the model offers it."
       >
         <Segmented
           label="Improve prompt effort"
@@ -2497,7 +2498,7 @@ function PromptImproveGroup() {
             { value: "auto", label: "Automatic" },
             ...SESSION_AI_EFFORTS.map((effort) => ({
               value: effort,
-              label: effort[0]!.toUpperCase() + effort.slice(1),
+              label: SESSION_AI_EFFORT_LABEL[effort],
             })),
           ]}
           onChange={(value) => {
@@ -2606,6 +2607,31 @@ function PromptImproveGroup() {
           target={settings.replySuggestionsHelper}
           onChange={(replySuggestionsHelper) => update({ replySuggestionsHelper })}
         />
+      ) : null}
+      {settings.replySuggestions ? (
+        <Row
+          id="prompt-reply-suggestions-effort"
+          label="Suggestions effort"
+          description="Low is the default and the fastest; suggestions are short. Automatic lets the provider decide, and Extra high only applies where the model offers it."
+        >
+          <Segmented
+            label="Suggested replies effort"
+            value={settings.replySuggestionsEffort}
+            options={[
+              { value: "auto", label: "Automatic" },
+              ...SESSION_AI_EFFORTS.map((effort) => ({
+                value: effort,
+                label: SESSION_AI_EFFORT_LABEL[effort],
+              })),
+            ]}
+            onChange={(value) => {
+              const effort = SESSION_AI_EFFORTS.find(
+                (candidate) => candidate === value,
+              );
+              update({ replySuggestionsEffort: effort ?? "auto" });
+            }}
+          />
+        </Row>
       ) : null}
     </Group>
   );

@@ -35,6 +35,8 @@ export type PromptImproveSettings = {
   replySuggestions: boolean;
   /** The model that writes them; null uses Improve prompt's model. */
   replySuggestionsHelper: AiHelperTarget | null;
+  /** Their effort (L-548); "auto" lets the provider pick. */
+  replySuggestionsEffort: SessionAiEffort | "auto";
 };
 
 export type RuleState = "added" | "never";
@@ -95,6 +97,7 @@ export const DEFAULT_PROMPT_IMPROVE: PromptImproveSettings = {
   autocomplete: true,
   replySuggestions: true,
   replySuggestionsHelper: null,
+  replySuggestionsEffort: "low",
 };
 
 export const EMPTY_PROMPT_MEMORY: PromptMemory = {
@@ -176,6 +179,12 @@ function isEffort(value: unknown): value is SessionAiEffort {
   return SESSION_AI_EFFORTS.some((effort) => effort === value);
 }
 
+function parseSuggestionsEffort(
+  value: unknown,
+): PromptImproveSettings["replySuggestionsEffort"] {
+  return value === "auto" || isEffort(value) ? value : "low";
+}
+
 export function parsePromptImproveSettings(
   raw: unknown,
 ): PromptImproveSettings {
@@ -190,6 +199,7 @@ export function parsePromptImproveSettings(
     autocomplete: raw.autocomplete !== false,
     replySuggestions: raw.replySuggestions !== false,
     replySuggestionsHelper: parseAiHelperTarget(raw.replySuggestionsHelper),
+    replySuggestionsEffort: parseSuggestionsEffort(raw.replySuggestionsEffort),
     ...(isEffort(raw.effort) ? { effort: raw.effort } : {}),
   };
 }

@@ -44,6 +44,30 @@
       color: rgb(250 250 250); font-size: 12px;
     }
     select option { color: #111; }
+    /* Chrome 135+: style the open list too, so it is the card's dark glass
+       and not the system's black menu. Older Chrome keeps the native list. */
+    @supports (appearance: base-select) {
+      select, select::picker(select) { appearance: base-select; }
+      select { display: flex; align-items: center; cursor: pointer; }
+      select::picker-icon { color: rgb(250 250 250 / 0.5); font-size: 10px; transition: transform 150ms; }
+      select:open::picker-icon { transform: rotate(180deg); }
+      select::picker(select) {
+        margin-top: 4px; padding: 4px; border-radius: 10px;
+        border: 1px solid rgb(255 255 255 / 0.12); background: rgb(24 24 27 / 0.86);
+        backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
+        box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); color: rgb(250 250 250);
+        opacity: 0; transform: scale(0.97); transform-origin: top;
+        transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 150ms cubic-bezier(0.23, 1, 0.32, 1), display 150ms allow-discrete, overlay 150ms allow-discrete;
+      }
+      select:open::picker(select) { opacity: 1; transform: none; }
+      @starting-style { select:open::picker(select) { opacity: 0; transform: scale(0.97); } }
+      select option {
+        color: rgb(250 250 250 / 0.8); font-size: 12px; padding: 5px 8px; border-radius: 6px; cursor: pointer;
+      }
+      select option:hover, select option:focus-visible { background: rgb(255 255 255 / 0.08); color: rgb(250 250 250); outline: none; }
+      select option:checked { background: rgb(255 255 255 / 0.12); color: rgb(250 250 250); }
+      select option::checkmark { color: rgb(96 165 250); }
+    }
     input::placeholder { color: rgb(250 250 250 / 0.35); }
     .saved-note { margin-top: 6px; min-height: 16px; color: rgb(250 250 250 / 0.5); font-size: 11px; }
   `;

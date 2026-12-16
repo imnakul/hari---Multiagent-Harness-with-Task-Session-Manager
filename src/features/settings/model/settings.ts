@@ -812,6 +812,12 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     keywords: "suggested replies auto suggestions model ai helper provider",
   },
   {
+    id: "prompt-reply-suggestions-effort",
+    section: "chat",
+    label: "Suggestions effort",
+    keywords: "suggested replies suggestions effort reasoning thinking extra high xhigh low",
+  },
+  {
     id: "prompt-improve-learn",
     section: "chat",
     label: "Learn how I write",
