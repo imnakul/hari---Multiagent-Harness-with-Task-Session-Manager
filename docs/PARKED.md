@@ -95,12 +95,7 @@ terminal shows the CLI itself. Everything below follows from that.
   start. The conversation is on disk while the run lasts, so it is "deleted after",
   not "never saved". Claude may also keep shell snapshots, todos or file history
   elsewhere in the account folder: list them before promising privacy.
-- **Related gap (found while checking).** Structured Claude doesn't honour this either:
-  only isolated helper calls pass `--no-session-persistence` (`claudeProtocol.ts`,
-  `isolated`), so a private chat on Structured Claude still leaves Claude's own `.jsonl`
-  in the account folder. Cheap fix: pass the flag for ephemeral Structured chats too.
-  Check first that nothing resumes them after a process restart (the flag makes that
-  impossible).
+- **Related gap.** Structured Claude leaves a file too: see part 5.
 - **Value.** Low today: private chats are mostly background runs, which L-541 already
   switches to Structured. Revisit only if a visible private Interactive chat is wanted.
 
@@ -138,6 +133,19 @@ terminal shows the CLI itself. Everything below follows from that.
   the `internal` flag over, so the transcript hides it as Structured does.
 - **Test.** Interactive reconciliation tests: an internal turn sent by the app stays
   hidden after a reload; a turn the user types in the native terminal still shows.
+
+### 5. Structured Claude private chats still leave Claude's own file
+
+- **Found** 2026-12-16 while checking part 1. Parked: private chats aren't in use now.
+- **Why.** Only Hari's isolated helper calls (titles, summaries) pass
+  `--no-session-persistence` (`claudeProtocol.ts`, `isolated`). A private chat on
+  Structured Claude is a normal spawn (`claude.ts`, `buildClaudeSpawnArgs`), so Claude
+  saves its `.jsonl` in the account folder even though Hari never saves the chat.
+- **Fix.** Pass `--no-session-persistence` when `SendTurnInput.ephemeral` is set. It
+  works in print mode, which Structured uses. About a one-line change plus a protocol test.
+- **Check first.** With the flag, Claude can't resume that conversation, so a private
+  chat whose Claude process restarts mid-run (crash, settings change) loses its context.
+  Confirm private chats are short-lived and never resumed, or accept that loss.
 
 **Order and size.** Parts 2–4 together are Large (Rust, harness, transcript). Write a
 spec before building. The desktop check stays with the user: signed-in Windows, a run
