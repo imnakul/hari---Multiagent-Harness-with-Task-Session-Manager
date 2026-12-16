@@ -66,34 +66,80 @@ the user is still reading the reply.
 - **Test.** Use the debug inspector's helper traces to compare time to first token per
   provider, on the same prompt, before and after.
 
-## Interactive Claude as an orchestration lead
+## Interactive Claude: private chats and orchestration leads
 
-**Goal.** Lead an orchestration run from an Interactive Claude chat (the real `claude`
-CLI in a terminal), as Structured Claude can today. Checked 2026-12-16; Interactive
-refuses with "An orchestration lead can't run Interactive yet" (L-543).
+**Goal.** Let Interactive Claude (the real `claude` CLI that Hari runs in its own hidden
+terminal) do the two things that still need Structured: private chats and leading an
+orchestration run. Checked 2026-12-16. Since L-543 Interactive refuses each case with its
+own message instead of the old "needs native transcript storage".
 
-**Why it is refused, and what each part needs:**
+**Background.** Interactive Claude is not a separate window or terminal: Hari starts the
+CLI in a terminal it owns (`claude_interactive.rs`, a PTY), types each message into it,
+and rebuilds the chat from Claude's own saved conversation file
+(`<account>/projects/<project>/<id>.jsonl`). The user sees a normal Hari chat; Open native
+terminal shows the CLI itself. Everything below follows from that.
 
-1. **Control key.** A lead runs the `control` CLI with `MONOCODE_CONTROL_TOKEN`, which
-   `configure_child` (`control.rs`) adds only when Hari spawns the provider. Interactive
-   Claude starts in a terminal (`claude_interactive.rs`), which strips `CONTROL_ENV` and
-   adds only the app key (`app_env`, L-467). Fix: a `control_env` like `app_env`, and
-   restart the terminal with `--resume` when a run starts (model changes already resume
-   the same native session), or give the terminal a standing control key that is usable
-   only while its run is active (the L-467 pattern).
-2. **Run instructions.** Each lead turn gets a long `<monocode_orchestration>` block
-   appended (`orchestration.ts`, about 2,500 characters). In a terminal it would be typed
-   into every message. Fix: pass it once at launch with `--append-system-prompt-file`,
-   which Claude Code's CLI reference lists without a print-only note (verify on the
-   installed version).
-3. **Hidden worker-result turns.** Worker results reach the lead as internal app turns
-   (`block.internal`). Interactive's transcript is rebuilt from Claude's own JSONL, where
-   they would look like the user's messages. Fix: mark them internal when the L-82
-   submission ledger matches the sent turn to its native copy.
+### 1. Private chats (hidden chats that are never saved)
 
-**Not fixable:** private (ephemeral) chats. Claude Code saves every interactive
-conversation to disk; `--no-session-persistence` works only with `-p`, and
-`cleanupPeriodDays: 0` would also break Interactive's own transcript reading.
+- **What they are.** `Session.ephemeral`: chats that live only in memory and are never
+  listed, such as a Mono's habit runs. Hari never saves them; the provider is asked to
+  keep the conversation in memory only (`SendTurnInput.ephemeral`).
+- **Why Interactive can't.** Claude Code saves every interactive conversation to disk.
+  `--no-session-persistence` works only in print mode (`-p`), which is not the terminal
+  Interactive uses. The setting `cleanupPeriodDays: 0` turns saving off everywhere, which
+  would also break Interactive's own transcript reading and resume.
+- **Possible workaround.** Run the private chat Interactive anyway, then delete its
+  `.jsonl` (and any files Claude keeps beside it) when the run ends. Hari already knows
+  the file's path for each account (`claude_interactive.rs`, transcript path checks).
+- **Risks.** A crash or forced quit leaves the file behind: sweep leftovers on the next
+  start. The conversation is on disk while the run lasts, so it is "deleted after",
+  not "never saved". Claude may also keep shell snapshots, todos or file history
+  elsewhere in the account folder: list them before promising privacy.
+- **Related gap (found while checking).** Structured Claude doesn't honour this either:
+  only isolated helper calls pass `--no-session-persistence` (`claudeProtocol.ts`,
+  `isolated`), so a private chat on Structured Claude still leaves Claude's own `.jsonl`
+  in the account folder. Cheap fix: pass the flag for ephemeral Structured chats too.
+  Check first that nothing resumes them after a process restart (the flag makes that
+  impossible).
+- **Value.** Low today: private chats are mostly background runs, which L-541 already
+  switches to Structured. Revisit only if a visible private Interactive chat is wanted.
 
-**Size.** Large (Rust + harness + transcript). Spec before building; desktop check by the
-user (signed-in Windows, a run with two workers, worker results hidden, Stop and Resume).
+### 2. Orchestration lead: the control key
+
+- **Why.** A lead runs the `control` CLI with `MONOCODE_CONTROL_TOKEN`. `configure_child`
+  (`control.rs`) adds it only when Hari spawns the provider directly. Interactive Claude
+  is started in a terminal, which strips `CONTROL_ENV` and adds only the app key
+  (`app_env`, L-467).
+- **Fix.** Add `control_env` beside `app_env`. Either restart the terminal with
+  `--resume` when a run starts (model changes already resume the same native session),
+  or give the terminal a standing control key that is usable only while its run is
+  active, as L-467 does for the app key.
+- **Test.** Rust tests in the style of
+  `terminal_turns_use_the_app_only_while_the_mode_stays_on`: the key works only during
+  an active run and is closed when the run finishes, pauses or the window closes.
+
+### 3. Orchestration lead: the run instructions
+
+- **Why.** Every lead turn gets a long `<monocode_orchestration>` block appended
+  (`orchestration.ts`, about 2,500 characters). In a terminal it would be typed into
+  every message and fill the native transcript.
+- **Fix.** Pass it once at launch with `--append-system-prompt-file`. Claude Code's
+  current CLI reference lists `--append-system-prompt` without a print-only note; older
+  docs said print-only, so check it on the installed CLI first.
+- **Risk.** Instructions added at launch stay for the whole terminal: when the run
+  ends, restart with `--resume` without the file so later turns are ordinary chat.
+
+### 4. Orchestration lead: hidden worker-result turns
+
+- **Why.** Worker results reach the lead as internal app turns (`block.internal`, kept
+  hidden in `sessionStore.ts`). Interactive rebuilds the chat from Claude's own file,
+  where those turns look like messages the user typed.
+- **Fix.** When the L-82 submission ledger matches a sent turn to its native copy, carry
+  the `internal` flag over, so the transcript hides it as Structured does.
+- **Test.** Interactive reconciliation tests: an internal turn sent by the app stays
+  hidden after a reload; a turn the user types in the native terminal still shows.
+
+**Order and size.** Parts 2–4 together are Large (Rust, harness, transcript). Write a
+spec before building. The desktop check stays with the user: signed-in Windows, a run
+with two workers, worker results hidden, Stop and Resume. Part 1 is separate and
+optional.
