@@ -72,6 +72,23 @@ describe("parsing stored values (L-252)", () => {
       suggestRules: true,
       modeInstructions: { reframe: "", sharpen: "" },
       autocomplete: true,
+      replySuggestions: true,
+      replySuggestionsHelper: null,
+    });
+    expect(
+      parsePromptImproveSettings({
+        replySuggestions: false,
+        replySuggestionsHelper: {
+          provider: "opencode",
+          model: "opencode:hy4-flash-free",
+        },
+      }),
+    ).toMatchObject({
+      replySuggestions: false,
+      replySuggestionsHelper: {
+        provider: "opencode",
+        model: "opencode:hy4-flash-free",
+      },
     });
     const memory = parsePromptMemory({
       profile: "- short\n",

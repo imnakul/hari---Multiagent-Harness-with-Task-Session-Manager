@@ -167,6 +167,8 @@ import {
 } from "../../resources/ui/useResourceTokenMenu";
 import { PromptModeCards } from "../../prompt-improve/ui/PromptModeCards";
 import { usePromptAutocomplete } from "../../prompt-improve/ui/usePromptAutocomplete";
+import { ReplySuggestionList } from "../../prompt-improve/ui/ReplySuggestionList";
+import { useReplySuggestions } from "../../prompt-improve/ui/useReplySuggestions";
 import {
   promptModeShortcut,
   usePromptImprove,
@@ -1377,6 +1379,30 @@ export function Composer({
     onAttach: (list) => void attachResources(list),
     onBrowse: () => setResourcePanelOpen(true),
   });
+  // Fork (L-544): suggested replies after the agent's reply, in the same
+  // card as typing suggestions; pickers, rewrites and the agent's own
+  // question card win.
+  const suggestionsBlocked =
+    pickerOpen ||
+    mentionOpen ||
+    promptMenu.open ||
+    taskMenu.open ||
+    resourceMenu.open ||
+    resourcePanelOpen ||
+    promptImprove.running ||
+    promptImprove.peekText !== null;
+  const replySuggestions = useReplySuggestions({
+    available: !remote && !creatingSkill,
+    ...(sessionId ? { sessionId } : {}),
+    cwd,
+    harness,
+    blocks,
+    busy,
+    questionOpen: !!question || !!form,
+    text: draft,
+    blocked: suggestionsBlocked,
+    apply: (next) => applyInsertedText(next, next.length),
+  });
   // Fork (L-528): local ghost text and suggestions; pickers and rewrites win.
   const autocompleteFiles = useMemo(
     () => files.filter((file) => !file.isDir).map((file) => file.relative),
@@ -1386,15 +1412,7 @@ export function Composer({
     available: !remote && !creatingSkill,
     text: draft,
     caretAtEnd,
-    blocked:
-      pickerOpen ||
-      mentionOpen ||
-      promptMenu.open ||
-      taskMenu.open ||
-      resourceMenu.open ||
-      resourcePanelOpen ||
-      promptImprove.running ||
-      promptImprove.peekText !== null,
+    blocked: suggestionsBlocked || replySuggestions.visible,
     cwd,
     blocks,
     files: autocompleteFiles,
@@ -2089,6 +2107,8 @@ export function Composer({
       setResourcePanelOpen(true);
       return;
     }
+    // Suggested replies: Tab adds, Ctrl+Z takes back, Esc hides (L-544).
+    if (replySuggestions.onKeyDown(e)) return;
     // Tab takes a suggestion; Esc hides it (L-528).
     if (autocomplete.onKeyDown(e)) return;
     if (
@@ -2771,6 +2791,7 @@ export function Composer({
                     onAddToNotes: onSaveSelectionNote,
                   }}
                 />
+                <ReplySuggestionList state={replySuggestions} />
                 <AutocompleteList state={autocomplete} />
               </>
             )}

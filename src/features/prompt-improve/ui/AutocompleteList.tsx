@@ -6,9 +6,13 @@ import {
   Folder,
   MessageSquare,
 } from "../../../shared/ui/icons";
-import { SharedHoverHighlight } from "../../sessions/ui/SharedHoverHighlight";
 import type { SuggestionSource } from "../model/autocomplete";
 import { ShortcutChip } from "./PromptModeMenu";
+import {
+  SUGGESTION_ICON,
+  SUGGESTION_ROW,
+  SuggestionsCard,
+} from "./SuggestionsCard";
 import type { PromptAutocomplete } from "./usePromptAutocomplete";
 
 const SOURCE: Record<SuggestionSource, { icon: typeof Clock; label: string }> =
@@ -43,61 +47,48 @@ export function AutocompleteList({
   if (!state.listOpen) return null;
   const tail = typedTail(state.text);
   return (
-    <div
-      data-autocomplete-list
-      className="popover-open pointer-events-auto relative overflow-hidden rounded-lg border border-content/10 bg-content/5 backdrop-blur-xl [--popover-lift:4px] [transform-origin:0%_100%]"
+    <SuggestionsCard
+      title="Suggestions"
+      hint="Tab accepts · Alt+↑↓ to pick · Esc hides"
+      role="listbox"
+      label="Autocomplete suggestions"
     >
-      <SharedHoverHighlight />
-      <p className="px-3 pb-0.5 pt-2 text-[10px] font-medium uppercase tracking-wide text-content/40">
-        Suggestions
-        <span className="ml-1.5 normal-case tracking-normal text-content/30">
-          Tab accepts · Alt+↑↓ to pick · Esc hides
-        </span>
-      </p>
-      <div
-        role="listbox"
-        aria-label="Autocomplete suggestions"
-        className="px-1 pb-1"
-      >
-        {state.suggestions.map((suggestion, index) => {
-          const highlighted = index === state.active;
-          const { icon: Icon, label } = SOURCE[suggestion.source];
-          return (
-            <button
-              key={`${suggestion.source}-${suggestion.completion}`}
-              type="button"
-              role="option"
-              aria-selected={highlighted}
-              tabIndex={-1}
-              title={label}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => state.accept(index)}
-              className={`flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-[13px] transition-[background-color] duration-150 ${
-                highlighted ? "bg-content/10" : ""
-              }`}
+      {state.suggestions.map((suggestion, index) => {
+        const highlighted = index === state.active;
+        const { icon: Icon, label } = SOURCE[suggestion.source];
+        return (
+          <button
+            key={`${suggestion.source}-${suggestion.completion}`}
+            type="button"
+            role="option"
+            aria-selected={highlighted}
+            tabIndex={-1}
+            title={label}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => state.accept(index)}
+            className={`${SUGGESTION_ROW} ${highlighted ? "bg-content/10" : ""}`}
+          >
+            <Icon
+              aria-label={label}
+              className={SUGGESTION_ICON}
+              strokeWidth={1.7}
+            />
+            <span className="min-w-0 flex-1 truncate">
+              <span className="text-content/55">{tail}</span>
+              <span className="font-semibold text-content">
+                {suggestion.completion}
+              </span>
+            </span>
+            {/* Always laid out, so picking a row never changes its height. */}
+            <span
+              aria-hidden={!highlighted}
+              className={highlighted ? "" : "invisible"}
             >
-              <Icon
-                aria-label={label}
-                className="size-3.5 shrink-0 text-content/45"
-                strokeWidth={1.7}
-              />
-              <span className="min-w-0 flex-1 truncate">
-                <span className="text-content/55">{tail}</span>
-                <span className="font-semibold text-content">
-                  {suggestion.completion}
-                </span>
-              </span>
-              {/* Always laid out, so picking a row never changes its height. */}
-              <span
-                aria-hidden={!highlighted}
-                className={highlighted ? "" : "invisible"}
-              >
-                <ShortcutChip label="Tab" />
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+              <ShortcutChip label="Tab" />
+            </span>
+          </button>
+        );
+      })}
+    </SuggestionsCard>
   );
 }

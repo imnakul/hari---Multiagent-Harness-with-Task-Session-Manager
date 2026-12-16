@@ -2562,6 +2562,51 @@ function PromptImproveGroup() {
           onChange={(autocomplete) => update({ autocomplete })}
         />
       </Row>
+      <Row
+        id="prompt-reply-suggestions"
+        label="Suggested replies"
+        description="When an agent reply finishes, the box offers what you might send next: the questions it asked, as option pills, and its yes/no or next steps at once, then 3–4 messages an AI helper writes from your last message and the reply. Click to add (pick several); nothing is sent until Enter. Each finished reply in an open chat costs one short helper call."
+      >
+        <Toggle
+          label="Suggested replies"
+          on={settings.replySuggestions}
+          onChange={(replySuggestions) => update({ replySuggestions })}
+        />
+      </Row>
+      {settings.replySuggestions ? (
+        <Row
+          id="prompt-reply-suggestions-model"
+          label="Suggested replies model"
+          description="A small, fast model is enough. Antigravity and OpenCode start warming up while the reply streams, so their suggestions arrive sooner."
+        >
+          <Segmented
+            label="Suggested replies model"
+            value={settings.replySuggestionsHelper ? "custom" : "same"}
+            options={[
+              { value: "same", label: "Same as Improve prompt" },
+              { value: "custom", label: "Choose a model" },
+            ]}
+            onChange={(value) =>
+              update({
+                replySuggestionsHelper:
+                  value === "custom"
+                    ? (settings.replySuggestionsHelper ?? {
+                        provider: AI_HELPER_PROVIDERS[0],
+                      })
+                    : null,
+              })
+            }
+          />
+        </Row>
+      ) : null}
+      {settings.replySuggestions && settings.replySuggestionsHelper ? (
+        <AiHelperTargetEditor
+          id="prompt-reply-suggestions-target"
+          label="Suggestions model"
+          target={settings.replySuggestionsHelper}
+          onChange={(replySuggestionsHelper) => update({ replySuggestionsHelper })}
+        />
+      ) : null}
     </Group>
   );
 }

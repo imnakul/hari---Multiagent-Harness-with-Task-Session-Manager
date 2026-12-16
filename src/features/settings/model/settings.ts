@@ -794,6 +794,18 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     keywords: "autocomplete ghost text suggestions tab complete typing history",
   },
   {
+    id: "prompt-reply-suggestions",
+    section: "chat",
+    label: "Suggested replies",
+    keywords: "suggested replies auto suggestions next message chips reply options go with your picks",
+  },
+  {
+    id: "prompt-reply-suggestions-model",
+    section: "chat",
+    label: "Suggested replies model",
+    keywords: "suggested replies auto suggestions model ai helper provider",
+  },
+  {
     id: "prompt-improve-learn",
     section: "chat",
     label: "Learn how I write",

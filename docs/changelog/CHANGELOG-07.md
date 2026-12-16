@@ -2,6 +2,14 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-16 05:00 IST — Suggested replies after an agent reply (L-544)
+- Type: feature
+- Why: replies often end with choices ("1A, 2B… or go with your picks") or a yes/no; answering meant typing it out after reading.
+- What: when a reply finishes, the empty composer's Suggestions card shows the reply's questions as option pills and its yes/no, quoted reply or next steps at once, then 3–4 messages from one short helper call (last message + reply, tools off). Picks add up in the composer ("1A 2B", then messages), the picked row dissolves, Ctrl+Z takes one back, Esc hides; nothing is sent until Enter. Settings → Improve prompt: Suggested replies and its model. The card shell is now shared with typing suggestions.
+- Decision: [DECISIONS.md](docs/DECISIONS.md) "Suggested replies" and "One warm agy acp" (2026-12-16). Spec: [reply-suggestions-plan.md](docs/specs/reply-suggestions-plan.md)
+- Files: [replySuggestions.ts](src/features/prompt-improve/model/replySuggestions.ts), [replySuggestHelper.ts](src/integrations/harness/core/replySuggestHelper.ts), [useReplySuggestions.ts](src/features/prompt-improve/ui/useReplySuggestions.ts), [ReplySuggestionList.tsx](src/features/prompt-improve/ui/ReplySuggestionList.tsx), [SuggestionsCard.tsx](src/features/prompt-improve/ui/SuggestionsCard.tsx), [AutocompleteList.tsx](src/features/prompt-improve/ui/AutocompleteList.tsx), [Composer.tsx](src/features/sessions/ui/Composer.tsx), [promptImproveStore.ts](src/features/prompt-improve/model/promptImproveStore.ts), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [settings.ts](src/features/settings/model/settings.ts)
+- Verified: tsc clean; vitest on prompt-improve, harness core, sessions and settings pass (the known `appearance` settings failure stays). Desktop check left to the user.
+
 ## 2026-12-16 04:10 IST — Operator picks the account and Interactive Claude for new chats (L-543)
 - Type: feature + fix
 - Why: an Operator chat could start Claude chats only on the project's selected account, and only Interactive when the new chat used the same model; Continue still forced Structured when Operator was on, although Operator works in Interactive since L-467; the "needs native transcript storage" refusal didn't say what was wrong.

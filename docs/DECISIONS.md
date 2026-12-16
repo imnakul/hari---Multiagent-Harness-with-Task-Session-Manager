@@ -4,6 +4,33 @@ Real tradeoffs we discussed and settled, newest first. Obvious choices are not r
 Each entry names what was chosen, why, and what was rejected. Link an entry from the
 changelog (`Decision:` line) when a change follows from it.
 
+## 2026-12-16 — Suggested replies: reply chips first, one stateless helper call (L-544)
+
+- Chose: after a reply finishes, show chips read from the reply itself at once (questions
+  with option pills, "go with your picks", a quoted reply, yes / not yet, next steps), then
+  3–4 messages from one helper call that sees only the last user message and the reply.
+  Picking fills the composer, several picks add up ("1A 2B" on one line, messages below),
+  and nothing is sent until Enter.
+- Why: the reply's own options cost nothing and are ready instantly; one short stateless
+  call is simpler than a running thread, and a thread would not be faster because starting
+  the CLI is the slow part (L-542 warms Antigravity and OpenCode instead).
+- Rejected:
+  - A small running thread per chat: grows, needs cleanup, no speed gain.
+  - Sending a chip at once: a misclick would send a message the owner didn't mean.
+  - AI-only chips: every chip would wait for the helper.
+- Still open: the phone (Hari) and faster Claude helpers (docs/PARKED.md).
+
+## 2026-12-16 — One warm `agy acp` for AI helpers, a fresh session per call (L-542)
+
+- Chose: one long-lived `agy acp` in the empty helper folder for every helper call, each
+  call in its own session that is closed afterwards; stopped after 10 idle minutes.
+- Why: helper calls spent most of their time starting the CLI. This is not the shared
+  runtime removed in L-244: chats still get their own process, every helper session is
+  closed, no MCP servers start, and all sessions share one empty folder, so agy's known
+  workspace leak across sessions (antigravity-cli#2302) has nothing to leak.
+- Rejected: keeping one process per call (slow); one shared process for chats too (the
+  L-244 problems).
+
 ## 2026-12-15 — Resources live in plain files and sync with git (L-529, L-531)
 
 - Chose: one folder per item (`items/<id>/item.json`, `notes.md`, media) in a folder the owner

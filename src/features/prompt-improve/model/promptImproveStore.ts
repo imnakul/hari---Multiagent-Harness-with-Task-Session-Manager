@@ -31,6 +31,10 @@ export type PromptImproveSettings = {
   modeInstructions: Record<LessonMode, string>;
   /** Ghost text and suggestions while typing (L-528). */
   autocomplete: boolean;
+  /** Next-message suggestions after an agent reply finishes (L-544). */
+  replySuggestions: boolean;
+  /** The model that writes them; null uses Improve prompt's model. */
+  replySuggestionsHelper: AiHelperTarget | null;
 };
 
 export type RuleState = "added" | "never";
@@ -89,6 +93,8 @@ export const DEFAULT_PROMPT_IMPROVE: PromptImproveSettings = {
   suggestRules: true,
   modeInstructions: { reframe: "", sharpen: "" },
   autocomplete: true,
+  replySuggestions: true,
+  replySuggestionsHelper: null,
 };
 
 export const EMPTY_PROMPT_MEMORY: PromptMemory = {
@@ -182,6 +188,8 @@ export function parsePromptImproveSettings(
     suggestRules: raw.suggestRules !== false,
     modeInstructions: parseModeInstructions(raw.modeInstructions),
     autocomplete: raw.autocomplete !== false,
+    replySuggestions: raw.replySuggestions !== false,
+    replySuggestionsHelper: parseAiHelperTarget(raw.replySuggestionsHelper),
     ...(isEffort(raw.effort) ? { effort: raw.effort } : {}),
   };
 }
