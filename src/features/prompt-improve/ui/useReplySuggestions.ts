@@ -27,6 +27,26 @@ import {
   type ReplySuggestion,
 } from "../model/replySuggestions";
 
+/** Folded to its title line (L-549); remembered on this device. */
+const COLLAPSED_KEY = "monocode.replySuggestionsCollapsed";
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeCollapsed(collapsed: boolean): void {
+  try {
+    if (collapsed) localStorage.setItem(COLLAPSED_KEY, "1");
+    else localStorage.removeItem(COLLAPSED_KEY);
+  } catch {
+    // Storage off: the fold lasts until the app restarts.
+  }
+}
+
 /** How long a picked row dissolves before it leaves the list. */
 export const DISSOLVE_MS = 200;
 
@@ -108,11 +128,17 @@ export type ReplySuggestions = {
   leaving: ReadonlySet<string>;
   /** The AI is still writing its suggestions. */
   loading: boolean;
+  /** Folded to the title line so the chat behind shows (L-549). */
+  collapsed: boolean;
+  toggleCollapsed: () => void;
   active: number;
   isPicked: (pick: string) => boolean;
   pickMessage: (text: string) => void;
   pickOption: (question: ReplyQuestion, letter: string) => void;
-  /** Routes Tab, Escape, Alt+Up/Down and Ctrl+Z; true when it used the key. */
+  /**
+   * Routes Tab, Escape, Alt+Up/Down and Ctrl+Z; true when it used the key.
+   * Folded, Tab is left alone and Alt+Up/Down unfolds.
+   */
   onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => boolean;
 };
 
@@ -192,6 +218,13 @@ export function useReplySuggestions(options: {
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
   const [dismissedFor, setDismissedFor] = useState<string | null>(null);
   const [active, setActive] = useState(0);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const toggleCollapsed = useCallback((): void => {
+    setCollapsed((current) => {
+      writeCollapsed(!current);
+      return !current;
+    });
+  }, []);
 
   // A new reply starts with nothing picked.
   useEffect(() => {
@@ -294,6 +327,19 @@ export function useReplySuggestions(options: {
         return true;
       }
       if (items.length === 0) return false;
+      if (collapsed) {
+        if (
+          event.altKey &&
+          plain &&
+          (event.key === "ArrowDown" || event.key === "ArrowUp")
+        ) {
+          event.preventDefault();
+          setCollapsed(false);
+          writeCollapsed(false);
+          return true;
+        }
+        if (event.key !== "Escape" || event.altKey) return false;
+      }
       if (event.key === "Tab" && plain && !event.altKey) {
         event.preventDefault();
         accept();
@@ -316,7 +362,7 @@ export function useReplySuggestions(options: {
       }
       return false;
     },
-    [accept, applyPicks, items.length, picks, replyId, visible],
+    [accept, applyPicks, collapsed, items.length, picks, replyId, visible],
   );
 
   const isPicked = useCallback(
@@ -329,6 +375,8 @@ export function useReplySuggestions(options: {
     items,
     leaving,
     loading,
+    collapsed,
+    toggleCollapsed,
     active: Math.min(active, Math.max(0, items.length - 1)),
     isPicked,
     pickMessage,

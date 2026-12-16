@@ -100,8 +100,11 @@ export function ReplySuggestionList({
     <SuggestionsCard
       title="Suggested replies"
       hint="Click to add · Tab adds · Alt+↑↓ to pick · Ctrl+Z takes back · Esc hides"
+      collapsedHint={`${state.items.length || "…"} ready · click or Alt+↑ to show`}
       role="group"
       label="Suggested replies"
+      collapsed={state.collapsed}
+      onToggle={state.toggleCollapsed}
     >
       {state.items.map((item, index) => {
         const highlighted = index === state.active;

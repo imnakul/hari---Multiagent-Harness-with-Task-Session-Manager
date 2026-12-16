@@ -212,6 +212,31 @@ describe("useReplySuggestions (L-544)", () => {
     expect(hook.visible).toBe(false);
   });
 
+  it("folds to its title line, remembers it, and unfolds with Alt+Up (L-549)", async () => {
+    mocks.suggest.mockResolvedValue([]);
+    await act(async () => root.render(createElement(Probe)));
+    await startAndFinishTurn();
+    const toggle = () =>
+      container.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    await act(async () => toggle().click());
+    expect(hook.collapsed).toBe(true);
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(toggle().textContent).toContain("click or Alt+↑ to show");
+    expect(localStorage.getItem("monocode.replySuggestionsCollapsed")).toBe("1");
+    // Folded, Tab is the composer's again.
+    let used = true;
+    await act(async () => void (used = hook.onKeyDown(key("Tab"))));
+    expect(used).toBe(false);
+    expect(text).toBe("");
+    await act(
+      async () => void (used = hook.onKeyDown(key("ArrowUp", { altKey: true }))),
+    );
+    expect(used).toBe(true);
+    expect(hook.collapsed).toBe(false);
+    expect(localStorage.getItem("monocode.replySuggestionsCollapsed")).toBeNull();
+  });
+
   it("asks the AI only when a reply finishes here, not for an old chat", async () => {
     props = { busy: false, blocks: finished(), question: false };
     await act(async () => root.render(createElement(Probe)));

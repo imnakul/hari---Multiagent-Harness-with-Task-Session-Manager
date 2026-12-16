@@ -2,6 +2,14 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-16 13:18 IST — Suggested replies card folds to one line (L-549)
+- Type: UI improvement
+- Why: the open card covers the end of the agent's reply, and the only ways to read it were Esc (which throws the suggestions away) or picking some first.
+- What: the card's title line is now a fold button with a chevron. Folded, only that line shows, with the count ("4 ready · click or Alt+↑ to show"); the rows fold away with the shared height reveal (RevealHeight). The fold is remembered on this device. Folded, Tab is left to the composer and Alt+↑/↓ unfolds; Esc and Ctrl+Z work as before. Typing suggestions (same card) are unchanged.
+- Files: [SuggestionsCard.tsx](src/features/prompt-improve/ui/SuggestionsCard.tsx), [ReplySuggestionList.tsx](src/features/prompt-improve/ui/ReplySuggestionList.tsx), [useReplySuggestions.ts](src/features/prompt-improve/ui/useReplySuggestions.ts), [useReplySuggestions.test.ts](src/features/prompt-improve/ui/useReplySuggestions.test.ts)
+- Verified: tsc clean; vitest prompt-improve and Composer (265) pass. Desktop check left to the user.
+- Commit: not committed
+
 ## 2026-12-16 12:28 IST — Extra high effort for AI helpers; Suggested replies get an effort picker (L-548)
 - Type: feature
 - Why: Suggested replies always ran at Low with no way to change it, and the Effort switches stopped at High although Claude and Codex offer Extra high.
