@@ -746,6 +746,12 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     keywords: "resources clipboard shortcut hotkey ctrl alt l capture save",
   },
   {
+    id: "resources-extension",
+    section: "resources",
+    label: "Chrome extension",
+    keywords: "resources chrome browser extension save to hari right click pair code load unpacked",
+  },
+  {
     id: "resources-analysis",
     section: "resources",
     label: "AI analysis",

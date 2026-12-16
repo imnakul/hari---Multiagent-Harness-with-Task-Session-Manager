@@ -33,7 +33,8 @@ export type ResourceSource =
   | "prompts"
   | "glossary"
   | "bookmarks"
-  | "agent";
+  | "agent"
+  | "extension";
 
 export type ResourceComment = { id: string; text: string; at: number };
 
@@ -160,6 +161,7 @@ export const SOURCE_LABELS: Record<ResourceSource, string> = {
   glossary: "Glossary",
   bookmarks: "Browser bookmarks",
   agent: "AI agent",
+  extension: "Chrome extension",
 };
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
@@ -687,4 +689,25 @@ export function formatBytes(bytes: number): string {
     unit += 1;
   }
   return `${value >= 10 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}
+
+/** Where a resource's own file lives, for copy and Open in folder (L-546). */
+export function resourceFilePath(resource: Resource): string | null {
+  const file = resource.cover ?? resource.media[0]?.file;
+  return resource.dir && file ? `${resource.dir}/${file}` : null;
+}
+
+/**
+ * What the card's copy button puts on the clipboard (fork, L-546): the file
+ * itself for pictures, video and files; else the link; else the text; else
+ * the same text an attachment carries.
+ */
+export function resourceCopyTarget(
+  resource: Resource,
+): { kind: "file"; path: string } | { kind: "text"; text: string } {
+  const path = resourceFilePath(resource);
+  if (path && (TYPE_META[resource.type].group === "visuals" || resource.type === "file"))
+    return { kind: "file", path };
+  const text = resource.url ?? resource.text?.trim();
+  return { kind: "text", text: text || resourceAttachmentText(resource) };
 }

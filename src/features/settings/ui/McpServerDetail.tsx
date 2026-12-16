@@ -142,6 +142,17 @@ export function McpServerDetail({
     .join(" · ");
 
   const others = OTHER_APPS.flatMap((provider) => providerRows(group, provider));
+  // Fork (L-545): the header switch covers every app copy that can be switched.
+  const switchable = [
+    ...COPY_TARGETS.flatMap((target) => providerRows(group, target)),
+    ...others,
+  ].filter((row) => !isReadOnly(row));
+  const allOn = switchable.length > 0 && switchable.every(shownOn);
+  const switching = switchable.some((row) => pending.has(mcpRowKey(row)));
+
+  function toggleAll(enabled: boolean): void {
+    for (const row of switchable) if (shownOn(row) !== enabled) toggle(row, enabled);
+  }
 
   function statusLine(row: McpLibraryRow, on: boolean): ReactElement {
     if (!on) return <span className="text-content/45">Off</span>;
@@ -248,20 +259,19 @@ export function McpServerDetail({
         />
         <SecondaryButton
           aria-label={`Edit ${group.name} in ${label}`}
-          title={row.configPath}
+          title={`Edit · ${row.configPath}`}
           onClick={() => onEdit(row)}
         >
           <Pencil className="size-3.5" />
-          Edit
         </SecondaryButton>
         <SecondaryButton
           danger
           disabled={busy !== null}
           aria-label={`Delete ${group.name} from ${label}`}
+          title={`Delete from ${label}`}
           onClick={() => onDelete(row)}
         >
           <Trash2 className="size-3.5" />
-          Delete
         </SecondaryButton>
         {errors[key] ? (
           <div role="alert" className="basis-full text-[11px] text-red-400">
@@ -325,10 +335,30 @@ export function McpServerDetail({
         </div>
         <SecondaryButton
           disabled={probe.kind === "probing"}
+          title={
+            source
+              ? `Start the server from ${MCP_PROVIDER_LABELS[source.provider]}'s config and list its tools`
+              : undefined
+          }
           onClick={() => void runProbe()}
         >
           {probe.kind === "probing" ? "Testing…" : "Test"}
         </SecondaryButton>
+        {switchable.length > 0 ? (
+          <div className="flex items-center gap-2" data-mcp-all={String(allOn)}>
+            <span aria-live="polite" className="grid size-3.5 place-items-center">
+              {switching ? (
+                <Loader aria-label="Saving" className="size-3.5 animate-spin text-content/55" />
+              ) : null}
+            </span>
+            <Toggle
+              label={`${allOn ? "Turn off" : "Turn on"} ${group.name} in every app`}
+              on={allOn}
+              disabled={switching}
+              onChange={toggleAll}
+            />
+          </div>
+        ) : null}
       </div>
       <div className="overflow-hidden rounded-xl border border-content/10 bg-content/3">
         {COPY_TARGETS.flatMap((target) => {

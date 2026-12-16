@@ -154,12 +154,14 @@ describe("Skills page rows, sorting and install", () => {
     expect(container.textContent).toContain(
       "C:/Users/test/.agents/skills/skill-0/SKILL.md",
     );
-    await click("Open file");
+    await click("Open skill-00's SKILL.md");
     expect(calls("open_path_with_default_app")).toEqual([
       { path: "C:/Users/test/.agents/skills/skill-0/SKILL.md" },
     ]);
     await click("Close the details for skill-00");
-    expect(container.querySelector("button[aria-label='Open file']")).toBeNull();
+    expect(
+      container.querySelector("button[aria-label=\"Open skill-00's SKILL.md\"]"),
+    ).toBeNull();
   });
 
   it("lists every skill on one scrolling page", async () => {

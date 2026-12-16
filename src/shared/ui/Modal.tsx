@@ -48,9 +48,11 @@ type Props = {
    * "composer": the floating Quick Composer's lighter glass (its tint, a light
    * scrim) for composer-like dialogs; "panel": the Share panel’s clear glass,
    * a blur with almost no fill, for a dialog that should read as a page over
-   * the wallpaper (fork L-526); "default" keeps the standard dialog fill.
+   * the wallpaper (fork L-526); "panelTint": the same blur with a light tint,
+   * so text stays readable over a bright picture behind it (fork L-546);
+   * "default" keeps the standard dialog fill.
    */
-  glass?: "default" | "composer" | "panel";
+  glass?: "default" | "composer" | "panel" | "panelTint";
   /**
    * Fork (L-526): centre the dialog over this element instead of the window.
    * A page that sits beside the sidebar needs it: the dialog is portalled to
@@ -150,7 +152,9 @@ export function ModalPanel({
               ? "modal-surface-composer"
               : glass === "panel"
                 ? "modal-surface-panel"
-                : "modal-surface bg-background-base dark:bg-background-base/55"
+                : glass === "panelTint"
+                  ? "modal-surface-panel-tint"
+                  : "modal-surface bg-background-base dark:bg-background-base/55"
           }
         />
         <div className="modal-panel relative z-[1] flex min-h-0 flex-1 flex-col">

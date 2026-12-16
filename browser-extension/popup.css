@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(rgb(24 24 27), rgb(250 250 250));
+  --muted: light-dark(rgb(24 24 27 / 0.6), rgb(250 250 250 / 0.6));
+  --line: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
+  --field: light-dark(rgb(0 0 0 / 0.04), rgb(255 255 255 / 0.06));
+  --accent: rgb(59 130 246);
+}
+* { box-sizing: border-box; }
+body {
+  width: 300px; margin: 0; padding: 12px;
+  background: light-dark(rgb(250 250 250), rgb(24 24 27)); color: var(--ink);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.row { display: flex; align-items: center; gap: 8px; }
+h1 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
+p { margin: 10px 0 0; color: var(--muted); }
+b { color: var(--ink); font-weight: 600; }
+kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; font: 11px ui-monospace, monospace; }
+.pill { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+.pill.ok { color: rgb(22 163 74); border-color: rgb(22 163 74 / 0.4); }
+.pill.warn { color: rgb(202 138 4); border-color: rgb(202 138 4 / 0.4); }
+form { margin-top: 10px; }
+input {
+  flex: 1; min-width: 0; height: 30px; padding: 0 8px; border-radius: 7px;
+  border: 1px solid var(--line); background: var(--field); color: var(--ink);
+  font: 15px ui-monospace, monospace; letter-spacing: 0.2em; outline: none;
+}
+input:focus-visible { border-color: var(--accent); }
+button {
+  height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--field); color: var(--ink); font: inherit; cursor: pointer;
+  transition: background-color 150ms, transform 150ms;
+}
+button:hover { background: light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.1)); }
+button:active { transform: scale(0.96); }
+button:focus-visible { outline: 1px solid var(--accent); }
+button:disabled { opacity: 0.4; cursor: default; }
+button.quiet { border-color: transparent; background: none; color: var(--muted); padding: 0 6px; }
+#queue { margin-top: 10px; justify-content: space-between; color: var(--muted); }
+.message { min-height: 0; margin: 8px 0 0; color: rgb(239 68 68); font-size: 12px; }
+.message:empty { display: none; }
+footer { margin-top: 8px; justify-content: flex-end; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

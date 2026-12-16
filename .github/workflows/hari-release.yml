@@ -172,13 +172,21 @@ jobs:
           fi
           export HARI_KEYSTORE_PATH="$RUNNER_TEMP/hari-release.keystore"
           echo "$HARI_KEYSTORE_BASE64" | base64 -d > "$HARI_KEYSTORE_PATH"
-          # Up to three tries, as a download can still fail; later tries reuse
-          # what the earlier ones built.
-          for try in 1 2 3; do
-            ./gradlew assembleRelease -PreactNativeArchitectures="$ANDROID_ABIS" && break
-            if [ "$try" = 3 ]; then rm -f "$HARI_KEYSTORE_PATH"; exit 1; fi
-            echo "APK build failed (try $try of 3); trying again in 30 s"
-            sleep 30
+          # Up to four tries, as a download can still fail; later tries reuse
+          # what the earlier ones built. 0.16.1-local2 failed when the Gradle
+          # plugin portal briefly couldn't serve foojay-resolver: Gradle then
+          # remembers the miss, so retries ask again (--refresh-dependencies)
+          # from a fresh daemon, and wait longer each time (60, 120, 240 s).
+          wait=60
+          for try in 1 2 3 4; do
+            refresh=""
+            if [ "$try" -gt 1 ]; then refresh="--refresh-dependencies"; fi
+            ./gradlew assembleRelease $refresh -PreactNativeArchitectures="$ANDROID_ABIS" && break
+            if [ "$try" = 4 ]; then rm -f "$HARI_KEYSTORE_PATH"; exit 1; fi
+            ./gradlew --stop || true
+            echo "APK build failed (try $try of 4); trying again in $wait s"
+            sleep "$wait"
+            wait=$((wait * 2))
           done
           rm -f "$HARI_KEYSTORE_PATH"
       - name: Stage APK

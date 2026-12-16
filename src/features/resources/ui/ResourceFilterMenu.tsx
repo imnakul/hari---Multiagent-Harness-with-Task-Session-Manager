@@ -57,6 +57,7 @@ const SOURCES: readonly ResourceSource[] = [
   "hotkey",
   "phone",
   "agent",
+  "extension",
 ];
 
 /** Filter beside search: exact types, tags, where it was saved from. */

@@ -3,6 +3,7 @@ import { openPathWithDefaultApp } from "../../../platform/tauri/fs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ImageLightbox } from "../../../shared/ui/ImageLightbox";
 import { Modal } from "../../../shared/ui/Modal";
+import { SearchableSelect } from "../../../shared/ui/SearchableSelect";
 import { ExternalLink, Paperclip, Trash2, X } from "../../../shared/ui/icons";
 import { attachOrKeep } from "../../sessions/model/attachToChat";
 import {
@@ -31,6 +32,14 @@ const FIELD =
 const BUTTON =
   "flex h-8 items-center gap-1.5 rounded-lg border border-content/15 px-3 text-[12px] text-content/80 outline-none transition-[background-color,transform] duration-150 hover:bg-content/10 hover:text-content focus-visible:ring-1 focus-visible:ring-accent active:scale-96 disabled:opacity-40";
 
+const TYPE_OPTIONS = RESOURCE_TYPES.map((type: ResourceType) => ({
+  value: type,
+  label: TYPE_META[type].label,
+}));
+
+/** Fork (L-546): each picture's shape, so reopening it lays out at once. */
+const PORTRAIT = new Map<string, boolean>();
+
 const DATE = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
   timeStyle: "short",
@@ -55,6 +64,9 @@ export function ResourceDetail({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [attached, setAttached] = useState<"added" | "kept" | null>(null);
+  const [portraitBySrc, setPortraitBySrc] = useState<Record<string, boolean>>(
+    {},
+  );
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(draft);
   latest.current = draft;
@@ -87,6 +99,19 @@ export function ResourceDetail({
 
   const cover = coverOf(draft);
   const files = draft.media;
+  // Fork (L-546): a tall picture or video sits on the left, the fields on the
+  // right; a wide one stays on top.
+  const portrait = cover
+    ? (portraitBySrc[cover.src] ?? PORTRAIT.get(cover.src) ?? false)
+    : false;
+  const measure = (width: number, height: number): void => {
+    if (!cover || !width || !height) return;
+    const tall = height > width * 1.15;
+    PORTRAIT.set(cover.src, tall);
+    setPortraitBySrc((map) =>
+      map[cover.src] === tall ? map : { ...map, [cover.src]: tall },
+    );
+  };
 
   const addComment = (): void => {
     const text = comment.trim();
@@ -113,35 +138,72 @@ export function ResourceDetail({
       onClose={onClose}
       size="lg"
       fitViewport
-      // Fork (L-529): the Share panel’s clear glass, like the skill preview.
-      glass="panel"
+      // Fork (L-529): the Share panel’s clear glass, like the skill preview;
+      // L-546 adds a tint so the text reads over a bright picture behind.
+      glass="panelTint"
     >
-      <div className="flex max-h-[min(78vh,760px)] flex-col overflow-y-auto overscroll-contain">
+      <div
+        className={
+          portrait
+            ? "flex h-[min(78vh,760px)] min-h-0"
+            : "flex max-h-[min(78vh,760px)] flex-col overflow-y-auto overscroll-contain"
+        }
+      >
         {cover ? (
           <button
             type="button"
             aria-label="Open the picture full size"
             onClick={() => cover.kind === "image" && setLightbox(cover.src)}
-            className="relative block w-full shrink-0 overflow-hidden bg-content/5"
+            className={`relative block shrink-0 overflow-hidden bg-content/5 ${
+              portrait ? "w-[42%]" : "w-full"
+            }`}
           >
             {cover.kind === "video" ? (
               <video
                 src={cover.src}
                 controls
                 playsInline
-                className="max-h-[340px] w-full object-contain"
+                onLoadedMetadata={(event) =>
+                  measure(
+                    event.currentTarget.videoWidth,
+                    event.currentTarget.videoHeight,
+                  )
+                }
+                className={
+                  portrait
+                    ? "size-full object-contain"
+                    : "max-h-[340px] w-full object-contain"
+                }
               />
             ) : (
               <img
                 src={cover.src}
                 alt=""
-                className="max-h-[340px] w-full object-contain"
+                onLoad={(event) =>
+                  measure(
+                    event.currentTarget.naturalWidth,
+                    event.currentTarget.naturalHeight,
+                  )
+                }
+                className={
+                  portrait
+                    ? "size-full object-contain"
+                    : "max-h-[340px] w-full object-contain"
+                }
               />
             )}
           </button>
         ) : null}
-        <div className="flex flex-col gap-4 p-4">
-          <div className="flex items-start gap-2">
+        <div
+          className={
+            portrait
+              ? "flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4"
+              : "flex flex-col gap-4 p-4"
+          }
+        >
+          <div
+            className={`flex items-start gap-2 ${!cover || portrait ? "pr-8" : ""}`}
+          >
             <input
               aria-label="Title"
               value={draft.title}
@@ -182,7 +244,8 @@ export function ResourceDetail({
           ) : null}
           {readOnly ? null : <ResourceAnalysisSection resource={draft} />}
           {readOnly ? null : (
-            <label className="flex flex-col gap-1.5">
+            <div className="flex items-end gap-2">
+            <label className="flex min-w-0 flex-1 flex-col gap-1.5">
               <span className="text-[12px] text-content/55">Source link</span>
               <input
                 type="url"
@@ -197,6 +260,20 @@ export function ResourceDetail({
                 className={`${FIELD} h-8`}
               />
             </label>
+            {/* Fork (L-546): a dropdown in place of a row of type pills. */}
+            <div className="flex w-40 shrink-0 flex-col gap-1.5">
+              <span className="text-[12px] text-content/55">Type</span>
+              <SearchableSelect
+                label="Type"
+                value={draft.type}
+                options={TYPE_OPTIONS}
+                searchable={false}
+                onChange={(value) =>
+                  persist({ ...draft, type: value as ResourceType }, true)
+                }
+              />
+            </div>
+            </div>
           )}
           {readOnly ? (
             <p className="rounded-lg border border-content/10 bg-content/5 px-3 py-2 text-[12px] text-content/60">
@@ -204,33 +281,6 @@ export function ResourceDetail({
               attach it to a chat.
             </p>
           ) : null}
-          {readOnly ? null : (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[12px] text-content/55">Type</span>
-              <div
-                role="radiogroup"
-                aria-label="Type"
-                className="flex flex-wrap gap-1.5"
-              >
-                {RESOURCE_TYPES.map((type: ResourceType) => (
-                  <button
-                    key={type}
-                    type="button"
-                    role="radio"
-                    aria-checked={draft.type === type}
-                    onClick={() => persist({ ...draft, type }, true)}
-                    className={`rounded-md border px-2 py-1 text-[12px] outline-none transition-[background-color,border-color,color] duration-150 focus-visible:ring-1 focus-visible:ring-accent ${
-                      draft.type === type
-                        ? "border-accent/50 bg-accent/15 text-content"
-                        : "border-content/10 bg-content/5 text-content/55 hover:text-content"
-                    }`}
-                  >
-                    {TYPE_META[type].label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           {draft.text !== undefined ||
           draft.type === "prompt" ||
           draft.type === "text" ? (

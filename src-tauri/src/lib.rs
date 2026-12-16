@@ -9,6 +9,7 @@ mod attachment_storage;
 mod automations;
 mod azure_devops;
 mod background_work;
+mod browser_link;
 mod browser_servers;
 mod browser_view;
 mod chat_background;
@@ -476,6 +477,7 @@ pub fn run() {
                 mobile_share::share_from_explorer(app.handle(), paths);
             }
             aside_link::init(app.handle())?;
+            browser_link::init(app.handle())?;
             reminders::init(app.handle());
             scheduled_prompts::init(app.handle());
             checkpoint::init(app.handle())?;
@@ -552,6 +554,15 @@ pub fn run() {
             aside_link::aside_link_resume,
             aside_link::aside_link_attachment,
             aside_link::aside_link_open_app,
+            browser_link::browser_link_status,
+            browser_link::browser_link_configure,
+            browser_link::browser_link_pair_code,
+            browser_link::browser_link_unpair,
+            browser_link::browser_link_attach,
+            browser_link::browser_link_detach,
+            browser_link::browser_link_reply,
+            browser_link::browser_link_install_extension,
+            browser_link::browser_link_open_extensions_page,
             mobile_access::mobile_status,
             mobile_access::mobile_configure,
             mobile_access::mobile_invite,

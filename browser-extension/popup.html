@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Save to Hari</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="row">
+      <img src="icons/icon-32.png" alt="" width="20" height="20" />
+      <h1>Save to Hari</h1>
+      <span id="status" class="pill" role="status">…</span>
+    </header>
+
+    <section id="pair" hidden>
+      <p>In Hari, open Settings → Resources → Chrome extension and click <b>Get a code</b>. Type it here.</p>
+      <form id="pair-form" class="row">
+        <label class="sr" for="code">Pairing code</label>
+        <input id="code" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6-digit code" />
+        <button type="submit">Pair</button>
+      </form>
+    </section>
+
+    <section id="ready" hidden>
+      <p>Right-click a picture, video, selected text, link or page and choose <b>Save … to Hari</b>. Or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> to save this page.</p>
+    </section>
+
+    <section id="queue" class="row" hidden>
+      <span id="queue-text"></span>
+      <button id="retry" type="button">Retry</button>
+    </section>
+
+    <p id="message" class="message" role="alert"></p>
+
+    <footer class="row">
+      <button id="unpair" type="button" class="quiet" hidden>Unpair</button>
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

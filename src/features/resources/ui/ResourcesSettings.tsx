@@ -27,6 +27,7 @@ import {
 import { applyCaptureShortcut } from "./useResourceCapture";
 import { getResourceState, useResources } from "../model/resourceStore";
 import { ResourceAnalysisSettings } from "./ResourceAnalysisSettings";
+import { BrowserExtensionSettings } from "./BrowserExtensionSettings";
 
 const BUTTON =
   "flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-content/15 px-2.5 text-[12px] text-content/80 outline-none transition-[background-color,transform] duration-150 hover:bg-content/10 hover:text-content focus-visible:ring-1 focus-visible:ring-accent active:scale-96 disabled:opacity-40";
@@ -308,6 +309,8 @@ export function ResourcesSettings(): ReactNode {
           />
         </Row>
       </Group>
+
+      <BrowserExtensionSettings />
 
       <ResourceAnalysisSettings />
     </div>

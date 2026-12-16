@@ -656,9 +656,11 @@ describe("Skills page redesign", () => {
     expect(calls("skill_places")).toEqual([
       { cwd: "D:/repo", name: "Project guide" },
     ]);
-    expect(container.textContent).toContain(
-      "Sync adds this skill to every provider",
-    );
+    expect(
+      container
+        .querySelector("button[aria-label='Sync Project guide to every provider']")
+        ?.getAttribute("title"),
+    ).toContain("including ones switched off");
     await click("Claude has Project guide");
     expect(calls("skill_provider_set")).toEqual([
       { name: "Project guide", provider: "claude", on: false },
@@ -713,7 +715,9 @@ describe("Skills page redesign", () => {
     });
     await render();
     await click("Open the details for Personal guide");
-    expect(container.textContent).toContain("Agents · Claude · Codex");
+    expect(
+      container.querySelector("[aria-label='On in Agents, Claude, Codex']"),
+    ).not.toBeNull();
     expect(container.textContent).toContain("Skills on: 3");
   });
 

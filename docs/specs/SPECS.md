@@ -17,6 +17,7 @@ Small tasks have no spec (see the tier table in `docs/WORKING-AGREEMENT.md`).
 
 | Created (IST) | Spec | Notes |
 |---|---|---|
+| 2026-12-16 10:20 | [Review — "Save to Hari" Chrome extension (L-547)](browser-extension-plan.md) | Right-click save from Chrome to Resources with page details; loopback link on 127.0.0.1:4519 with a one-time pairing code; unpacked install from a Settings button (Chrome blocks app installs). Chrome check manual. |
 | 2026-12-16 05:00 | [Review — Suggested replies after an agent reply (L-544)](reply-suggestions-plan.md) | After a reply finishes, the empty composer shows chips from the reply (option pills, go with your picks, yes / not yet, next steps) at once and 3–4 AI messages a few seconds later; pick several, nothing sent until Enter. Built; desktop check pending. |
 | 2026-12-16 00:05 | [Review — Resources AI analysis, `resources.*` actions, shortcuts, Skills Inactive tab (L-534 to L-538)](resources-analysis-plan.md) | Background AI write-up per item (1 of N, set times or when idle, saved in item.json), `/resources` in any chat or Aside, Save to Resources and Attach Resource in Keybindings, editable source link, Prompts tab without Saved prompts, Skills Inactive tab. |
 | 2026-12-15 22:30 | [Review — Resources library (L-529 to L-532)](resources-library-plan.md) | New Resources tab (files + git sync at set times), attach from the composer (`~` and a Resources panel), save from the Browser, chat replies, Ctrl+Alt+H and the phone. Built; desktop and phone checks pending. |

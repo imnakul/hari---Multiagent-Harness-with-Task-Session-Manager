@@ -28,6 +28,7 @@ import {
 } from "../model/resourceModel";
 import type { ResourceLayout } from "../model/resourceSettings";
 import { ResourceAnalysisMark } from "./ResourceAnalysisMark";
+import { ResourceCardActions } from "./ResourceCardActions";
 
 /**
  * Cards for the Resources page and the composer's picker (fork, L-529):
@@ -108,7 +109,8 @@ function Cover({
   fixed,
 }: {
   resource: Resource;
-  /** Grid: a fixed 16:10 box; masonry: the picture's own height. */
+  /** Grid: a fixed 16:10 box; masonry: the picture's own height (L-546:
+   * shown in full; only very long pictures stop at 56rem, from the top). */
   fixed: boolean;
 }): ReactNode {
   const cover = coverOf(resource);
@@ -116,7 +118,7 @@ function Cover({
   if (!cover || broken) return null;
   const sizing = fixed
     ? "aspect-[16/10] w-full object-cover"
-    : "block max-h-[420px] w-full object-cover";
+    : "block h-auto max-h-[56rem] w-full object-cover object-top";
   return (
     <div className="relative overflow-hidden rounded-t-[11px] bg-content/5 outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
       {cover.kind === "video" ? (
@@ -303,12 +305,13 @@ export function ResourceCard({
     const cover = coverOf(resource);
     const Icon = TYPE_ICON[resource.type];
     return (
+      <div className="group relative">
       <button
         type="button"
         aria-label={label}
         aria-pressed={pick ? selected : undefined}
         onClick={() => onActivate(resource)}
-        className={`group relative flex w-full min-w-0 items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-[background-color] duration-150 hover:bg-content/5 focus-visible:ring-1 focus-visible:ring-accent ${
+        className={`relative flex w-full min-w-0 items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition-[background-color] duration-150 hover:bg-content/5 focus-visible:ring-1 focus-visible:ring-accent ${
           selected ? "bg-accent/10" : ""
         }`}
       >
@@ -367,23 +370,40 @@ export function ResourceCard({
           </span>
         ) : null}
       </button>
+      {pick ? null : (
+        <ResourceCardActions
+          resource={resource}
+          className="absolute right-2 top-1/2 -translate-y-1/2"
+        />
+      )}
+      </div>
     );
   }
   return (
+    <div
+      className={`group relative min-w-0 ${layout === "masonry" ? "mb-3 break-inside-avoid" : "h-full"}`}
+    >
     <button
       type="button"
       aria-label={label}
       aria-pressed={pick ? selected : undefined}
       onClick={() => onActivate(resource)}
-      className={`group relative flex w-full min-w-0 flex-col overflow-hidden rounded-xl border bg-content/5 text-left outline-none backdrop-blur-xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-content/20 hover:bg-content/[0.07] focus-visible:ring-1 focus-visible:ring-accent active:scale-[0.98] ${
+      className={`relative flex w-full min-w-0 flex-col overflow-hidden rounded-xl border bg-content/5 text-left outline-none backdrop-blur-xl transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-content/20 hover:bg-content/[0.07] focus-visible:ring-1 focus-visible:ring-accent active:scale-[0.98] ${
         selected
           ? "border-accent/70 shadow-[0_0_0_1px_var(--color-accent)]"
           : "border-content/10"
-      } ${layout === "masonry" ? "mb-3 break-inside-avoid" : "h-full"}`}
+      } ${layout === "masonry" ? "" : "h-full"}`}
     >
       {pick ? <Tick on={selected} /> : null}
       <Cover resource={resource} fixed={layout === "grid"} />
       <Body resource={resource} compact={compact} />
     </button>
+    {pick ? null : (
+      <ResourceCardActions
+        resource={resource}
+        className="absolute right-2 top-2 z-10"
+      />
+    )}
+    </div>
   );
 }

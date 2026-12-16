@@ -13,6 +13,7 @@ import {
   normalizeUrl,
   parseResourceItem,
   resourceAttachmentText,
+  resourceCopyTarget,
   searchResources,
   tagCounts,
   titleFromText,
@@ -313,5 +314,26 @@ describe("AI analysis (L-534)", () => {
     ).toEqual(["b", "c"]);
     expect(isAnalysable(list[1]!)).toBe(true);
     expect(isAnalysable(list[3]!)).toBe(false);
+  });
+});
+
+describe("resourceCopyTarget (L-546)", () => {
+  const media = [{ file: "shot.png", bytes: 10, localOnly: false }];
+  it("copies the file for pictures and files", () => {
+    expect(
+      resourceCopyTarget(resource({ type: "image", dir: "D:/lib/a", media })),
+    ).toEqual({ kind: "file", path: "D:/lib/a/shot.png" });
+  });
+  it("copies the link for a website, even with a cover picture", () => {
+    expect(
+      resourceCopyTarget(
+        resource({ url: "https://example.com", dir: "D:/lib/a", media }),
+      ),
+    ).toEqual({ kind: "text", text: "https://example.com" });
+  });
+  it("copies the text of a prompt", () => {
+    expect(
+      resourceCopyTarget(resource({ type: "prompt", text: " Do it. " })),
+    ).toEqual({ kind: "text", text: "Do it." });
   });
 });

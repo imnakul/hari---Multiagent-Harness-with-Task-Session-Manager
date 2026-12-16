@@ -2,6 +2,23 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-16 10:20 IST — "Save to Hari" Chrome extension (L-547); Hari APK release retries
+- Type: feature + CI fix
+- Why: saving from the web meant copying a link into Hari and losing the picture, the page details and where a quote came from. The 0.16.1-local2 release failed: the Hari APK build couldn't download a Gradle plugin (`foojay-resolver-convention` 1.0.0) during a short plugin-portal outage, and the three quick retries failed on Gradle's cached miss
+- What: new `browser-extension/` (Manifest V3, plain JS): right-click menus for picture, video, selected text, link and page, plus Alt+Shift+S; fetches the file with the page's sign-in (blob: files read inside the page), reads og/twitter/meta details, icon and keywords; a glass card in the page offers Type and tags; offline saves queue and retry every minute. Desktop: `browser_link.rs` serves 127.0.0.1:4519 for extension origins only, one-time 6-digit pairing code (10 min, 5 tries), tokens in `browser-link.json`, files to a temp folder, the focused window saves through `browserSave.ts` and answers. Settings → Resources → Chrome extension: Load extension (writes the folder, opens chrome://extensions, shows and copies the path), pairing code with countdown, Unpair, on/off. New source "Chrome extension". Release workflow: the APK step now tries 4 times, with `--refresh-dependencies` and a stopped Gradle daemon after the first, waiting 60, 120 and 240 s
+- Spec: [browser-extension-plan.md](docs/specs/browser-extension-plan.md)
+- Files: [background.js](browser-extension/background.js), [toast.js](browser-extension/toast.js), [page.js](browser-extension/page.js), [popup.js](browser-extension/popup.js), [browser_link.rs](src-tauri/src/browser_link.rs), [lib.rs](src-tauri/src/lib.rs), [browserSave.ts](src/features/resources/model/browserSave.ts), [BrowserExtensionSettings.tsx](src/features/resources/ui/BrowserExtensionSettings.tsx), [useResourceCapture.ts](src/features/resources/ui/useResourceCapture.ts), [hari-release.yml](.github/workflows/hari-release.yml)
+- Verified: tsc clean; `cargo check`, `cargo fmt --check`, `cargo test --lib browser_link` (7) pass; vitest resources (59) and windowArgs pass; full vitest 8947 passed (one icon-catalog timeout under load, passes alone). Extension scripts pass `node --check`. Chrome and desktop checks left to the user
+- Commit: not committed
+
+## 2026-12-16 09:58 IST — Resources card actions and modal; MCP all-apps switch; skill row actions (L-545, L-546)
+- Type: feature + UI
+- Why: switching an MCP server off meant one toggle per app; the opened skill row repeated itself and spread its actions over two places; Resources had no quick copy or Open in folder, cropped long pictures, and the modal's text was hard to read over a white picture.
+- What: merged `feature/reply-suggestions` (L-542 – L-544, fast-forward). MCP detail: a switch beside Test for every app copy, spinner while saving, icon-only Edit and Delete, Test tooltip names the config it uses. Skills: actions (Open file, Sync, Copy to library, Turn off, Delete) on the type and path line; "Switch every provider off", the provider names line and the Sync note removed. Resources: hover Copy (turns into a tick) and Open in folder on cards and list rows; masonry shows pictures in full (capped at 56rem); modal tint (`panelTint`); tall media beside the fields; Type dropdown beside Source link.
+- Files: [McpServerDetail.tsx](src/features/settings/ui/McpServerDetail.tsx), [SkillRow.tsx](src/features/skills/ui/SkillRow.tsx), [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [icons.tsx](src/shared/ui/icons.tsx), [ResourceCardActions.tsx](src/features/resources/ui/ResourceCardActions.tsx), [ResourceCard.tsx](src/features/resources/ui/ResourceCard.tsx), [ResourceDetail.tsx](src/features/resources/ui/ResourceDetail.tsx), [resourceModel.ts](src/features/resources/model/resourceModel.ts), [Modal.tsx](src/shared/ui/Modal.tsx), [index.css](src/styles/index.css)
+- Verified: tsc clean; vitest on resources, skills, settings and shared/ui pass (755). Desktop check left to the user.
+- Commit: not committed
+
 ## 2026-12-16 05:00 IST — Suggested replies after an agent reply (L-544)
 - Type: feature
 - Why: replies often end with choices ("1A, 2B… or go with your picks") or a yes/no; answering meant typing it out after reading.

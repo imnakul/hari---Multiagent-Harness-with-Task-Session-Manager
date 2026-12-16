@@ -5,6 +5,7 @@ import {
   Eye,
   ExternalLink,
   Folder,
+  PowerOff,
   RefreshCw,
   Trash2,
 } from "../../../shared/ui/icons";
@@ -76,7 +77,6 @@ export function SkillRow({
   onSync,
   onDelete,
   onProvider,
-  onAllProviders,
   onCopyToLibrary,
 }: {
   icon: IconComponent;
@@ -111,7 +111,6 @@ export function SkillRow({
   onSync: () => void;
   onDelete: () => void;
   onProvider: (provider: string, on: boolean) => void;
-  onAllProviders: (on: boolean) => void;
   onCopyToLibrary: (() => void) | null;
 }): ReactNode {
   const typeButton = useRef<HTMLButtonElement>(null);
@@ -234,8 +233,8 @@ export function SkillRow({
               {description}
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[12px] text-content/45">Type</span>
+          {/* Fork (L-545): type, file and every action on one line. */}
+          <div className="flex items-center gap-2">
             <button
               type="button"
               ref={typeButton}
@@ -252,27 +251,64 @@ export function SkillRow({
             >
               {SKILL_TYPE_LABELS[type]}
             </button>
+            <p
+              className="min-w-0 flex-1 truncate font-mono text-[11px] text-content/40"
+              title={path}
+            >
+              {path}
+            </p>
+            <span className="flex shrink-0 items-center gap-1">
+              <SecondaryButton
+                aria-label={`Open ${name}'s SKILL.md`}
+                title="Open file"
+                onClick={onOpenFile}
+              >
+                <ExternalLink className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </SecondaryButton>
+              <SecondaryButton
+                aria-label={`Sync ${name} to every provider`}
+                title="Sync: add to every provider, including ones switched off below"
+                disabled={busy}
+                onClick={onSync}
+              >
+                <RefreshCw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </SecondaryButton>
+              {onCopyToLibrary ? (
+                <SecondaryButton
+                  aria-label={`Copy ${name} to your library`}
+                  title="Copy to library"
+                  disabled={busy}
+                  onClick={onCopyToLibrary}
+                >
+                  <Copy className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </SecondaryButton>
+              ) : null}
+              {onTurnOff ? (
+                <SecondaryButton
+                  aria-label={`Turn off ${name}`}
+                  title="Turn off everywhere (Turn on brings it back)"
+                  disabled={busy}
+                  onClick={onTurnOff}
+                >
+                  <PowerOff className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </SecondaryButton>
+              ) : null}
+              <SecondaryButton
+                danger
+                aria-label={`Delete ${name}`}
+                title="Delete"
+                disabled={busy}
+                onClick={onDelete}
+              >
+                <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </SecondaryButton>
+            </span>
           </div>
-          <p className="truncate font-mono text-[11px] text-content/40" title={path}>
-            {path}
-          </p>
           {open ? (
             <div className="overflow-hidden rounded-lg border border-content/10 bg-content/[0.03]">
-              <div className="flex items-center justify-between gap-4 border-b border-content/5 px-3 py-2">
-                <p className="text-[12px] font-medium text-content/70">
-                  In these providers
-                </p>
-                {places && places.slots.some((slot) => slot.on) ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onAllProviders(false)}
-                    className="shrink-0 rounded px-1 text-[12px] text-content/45 underline-offset-2 hover:text-content hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
-                  >
-                    Switch every provider off
-                  </button>
-                ) : null}
-              </div>
+              <p className="border-b border-content/5 px-3 py-2 text-[12px] font-medium text-content/70">
+                In these providers
+              </p>
               {placesBusy && !places ? (
                 <p className="px-3 py-2.5 text-[12px] text-content/40">Looking…</p>
               ) : null}
@@ -285,7 +321,7 @@ export function SkillRow({
               {(places?.slots ?? []).map((slot) => (
                 <div
                   key={slot.id}
-                  className="flex items-center gap-4 border-b border-content/5 px-3 py-2.5"
+                  className="flex items-center gap-4 border-b border-content/5 px-3 py-2.5 last:border-b-0"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="text-[13px] font-medium text-content">
@@ -307,58 +343,15 @@ export function SkillRow({
                 </div>
               ))}
               {places && places.project.length > 0 ? (
-                <p className="border-b border-content/5 px-3 py-2.5 text-[12px] text-content/45">
+                <p className="border-b border-content/5 px-3 py-2.5 text-[12px] text-content/45 last:border-b-0">
                   {places.project.length === 1
                     ? "1 copy"
                     : `${places.project.length} copies`}{" "}
                   in this project, which sync never touches.
                 </p>
               ) : null}
-              <p className="px-3 py-2 text-[12px] text-content/40">
-                Sync adds this skill to every provider, including ones switched off
-                here.
-              </p>
             </div>
           ) : null}
-          <div className="flex flex-wrap items-center gap-2">
-            <SecondaryButton onClick={onOpenFile}>
-              <ExternalLink className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-              Open file
-            </SecondaryButton>
-            <SecondaryButton
-              aria-label={`Sync ${name} to every provider`}
-              disabled={busy}
-              onClick={onSync}
-            >
-              <RefreshCw className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-              Sync
-            </SecondaryButton>
-            {onCopyToLibrary ? (
-              <SecondaryButton disabled={busy} onClick={onCopyToLibrary}>
-                <Copy className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                Copy to library
-              </SecondaryButton>
-            ) : null}
-            {onTurnOff ? (
-              <SecondaryButton disabled={busy} onClick={onTurnOff}>
-                Turn off
-              </SecondaryButton>
-            ) : null}
-            <span className="truncate text-[12px] text-content/40">
-              {providers.join(" · ")}
-            </span>
-            <span className="ml-auto">
-              <SecondaryButton
-                danger
-                aria-label={`Delete ${name}`}
-                disabled={busy}
-                onClick={onDelete}
-              >
-                <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
-                Delete
-              </SecondaryButton>
-            </span>
-          </div>
         </div>
       </RevealHeight>
     </li>

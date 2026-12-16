@@ -458,30 +458,6 @@ export function SkillsPage({
       });
   };
 
-  /** Switches every provider off at once; the library keeps the skill. */
-  const onAllProviders = (name: string, on: boolean): void => {
-    const slots = places[name]?.slots ?? [];
-    const todo = slots.filter((slot) => slot.on !== on);
-    if (todo.length === 0) return;
-    setBusy(true);
-    setActionError(null);
-    setNotice(null);
-    void (async () => {
-      for (const slot of todo) await setSkillProvider(name, slot.id, on);
-      setNotice(
-        on
-          ? `${name} is in every provider again.`
-          : `${name} is off in every provider. Your library still has it.`,
-      );
-      await loadPlaces(name);
-    })()
-      .catch((err: unknown) => setActionError(errorText(err)))
-      .finally(() => {
-        setBusy(false);
-        rescan();
-      });
-  };
-
   /** Takes a project-only skill into the library so Sync can reach it. */
   const onCopyToLibrary = (name: string): void => {
     setBusy(true);
@@ -704,7 +680,6 @@ export function SkillsPage({
         onSync={() => onRowSync(skill.name)}
         onDelete={() => onAskDelete(skill.name)}
         onProvider={(provider, on) => onProvider(skill.name, provider, on)}
-        onAllProviders={(on) => onAllProviders(skill.name, on)}
         onCopyToLibrary={
           places[skill.name]?.library === null &&
           (places[skill.name]?.project.length ?? 0) > 0

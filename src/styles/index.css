@@ -5174,6 +5174,17 @@ html.theme-light .modal-surface-panel {
   background: color-mix(in srgb, var(--color-background-base) 72%, transparent);
 }
 
+/* Fork (L-546): the Resource modal keeps the panel's blur but adds a tint, so
+   its text stays readable when a white picture sits behind it. A flat fill:
+   no extra layer or image to draw. */
+.modal-surface-panel-tint {
+  background: color-mix(in srgb, var(--color-background-base) 58%, transparent);
+}
+
+html.theme-light .modal-surface-panel-tint {
+  background: color-mix(in srgb, var(--color-background-base) 80%, transparent);
+}
+
 html.layout-inset.theme-light .dialog-scrim {
   background: rgb(0 0 0 / 0.2);
 }
