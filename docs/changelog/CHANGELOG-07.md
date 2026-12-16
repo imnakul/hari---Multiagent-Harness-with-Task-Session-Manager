@@ -9,7 +9,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Spec: [browser-extension-plan.md](docs/specs/browser-extension-plan.md)
 - Files: [background.js](browser-extension/background.js), [toast.js](browser-extension/toast.js), [page.js](browser-extension/page.js), [popup.js](browser-extension/popup.js), [browser_link.rs](src-tauri/src/browser_link.rs), [lib.rs](src-tauri/src/lib.rs), [browserSave.ts](src/features/resources/model/browserSave.ts), [BrowserExtensionSettings.tsx](src/features/resources/ui/BrowserExtensionSettings.tsx), [useResourceCapture.ts](src/features/resources/ui/useResourceCapture.ts), [hari-release.yml](.github/workflows/hari-release.yml)
 - Verified: tsc clean; `cargo check`, `cargo fmt --check`, `cargo test --lib browser_link` (7) pass; vitest resources (59) and windowArgs pass; full vitest 8947 passed (one icon-catalog timeout under load, passes alone). Extension scripts pass `node --check`. Chrome and desktop checks left to the user
-- Commit: not committed
+- Commit: 095a4ac0, released as 0.16.1-local3
 
 ## 2026-12-16 09:58 IST — Resources card actions and modal; MCP all-apps switch; skill row actions (L-545, L-546)
 - Type: feature + UI
@@ -17,7 +17,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: merged `feature/reply-suggestions` (L-542 – L-544, fast-forward). MCP detail: a switch beside Test for every app copy, spinner while saving, icon-only Edit and Delete, Test tooltip names the config it uses. Skills: actions (Open file, Sync, Copy to library, Turn off, Delete) on the type and path line; "Switch every provider off", the provider names line and the Sync note removed. Resources: hover Copy (turns into a tick) and Open in folder on cards and list rows; masonry shows pictures in full (capped at 56rem); modal tint (`panelTint`); tall media beside the fields; Type dropdown beside Source link.
 - Files: [McpServerDetail.tsx](src/features/settings/ui/McpServerDetail.tsx), [SkillRow.tsx](src/features/skills/ui/SkillRow.tsx), [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx), [icons.tsx](src/shared/ui/icons.tsx), [ResourceCardActions.tsx](src/features/resources/ui/ResourceCardActions.tsx), [ResourceCard.tsx](src/features/resources/ui/ResourceCard.tsx), [ResourceDetail.tsx](src/features/resources/ui/ResourceDetail.tsx), [resourceModel.ts](src/features/resources/model/resourceModel.ts), [Modal.tsx](src/shared/ui/Modal.tsx), [index.css](src/styles/index.css)
 - Verified: tsc clean; vitest on resources, skills, settings and shared/ui pass (755). Desktop check left to the user.
-- Commit: not committed
+- Commit: 095a4ac0, released as 0.16.1-local3
 
 ## 2026-12-16 05:00 IST — Suggested replies after an agent reply (L-544)
 - Type: feature
