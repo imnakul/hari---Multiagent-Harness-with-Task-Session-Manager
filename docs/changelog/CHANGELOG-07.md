@@ -8,7 +8,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: the helper effort list gains Extra high (xhigh), labelled "Extra high" in Session overview and Improve prompt. New Settings → Chat → Suggestions effort row (Automatic / Low / Medium / High / Extra high, Low by default so nothing changes until picked), shown while Suggested replies is on, for either model choice; Automatic sends no effort. Where a model lacks Extra high: Claude's older models already map it to max, Codex now falls back to High instead of Low, Antigravity and Command Code keep the model's own level. Searchable in Settings.
 - Files: [sessionMetadataAi.ts](src/features/sessions/model/sessionMetadataAi.ts), [promptImproveStore.ts](src/features/prompt-improve/model/promptImproveStore.ts), [replySuggestHelper.ts](src/integrations/harness/core/replySuggestHelper.ts), [codexText.ts](src/integrations/harness/providers/codex/codexText.ts), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [settings.ts](src/features/settings/model/settings.ts), tests
 - Verified: tsc clean; vitest settings, prompt-improve, replySuggestHelper (680) pass, plus sessions model and codex (2141 in the wider run before the search-index fix). Desktop check left to the user.
-- Commit: not committed
+- Commit: bcdecb5a, released as 0.16.1-local4
 
 ## 2026-12-16 11:38 IST — Skills: the description shows once in an open row (L-545)
 - Type: UI fix
@@ -16,7 +16,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: opening the row now lets that line wrap to the full description in place (in the brighter reading colour); the separate copy in the opened part is removed. The line stays the open/close button, so keyboard use is unchanged. The icon, eye and chevron are pinned to the top of the row (at the spot they had closed) so they no longer slide down as the text grows. Smoother opening: the description box eases from one line to its full height in step with the reveal (CSS `interpolate-size`; the "…" comes back only after closing finishes); rows are memoized so opening one re-renders only that row (handlers reach the page through a `live` ref); a row loads its providers when the pointer reaches it, so the list is there before the click and the row doesn't grow twice (an already loaded list refreshes after the reveal); rows off screen skip layout and paint (`content-visibility: auto`).
 - Files: [SkillRow.tsx](src/features/skills/ui/SkillRow.tsx), [SkillsPage.tsx](src/features/skills/ui/SkillsPage.tsx)
 - Verified: tsc clean; vitest skills (150) pass. Desktop check left to the user.
-- Commit: not committed
+- Commit: bcdecb5a, released as 0.16.1-local4
 
 ## 2026-12-16 11:02 IST — Resources modal: long pictures scroll, glass Type dropdown, quieter save label; extension shortcut Alt+Shift+H (L-546, L-547)
 - Type: UI fix
@@ -24,7 +24,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: a tall picture fills the left side's width at its own height and that side scrolls on its own, inside a `contain: strict` scroll area with async decoding so scrolling repaints only that side; the Type dropdown uses the transparent trigger (Source link field now the same height); the save label stays hidden until a change, shows "Saved" for 1.8 s, then fades (errors in red). Extension: shortcut Alt+Shift+H (popup says where to change it), the Type list uses Chrome's customizable select (dark glass, Chrome 135+; native list on older Chrome), version 1.0.1.
 - Files: [ResourceDetail.tsx](src/features/resources/ui/ResourceDetail.tsx), [manifest.json](browser-extension/manifest.json), [popup.html](browser-extension/popup.html), [toast.js](browser-extension/toast.js)
 - Verified: tsc clean; vitest resources (59) pass; `node --check` on toast.js; manifest parses. Desktop and Chrome checks left to the user.
-- Commit: not committed
+- Commit: bcdecb5a, released as 0.16.1-local4
 
 ## 2026-12-16 10:20 IST — "Save to Hari" Chrome extension (L-547); Hari APK release retries
 - Type: feature + CI fix
