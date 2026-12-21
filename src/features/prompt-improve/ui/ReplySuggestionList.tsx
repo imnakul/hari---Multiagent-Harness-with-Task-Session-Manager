@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ListBullet, MessageSquare, Sparkles } from "../../../shared/ui/icons";
 import { optionPick, type ReplyQuestion } from "../model/replySuggestions";
 import { ShortcutChip } from "./PromptModeMenu";
@@ -13,6 +13,42 @@ const SOURCE_LABEL = {
   reply: "From the reply",
   ai: "Suggested by AI",
 } as const;
+
+/**
+ * A group's label (L-551): "From the reply" for what the agent's reply offers,
+ * "Suggested by AI" (accent sparkles) for what the helper wrote.
+ */
+function GroupLabel({
+  source,
+  divided,
+}: {
+  source: keyof typeof SOURCE_LABEL;
+  divided: boolean;
+}): ReactNode {
+  return (
+    <div
+      role="presentation"
+      className={`flex items-center gap-1.5 px-2 pb-0.5 pt-1.5 text-[11px] text-content/45 ${
+        divided ? "mt-1 border-t border-content/8" : ""
+      }`}
+    >
+      {source === "ai" ? (
+        <Sparkles aria-hidden className="size-3 shrink-0 text-accent" strokeWidth={1.7} />
+      ) : (
+        <MessageSquare aria-hidden className="size-3 shrink-0" strokeWidth={1.7} />
+      )}
+      {SOURCE_LABEL[source]}
+    </div>
+  );
+}
+
+/** Which group a row belongs to: questions come from the reply. */
+function groupOf(item: ReplySuggestions["items"][number]): keyof typeof SOURCE_LABEL {
+  return item.kind === "question" ? "reply" : item.source;
+}
+
+/** The AI row icon: the shared size, in the accent colour. */
+const AI_ICON = "size-3.5 shrink-0 text-accent/75";
 
 /** A picked row fades, blurs and shrinks a little as it leaves (transform and opacity only). */
 const DISSOLVE =
@@ -88,7 +124,8 @@ function QuestionRow({
  * Suggested replies (fork, L-544) in the same card as typing suggestions
  * (L-528). Clicking a message adds it to the composer and the row dissolves;
  * clicking an option pill adds "1A" (another pill on that question replaces it).
- * Nothing is sent until Enter.
+ * Nothing is sent until Enter. L-551: at most 3 messages, best first, in two
+ * labelled groups so reply lines and AI lines are easy to tell apart.
  */
 export function ReplySuggestionList({
   state,
@@ -108,26 +145,36 @@ export function ReplySuggestionList({
     >
       {state.items.map((item, index) => {
         const highlighted = index === state.active;
+        const group = groupOf(item);
+        const before = index > 0 ? groupOf(state.items[index - 1]!) : null;
+        const label =
+          group !== before ? (
+            <GroupLabel source={group} divided={before !== null} />
+          ) : null;
         if (item.kind === "question")
           return (
-            <QuestionRow
-              key={`q-${item.number}`}
-              question={item}
-              highlighted={highlighted}
-              state={state}
-            />
+            <Fragment key={`q-${item.number}`}>
+              {label}
+              <QuestionRow
+                question={item}
+                highlighted={highlighted}
+                state={state}
+              />
+            </Fragment>
           );
         const leaving = state.leaving.has(item.text);
-        const Icon = item.source === "ai" ? Sparkles : MessageSquare;
-        const label = SOURCE_LABEL[item.source];
+        const ai = item.source === "ai";
+        const Icon = ai ? Sparkles : MessageSquare;
+        const source = SOURCE_LABEL[item.source];
         return (
+          <Fragment key={`m-${item.text}`}>
+          {label}
           <button
-            key={`m-${item.text}`}
             type="button"
             tabIndex={-1}
             data-shared-hover-item
             disabled={leaving}
-            title={`${item.text} (${label.toLowerCase()})`}
+            title={`${item.text} (${source.toLowerCase()})`}
             aria-label={`Add to message: ${item.text}`}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => state.pickMessage(item.text)}
@@ -136,8 +183,8 @@ export function ReplySuggestionList({
             } ${leaving ? "pointer-events-none scale-[0.97] opacity-0 blur-[2px]" : ""}`}
           >
             <Icon
-              aria-label={label}
-              className={SUGGESTION_ICON}
+              aria-label={source}
+              className={ai ? AI_ICON : SUGGESTION_ICON}
               strokeWidth={1.7}
             />
             <span className="min-w-0 flex-1 truncate text-content">
@@ -150,8 +197,12 @@ export function ReplySuggestionList({
               <ShortcutChip label="Tab" />
             </span>
           </button>
+          </Fragment>
         );
       })}
+      {state.loading && !state.items.some((item) => groupOf(item) === "ai") ? (
+        <GroupLabel source="ai" divided={state.items.length > 0} />
+      ) : null}
       {state.loading ? (
         <div role="status" className={`${SUGGESTION_ROW} text-content/45`}>
           <Sparkles
@@ -160,7 +211,7 @@ export function ReplySuggestionList({
             strokeWidth={1.7}
           />
           <span className="min-w-0 flex-1 truncate">
-            Writing more suggestions…
+            Writing suggestions…
           </span>
         </div>
       ) : null}

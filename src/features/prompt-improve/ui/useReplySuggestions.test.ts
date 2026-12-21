@@ -142,7 +142,12 @@ describe("useReplySuggestions (L-544)", () => {
     expect(hook.visible).toBe(true);
     expect(hook.loading).toBe(true);
     expect(rowTexts()).toEqual(["Yes, go ahead", "Not yet"]);
-    expect(container.textContent).toContain("Writing more suggestions");
+    expect(container.textContent).toContain("Writing suggestions");
+    // The AI is told what the reply already offers (L-551).
+    expect(mocks.suggest.mock.calls[0]![0].offered).toEqual(["Yes, go ahead", "Not yet"]);
+    // Two labelled groups (L-551).
+    expect(container.textContent).toContain("From the reply");
+    expect(container.textContent).toContain("Suggested by AI");
 
     await act(async () => resolve(["Use Redis instead?", "Yes, go ahead"]));
     expect(hook.loading).toBe(false);

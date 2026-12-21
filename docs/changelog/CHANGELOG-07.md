@@ -2,6 +2,30 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-21 11:20 IST — Suggested replies: AI sees the agent's work and your voice, writes fewer when unsure (L-552)
+- Type: UI improvement
+- Why: the AI saw only the last message and the reply prose, so its lines missed the real state (failed tests, uncommitted edits), sounded generic, and it always filled 3 slots even with nothing good to say.
+- What: `finishedTurn` adds `work` (`turnWorkSummary`: files edited, commands run, failed tool calls; reads and searches left out) and `recent` (the last 5 typed messages before this turn, 200 chars each). The prompt adds `<developer_earlier_messages>` (match length, casing, tone, prefixes like "do:"; don't copy) and `<agent_work>` (a failure usually leads to a fix message), and asks for up to 3, fewer when the next step is unclear, or only NONE. `parseReplySuggestions` reads NONE as an empty, successful answer, so the reply's own lines fill the card.
+- Files: [replySuggestions.ts](src/features/prompt-improve/model/replySuggestions.ts), [replySuggestHelper.ts](src/integrations/harness/core/replySuggestHelper.ts), [replySuggestions.test.ts](src/features/prompt-improve/model/replySuggestions.test.ts)
+- Verified: tsc clean; vitest prompt-improve, replySuggestHelper, composer (141) pass. Desktop check left to the user.
+- Commit: not committed yet
+
+## 2026-12-21 11:12 IST — Suggested replies: at most 3, best first, grouped by source (L-551)
+- Type: UI improvement
+- Why: the card showed up to 4 reply lines, 6 question rows and 4 AI lines; AI lines often reworded a reply line (two "Go ahead…" rows), and a near-identical icon was the only sign of which came from the reply and which from our AI.
+- What: at most 3 message rows, most relevant first: up to 2 from the reply (its own order: picks, quoted reply, yes/no, next steps), then AI lines (the AI now writes exactly 3, most likely first). With no AI lines coming, the reply can fill all 3. Rows sit in two labelled groups, "From the reply" and "Suggested by AI" (sparkles in the accent colour), with a thin divider; while the AI writes, its label shows over "Writing suggestions…". The AI prompt lists the reply lines already shown (`already_offered`), and `sameSuggestion` drops an AI line that rewords one (75% of the shorter line's words) or is a second go-ahead. Question pills unchanged.
+- Files: [replySuggestions.ts](src/features/prompt-improve/model/replySuggestions.ts), [replySuggestHelper.ts](src/integrations/harness/core/replySuggestHelper.ts), [useReplySuggestions.ts](src/features/prompt-improve/ui/useReplySuggestions.ts), [ReplySuggestionList.tsx](src/features/prompt-improve/ui/ReplySuggestionList.tsx), [replySuggestions.test.ts](src/features/prompt-improve/model/replySuggestions.test.ts), [useReplySuggestions.test.ts](src/features/prompt-improve/ui/useReplySuggestions.test.ts)
+- Verified: tsc clean; vitest prompt-improve, replySuggestHelper, composer (137) pass. Desktop check left to the user.
+- Commit: not committed yet
+
+## 2026-12-21 10:05 IST — Reply block actions slide in and fade the text under them (L-550)
+- Type: UI fix
+- Why: the Copy section / Copy list row shown when hovering a heading or list in an agent reply appeared on top of the text, and its see-through background left the words and the icons overlapping and hard to read.
+- What: the row now slides in from the right edge (180 ms, ease-out) and the text under it fades out at the same pace with a soft edge (a CSS mask driven by a registered `--hover-actions-fade` length), so nothing overlaps. For a list only the band beside the row fades; for a heading its whole height. The row moved from inside the hovered element to the reply's Markdown root so the mask doesn't hide it; "Copy section" skips it. Right-to-left blocks fade from the left. Reduced motion shows both at once.
+- Files: [HoverBlockActions.tsx](src/features/sessions/ui/HoverBlockActions.tsx), [hoverBlockTargets.ts](src/features/sessions/ui/hoverBlockTargets.ts), [index.css](src/styles/index.css), [HoverBlockActions.test.ts](src/features/sessions/ui/HoverBlockActions.test.ts), [hoverBlockTargets.test.ts](src/features/sessions/ui/hoverBlockTargets.test.ts)
+- Verified: tsc clean; vitest hoverBlockTargets, HoverBlockActions (new), AgentMarkdown*, TranscriptSelection pass. Desktop check left to the user.
+- Commit: not committed yet
+
 ## 2026-12-16 13:18 IST — Suggested replies card folds to one line (L-549)
 - Type: UI improvement
 - Why: the open card covers the end of the agent's reply, and the only ways to read it were Esc (which throws the suggestions away) or picking some first.

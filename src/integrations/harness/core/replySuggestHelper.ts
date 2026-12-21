@@ -59,9 +59,11 @@ export function warmReplySuggestionHelper(
   void warmupHarnessText(first.provider, cwd).catch((): void => {});
 }
 
-/** 3–4 next messages for the turn, or null when no helper could write them. */
+/** Up to 3 next messages for the turn (none when nothing fits), or null when no helper could write them. */
 export async function suggestReplies(input: {
   turn: ReplyTurn;
+  /** Messages read from the reply that already show, so the AI doesn't repeat them (L-551). */
+  offered?: readonly string[];
   cwd: string;
   harness: HarnessId;
   signal?: AbortSignal;
@@ -84,11 +86,11 @@ export async function suggestReplies(input: {
       }));
   const result = await runHelperPipeline({
     targets: input.targets ?? replySuggestionTargets(input.harness),
-    prompt: buildReplySuggestionPrompt(input.turn),
+    prompt: buildReplySuggestionPrompt(input.turn, input.offered),
     outputSchema: {},
     parse: parseReplySuggestions,
     describeExpected:
-      'Only 3 or 4 short messages, one per line, each starting with "- ".',
+      'Only up to 3 short messages, most likely first, one per line, each starting with "- ", or only NONE.',
     perCallTimeoutMs: TIMEOUT_MS,
     deadlineMs: DEADLINE_MS,
     isAvailable: input.isAvailable ?? continueHelperAvailable,

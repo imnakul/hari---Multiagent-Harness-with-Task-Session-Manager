@@ -208,8 +208,11 @@ export function useReplySuggestions(options: {
     if (awaiting.current && turn) {
       awaiting.current = false;
       const { cwd, harness } = latest.current;
+      // The reply's own messages that will show beside the AI's (L-551).
+      const offered = mergeSuggestions(instantSuggestions(turn.reply), [], true)
+        .flatMap((item) => (item.kind === "message" ? [item.text] : []));
       startAi(sessionId, turn.replyId, (signal) =>
-        suggestReplies({ turn, cwd, harness, signal }),
+        suggestReplies({ turn, offered, cwd, harness, signal }),
       );
     }
   }, [enabled, options.busy, sessionId, turn]);
@@ -240,17 +243,21 @@ export function useReplySuggestions(options: {
     if (!text.trim() && picks.length > 0) setPicks([]);
   }, [text, picks.length]);
 
+  const loading = aiForReply?.status === "loading";
   const items = useMemo(() => {
-    const merged = mergeSuggestions(instant, aiForReply?.messages ?? []);
+    const merged = mergeSuggestions(
+      instant,
+      aiForReply?.messages ?? [],
+      loading,
+    );
     return merged.filter(
       (item) =>
         item.kind === "question" ||
         !picks.includes(item.text) ||
         leaving.has(item.text),
     );
-  }, [instant, aiForReply?.messages, picks, leaving]);
+  }, [instant, aiForReply?.messages, loading, picks, leaving]);
 
-  const loading = aiForReply?.status === "loading";
   const untouched = !text.trim() || (picks.length > 0 && text === composed);
   const visible =
     enabled &&
