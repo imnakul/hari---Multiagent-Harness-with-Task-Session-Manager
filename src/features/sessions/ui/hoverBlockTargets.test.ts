@@ -77,6 +77,18 @@ describe("sectionContent", () => {
     expect(content.html).not.toContain("Open questions");
   });
 
+  it("skips the hover row placed in the reply root (L-550)", () => {
+    const root = reply(HTML);
+    const last = Array.from(root.querySelectorAll("h2")).at(-1)!;
+    const before = sectionBlocks(last, root).length;
+    const row = document.createElement("div");
+    row.setAttribute("data-hover-actions", "");
+    row.textContent = "Copy section";
+    root.append(row);
+    expect(sectionBlocks(last, root)).toHaveLength(before);
+    expect(sectionContent(last, root, "").html).not.toContain("Copy section");
+  });
+
   it("falls back to the rendered text when the source heading does not match", () => {
     const root = reply(HTML);
     const content = sectionContent(element(root, "h2"), root, "## Something else\n\ntext");

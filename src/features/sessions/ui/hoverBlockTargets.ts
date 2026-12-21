@@ -103,6 +103,8 @@ export function sectionBlocks(heading: Element, root: HTMLElement): Element[] {
   const level = headingLevel(heading);
   const blocks: Element[] = [top];
   for (let next = top.nextElementSibling; next; next = next.nextElementSibling) {
+    // The hover row lives in the reply root (L-550); it is never content.
+    if (next.matches(NOT_CONTENT)) continue;
     const nextHeading = blockHeading(next);
     if (nextHeading && headingLevel(nextHeading) <= level) break;
     blocks.push(next);

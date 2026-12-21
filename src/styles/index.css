@@ -2598,28 +2598,66 @@ input,
 }
 
 /* Fork (L-401): Copy section on a hovered heading, Copy list on a hovered list.
-   The row is placed in the hovered element, which is positioned only while it
-   holds the row. */
-.agent-markdown [data-hover-actions-host] {
+   L-550: the row sits in the reply root (positioned only while it holds the
+   row), slides in from the end edge, and the hovered element's text fades out
+   under it with a mask, so buttons never cover readable text. The script sets
+   --hover-actions-width (row + gap) and --hover-actions-band (faded height). */
+@property --hover-actions-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.agent-markdown[data-hover-actions-root] {
   position: relative;
 }
 
-.agent-markdown .markdown-hover-actions {
+.agent-markdown > .markdown-hover-actions {
   position: absolute;
   z-index: 2;
-  inset-inline-end: 0;
-  top: 0;
-  animation: markdown-hover-actions-in 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: markdown-hover-actions-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.agent-markdown [data-hover-actions-host="section"] > .markdown-hover-actions {
-  top: 50%;
-  transform: translateY(-50%);
+.agent-markdown [data-hover-actions-host] {
+  --hover-actions-fade: var(--hover-actions-width, 0px);
+  --hover-actions-edge: linear-gradient(
+    to left,
+    transparent var(--hover-actions-fade),
+    #000 calc(var(--hover-actions-fade) + min(var(--hover-actions-fade), 32px))
+  );
+  -webkit-mask-image: var(--hover-actions-edge), linear-gradient(#000, #000);
+  mask-image: var(--hover-actions-edge), linear-gradient(#000, #000);
+  -webkit-mask-size:
+    100% var(--hover-actions-band, 100%),
+    100% calc(100% - var(--hover-actions-band, 100%));
+  mask-size:
+    100% var(--hover-actions-band, 100%),
+    100% calc(100% - var(--hover-actions-band, 100%));
+  -webkit-mask-position: top, bottom;
+  mask-position: top, bottom;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: markdown-hover-actions-fade 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.agent-markdown [data-hover-actions-host$="-rtl"] {
+  --hover-actions-edge: linear-gradient(
+    to right,
+    transparent var(--hover-actions-fade),
+    #000 calc(var(--hover-actions-fade) + min(var(--hover-actions-fade), 32px))
+  );
 }
 
 @keyframes markdown-hover-actions-in {
   from {
     opacity: 0;
+    translate: 12px 0;
+  }
+}
+
+@keyframes markdown-hover-actions-fade {
+  from {
+    --hover-actions-fade: 0px;
   }
 }
 
@@ -2650,7 +2688,8 @@ input,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .agent-markdown .markdown-hover-actions {
+  .agent-markdown .markdown-hover-actions,
+  .agent-markdown [data-hover-actions-host] {
     animation: none;
   }
   .agent-markdown [data-block-copied]::after {
