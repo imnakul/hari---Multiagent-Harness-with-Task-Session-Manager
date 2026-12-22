@@ -1,7 +1,7 @@
 {
   "name": "monocode-desktop",
   "private": true,
-  "version": "0.16.1-local6",
+  "version": "0.16.1-local7",
   "type": "module",
   "scripts": {
     "dev": "vite",
