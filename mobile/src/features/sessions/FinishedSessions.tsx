@@ -273,7 +273,7 @@ function Card({
           accessibilityLabel={
             !open && count > 1
               ? `${count} finished sessions. Show them`
-              : `${session.title}, finished. Open`
+              : `${sessionCardTitle(session).text}, finished. Open`
           }
           accessibilityActions={[{ name: "longpress", label: "Put away" }]}
           onAccessibilityAction={({ nativeEvent }) => {

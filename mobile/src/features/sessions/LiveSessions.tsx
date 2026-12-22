@@ -255,7 +255,7 @@ function NowWorking({
                 innerStyle={styles.pill}
                 onPress={() => openSession(session)}
                 pressedScale={1.02}
-                accessibilityLabel={`${session.title}, ${statusLabel(session)}. Open`}
+                accessibilityLabel={`${sessionCardTitle(session).text}, ${statusLabel(session)}. Open`}
               >
                 <Artwork session={session} pulse={pulse} />
                 <View style={styles.text}>
@@ -409,7 +409,7 @@ function MiniPill({
         innerStyle={styles.mini}
         onPress={onPress}
         pressedScale={1.03}
-        accessibilityLabel={`${session.title}, ${statusLabel(session)}. Open`}
+        accessibilityLabel={`${sessionCardTitle(session).text}, ${statusLabel(session)}. Open`}
       >
         <View style={styles.miniArt}>
           <ProviderLogo

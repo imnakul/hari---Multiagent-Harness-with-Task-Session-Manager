@@ -13,6 +13,7 @@ import Animated, {
 import { isRunning } from "@/features/liveUpdates/liveCards";
 import { relativeTime } from "@/features/workspace/relativeTime";
 import type { Project, SessionSummary } from "@/features/workspace/types";
+import { sessionCardTitle } from "@/features/sessions/sessionTitle";
 import * as Haptics from "@/ui/haptics";
 import { Icon } from "@/ui/Icon";
 import { themedStyles, useColors, withAlpha } from "@/ui/theme";
@@ -116,13 +117,13 @@ export const ProjectRow = memo(function ProjectRow({
               <Pressable
                 key={session.id}
                 accessibilityRole="button"
-                accessibilityLabel={`${session.title || "Untitled session"}${session.waiting ? ", needs you" : ", working"}`}
+                accessibilityLabel={`${sessionCardTitle(session).text || "Untitled session"}${session.waiting ? ", needs you" : ", working"}`}
                 onPress={() => onOpenSession(session)}
                 style={({ pressed }) => [styles.session, pressed && styles.pressed]}
               >
                 <View style={[styles.dot, session.waiting ? styles.dotNeeds : styles.dotWorking]} />
                 <Text style={styles.sessionTitle} numberOfLines={1}>
-                  {session.title || "Untitled session"}
+                  {sessionCardTitle(session).text || "Untitled session"}
                 </Text>
                 <Text style={[styles.time, session.waiting && styles.needs]}>
                   {session.waiting ? "Needs you" : relativeTime(session.updatedAt)}

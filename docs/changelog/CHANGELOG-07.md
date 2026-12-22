@@ -2,6 +2,30 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-23 01:57 IST — Phone: an open chat's header shows its current name (L-558)
+- Type: bug fix
+- Why: Recents showed a chat's name (label) but the open chat's header kept the original title.
+- What: the header, project rows, drawer, sidebar, live cards, notifications and accessibility labels now use `sessionCardTitle`, the same rule as Recents.
+- Files: [ProjectScreen.tsx](mobile/src/features/workspace/ProjectScreen.tsx), [ProjectRow.tsx](mobile/src/features/tabs/ProjectRow.tsx), [WorkspaceDrawer.tsx](mobile/src/features/workspace/WorkspaceDrawer.tsx), [WorkspaceSidebar.tsx](mobile/src/features/workspace/WorkspaceSidebar.tsx), [liveCards.ts](mobile/src/features/liveUpdates/liveCards.ts), [SessionNotifications.tsx](mobile/src/features/notifications/SessionNotifications.tsx), [LiveSessions.tsx](mobile/src/features/sessions/LiveSessions.tsx), [FinishedSessions.tsx](mobile/src/features/sessions/FinishedSessions.tsx)
+- Verified: mobile tsc, eslint and vitest pass. Phone check left to the user.
+- Commit: not committed yet
+
+## 2026-12-23 01:57 IST — Interactive Claude: live text and tools, idle shutdown, stop and model-switch notices (L-554 to L-557)
+- Type: improvement, bug fix
+- Why: the chat read replies only from Claude's session file, which gets a block once it is finished, seconds after the terminal. Idle shutdown accepted only CLI 2.1.301 and 2.1.302. Esc in the terminal left the chat waiting.
+- What: `MessageDisplay` and `PreToolUse` hooks show text and tool rows as they happen; the saved text takes over each live block (L-554). Idle shutdown works from 2.1.301 on (L-555). `Interrupt` ends the turn and says who stopped it (L-556). `PostModelSwitch` says when Claude changed model by itself (L-557). Also: Browser extension settings handle a failed event listener, which made the test run exit with errors.
+- Files: [claudeInteractiveLive.ts](src/integrations/harness/providers/claude/claudeInteractiveLive.ts), [claudeInteractive.ts](src/integrations/harness/providers/claude/claudeInteractive.ts), [claudeInteractiveProtocol.ts](src/integrations/harness/providers/claude/claudeInteractiveProtocol.ts), [apply.ts](src/integrations/harness/core/apply.ts), [types.ts](src/integrations/harness/core/types.ts), [streamingPerformance.ts](src/features/sessions/model/streamingPerformance.ts), [App.tsx](src/app/App.tsx), [claude_interactive.rs](src-tauri/src/claude_interactive.rs), [BrowserExtensionSettings.tsx](src/features/resources/ui/BrowserExtensionSettings.tsx). Spec: [claude-live-text-plan.md](docs/specs/claude-live-text-plan.md)
+- Verified: tsc, full vitest, cargo check and the claude_interactive Rust tests pass. Hook order and timing checked on the real CLI 2.1.356; the app itself was not run against it. Desktop check left to the user.
+- Commit: not committed yet
+
+## 2026-12-21 15:11 IST — Auto-hibernate countdown moves to the right edge (L-553)
+- Type: UI change
+- Why: at top centre the countdown pill covered app title bars and tabs.
+- What: `place` puts the countdown window at the right edge of the work area of the screen under the pointer, 14px in (`PILL_RIGHT`), vertically centred. Size and look unchanged.
+- Files: [idle_hibernate.rs](src-tauri/src/idle_hibernate.rs), [HibernateCountdown.tsx](src/app/shell/hibernate-countdown/HibernateCountdown.tsx) (comment)
+- Verified: cargo check clean (one old dead-code warning). Desktop check left to the user.
+- Commit: not committed yet
+
 ## 2026-12-21 11:20 IST — Suggested replies: AI sees the agent's work and your voice, writes fewer when unsure (L-552)
 - Type: UI improvement
 - Why: the AI saw only the last message and the reply prose, so its lines missed the real state (failed tests, uncommitted edits), sounded generic, and it always filled 3 slots even with nothing good to say.

@@ -43,8 +43,8 @@ pub const COUNTDOWN_SECONDS_DEFAULT: u32 = 60;
 /// Logical size of the countdown window.
 const PILL_WIDTH: f64 = 340.0;
 const PILL_HEIGHT: f64 = 52.0;
-/// Gap from the top of the screen.
-const PILL_TOP: f64 = 14.0;
+/// Gap from the right edge of the screen (L-553).
+const PILL_RIGHT: f64 = 14.0;
 
 fn default_idle() -> u32 {
     IDLE_MINUTES_DEFAULT
@@ -440,7 +440,8 @@ fn build(app: &AppHandle) -> tauri::Result<Window> {
     Ok(window.as_ref().window())
 }
 
-/// Top centre of the screen under the pointer.
+/// Right edge, vertically centred, of the screen under the pointer (L-553;
+/// it was top centre, over app title bars and tabs).
 fn place(app: &AppHandle, window: &Window) {
     let monitor = app
         .cursor_position()
@@ -454,12 +455,10 @@ fn place(app: &AppHandle, window: &Window) {
     let scale = monitor.scale_factor();
     let area = monitor.work_area();
     let width = (PILL_WIDTH * scale).round() as i32;
-    let x = area.position.x + (area.size.width as i32 - width) / 2;
-    let y = area.position.y + (PILL_TOP * scale).round() as i32;
-    let _ = window.set_size(tauri::PhysicalSize::new(
-        width as u32,
-        (PILL_HEIGHT * scale).round() as u32,
-    ));
+    let height = (PILL_HEIGHT * scale).round() as i32;
+    let x = area.position.x + area.size.width as i32 - width - (PILL_RIGHT * scale).round() as i32;
+    let y = area.position.y + (area.size.height as i32 - height) / 2;
+    let _ = window.set_size(tauri::PhysicalSize::new(width as u32, height as u32));
     let _ = window.set_position(PhysicalPosition::new(x, y));
 }
 

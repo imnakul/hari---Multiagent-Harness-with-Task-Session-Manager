@@ -53,6 +53,7 @@ import {
 } from "@/features/sessions/activityStore";
 import { SessionContent, SessionScreen } from "@/features/sessions/SessionScreen";
 import { SessionsPage } from "@/features/sessions/SessionsPage";
+import { sessionCardTitle } from "@/features/sessions/sessionTitle";
 import {
   SessionTitle,
   SessionToolbar,
@@ -335,7 +336,7 @@ export function ProjectScreen({
 
   const sessionTitle = sessionId ? (
     <SessionTitle
-      title={session?.title ?? title ?? "Session"}
+      title={(session && sessionCardTitle(session).text) || title || "Session"}
       subtitle={[project.name, branch].filter(Boolean).join(" · ")}
       onClose={sheet ? () => router.back() : undefined}
     />
@@ -514,7 +515,7 @@ export function ProjectScreen({
             sessionId={sessionId}
             projectId={project.id}
             projectPath={project.path}
-            sessionTitle={session?.title}
+            sessionTitle={session && sessionCardTitle(session).text}
             worktreePath={worktreePath}
             busy={conversation.busy}
             failed={!!conversation.error}

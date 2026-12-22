@@ -18,7 +18,11 @@ const measurements = new WeakMap<Block, StreamMeasurement>();
 export function noteStreamArrival(event: HarnessEvent, foreground = true) {
   // Time spent deliberately batching an unseen chat is not visible-stream
   // latency. Activation is measured separately by the navigation timing.
-  if (enabled && foreground && event.type === "message.delta")
+  if (
+    enabled &&
+    foreground &&
+    (event.type === "message.delta" || event.type === "message.preview")
+  )
     arrivals.set(event, performance.now());
 }
 

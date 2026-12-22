@@ -13,6 +13,7 @@ import {
 import type { SessionSummary } from "@/features/workspace/types";
 import { showPlace, showSession } from "@/features/workspace/placeStack";
 import { kindForText } from "@/features/share/shareModel";
+import { sessionCardTitle } from "@/features/sessions/sessionTitle";
 import { feedServed, refreshFeed } from "./notificationFeed";
 
 // Only for when the app is out of view; one landing as it comes back stays
@@ -200,7 +201,7 @@ export function SessionNotifications() {
       const project = projects.find((entry) => entry.id === session.projectId);
       void Notifications.scheduleNotificationAsync({
         content: {
-          title: session.title || "Session",
+          title: sessionCardTitle(session).text || "Session",
           subtitle: project?.name,
           body:
             category === "agentFinished"

@@ -14,6 +14,14 @@ import {
   toolTitle,
 } from "./claudeProtocol";
 import {
+  hasLive,
+  newLiveState,
+  placeSavedText,
+  placeSavedThinking,
+  settleLiveTool,
+  type LiveState,
+} from "./claudeInteractiveLive";
+import {
   parseClaudeUsage,
   sumProcessedUsage,
   type ProcessedUsage,
@@ -136,10 +144,12 @@ export type TranscriptState = {
   taskCalls: Map<string, { name: string; input: Record<string, unknown> }>;
   /** Live checklist built from TaskCreate/TaskUpdate, as the structured run keeps it. */
   claudeTasks: Map<string, TaskListItem>;
+  /** Fork (L-554): text and tool rows shown from hooks and not saved yet. */
+  live: LiveState;
   lastMessage?: string;
 };
 
-export function newTranscriptState(): TranscriptState {
+export function newTranscriptState(previous?: TranscriptState): TranscriptState {
   return {
     text: new Map(),
     tools: new Set(),
@@ -147,10 +157,11 @@ export function newTranscriptState(): TranscriptState {
     usage: new Map(),
     taskCalls: new Map(),
     claudeTasks: new Map(),
+    live: newLiveState(previous?.live),
   };
 }
 
-/** JSONL is authoritative. Hook tool events are lifecycle hints, never duplicate text. */
+/** JSONL is authoritative. What hooks already showed is taken over, never repeated. */
 export function interactiveTranscriptEvents(
   line: string,
   state: TranscriptState,
@@ -167,12 +178,16 @@ export function interactiveTranscriptEvents(
     return [];
   const events: HarnessEvent[] = [];
   const uuid = row.uuid;
+  // Closes the text above, but not live text already on screen below it.
+  const completed = (): HarnessEvent[] => [
+    {
+      type: "message.completed",
+      ...(hasLive(state.live) ? { live: true } : {}),
+    },
+    { type: "reasoning.completed" },
+  ];
   if (row.type === "assistant" && state.lastMessage !== uuid) {
-    if (state.lastMessage)
-      events.push(
-        { type: "message.completed" },
-        { type: "reasoning.completed" },
-      );
+    if (state.lastMessage) events.push(...completed());
     state.lastMessage = uuid;
   }
   content.forEach((raw: unknown, index: number) => {
@@ -191,10 +206,17 @@ export function interactiveTranscriptEvents(
           "Claude transcript changed a previously rendered message; review the native terminal.",
         );
       if (text.startsWith(previous) && text.length > previous.length) {
-        events.push({
-          type: block.type === "text" ? "message.delta" : "reasoning.delta",
-          text: text.slice(previous.length),
-        });
+        const added = text.slice(previous.length);
+        if (block.type === "thinking")
+          events.push({
+            type: "reasoning.delta",
+            text: added,
+            ...(previous ? {} : placeSavedThinking(state.live)),
+          });
+        else {
+          const place = previous ? {} : placeSavedText(text, state.live);
+          if (place) events.push({ type: "message.delta", text: added, ...place });
+        }
       }
       state.text.set(key, text);
     }
@@ -214,17 +236,14 @@ export function interactiveTranscriptEvents(
       } else if (block.name === "TaskCreate" || block.name === "TaskUpdate") {
         state.taskCalls.set(block.id, { name: block.name, input });
       }
-      events.push(
-        { type: "message.completed" },
-        { type: "reasoning.completed" },
-        {
-          type: "tool.started",
-          callId: block.id,
-          title: toolTitle(block.name, input),
-          kind: toolKindFromName(block.name),
-          preview: previewFromTool(block.name, input),
-        },
-      );
+      settleLiveTool(block.id, state.live);
+      events.push(...completed(), {
+        type: "tool.started",
+        callId: block.id,
+        title: toolTitle(block.name, input),
+        kind: toolKindFromName(block.name),
+        preview: previewFromTool(block.name, input),
+      });
     }
     if (
       row.type === "user" &&

@@ -225,6 +225,56 @@ fn validate_start(input: &StartInput) -> Result<(), String> {
     Ok(())
 }
 
+/// Fork (L-555): whether this Claude reports its background work on Stop.
+/// Checked on real 2.1.301, 2.1.302 and 2.1.356. A newer version that drops the
+/// lists still cannot be stopped: a Stop without them vetoes the shutdown.
+fn covers_background(version: &str) -> bool {
+    let mut parts = version
+        .split_whitespace()
+        .next()
+        .unwrap_or("")
+        .split('.')
+        .map(|part| part.parse::<u32>().ok());
+    match (parts.next(), parts.next(), parts.next(), parts.next()) {
+        (Some(Some(major)), Some(Some(minor)), Some(Some(patch)), None) => {
+            (major, minor, patch) >= (2, 1, 301)
+        }
+        _ => false,
+    }
+}
+
+/// Fork (L-555): whether a shell command can leave work running that Claude
+/// does not list. On Windows the shell tool is `PowerShell`, where `&` also
+/// calls a program, so only a trailing one starts a job.
+fn detaches_work(tool: &str, command: &str) -> bool {
+    let command = command.to_ascii_lowercase();
+    let named = |words: &[&str]| words.iter().any(|word| command.contains(word));
+    match tool {
+        "Bash" => {
+            // `&&` and redirects such as `2>&1` run in the foreground.
+            let rest = command
+                .replace("&&", "")
+                .replace(">&", "")
+                .replace("&>", "");
+            rest.contains('&') || named(&["nohup", "start-process", "disown", "setsid"])
+        }
+        "PowerShell" => {
+            command
+                .lines()
+                .any(|line| line.trim_end().trim_end_matches(';').ends_with('&'))
+                || named(&[
+                    "start-process",
+                    "start-job",
+                    "start-threadjob",
+                    "nohup",
+                    "saps ",
+                    "start ",
+                ])
+        }
+        _ => false,
+    }
+}
+
 fn hook_settings(url: &str, fast: bool) -> Value {
     let mut hooks = serde_json::Map::new();
     for event in [
@@ -244,6 +294,12 @@ fn hook_settings(url: &str, fast: bool) -> Value {
         "PostToolUse",
         "PostToolUseFailure",
         "PermissionRequest",
+        // Fork (L-554, L-556, L-557): reply text as it is written, an
+        // interrupted turn, and Claude changing model by itself. Claude ignores
+        // hook names it does not know, so older versions are unaffected.
+        "MessageDisplay",
+        "Interrupt",
+        "PostModelSwitch",
     ] {
         hooks.insert(event.into(), json!([{"matcher":"*", "hooks":[{
             "type":"http", "url":url, "timeout": if matches!(event, "PermissionRequest" | "PreToolUse") { 600 } else { 10 }
@@ -272,13 +328,13 @@ pub fn claude_interactive_start(
     {
         return Err("Interactive mode requires the native Claude executable on Windows. Select claude.exe in Settings → Providers.".into());
     }
-    // Version coverage is explicit. Unknown CLI releases keep working as chat,
-    // but are never auto-stopped until their background hooks are verified.
+    // Older or unknown CLI releases keep working as chat, but are never
+    // auto-stopped: their Stop hook may not list background work.
     let background_coverage =
         crate::harness::harness_probe_provider("claude".into(), Some(binary.clone()))
             .ok()
             .and_then(|p| p.version)
-            .is_some_and(|v| matches!(v.split_whitespace().next(), Some("2.1.301" | "2.1.302")));
+            .is_some_and(|v| covers_background(&v));
     let root = crate::provider_sessions::root_for(
         &app,
         &crate::provider_sessions::Provider::Claude,
@@ -512,6 +568,12 @@ fn handle_hook(live: Arc<Live>, mut request: tiny_http::Request) {
         return;
     }
     let event = value["hook_event_name"].as_str().unwrap_or("");
+    // Fork (L-554): a subagent's text is not shown in the chat, so it must not
+    // fill the event queue.
+    if event == "MessageDisplay" && !value["agent_id"].is_null() {
+        let _ = request.respond(tiny_http::Response::from_string("{}"));
+        return;
+    }
     let permission = is_interaction(&value);
     {
         let mut state = live.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -525,7 +587,7 @@ fn handle_hook(live: Arc<Live>, mut request: tiny_http::Request) {
             if let Some(phase) = root_hook_phase(&state.phase, event) {
                 state.phase = phase.into();
             }
-            if matches!(event, "Stop" | "StopFailure" | "SessionEnd")
+            if matches!(event, "Stop" | "StopFailure" | "Interrupt" | "SessionEnd")
                 && release_stale_requests(&mut state)
             {
                 live.changed.notify_all();
@@ -602,8 +664,13 @@ fn release_stale_requests(state: &mut LiveState) -> bool {
 
 fn root_hook_phase(current: &str, event: &str) -> Option<&'static str> {
     match event {
-        "SessionStart" | "Stop" | "StopFailure" | "PostCompact" if current == "sending" => None,
-        "SessionStart" | "Stop" | "StopFailure" | "PostCompact" => Some("ready"),
+        "SessionStart" | "Stop" | "StopFailure" | "Interrupt" | "PostCompact"
+            if current == "sending" =>
+        {
+            None
+        }
+        // Fork (L-556): an interrupted turn has no Stop hook.
+        "SessionStart" | "Stop" | "StopFailure" | "Interrupt" | "PostCompact" => Some("ready"),
         "UserPromptSubmit" | "PreCompact" | "PreToolUse" => Some("busy"),
         "SessionEnd" => Some("ended"),
         _ => None,
@@ -636,17 +703,8 @@ fn observe_background(state: &mut LiveState, value: &Value) {
     }
     if event == "PreToolUse" {
         let name = value["tool_name"].as_str().unwrap_or("");
-        let command = value["tool_input"]["command"]
-            .as_str()
-            .unwrap_or("")
-            .to_ascii_lowercase();
-        if name.starts_with("mcp__")
-            || (name == "Bash"
-                && (command.contains('&')
-                    || command.contains("nohup")
-                    || command.contains("start-process")
-                    || command.contains("disown")))
-        {
+        let command = value["tool_input"]["command"].as_str().unwrap_or("");
+        if name.starts_with("mcp__") || detaches_work(name, command) {
             state.untracked_work = true;
         }
         if value["tool_input"]["run_in_background"] == true {
@@ -1658,6 +1716,55 @@ mod tests {
     }
 
     #[test]
+    fn background_coverage_accepts_every_version_since_the_verified_one() {
+        for version in [
+            "2.1.301",
+            "2.1.302 (Claude Code)",
+            "2.1.356 (Claude Code)",
+            "2.2.0",
+            "3.0.1",
+        ] {
+            assert!(covers_background(version), "{version}");
+        }
+        for version in [
+            "2.1.300", "2.0.999", "1.9.400", "", "claude", "2.1", "2.1.x",
+        ] {
+            assert!(!covers_background(version), "{version}");
+        }
+    }
+
+    #[test]
+    fn only_commands_that_can_outlive_the_tool_count_as_untracked() {
+        for (tool, command) in [
+            ("Bash", "npm run dev &"),
+            ("Bash", "nohup ./server"),
+            ("PowerShell", "Start-Process notepad"),
+            ("PowerShell", "npm run dev &"),
+            ("PowerShell", "Start-Job { sleep 60 }"),
+        ] {
+            assert!(detaches_work(tool, command), "{tool}: {command}");
+        }
+        for (tool, command) in [
+            ("Bash", "cd app && npm test 2>&1 | tail -5"),
+            ("Bash", "make &> build.log"),
+            ("PowerShell", "& \"C:\\Tools\\app.exe\" --check 2>&1"),
+            ("Read", "a & b"),
+        ] {
+            assert!(!detaches_work(tool, command), "{tool}: {command}");
+        }
+    }
+
+    #[test]
+    fn an_interrupt_ends_the_turn_like_a_stop() {
+        assert_eq!(root_hook_phase("busy", "Interrupt"), Some("ready"));
+        assert_eq!(root_hook_phase("permission", "Interrupt"), Some("ready"));
+        // A paste waiting for Enter belongs to the next turn.
+        assert_eq!(root_hook_phase("sending", "Interrupt"), None);
+        assert_eq!(root_hook_phase("busy", "MessageDisplay"), None);
+        assert_eq!(root_hook_phase("busy", "PostModelSwitch"), None);
+    }
+
+    #[test]
     fn background_hooks_snapshot_completion_crons_and_unknown_coverage() {
         let mut state = LiveState::default();
         observe_background(
@@ -1714,6 +1821,9 @@ mod tests {
                 .unwrap()
                 > 590
         );
+        for event in ["MessageDisplay", "Interrupt", "PostModelSwitch"] {
+            assert_eq!(settings["hooks"][event][0]["hooks"][0]["timeout"], 10);
+        }
         assert_eq!(settings["fastMode"], false);
         assert_eq!(settings["promptSuggestionEnabled"], false);
         assert!(settings.get("permissionMode").is_none());

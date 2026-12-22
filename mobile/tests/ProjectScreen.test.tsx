@@ -28,6 +28,7 @@ const desktop = vi.hoisted(() => ({
     headerBackVisible?: boolean;
   },
   existing: { path: "/repo/.worktrees/mobile", name: "feature/mobile" },
+  session: {} as { title?: string; label?: string },
 }));
 
 vi.mock("@/features/sessions/UsageLimitCard", () => ({
@@ -179,7 +180,9 @@ vi.mock("@/features/mascots/ProjectMascot", () => ({
 }));
 vi.mock("@/features/models/sessionChoice", () => ({
   useSessionChoice: (_project: Project, sessionId?: string) => ({
-    session: sessionId ? { id: sessionId, branch: "main" } : undefined,
+    session: sessionId
+      ? { id: sessionId, branch: "main", ...desktop.session }
+      : undefined,
     accounts: {},
   }),
   useForgetChoiceOnLeave: () => {},
@@ -248,7 +251,7 @@ vi.mock("@/features/sessions/SessionsPage", () => ({
   SessionsPage: () => null,
 }));
 vi.mock("@/features/sessions/SessionToolbar", () => ({
-  SessionTitle: () => null,
+  SessionTitle: ({ title }: { title: string }) => <h1>{title}</h1>,
   SessionToolbar: () => null,
 }));
 vi.mock("@/features/sessions/Transcript", () => ({
@@ -504,6 +507,18 @@ describe("new session composer workspace", () => {
     expect(desktop.header.headerBackVisible).toBe(false);
     expect(desktop.header.headerTitle).toBeTypeOf("function");
     expect(desktop.header.headerRight).toBeTypeOf("function");
+  });
+
+  it("titles an open chat as its card does: the label, then the title (L-558)", () => {
+    desktop.os = "android";
+    desktop.session = { title: "First message", label: "Checkout bug" };
+    render("existing-session");
+    const heading = () => container.querySelector("h1")?.textContent;
+    expect(heading()).toBe("Checkout bug");
+    desktop.session = { title: "First message" };
+    render("existing-session");
+    expect(heading()).toBe("First message");
+    desktop.session = {};
   });
 
   it("switches to a new worktree from the composer and sends that choice", async () => {

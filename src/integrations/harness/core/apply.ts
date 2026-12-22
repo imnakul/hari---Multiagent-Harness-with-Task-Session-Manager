@@ -50,14 +50,14 @@ export function applyHarnessEvents(
       next = applyExternalTranscriptEvents(next, event.turnId, phoneEvents);
       continue;
     }
-    if (event.type !== "message.delta" && event.type !== "reasoning.delta") {
+    if (!isPlainDelta(event)) {
       next = applyHarnessEvent(next, event);
       continue;
     }
     const texts = [event.text];
     while (index + 1 < events.length) {
       const following = events[index + 1];
-      if (following.type !== event.type) break;
+      if (following.type !== event.type || !isPlainDelta(following)) break;
       texts.push(following.text);
       index++;
     }
@@ -81,14 +81,20 @@ export function applyHarnessEvent(
     case "externalTurn.event":
     case "externalTurn.finished":
       return applyExternalTurnEvent(session, event);
+    case "message.preview":
+      return setLiveText(session, event);
     case "message.delta":
+      if (event.previewId || event.before)
+        return placeSavedBlock(session, "assistant", event);
       return patchStreaming(session, "assistant", event.text, true);
     case "message.completed":
+      if (event.live) return session;
       return finishRole(session, "assistant");
     case "image.generated":
       if (!("path" in event)) return session;
       return appendImage(session, event);
     case "reasoning.delta":
+      if (event.before) return placeSavedBlock(session, "reasoning", event);
       return patchStreaming(session, "reasoning", event.text, true);
     case "reasoning.completed":
       return finishRole(session, "reasoning");
@@ -1035,6 +1041,74 @@ function appendBlock(session: Session, block: Block): Session {
 }
 
 /** Only ordinary status rows leave an open prose stream intact. */
+type DeltaEvent = Extract<
+  HarnessEvent,
+  { type: "message.delta" | "reasoning.delta" }
+>;
+
+/** A delta that joins the open stream, so a run of them can be applied at once. */
+function isPlainDelta(event: HarnessEvent): event is DeltaEvent {
+  if (event.type === "message.delta") return !event.previewId && !event.before;
+  return event.type === "reasoning.delta" && !event.before;
+}
+
+/** Fork (L-554): shows the reply so far in its own block, or removes that block. */
+function setLiveText(
+  session: Session,
+  event: Extract<HarnessEvent, { type: "message.preview" }>,
+): Session {
+  const { previewId: id, text } = event;
+  const streaming = !event.done;
+  const index = session.blocks.findIndex((block) => block.id === id);
+  if (!text)
+    return index < 0
+      ? session
+      : { ...session, blocks: session.blocks.filter((block) => block.id !== id) };
+  if (index < 0)
+    return appendBlock(session, { id, role: "assistant", text, streaming });
+  const current = session.blocks[index];
+  if (current.text === text && current.streaming === streaming) return session;
+  const blocks = session.blocks.slice();
+  blocks[index] = { ...current, text, streaming };
+  return { ...session, blocks };
+}
+
+/**
+ * Fork (L-554): a whole block the provider saved after the chat had already
+ * moved on. It takes over its live copy, or goes above the live rows it came
+ * before; if neither is there any more, it joins the end as usual.
+ */
+function placeSavedBlock(
+  session: Session,
+  role: "assistant" | "reasoning",
+  event: { text: string; previewId?: string; before?: string },
+): Session {
+  if (!event.text) return session;
+  const live = event.previewId
+    ? session.blocks.findIndex((block) => block.id === event.previewId)
+    : -1;
+  if (live >= 0) {
+    const blocks = session.blocks.slice();
+    blocks[live] = { ...blocks[live], text: event.text, streaming: false };
+    return { ...session, blocks };
+  }
+  const at = event.before
+    ? session.blocks.findIndex(
+        (block) =>
+          block.id === event.before || block.tool?.callId === event.before,
+      )
+    : -1;
+  if (at < 0) return patchStreaming(session, role, event.text, true);
+  const blocks = session.blocks.slice();
+  blocks.splice(at, 0, {
+    id: crypto.randomUUID(),
+    role,
+    text: event.text,
+    streaming: false,
+  });
+  return { ...session, blocks };
+}
+
 function patchStreaming(
   session: Session,
   role: "assistant" | "reasoning",

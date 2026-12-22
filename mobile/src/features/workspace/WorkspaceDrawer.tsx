@@ -32,6 +32,7 @@ import { PixelMascot } from "@/features/mascots/PixelMascot";
 import { ProjectIcon } from "./ProjectIcon";
 import { plainText } from "@/features/sessions/markdownParser";
 import { HEADER_GAP, HEADER_HEIGHT, useKeyboardLift } from "@/features/sessions/SessionScreen";
+import { sessionCardTitle } from "@/features/sessions/sessionTitle";
 import { HARI_LOGO } from "@/ui/brand";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
 import { CircleButton } from "@/ui/CircleButton";
@@ -641,7 +642,7 @@ const ProjectRow = memo(function ProjectRow({
             <Pressable
               key={session.id}
               accessibilityRole="button"
-              accessibilityLabel={`${session.title || "Untitled session"}, ${session.waiting ? "needs you" : "working"}`}
+              accessibilityLabel={`${sessionCardTitle(session).text || "Untitled session"}, ${session.waiting ? "needs you" : "working"}`}
               onPress={() => onOpenSession(session)}
               style={({ pressed }) => [styles.sessionRow, pressed && styles.rowActive]}
             >
@@ -652,7 +653,7 @@ const ProjectRow = memo(function ProjectRow({
                 ]}
               />
               <Text style={styles.sessionTitle} numberOfLines={1}>
-                {session.title || "Untitled session"}
+                {sessionCardTitle(session).text || "Untitled session"}
               </Text>
               {session.waiting ? <Text style={styles.sessionNeedsYou}>Needs you</Text> : null}
             </Pressable>

@@ -1,5 +1,6 @@
 import { appScheme } from "@/features/updates/appVariant";
 import type { Project, SessionSummary } from "@/features/workspace/types";
+import { sessionCardTitle } from "@/features/sessions/sessionTitle";
 
 /**
  * Fork (Hari, L-239): what the Live Update shows — the sessions the user
@@ -174,7 +175,7 @@ function sessionCard(
           : [{ kind: "stop", label: "Stop", sessionId: session.id }, open()];
   return {
     key: session.id,
-    title: session.title || "Session",
+    title: sessionCardTitle(session).text || "Session",
     text: project ? `${status} · ${project}` : status,
     publicTitle: "Hari",
     publicText: session.waiting ? "A session needs you" : "1 session running",
@@ -210,7 +211,7 @@ function combinedCard(followed: SessionSummary[], input: LiveInput): LiveCard {
     title: `${count} sessions running`,
     text: input.reconnecting
       ? "Reconnecting…"
-      : followed.map((session) => session.title || "Session").join(" · "),
+      : followed.map((session) => sessionCardTitle(session).text || "Session").join(" · "),
     publicTitle: "Hari",
     publicText: `${count} sessions running`,
     chip: `${count} busy`,

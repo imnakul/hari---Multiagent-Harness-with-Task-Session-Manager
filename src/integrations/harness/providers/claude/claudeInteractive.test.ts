@@ -1706,3 +1706,178 @@ describe("interactive observation and parking", () => {
     expect(mocks.sends).toHaveLength(1);
   });
 });
+
+describe("live rows, interrupts and model switches (L-554, L-556, L-557)", () => {
+  const saved = (uuid: string, text: string): string =>
+    JSON.stringify({
+      type: "assistant",
+      uuid,
+      message: { content: [{ type: "text", text }] },
+    });
+  const texts = (type: "message.preview" | "message.delta"): string[] =>
+    events.flatMap((e) => {
+      const event = e.type === "externalTurn.event" ? e.event : e;
+      return event.type === type ? [event.text] : [];
+    });
+  const statuses = (): string[] =>
+    events.flatMap((e) => (e.type === "status" ? [e.text] : []));
+  async function open(): Promise<{ done: () => boolean; turn: Promise<void> }> {
+    let done = false;
+    const turn = sendInteractiveClaude(input()).then(() => {
+      done = true;
+    });
+    await waitFor(() => onAccepted.mock.calls.length === 1);
+    return { done: () => done, turn };
+  }
+
+  it("shows text and tools before they are saved, but not a subagent's", async () => {
+    const { turn } = await open();
+    mocks.phase = "busy";
+    hook("MessageDisplay", { message_id: "m1", delta: "Hello\n", final: true });
+    hook("PreToolUse", { tool_use_id: "t1", tool_name: "Read", tool_input: {} });
+    hook("PreToolUse", {
+      agent_id: "agent-1",
+      tool_use_id: "t2",
+      tool_name: "Read",
+      tool_input: {},
+    });
+    await settle();
+    expect(texts("message.preview")).toEqual(["Hello\n"]);
+    expect(
+      events.flatMap((e) => (e.type === "tool.started" ? [e.callId] : [])),
+    ).toEqual(["t1"]);
+    expect(texts("message.delta")).toEqual([]);
+    mocks.lines.push(saved("a", "Hello"));
+    mocks.phase = undefined;
+    hook("Stop", {
+      last_assistant_message: "Hello",
+      background_tasks: [],
+      session_crons: [],
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    await turn;
+    expect(texts("message.delta")).toEqual(["Hello"]);
+  });
+
+  it("leaves live rows alone when no turn is open", async () => {
+    await running();
+    events = [];
+    hook("MessageDisplay", { message_id: "m1", delta: "Late\n", final: true });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(texts("message.preview")).toEqual([]);
+  });
+
+  it("holds an autonomous reply's rows until the turn before it has ended", async () => {
+    const { turn } = await open();
+    hook("Stop", {
+      last_assistant_message: "Started it",
+      background_tasks: [{ id: "shell1", status: "running" }],
+      session_crons: [],
+    });
+    const notification =
+      "<task-notification>\n<task-id>shell1</task-id>\n<status>completed</status>\n</task-notification>";
+    hook("UserPromptSubmit", { prompt: notification });
+    hook("MessageDisplay", { message_id: "m2", delta: "It ended\n", final: true });
+    mocks.phase = "busy";
+    await settle();
+    expect(texts("message.preview")).toEqual([]);
+    mocks.lines.push(
+      saved("a", "Started it"),
+      JSON.stringify({
+        type: "user",
+        uuid: "note",
+        message: { content: notification },
+      }),
+    );
+    await settle();
+    await turn;
+    const start = events.findIndex((e) => e.type === "externalTurn.started");
+    const preview = events.findIndex(
+      (e) =>
+        e.type === "externalTurn.event" && e.event.type === "message.preview",
+    );
+    expect(start).toBeGreaterThan(-1);
+    expect(preview).toBeGreaterThan(start);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(events.some((e) => e.type === "externalTurn.finished")).toBe(false);
+    mocks.phase = undefined;
+    mocks.lines.push(saved("b", "It ended"));
+    hook("Stop", {
+      last_assistant_message: "It ended",
+      background_tasks: [],
+      session_crons: [],
+    });
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(events.some((e) => e.type === "externalTurn.finished")).toBe(true);
+    expect(texts("message.delta")).toEqual(["Started it", "It ended"]);
+  });
+
+  it("ends an interrupted turn, says who stopped it and keeps the partial reply", async () => {
+    const { turn } = await open();
+    hook("MessageDisplay", { message_id: "m1", delta: "Half\n" });
+    hook("Interrupt", { source: "user", reason: "stop", via: "terminal" });
+    mocks.lines.push(
+      saved("a", "Half\nof a"),
+      JSON.stringify({
+        type: "user",
+        uuid: "stopped",
+        message: {
+          content: [{ type: "text", text: "[Request interrupted by user]" }],
+        },
+      }),
+    );
+    // A hook that was still on its way must not reopen the turn.
+    await settle();
+    hook("MessageDisplay", { message_id: "m9", delta: "Late\n" });
+    await vi.advanceTimersByTimeAsync(1500);
+    await turn;
+    expect(statuses()).toContain("Stopped in the terminal");
+    expect(texts("message.delta")).toEqual(["Half\nof a"]);
+    expect(texts("message.preview")).toEqual(["Half\n"]);
+  });
+
+  it("does not let a late interrupt end the turn after it", async () => {
+    const { done, turn } = await open();
+    mocks.phase = "busy";
+    hook("Interrupt", { source: "user", reason: "stop", via: "terminal" });
+    hook("MessageDisplay", { message_id: "m1", delta: "Fresh\n", final: true });
+    mocks.phase = "ready";
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(done()).toBe(false);
+    // Claude's own record settles it if the turn was interrupted after all.
+    mocks.lines.push(
+      JSON.stringify({
+        type: "user",
+        uuid: "stopped",
+        message: { content: "[Request interrupted by user for tool use]" },
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(1500);
+    await turn;
+    expect(done()).toBe(true);
+  });
+
+  it("ignores an interrupt once the turn has ended", async () => {
+    await running();
+    events = [];
+    hook("Interrupt", { source: "user", reason: "stop", via: "terminal" });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(statuses()).toEqual([]);
+  });
+
+  it("reports only a model change Claude made by itself", async () => {
+    const { turn } = await open();
+    const change = {
+      from_model: "claude-opus-5-6",
+      to_model: "claude-sonnet-5-6[1m]",
+    };
+    hook("PostModelSwitch", { ...change, source: "command" });
+    hook("PostModelSwitch", { ...change, source: "auto" });
+    finish();
+    await vi.advanceTimersByTimeAsync(1000);
+    await turn;
+    expect(statuses()).toEqual([
+      "Claude Code switched models by itself: Opus 5.6 → Sonnet 5.6",
+    ]);
+  });
+});

@@ -2571,7 +2571,10 @@ function Workspace({
           const previous = sessionsRef.current;
           const textOnly = [...batches.values()].every((events) =>
             events.every(
-              (event) => event.type === "message.delta" || event.type === "reasoning.delta",
+              (event) =>
+                event.type === "message.delta" ||
+                event.type === "message.preview" ||
+                event.type === "reasoning.delta",
             ),
           );
           const next = sessionState.update(
@@ -10935,6 +10938,8 @@ function Workspace({
               proposalText = (proposalText + event.text).slice(-200_000);
               return null;
             }
+            // The raw proposal is parsed, not shown (L-554).
+            if (event.type === "message.preview") return null;
             if (event.type === "message.completed") {
               proposalText += "\n";
               return null;

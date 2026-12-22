@@ -49,8 +49,22 @@ export type HarnessEvent =
    */
   | { type: "background.updated"; tasks: string[] }
   | ({ type: "interjection"; text: string } & InterjectionMeta)
-  | { type: "message.delta"; text: string }
-  | { type: "message.completed" }
+  | {
+      type: "message.delta";
+      text: string;
+      /** Fork (L-554): this is the whole saved text of that live preview. */
+      previewId?: string;
+      /** Fork (L-554): a whole block that belongs above this block or tool call. */
+      before?: string;
+    }
+  /**
+   * Fork (L-554): the reply so far, shown before the provider saves it. Each
+   * one replaces the last; empty text removes it. The saved text follows as
+   * one `message.delta`, so readers that add up deltas can ignore previews.
+   */
+  | { type: "message.preview"; previewId: string; text: string; done?: boolean }
+  /** `live` (fork, L-554): the previews on screen are still being written. */
+  | { type: "message.completed"; live?: boolean }
   | {
       type: "image.generated";
       itemId: string;
@@ -67,7 +81,7 @@ export type HarnessEvent =
       size: number;
       alt?: string;
     }
-  | { type: "reasoning.delta"; text: string }
+  | { type: "reasoning.delta"; text: string; before?: string }
   | { type: "reasoning.completed" }
   | {
       type: "tool.started";

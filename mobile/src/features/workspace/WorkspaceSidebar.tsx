@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ProjectIcon } from "./ProjectIcon";
 import { Backdrop } from "@/features/wallpaper/Backdrop";
 import { ProviderLogo } from "@/features/sessions/ProviderLogo";
+import { sessionCardTitle } from "@/features/sessions/sessionTitle";
 import { Icon } from "@/ui/Icon";
 import { themedStyles, useColors } from "@/ui/theme";
 
@@ -88,7 +89,7 @@ export function WorkspaceSidebar() {
           <Pressable
             key={session.id}
             accessibilityRole="button"
-            accessibilityLabel={`Open session ${session.title || "Untitled session"}`}
+            accessibilityLabel={`Open session ${sessionCardTitle(session).text || "Untitled session"}`}
             accessibilityState={{ selected: params.sessionId === session.id }}
             onPress={() => {
               if (params.sessionId === session.id) return;
@@ -101,7 +102,7 @@ export function WorkspaceSidebar() {
           >
             <ProviderLogo harness={session.harness} size={18} color={colors.muted} />
             <View style={styles.session}>
-              <Text numberOfLines={2} style={styles.sessionTitle}>{session.title || "Untitled session"}</Text>
+              <Text numberOfLines={2} style={styles.sessionTitle}>{sessionCardTitle(session).text || "Untitled session"}</Text>
               <Text numberOfLines={1} style={styles.meta}>
                 {projects.find((project) => project.id === session.projectId)?.name}
                 {" · "}{session.waiting ? "Needs attention" : session.busy ? "Working" : relativeTime(session.updatedAt)}

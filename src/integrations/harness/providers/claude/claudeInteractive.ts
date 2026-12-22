@@ -42,6 +42,12 @@ import {
   type TranscriptState,
 } from "./claudeInteractiveProtocol";
 import {
+  dropLiveText,
+  isKnownText,
+  liveTextEvents,
+  liveToolEvents,
+} from "./claudeInteractiveLive";
+import {
   createInteractiveTerminal,
   type InteractiveTerminal,
   type InteractiveReadiness,
@@ -120,6 +126,14 @@ type Live = {
   seenMessages: Set<string>;
   lastParkCheck: number;
   continuation?: string;
+  /** Fork (L-554): live rows of the next autonomous reply, until its turn opens. */
+  held: Record<string, unknown>[];
+  /**
+   * Fork (L-556): the open turn was interrupted. `settling` waits for its last
+   * records; `confirmed` once the transcript says so; `doubted` when Claude
+   * seemed to go on, until the transcript says otherwise.
+   */
+  interrupted?: "settling" | "confirmed" | "doubted";
   stopText?: string;
   lastReply?: string[];
 };
@@ -364,12 +378,117 @@ function complete(live: Live): void {
     );
     return;
   }
+  // Only a reply Claude reported as finished is known to be saved in full.
+  if (live.stopText)
+    for (const event of dropLiveText(live.transcript.live)) emit(live, event);
+  live.interrupted = undefined;
   emit(live, { type: "message.completed" });
   emit(live, { type: "reasoning.completed" });
   finishExternal(live);
   clearTimeout(live.pending?.timer);
   live.pending?.resolve();
   live.pending = undefined;
+}
+
+/** Opens a turn MonoCode did not send, for a reply Claude started by itself. */
+function startExternal(live: Live, key: string): void {
+  live.interrupted = undefined;
+  live.external = `interactive:${live.binding.nativeId}:${key}`;
+  live.onEvent({
+    type: "externalTurn.started",
+    turnId: live.external,
+    text: "",
+    nativeId: live.binding.nativeId,
+  });
+}
+
+/** Live rows kept while Claude switches to an autonomous reply. */
+const MAX_HELD = 500;
+
+/**
+ * Fork (L-554): shows reply text and tool calls as Claude produces them. The
+ * saved transcript takes over each one, so a row that belongs to no open turn
+ * is left to it.
+ */
+function liveRow(live: Live, row: Record<string, unknown>): void {
+  if (live.continuation) {
+    // The old turn stays open until its notification reaches the transcript.
+    if (live.held.length < MAX_HELD) live.held.push(row);
+    return;
+  }
+  if (!live.pending?.accepted && !live.external) return;
+  const { transcript } = live;
+  if (live.interrupted && !isKnownText(row, transcript.live)) {
+    if (live.interrupted === "confirmed") return;
+    // New work: the interrupt was an earlier turn's, reported late. A hook that
+    // was already on its way looks the same, so the transcript has the last word.
+    live.interrupted = "doubted";
+    live.stopping = 0;
+    if (live.pending) live.pending.sawStop = false;
+  }
+  const events =
+    row.hook_event_name === "MessageDisplay"
+      ? liveTextEvents(row, transcript.live)
+      : liveToolEvents(row, transcript.live, transcript.tools);
+  for (const event of events) emit(live, event);
+}
+
+/** Replays the rows of an autonomous reply once the turn before it has ended. */
+function releaseHeld(live: Live): void {
+  const held = live.held.splice(0);
+  if (!held.length || live.pending) return;
+  if (!live.external) {
+    startExternal(live, String(held[0].message_id ?? held[0].tool_use_id));
+    // A Stop from before this reply must not end it.
+    if (live.phase !== "ready") live.stopping = 0;
+  }
+  for (const row of held) liveRow(live, row);
+}
+
+/** Fork (L-556): the open turn ends once its last records are in. */
+function settleInterrupt(
+  live: Live,
+  state: "settling" | "confirmed",
+): void {
+  live.interrupted = state;
+  live.stopping = 1;
+  live.stopText = undefined;
+  if (live.pending) live.pending.sawStop = true;
+}
+
+/** Claude's own transcript note for a turn stopped by Esc. */
+function isInterruptNote(row: Record<string, unknown>): boolean {
+  if (row.type !== "user" || row.isSidechain === true) return false;
+  const content = asRecord(row.message)?.content;
+  const texts = Array.isArray(content)
+    ? content.map((part) => asRecord(part)?.text)
+    : [content];
+  return texts.some(
+    (text) =>
+      typeof text === "string" &&
+      text.startsWith("[Request interrupted by user"),
+  );
+}
+
+/** Why Claude stopped, for a turn that ended without a reply. */
+function interruptText(row: Record<string, unknown>): string {
+  if (row.reason === "permission_denied")
+    return "Stopped: a permission was denied";
+  if (row.source === "session") return "Stopped by another Claude session";
+  if (row.source === "system") return "Claude Code stopped this reply";
+  return row.via === "client"
+    ? "Stopped from another app"
+    : "Stopped in the terminal";
+}
+
+/** "claude-opus-5-6" → "Opus 5.6"; anything unfamiliar stays as it is. */
+function modelName(id: unknown): string | undefined {
+  if (typeof id !== "string" || !id) return undefined;
+  const match =
+    /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?(?:\[\w+\])?$/.exec(id);
+  if (!match) return id;
+  const [, family, major, minor] = match;
+  return `${family[0].toUpperCase()}${family.slice(1)} ${major}${minor ? `.${minor}` : ""}`;
 }
 
 /** Marks a shell or monitor task Claude runs in the background for the chat. */
@@ -488,7 +607,9 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
       });
     }
     live.stopping = 0;
-    live.transcript = newTranscriptState();
+    live.interrupted = undefined;
+    live.held = [];
+    live.transcript = newTranscriptState(live.transcript);
     live.stopText = undefined;
     live.lastReply = undefined;
     // A doubled or missing first letter is our own repaste, not other input:
@@ -521,6 +642,19 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
         nativeId: live.binding.nativeId,
       });
     }
+  }
+  if (event === "MessageDisplay" || event === "PreToolUse") liveRow(live, row);
+  if (event === "PostModelSwitch" && row.source === "auto") {
+    const from = modelName(row.from_model);
+    const to = modelName(row.to_model);
+    if (to)
+      emit(live, {
+        type: "status",
+        key: "claude-model-switch",
+        text: from
+          ? `Claude Code switched models by itself: ${from} → ${to}`
+          : `Claude Code switched models by itself, to ${to}`,
+      });
   }
   if (
     (event === "PermissionRequest" ||
@@ -637,6 +771,17 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
         ? row.last_assistant_message.trim() || undefined
         : undefined;
   }
+  // Fork (L-556): an interrupted turn has no Stop hook, so the chat waited
+  // forever. Its last records still reach the transcript, so it settles like a
+  // stopped one. After a Stop the turn has already ended.
+  if (
+    event === "Interrupt" &&
+    !live.stopping &&
+    (live.pending?.accepted || live.external)
+  ) {
+    settleInterrupt(live, "settling");
+    emit(live, { type: "status", text: interruptText(row) });
+  }
   if (event === "StopFailure")
     failTurn(
       live,
@@ -697,8 +842,11 @@ async function poll(live: Live): Promise<void> {
           syncBackground(live);
           live.continuation = undefined;
           live.transcript = newTranscriptState();
+          releaseHeld(live);
         }
       }
+      if (row && live.interrupted && isInterruptNote(row))
+        settleInterrupt(live, "confirmed");
       // Claude's own notice after a failed request (usage limit, overload):
       // model "<synthetic>", no Stop hook follows. StopFailure has already
       // ended the turn, so show it as an error, not as a new turn (L-124).
@@ -735,15 +883,7 @@ async function poll(live: Live): Promise<void> {
         !live.seenMessages.has(row.uuid)
       ) {
         live.seenMessages.add(row.uuid);
-        if (!live.pending && !live.external) {
-          live.external = `interactive:${live.binding.nativeId}:${row.uuid}`;
-          live.onEvent({
-            type: "externalTurn.started",
-            turnId: live.external,
-            text: "",
-            nativeId: live.binding.nativeId,
-          });
-        }
+        if (!live.pending && !live.external) startExternal(live, row.uuid);
       }
       if (row?.type === "assistant" && !row.isSidechain) {
         const content = asRecord(row.message)?.content;
@@ -1020,6 +1160,7 @@ async function ensureLive(
     backgroundCommands: new Map(),
     seenMessages: new Set(),
     lastParkCheck: 0,
+    held: [],
   };
   lives.set(input.sessionId, live);
   stoppedDiagnostics.delete(input.sessionId);

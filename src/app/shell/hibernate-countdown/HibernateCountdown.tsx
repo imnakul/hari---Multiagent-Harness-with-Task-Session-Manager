@@ -5,7 +5,7 @@ import { formatCountdown } from "../idleHibernateModel";
 
 /**
  * Fork (L-468): the auto-hibernate countdown, in a small glass window on top
- * of every app (top centre of the screen under the pointer). Rust shows it
+ * of every app (right edge, vertically centred, of the screen under the pointer; L-553). Rust shows it
  * only while counting down and keeps it out of screen sharing. Touching the
  * keyboard or mouse already stops it; Stop does the same, explicitly.
  */

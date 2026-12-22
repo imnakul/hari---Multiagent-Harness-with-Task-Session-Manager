@@ -132,6 +132,9 @@ describe("liveCards", () => {
     );
     expect(card.key).toBe("all");
     expect(card.title).toBe("Session b");
+    // L-558: a chat's label stands in for its title, as on its card.
+    const labelled = session("a", { label: "Checkout bug" });
+    expect(liveCards(input([labelled]))[0].title).toBe("Checkout bug");
     expect(card.chip).toBe("Approve");
     expect(card.text).toBe("Needs approval: Edit app.ts · 1 more running");
     expect(card.sessionIds).toEqual(["b", "a"]);

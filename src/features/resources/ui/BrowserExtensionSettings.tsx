@@ -52,8 +52,11 @@ export function BrowserExtensionSettings(): ReactNode {
 
   useEffect(() => {
     refresh();
-    const unlisten = listen("monocode-browser-link-changed", refresh);
-    return () => void unlisten.then((stop) => stop());
+    // Without live updates the panel still loads and refreshes on its own actions.
+    const unlisten = listen("monocode-browser-link-changed", refresh).catch(
+      () => undefined,
+    );
+    return () => void unlisten.then((stop) => stop?.());
   }, [refresh]);
 
   // The code's countdown; it disappears when it runs out or is used.
