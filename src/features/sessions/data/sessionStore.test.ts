@@ -439,6 +439,20 @@ describe("persisting a subagent's trail", () => {
     return sanitizeSessionForPersist(session)?.blocks[0].agentRun;
   };
 
+  it("keeps step times but not that it was running (L-559, L-560)", () => {
+    const step = {
+      id: "s1",
+      kind: "tool" as const,
+      text: "Read a.ts",
+      startedAt: 5,
+      durationMs: 1200,
+    };
+    expect(withRun({ name: "Review", running: true, steps: [step] })).toEqual({
+      name: "Review",
+      steps: [step],
+    });
+  });
+
   it("keeps the run so a reopened session can still be inspected", () => {
     expect(
       withRun({

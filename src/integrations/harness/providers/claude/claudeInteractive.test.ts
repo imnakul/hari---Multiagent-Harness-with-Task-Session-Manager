@@ -1881,3 +1881,84 @@ describe("live rows, interrupts and model switches (L-554, L-556, L-557)", () =>
     ]);
   });
 });
+
+describe("subagents at work and the context size (L-560, L-561)", () => {
+  const agentStates = (): boolean[] =>
+    events.flatMap((e) => (e.type === "agent.running" ? [e.running] : []));
+  const contexts = (): (number | undefined)[] =>
+    events.flatMap((e) => (e.type === "context" ? [e.window] : []));
+  const agentTool = (name: string): void =>
+    hook(name, {
+      agent_id: "a1",
+      parent_tool_use_id: "spawn",
+      tool_use_id: "s1",
+      tool_name: "Read",
+      tool_input: { file_path: "/repo/a.ts" },
+      context_window: { context_window_size: 200_000 },
+    });
+
+  it("shows a subagent's steps on its call, also after the reply ended", async () => {
+    await running();
+    events = [];
+    hook("SubagentStart", { agent_id: "a1" });
+    agentTool("PreToolUse");
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(agentStates()).toContain(true);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "agent.step",
+        callId: "spawn",
+        stepId: "s1",
+        status: "in_progress",
+        detached: true,
+      }),
+    );
+    // Its own context size says nothing about the chat's.
+    expect(contexts()).toEqual([]);
+    hook("SubagentStop", { agent_id: "a1" });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(agentStates().at(-1)).toBe(false);
+  });
+
+  it("clears a running subagent when Claude is stopped", async () => {
+    await running();
+    hook("SubagentStart", { agent_id: "a1" });
+    agentTool("PreToolUse");
+    await vi.advanceTimersByTimeAsync(2000);
+    await stopInteractiveClaude("interactive-test", true);
+    expect(agentStates().at(-1)).toBe(false);
+  });
+
+  it("uses the size Claude reports for the chat's own model", async () => {
+    const turn = sendInteractiveClaude(input());
+    await waitFor(() => onAccepted.mock.calls.length === 1);
+    mocks.phase = "busy";
+    const root = {
+      tool_use_id: "t1",
+      tool_name: "Read",
+      tool_input: {},
+      context_window: { context_window_size: 1_000_000 },
+    };
+    hook("PreToolUse", root);
+    hook("PostToolUse", { ...root, duration_ms: 5 });
+    mocks.lines.push(
+      JSON.stringify({
+        type: "assistant",
+        uuid: "a",
+        message: {
+          model: "claude-sonnet-5",
+          usage: { input_tokens: 1000, output_tokens: 10 },
+          content: [{ type: "text", text: "Hi" }],
+        },
+      }),
+    );
+    await settle();
+    // Told once for the two hooks, then with every new level.
+    expect(contexts().length).toBeGreaterThanOrEqual(2);
+    expect(new Set(contexts())).toEqual(new Set([1_000_000]));
+    mocks.phase = undefined;
+    finish();
+    await vi.advanceTimersByTimeAsync(1000);
+    await turn;
+  });
+});

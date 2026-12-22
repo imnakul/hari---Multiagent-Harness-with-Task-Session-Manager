@@ -2,6 +2,14 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-23 02:38 IST — Interactive Claude: tool times and applied edits, subagents at work, real context size (L-559 to L-561)
+- Type: improvement
+- Why: tool rows gave no time, edits had no file line numbers, a subagent's row showed nothing of its current work, and the context meter guessed the model's size.
+- What: tool rows count up from 2 s and keep the exact time from Claude's `PostToolUse` hook (from 1 s); Edit and Write show the change as applied with real line numbers, up to 40 lines (L-559). A subagent's row names its current step with a timer, also after the reply ended, then goes back to counting steps (L-560). The context meter uses the size Claude reports, 200k or 1M (L-561). Left out: diffs for files a shell command changed (Claude does not report them reliably on Windows) and live command output.
+- Files: [claudeInteractive.ts](src/integrations/harness/providers/claude/claudeInteractive.ts), [claudeInteractiveLive.ts](src/integrations/harness/providers/claude/claudeInteractiveLive.ts), [claudeInteractiveProtocol.ts](src/integrations/harness/providers/claude/claudeInteractiveProtocol.ts), [apply.ts](src/integrations/harness/core/apply.ts), [preview.ts](src/integrations/harness/core/preview.ts), [types.ts](src/integrations/harness/core/types.ts), [AgentTranscript.tsx](src/features/sessions/ui/AgentTranscript.tsx), [transcriptActivity.ts](src/features/sessions/model/transcriptActivity.ts), [session.ts](src/features/sessions/model/session.ts), [sessionStore.ts](src/features/sessions/data/sessionStore.ts), [FilePreview.tsx](src/features/files/ui/FilePreview.tsx), [App.tsx](src/app/App.tsx), [claude_interactive.rs](src-tauri/src/claude_interactive.rs)
+- Verified: tsc, full vitest, phone vitest, cargo fmt, cargo check and the claude_interactive Rust tests pass. Hook fields checked in a real CLI chat; the app itself was not run against it. Desktop check left to the user.
+- Commit: not committed yet
+
 ## 2026-12-23 01:57 IST — Phone: an open chat's header shows its current name (L-558)
 - Type: bug fix
 - Why: Recents showed a chat's name (label) but the open chat's header kept the original title.

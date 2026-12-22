@@ -530,7 +530,10 @@ export function groupTurnItems(
     // where it opens itself onto the reason rather than folding out of sight.
     if (
       isSubagentBlock(block) &&
-      (!settled || toolCallState(block) === "rejected")
+      (!settled ||
+        // Fork (L-560): one still at work after its turn stays in view too.
+        block.agentRun?.running ||
+        toolCallState(block) === "rejected")
     ) {
       flush();
       const last = items[items.length - 1];
@@ -793,7 +796,8 @@ export function subagentReport(
   block: Block,
   detail = block.tool?.detail,
 ): string | undefined {
-  if (toolCallState(block) === "pending") return undefined;
+  if (toolCallState(block) === "pending" || block.agentRun?.running)
+    return undefined;
   return detail?.trim() || undefined;
 }
 

@@ -607,7 +607,7 @@ fn handle_hook(live: Arc<Live>, mut request: tiny_http::Request) {
             state.phase = "permission".into();
         }
     }
-    let id = live.event(value.clone());
+    let id = live.event(queued_hook(&live.root, &live.native_id, &value));
     let response = if permission {
         let deadline = Instant::now() + Duration::from_secs(590);
         let mut state = live.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -953,6 +953,65 @@ fn safe_transcript(root: &Path, id: &str, path: &Path) -> Option<PathBuf> {
     let root = root.join("projects").canonicalize().ok()?;
     let path = path.canonicalize().ok()?;
     (path.starts_with(root) && path.file_name()?.to_str()? == format!("{id}.jsonl")).then_some(path)
+}
+
+/// Fork (L-560): the call that started this subagent. Its hooks do not name it,
+/// but Claude notes it beside the subagent's own transcript.
+fn subagent_parent(root: &Path, id: &str, hook: &Value) -> Option<String> {
+    let agent = hook["agent_id"].as_str()?;
+    if agent.is_empty()
+        || !agent
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return None;
+    }
+    let transcript = safe_transcript(root, id, Path::new(hook["transcript_path"].as_str()?))?;
+    let meta = transcript
+        .with_extension("")
+        .join("subagents")
+        .join(format!("agent-{agent}.meta.json"));
+    let mut bytes = Vec::new();
+    std::fs::File::open(meta)
+        .ok()?
+        .take(64 * 1024)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    let meta = serde_json::from_slice::<Value>(&bytes).ok()?;
+    meta["toolUseId"].as_str().map(str::to_string)
+}
+
+/// The most of one text in a tool's result that waits in the event queue.
+const MAX_HOOK_RESULT_STRING: usize = 4 * 1024;
+
+/// Fork (L-559, L-560): the hook as the chat receives it: with the call its
+/// subagent belongs to, and without the bulk of a result (whole files, long
+/// output), which the chat reads from the saved transcript instead.
+fn queued_hook(root: &Path, id: &str, hook: &Value) -> Value {
+    fn trim(value: &mut Value) {
+        match value {
+            Value::String(text) if text.len() > MAX_HOOK_RESULT_STRING => {
+                let mut end = MAX_HOOK_RESULT_STRING;
+                while !text.is_char_boundary(end) {
+                    end -= 1;
+                }
+                text.truncate(end);
+            }
+            Value::Array(items) => items.iter_mut().for_each(trim),
+            Value::Object(map) => map.values_mut().for_each(trim),
+            _ => {}
+        }
+    }
+    let mut hook = hook.clone();
+    if let Some(result) = hook.get_mut("tool_response") {
+        trim(result);
+    }
+    if hook["hook_event_name"] == "PreToolUse" {
+        if let Some(parent) = subagent_parent(root, id, &hook) {
+            hook["parent_tool_use_id"] = parent.into();
+        }
+    }
+    hook
 }
 
 /// Fork (L-242): where the forked conversation's new turn starts. Claude writes
@@ -2003,5 +2062,54 @@ mod tests {
         assert_eq!(root_hook_phase("sending", "UserPromptSubmit"), Some("busy"));
         assert_eq!(root_hook_phase("sending", "SessionEnd"), Some("ended"));
         assert_eq!(root_hook_phase("ready", "Notification"), None);
+    }
+
+    /// L-559, L-560: a subagent's tool hook names the call that started it, and
+    /// a big result does not wait in the queue whole.
+    #[test]
+    fn queued_hooks_name_the_subagents_call_and_drop_bulk() {
+        let root = std::env::temp_dir().join(format!("hook-{}", uuid::Uuid::new_v4()));
+        let project = root.join("projects").join("p");
+        let agents = project.join("chat").join("subagents");
+        std::fs::create_dir_all(&agents).unwrap();
+        let transcript = project.join("chat.jsonl");
+        std::fs::write(&transcript, "").unwrap();
+        std::fs::write(
+            agents.join("agent-a1.meta.json"),
+            r#"{"agentType":"Explore","toolUseId":"toolu_1"}"#,
+        )
+        .unwrap();
+        let hook = |agent: &str, event: &str| {
+            json!({
+                "hook_event_name": event,
+                "agent_id": agent,
+                "transcript_path": transcript.to_string_lossy(),
+                "tool_input": { "content": "x".repeat(9000) },
+                "tool_response": { "agentId": "a1", "originalFile": "é".repeat(9000) },
+            })
+        };
+        let queued = queued_hook(&root, "chat", &hook("a1", "PreToolUse"));
+        assert_eq!(queued["parent_tool_use_id"], "toolu_1");
+        assert_eq!(queued["tool_response"]["agentId"], "a1");
+        assert!(
+            queued["tool_response"]["originalFile"]
+                .as_str()
+                .unwrap()
+                .len()
+                <= 4096
+        );
+        assert_eq!(
+            queued["tool_input"]["content"].as_str().unwrap().len(),
+            9000
+        );
+
+        let parent = |agent: &str, id: &str, event: &str| {
+            queued_hook(&root, id, &hook(agent, event))["parent_tool_use_id"].clone()
+        };
+        assert!(parent("a2", "chat", "PreToolUse").is_null());
+        assert!(parent("../subagents/a1", "chat", "PreToolUse").is_null());
+        assert!(parent("a1", "other", "PreToolUse").is_null());
+        assert!(parent("a1", "chat", "PostToolUse").is_null());
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

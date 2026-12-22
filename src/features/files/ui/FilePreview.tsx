@@ -1,5 +1,8 @@
 import { CircleDashed, X } from "../../../shared/ui/icons";
-import { MAX_PREVIEW_LINES } from "../../../integrations/harness/core/preview";
+import {
+  MAX_PATCH_LINES,
+  MAX_PREVIEW_LINES,
+} from "../../../integrations/harness/core/preview";
 import { formatInteger } from "../../../shared/lib/numbers";
 import { displayPath, resolveWorkspacePath } from "../../../shared/lib/paths";
 import type { ToolPreview, ToolPreviewLine } from "../../sessions/model/session";
@@ -78,7 +81,8 @@ export function FilePreview({
       (line) =>
         line.kind === "add" || line.kind === "del" || line.kind === "context",
     )
-    .slice(0, MAX_PREVIEW_LINES);
+    // The popover scrolls, so it can show the whole edit it was given.
+    .slice(0, variant === "popover" ? MAX_PATCH_LINES : MAX_PREVIEW_LINES);
   const showDiff =
     preview.contentOnly ||
     lines.some((line) => line.kind === "add" || line.kind === "del");
@@ -195,7 +199,7 @@ function PreviewLine({
       className={`relative flex items-baseline ${scrollable ? "w-max min-w-full" : ""} ${bg}`}
     >
       <span className={`absolute inset-y-0 left-0 w-0.5 ${bar}`} />
-      <span className="w-7 shrink-0 pr-1 text-right font-mono text-[10px] text-content/35">
+      <span className="min-w-7 shrink-0 pr-1 pl-1 text-right font-mono text-[10px] text-content/35">
         {line.number ?? " "}
       </span>
       {showGutter ? (

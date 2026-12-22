@@ -92,6 +92,8 @@ export type HarnessEvent =
       status?: string;
       /** Work the agent left running when it yielded. */
       background?: boolean;
+      /** Fork (L-559): when it began running (epoch ms), for a live timer. */
+      startedAt?: number;
       preview?: ToolPreview;
       /** Every path affected when one structured edit changes multiple files. */
       paths?: string[];
@@ -107,7 +109,14 @@ export type HarnessEvent =
       preview?: ToolPreview;
       /** Every path affected when one structured edit changes multiple files. */
       paths?: string[];
+      /** Fork (L-559): how long it ran, as the provider measured it. */
+      durationMs?: number;
     }
+  /**
+   * Fork (L-560): whether the subagent this call started is working. The call
+   * itself can be long finished: a subagent may run on by itself.
+   */
+  | { type: "agent.running"; callId: string; running: boolean }
   /** Something a subagent did, mirrored onto its parent Agent tool call. */
   | {
       type: "agent.step";
@@ -125,6 +134,11 @@ export type HarnessEvent =
       /** The subagent's own name, when the provider only reveals it here. */
       agentName?: string;
       agentType?: string;
+      /** Fork (L-559): as on a tool call. */
+      startedAt?: number;
+      durationMs?: number;
+      /** Fork (L-560): the subagent may be working on after its turn ended. */
+      detached?: boolean;
     }
   | {
       type: "approval.requested";

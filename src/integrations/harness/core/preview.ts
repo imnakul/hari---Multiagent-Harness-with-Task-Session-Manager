@@ -9,6 +9,8 @@ import {
 
 export const MAX_PREVIEW_LINES = 6;
 export const MAX_LINE_CHARS = 120;
+/** Fork (L-559): how much of an applied edit its scrolling preview can hold. */
+export const MAX_PATCH_LINES = 40;
 
 export function extractToolPreview(
   update: Record<string, unknown>,
@@ -772,6 +774,54 @@ function parseGitPatch(text: string): {
       ...line,
       text: capLine(line.text),
     })),
+    additions,
+    deletions,
+  };
+}
+
+/**
+ * Fork (L-559): the edit as it was applied, from the hunks the provider reports.
+ * Its line numbers are the file's own: old ones on removed lines, new ones on
+ * the rest. The edit's request alone can only number from the start of the
+ * replaced text. Undefined when there is no change in it to show.
+ */
+export function previewFromPatch(
+  path: string | undefined,
+  patch: unknown,
+): ToolPreview | undefined {
+  if (!Array.isArray(patch)) return undefined;
+  const lines: ToolPreviewLine[] = [];
+  let additions = 0;
+  let deletions = 0;
+  for (const entry of patch) {
+    const hunk = asRecord(entry);
+    if (!hunk || !Array.isArray(hunk.lines)) continue;
+    let oldNumber = Number(hunk.oldStart);
+    let newNumber = Number(hunk.newStart);
+    if (!Number.isFinite(oldNumber) || !Number.isFinite(newNumber)) continue;
+    if (lines.length) lines.push({ kind: "context", text: "⋯" });
+    for (const line of hunk.lines) {
+      if (typeof line !== "string" || line.startsWith("\\")) continue;
+      const text = capLine(line.slice(1).replace(/\r$/, ""));
+      if (line.startsWith("+")) {
+        additions += 1;
+        lines.push({ number: newNumber++, kind: "add", text });
+      } else if (line.startsWith("-")) {
+        deletions += 1;
+        lines.push({ number: oldNumber++, kind: "del", text });
+      } else {
+        lines.push({ number: newNumber++, kind: "context", text });
+        oldNumber += 1;
+      }
+    }
+  }
+  const first = lines.findIndex((line) => line.kind !== "context");
+  if (first < 0) return undefined;
+  const start = Math.max(0, first - 1);
+  return {
+    kind: "write",
+    ...(path ? { path: normalizePath(path), fileName: basename(path) } : {}),
+    lines: lines.slice(start, start + MAX_PATCH_LINES),
     additions,
     deletions,
   };

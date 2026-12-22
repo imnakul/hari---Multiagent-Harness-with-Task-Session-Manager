@@ -14,6 +14,7 @@ import {
   toolTitle,
 } from "./claudeProtocol";
 import {
+  appliedEdit,
   hasLive,
   newLiveState,
   placeSavedText,
@@ -190,6 +191,11 @@ export function interactiveTranscriptEvents(
     if (state.lastMessage) events.push(...completed());
     state.lastMessage = uuid;
   }
+  const results = content.filter(
+    (block: unknown) => asRecord(block)?.type === "tool_result",
+  );
+  const applied =
+    results.length === 1 ? appliedEdit(row.toolUseResult) : undefined;
   content.forEach((raw: unknown, index: number) => {
     const block = asRecord(raw);
     if (!block) return;
@@ -236,14 +242,16 @@ export function interactiveTranscriptEvents(
       } else if (block.name === "TaskCreate" || block.name === "TaskUpdate") {
         state.taskCalls.set(block.id, { name: block.name, input });
       }
-      settleLiveTool(block.id, state.live);
-      events.push(...completed(), {
-        type: "tool.started",
-        callId: block.id,
-        title: toolTitle(block.name, input),
-        kind: toolKindFromName(block.name),
-        preview: previewFromTool(block.name, input),
-      });
+      const ended = settleLiveTool(block.id, state.live);
+      events.push(...completed());
+      if (!ended)
+        events.push({
+          type: "tool.started",
+          callId: block.id,
+          title: toolTitle(block.name, input),
+          kind: toolKindFromName(block.name),
+          preview: previewFromTool(block.name, input),
+        });
     }
     if (
       row.type === "user" &&
@@ -268,6 +276,9 @@ export function interactiveTranscriptEvents(
         callId: block.tool_use_id,
         status: block.is_error ? "failed" : "completed",
         detail: text,
+        // Fork (L-559): the edit as applied. The row has one structured result,
+        // so it is only clear whose it is when there is one call.
+        ...(applied ? { preview: applied } : {}),
       });
       const taskCall = state.taskCalls.get(block.tool_use_id);
       if (

@@ -6,8 +6,10 @@ import {
   extractSkillName,
   extractToolPreview,
   isWeakToolTitle,
+  MAX_PATCH_LINES,
   MAX_PREVIEW_LINES,
   mergeToolPreview,
+  previewFromPatch,
   titleFromToolInput,
 } from "./preview";
 import { previewFromTool } from "../providers/claude/claudeProtocol";
@@ -349,5 +351,50 @@ describe("agent titles", () => {
     expect(
       composeToolTitle({ kind: "agent", title: "Explore the auth module" }),
     ).toBe("Explore the auth module");
+  });
+});
+
+describe("previewFromPatch (L-559)", () => {
+  const hunk = (oldStart: number, newStart: number, lines: string[]) => ({
+    oldStart,
+    newStart,
+    lines,
+  });
+
+  it("numbers removed lines as before and the rest as after", () => {
+    const preview = previewFromPatch("/repo/a.ts", [
+      hunk(10, 10, [" one", " two", "-old\r", "+new", "+more", " end"]),
+      hunk(40, 41, ["-gone"]),
+    ]);
+    expect(preview).toMatchObject({
+      kind: "write",
+      path: "/repo/a.ts",
+      additions: 2,
+      deletions: 2,
+    });
+    expect(
+      preview?.lines?.map(({ kind, text, number }) => [kind, text, number]),
+    ).toEqual([
+      ["context", "two", 11],
+      ["del", "old", 12],
+      ["add", "new", 12],
+      ["add", "more", 13],
+      ["context", "end", 14],
+      ["context", "⋯", undefined],
+      ["del", "gone", 40],
+    ]);
+  });
+
+  it("caps the lines but counts them all", () => {
+    const preview = previewFromPatch("/repo/a.ts", [
+      hunk(1, 1, Array.from({ length: 90 }, (_, i) => `+line ${i}`)),
+    ]);
+    expect(preview?.additions).toBe(90);
+    expect(preview?.lines?.length).toBeLessThanOrEqual(MAX_PATCH_LINES);
+  });
+
+  it("gives nothing for a missing or empty patch", () => {
+    expect(previewFromPatch("/repo/a.ts", undefined)).toBeUndefined();
+    expect(previewFromPatch("/repo/a.ts", [])).toBeUndefined();
   });
 });

@@ -42,9 +42,11 @@ import {
   type TranscriptState,
 } from "./claudeInteractiveProtocol";
 import {
+  agentStepEvent,
   dropLiveText,
   isKnownText,
   liveTextEvents,
+  liveToolEndEvents,
   liveToolEvents,
 } from "./claudeInteractiveLive";
 import {
@@ -123,6 +125,11 @@ type Live = {
   shownBackgroundKey: string | undefined;
   /** The command each shown task runs, to stop it directly (L-490). */
   backgroundCommands: Map<string, string>;
+  /** Fork (L-560): the call that started each subagent, and which ones the chat shows working. */
+  agentCalls: Map<string, string>;
+  shownAgents: Set<string>;
+  /** Fork (L-561): the context size Claude reports for this chat's model. */
+  contextWindow?: number;
   seenMessages: Set<string>;
   lastParkCheck: number;
   continuation?: string;
@@ -411,13 +418,24 @@ const MAX_HELD = 500;
  * is left to it.
  */
 function liveRow(live: Live, row: Record<string, unknown>): void {
-  if (live.continuation) {
+  const ending = isToolEnd(row);
+  // The end of a call the old turn shows belongs there, not with the held rows.
+  if (
+    live.continuation &&
+    (!ending || live.held.some((held) => held.tool_use_id === row.tool_use_id))
+  ) {
     // The old turn stays open until its notification reaches the transcript.
     if (live.held.length < MAX_HELD) live.held.push(row);
     return;
   }
   if (!live.pending?.accepted && !live.external) return;
   const { transcript } = live;
+  if (ending) {
+    // Not new work, so it says nothing about an interrupted turn going on.
+    for (const event of liveToolEndEvents(row, transcript.live, transcript.tools))
+      emit(live, event);
+    return;
+  }
   if (live.interrupted && !isKnownText(row, transcript.live)) {
     if (live.interrupted === "confirmed") return;
     // New work: the interrupt was an earlier turn's, reported late. A hook that
@@ -431,6 +449,55 @@ function liveRow(live: Live, row: Record<string, unknown>): void {
       ? liveTextEvents(row, transcript.live)
       : liveToolEvents(row, transcript.live, transcript.tools);
   for (const event of events) emit(live, event);
+}
+
+function isToolEnd(row: Record<string, unknown>): boolean {
+  return (
+    row.hook_event_name === "PostToolUse" ||
+    row.hook_event_name === "PostToolUseFailure"
+  );
+}
+
+/**
+ * Fork (L-560): shows what a subagent is doing inside the row of the call that
+ * started it. Sent past the open turn, because a subagent can outlive it.
+ */
+function agentRow(live: Live, agent: string, row: Record<string, unknown>): void {
+  if (typeof row.parent_tool_use_id === "string")
+    live.agentCalls.set(agent, row.parent_tool_use_id);
+  const callId = live.agentCalls.get(agent);
+  if (live.stopped || !callId) return;
+  if (row.hook_event_name !== "PreToolUse" && !isToolEnd(row)) return;
+  const step = agentStepEvent(row, callId);
+  if (!step) return;
+  // Repeated with each step: the first could be ahead of the call's own row.
+  if (live.background.has(`agent:${agent}`)) {
+    live.shownAgents.add(agent);
+    live.onEvent({ type: "agent.running", callId, running: true });
+  }
+  live.onEvent(step);
+}
+
+/** Fork (L-560): tells the chat which subagents started or stopped working. */
+function syncAgents(live: Live, resend = false): void {
+  if (live.stopped) return;
+  for (const [agent, callId] of live.agentCalls) {
+    const running = live.background.has(`agent:${agent}`);
+    if (!resend && running === live.shownAgents.has(agent)) continue;
+    if (running) live.shownAgents.add(agent);
+    else live.shownAgents.delete(agent);
+    live.onEvent({ type: "agent.running", callId, running });
+  }
+}
+
+/** Fork (L-561): the main chat's own context size, 200k or 1M. */
+function noteContextWindow(live: Live, row: Record<string, unknown>): void {
+  if (row.hook_event_name === "PostModelSwitch") live.contextWindow = undefined;
+  const size = asRecord(row.context_window)?.context_window_size;
+  if (typeof size !== "number" || size <= 0 || size === live.contextWindow)
+    return;
+  live.contextWindow = size;
+  emit(live, { type: "context", window: size });
 }
 
 /** Replays the rows of an autonomous reply once the turn before it has ended. */
@@ -506,6 +573,7 @@ function showBackground(live: Live, key: string, label: unknown): void {
  * until Claude wakes up. Todo-list tasks and subagents are not shown.
  */
 function syncBackground(live: Live): void {
+  syncAgents(live);
   for (const key of live.shownBackground.keys())
     if (!live.background.has(key)) live.shownBackground.delete(key);
   for (const key of live.backgroundCommands.keys())
@@ -524,6 +592,7 @@ function syncBackground(live: Live): void {
  */
 function resendBackground(live: Live): void {
   live.shownBackgroundKey = undefined;
+  syncAgents(live, true);
   syncBackground(live);
 }
 
@@ -539,7 +608,15 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
   const toolInput = asRecord(row.tool_input);
   if (event === "PreToolUse" && toolInput?.run_in_background === true)
     live.uncertainBackground = true;
-  const backgroundId = asRecord(row.tool_response)?.backgroundTaskId;
+  const response = asRecord(row.tool_response);
+  if (
+    event === "PostToolUse" &&
+    !agent &&
+    typeof response?.agentId === "string" &&
+    typeof row.tool_use_id === "string"
+  )
+    live.agentCalls.set(response.agentId, row.tool_use_id);
+  const backgroundId = response?.backgroundTaskId;
   if (event === "PostToolUse" && typeof backgroundId === "string") {
     live.background.add(`task:${backgroundId}`);
     if (typeof toolInput?.command === "string")
@@ -581,7 +658,9 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
     } else live.uncertainBackground = true;
   }
   syncBackground(live);
+  if (agent) agentRow(live, agent, row);
   if (row.agent_id && event !== "PermissionRequest") return;
+  if (!agent) noteContextWindow(live, row);
   if (event === "UserPromptSubmit") {
     const taskId = interactiveTaskNotification(row.prompt);
     if (
@@ -643,7 +722,8 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
       });
     }
   }
-  if (event === "MessageDisplay" || event === "PreToolUse") liveRow(live, row);
+  if (event === "MessageDisplay" || event === "PreToolUse" || isToolEnd(row))
+    liveRow(live, row);
   if (event === "PostModelSwitch" && row.source === "auto") {
     const from = modelName(row.from_model);
     const to = modelName(row.to_model);
@@ -896,7 +976,12 @@ async function poll(live: Live): Promise<void> {
           });
       }
       for (const event of interactiveTranscriptEvents(line, live.transcript))
-        emit(live, event);
+        emit(
+          live,
+          event.type === "context" && live.contextWindow
+            ? { ...event, window: live.contextWindow }
+            : event,
+        );
     }
     live.sequence = result.sequence;
     // Let final JSONL writes settle after Stop, including multi-page tool results.
@@ -1158,6 +1243,8 @@ async function ensureLive(
     shownBackground: new Map(),
     shownBackgroundKey: "",
     backgroundCommands: new Map(),
+    agentCalls: new Map(),
+    shownAgents: new Set(),
     seenMessages: new Set(),
     lastParkCheck: 0,
     held: [],

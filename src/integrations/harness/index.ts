@@ -11,6 +11,7 @@ export {
 export {
   applyHarnessEvent,
   applyHarnessEvents,
+  outlivesTurn,
   finishExternalTurn,
   appendUser,
   appendSteerUser,

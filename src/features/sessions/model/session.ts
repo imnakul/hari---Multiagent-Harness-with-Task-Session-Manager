@@ -232,6 +232,9 @@ export type AgentStep = {
   /** Large output left in storage on load; see `loadToolDetail`. */
   detailOmitted?: boolean;
   preview?: ToolPreview;
+  /** Fork (L-559): when it began (epoch ms), and how long it took. */
+  startedAt?: number;
+  durationMs?: number;
 };
 
 /**
@@ -247,6 +250,8 @@ export type AgentRunMeta = {
   /** Model reported for the child, which may differ from its parent. */
   model?: string;
   steps: AgentStep[];
+  /** Fork (L-560): working right now, even if its call has returned. Never saved. */
+  running?: boolean;
 };
 
 export type AttachmentKind = "image" | "audio" | "file";
@@ -397,6 +402,9 @@ export type Block = {
     paths?: string[];
     /** Left running by the agent when it yielded; the turn waits on it. */
     background?: boolean;
+    /** Fork (L-559): when it began (epoch ms), and how long it took. */
+    startedAt?: number;
+    durationMs?: number;
   };
   approval?: {
     requestId: number;

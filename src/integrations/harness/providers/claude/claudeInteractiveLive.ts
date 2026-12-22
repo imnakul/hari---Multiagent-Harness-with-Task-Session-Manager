@@ -1,4 +1,6 @@
+import type { ToolPreview } from "../../../../features/sessions/model/session";
 import type { HarnessEvent } from "../../core/types";
+import { previewFromPatch } from "../../core/preview";
 import {
   asRecord,
   previewFromTool,
@@ -26,7 +28,12 @@ type LiveText = {
   visible: boolean;
   done: boolean;
 };
-type LiveTool = { kind: "tool"; id: string };
+type LiveTool = {
+  kind: "tool";
+  id: string;
+  /** Fork (L-559): a hook already reported its end. */
+  done?: boolean;
+};
 
 export type LiveState = {
   /** Shown but not saved yet, in the order Claude produced them. */
@@ -153,8 +160,85 @@ export function liveToolEvents(
       title: toolTitle(name, input),
       kind: toolKindFromName(name),
       preview: previewFromTool(name, input),
+      startedAt: Date.now(),
     },
   ];
+}
+
+/**
+ * Fork (L-559): how a tool call ended, from its `PostToolUse` or
+ * `PostToolUseFailure` hook: how long it ran, and the edit as applied. The
+ * saved result follows and stays the authority on the output.
+ */
+function toolEnd(row: Record<string, unknown>): {
+  status: "completed" | "failed";
+  durationMs?: number;
+  preview?: ToolPreview;
+  detail?: string;
+} {
+  const response = asRecord(row.tool_response);
+  // Work handed to the background: this only measured how long starting it took.
+  const handedOff =
+    response?.status === "async_launched" ||
+    typeof response?.backgroundTaskId === "string";
+  const { duration_ms: durationMs, error } = row;
+  const preview = appliedEdit(response);
+  return {
+    status: row.hook_event_name === "PostToolUse" ? "completed" : "failed",
+    ...(typeof durationMs === "number" && !handedOff ? { durationMs } : {}),
+    ...(preview ? { preview } : {}),
+    ...(typeof error === "string" && error ? { detail: error } : {}),
+  };
+}
+
+/** The change an Edit or Write made, with the file's own line numbers (L-559). */
+export function appliedEdit(result: unknown): ToolPreview | undefined {
+  const record = asRecord(result);
+  return previewFromPatch(
+    typeof record?.filePath === "string" ? record.filePath : undefined,
+    record?.structuredPatch,
+  );
+}
+
+/** The end of a call the chat shows; one it does not know is left alone. */
+export function liveToolEndEvents(
+  row: Record<string, unknown>,
+  state: LiveState,
+  savedTools: ReadonlySet<string>,
+): HarnessEvent[] {
+  const { tool_use_id: id } = row;
+  if (typeof id !== "string") return [];
+  const entry = state.waiting.find(
+    (item): item is LiveTool => item.kind === "tool" && item.id === id,
+  );
+  if (entry) entry.done = true;
+  else if (!savedTools.has(id)) return [];
+  return [{ type: "tool.updated", callId: id, ...toolEnd(row) }];
+}
+
+/** Fork (L-560): a tool hook from inside a subagent, as a step of its run. */
+export function agentStepEvent(
+  row: Record<string, unknown>,
+  callId: string,
+): HarnessEvent | undefined {
+  const { tool_use_id: stepId, tool_name: name, agent_type: agentType } = row;
+  if (typeof stepId !== "string" || typeof name !== "string") return undefined;
+  const input = asRecord(row.tool_input) ?? {};
+  const preview = previewFromTool(name, input);
+  return {
+    type: "agent.step",
+    callId,
+    stepId,
+    kind: "tool",
+    text: toolTitle(name, input),
+    toolKind: toolKindFromName(name),
+    detached: true,
+    ...(typeof agentType === "string" && agentType ? { agentType } : {}),
+    ...(preview ? { preview } : {}),
+    ...(row.hook_event_name === "PreToolUse"
+      ? { status: "in_progress", startedAt: Date.now() }
+      : toolEnd(row)),
+  };
 }
 
 /**
@@ -201,11 +285,17 @@ export function placeSavedThinking(state: LiveState): { before?: string } {
   return before ? { before } : {};
 }
 
-/** The saved call now stands for its live row, which has the same id. */
-export function settleLiveTool(id: string, state: LiveState): void {
-  state.waiting = state.waiting.filter(
-    (entry) => entry.kind !== "tool" || entry.id !== id,
+/**
+ * The saved call now stands for its live row, which has the same id. True when
+ * that row already shows how the call ended, so it must not start again.
+ */
+export function settleLiveTool(id: string, state: LiveState): boolean {
+  const entry = state.waiting.find(
+    (item): item is LiveTool => item.kind === "tool" && item.id === id,
   );
+  if (!entry) return false;
+  state.waiting.splice(state.waiting.indexOf(entry), 1);
+  return entry.done === true;
 }
 
 /** Removes live text the finished turn never saved. */

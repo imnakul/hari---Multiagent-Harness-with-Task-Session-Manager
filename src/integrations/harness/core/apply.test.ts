@@ -15,6 +15,7 @@ import {
   applyHarnessEvent,
   appendSteerUser,
   finishExternalTurn,
+  outlivesTurn,
   promoteLastAssistantToPlan,
   stopStreaming,
 } from "./apply";
@@ -1913,5 +1914,129 @@ describe("context reading freshness", () => {
       applyHarnessEvent(session, { type: "context", used: 100 }).context
         ?.measuredAtUserBlockId,
     ).toBe(session.blocks[0].id);
+  });
+});
+
+describe("tool times, running subagents and context size (L-559 to L-561)", () => {
+  const started = (kind = "shell", startedAt = 100): Session =>
+    applyHarnessEvent(newSession("claude", "/tmp"), {
+      type: "tool.started",
+      callId: "c1",
+      title: "Run it",
+      kind,
+      startedAt,
+    });
+
+  it("keeps the first start and the reported duration", () => {
+    let session = started();
+    session = applyHarnessEvent(session, {
+      type: "tool.started",
+      callId: "c1",
+      title: "Run it",
+      startedAt: 900,
+    });
+    session = applyHarnessEvent(session, {
+      type: "tool.updated",
+      callId: "c1",
+      status: "completed",
+      durationMs: 4200,
+    });
+    // The saved result comes later without a time.
+    session = applyHarnessEvent(session, {
+      type: "tool.updated",
+      callId: "c1",
+      status: "completed",
+      detail: "ok",
+    });
+    expect(session.blocks[0].tool).toMatchObject({
+      startedAt: 100,
+      durationMs: 4200,
+    });
+  });
+
+  it("marks a subagent running past its call, then keeps its real length", () => {
+    let session = started("agent");
+    session = applyHarnessEvent(session, {
+      type: "agent.running",
+      callId: "c1",
+      running: true,
+    });
+    session = applyHarnessEvent(session, {
+      type: "agent.step",
+      callId: "c1",
+      stepId: "s1",
+      kind: "tool",
+      text: "Read a.ts",
+      status: "in_progress",
+      startedAt: 200,
+      detached: true,
+    });
+    session = applyHarnessEvent(session, {
+      type: "tool.updated",
+      callId: "c1",
+      status: "completed",
+    });
+    expect(session.blocks[0].agentRun).toMatchObject({
+      running: true,
+      steps: [{ id: "s1", status: "in_progress", startedAt: 200 }],
+    });
+    expect(
+      applyHarnessEvent(session, {
+        type: "agent.running",
+        callId: "c1",
+        running: true,
+      }),
+    ).toBe(session);
+    now = 60_100;
+    session = applyHarnessEvent(session, {
+      type: "agent.running",
+      callId: "c1",
+      running: false,
+    });
+    expect(session.blocks[0].agentRun?.running).toBeUndefined();
+    expect(session.blocks[0].agentRun?.steps[0].status).toBeUndefined();
+    expect(session.blocks[0].tool?.durationMs).toBe(60_000);
+  });
+
+  it("ignores a subagent whose call is not in the chat", () => {
+    const session = started("agent");
+    expect(
+      applyHarnessEvent(session, {
+        type: "agent.running",
+        callId: "other",
+        running: true,
+      }),
+    ).toBe(session);
+  });
+
+  it("changes the size of a known context, and never invents a level", () => {
+    const size = { type: "context", window: 1_000_000 } as const;
+    const empty = newSession("claude", "/tmp");
+    expect(applyHarnessEvent(empty, size)).toBe(empty);
+    const session = applyHarnessEvent(empty, {
+      type: "context",
+      used: 50_000,
+      window: 200_000,
+    });
+    expect(applyHarnessEvent(session, size).context).toMatchObject({
+      used: 50_000,
+      window: 1_000_000,
+    });
+  });
+
+  it("lets only the chat's own work outlive a turn", () => {
+    expect(
+      outlivesTurn({ type: "agent.running", callId: "c1", running: false }),
+    ).toBe(true);
+    const step = {
+      type: "agent.step",
+      callId: "c1",
+      stepId: "s1",
+      kind: "message",
+      text: "Hi",
+    } as const;
+    expect(outlivesTurn({ ...step, detached: true })).toBe(true);
+    expect(outlivesTurn(step)).toBe(false);
+    expect(outlivesTurn({ type: "message.completed" })).toBe(false);
   });
 });

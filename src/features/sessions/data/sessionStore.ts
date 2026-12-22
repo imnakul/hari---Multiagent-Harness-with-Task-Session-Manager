@@ -1668,6 +1668,12 @@ function sanitizeAgentRun(value: unknown): AgentRunMeta | null {
         ...(row.preview && typeof row.preview === "object"
           ? { preview: row.preview as AgentStep["preview"] }
           : {}),
+        ...(typeof row.startedAt === "number"
+          ? { startedAt: row.startedAt }
+          : {}),
+        ...(typeof row.durationMs === "number"
+          ? { durationMs: row.durationMs }
+          : {}),
       },
     ];
   });

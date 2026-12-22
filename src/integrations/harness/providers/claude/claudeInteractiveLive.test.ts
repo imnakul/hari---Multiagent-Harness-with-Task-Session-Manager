@@ -6,8 +6,10 @@ import {
 import { applyHarnessEvents } from "../../core/apply";
 import type { HarnessEvent } from "../../core/types";
 import {
+  agentStepEvent,
   dropLiveText,
   liveTextEvents,
+  liveToolEndEvents,
   liveToolEvents,
 } from "./claudeInteractiveLive";
 import {
@@ -190,5 +192,119 @@ describe("live reply text (L-554)", () => {
     turn.savedText("Two");
     turn.finish();
     expect(turn.rows()).toEqual(["assistant:One", "tool:t1", "assistant:Two"]);
+  });
+});
+
+describe("how a call ended (L-559)", () => {
+  const patch = [{ oldStart: 7, newStart: 7, lines: ["-a", "+b"] }];
+  const end = (extra: Record<string, unknown> = {}) => ({
+    hook_event_name: "PostToolUse",
+    tool_use_id: "t1",
+    duration_ms: 3100,
+    ...extra,
+  });
+  function started(): TranscriptState {
+    const state = newTranscriptState();
+    liveToolEvents(
+      { tool_use_id: "t1", tool_name: "Edit", tool_input: {} },
+      state.live,
+      state.tools,
+    );
+    return state;
+  }
+  const ends = (
+    row: Record<string, unknown>,
+    state = started(),
+  ): HarnessEvent[] => liveToolEndEvents(row, state.live, state.tools);
+
+  it("reports the time and the edit as applied", () => {
+    expect(
+      ends(end({ tool_response: { filePath: "/r/a.ts", structuredPatch: patch } })),
+    ).toEqual([
+      expect.objectContaining({
+        type: "tool.updated",
+        callId: "t1",
+        status: "completed",
+        durationMs: 3100,
+        preview: expect.objectContaining({
+          lines: [
+            { kind: "del", text: "a", number: 7 },
+            { kind: "add", text: "b", number: 7 },
+          ],
+        }),
+      }),
+    ]);
+  });
+
+  it("reports a failure with its reason", () => {
+    expect(
+      ends(end({ hook_event_name: "PostToolUseFailure", error: "No match" })),
+    ).toEqual([
+      expect.objectContaining({ status: "failed", detail: "No match" }),
+    ]);
+  });
+
+  it.each([{ status: "async_launched" }, { backgroundTaskId: "b1" }])(
+    "gives no time for work handed to the background: %o",
+    (tool_response) => {
+      expect(ends(end({ tool_response }))[0]).not.toHaveProperty("durationMs");
+    },
+  );
+
+  it("ignores a call the chat does not show", () => {
+    expect(ends(end(), newTranscriptState())).toEqual([]);
+  });
+
+  it("does not start an ended call again when it is saved", () => {
+    const state = started();
+    ends(end(), state);
+    const row = (type: string, block: unknown, extra = {}): string =>
+      JSON.stringify({ type, uuid: type, message: { content: [block] }, ...extra });
+    const saved = interactiveTranscriptEvents(
+      row("assistant", { type: "tool_use", id: "t1", name: "Edit", input: {} }),
+      state,
+    );
+    expect(saved.some((event) => event.type === "tool.started")).toBe(false);
+    const result = interactiveTranscriptEvents(
+      row(
+        "user",
+        { type: "tool_result", tool_use_id: "t1", content: "ok" },
+        { toolUseResult: { filePath: "/r/a.ts", structuredPatch: patch } },
+      ),
+      state,
+    );
+    expect(result).toContainEqual(
+      expect.objectContaining({
+        type: "tool.updated",
+        callId: "t1",
+        preview: expect.objectContaining({ additions: 1, deletions: 1 }),
+      }),
+    );
+  });
+
+  it("turns a subagent's call into a step of its run (L-560)", () => {
+    const row = {
+      tool_use_id: "s1",
+      tool_name: "Read",
+      tool_input: { file_path: "/r/a.ts" },
+      agent_type: "Explore",
+    };
+    expect(
+      agentStepEvent({ ...row, hook_event_name: "PreToolUse" }, "spawn"),
+    ).toMatchObject({
+      type: "agent.step",
+      callId: "spawn",
+      stepId: "s1",
+      status: "in_progress",
+      agentType: "Explore",
+      detached: true,
+      startedAt: expect.any(Number),
+    });
+    expect(
+      agentStepEvent(
+        { ...row, hook_event_name: "PostToolUse", duration_ms: 12 },
+        "spawn",
+      ),
+    ).toMatchObject({ status: "completed", durationMs: 12 });
   });
 });

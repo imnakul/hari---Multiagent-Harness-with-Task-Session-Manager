@@ -4489,7 +4489,10 @@ function SubagentPanel({
   const brief = subagentBrief(block);
   const model = subagentModelName(block);
   const state = toolCallState(block);
-  const active = live && state === "pending";
+  // Fork (L-560): a subagent can work on after its call returned.
+  const running = block.agentRun?.running === true;
+  const active = running || (live && state === "pending");
+  const mascotState = active ? "pending" : state;
   const steps = block.agentRun?.steps ?? [];
   // The run's trail as transcript blocks, so the panel groups it the way the
   // main transcript groups the agent's own work: what it said, then the calls
@@ -4499,6 +4502,7 @@ function SubagentPanel({
     [steps, block.id],
   );
   const status = subagentStatusLine(block, steps);
+  const doing = running ? subagentDoing(steps, block.id, cwd) : undefined;
   const output = useToolDetail(block, open);
   const report = subagentReport(block, output.detail);
   const failed = state === "rejected";
@@ -4509,7 +4513,7 @@ function SubagentPanel({
     <span className="flex min-w-0 flex-1 items-baseline gap-2">
       {active ? (
         <Shimmer
-          className="min-w-0 flex-1 truncate font-sans text-sm"
+          className={`min-w-0 truncate font-sans text-sm ${doing ? "max-w-[45%] shrink-0" : "flex-1"}`}
           duration={1.6}
         >
           {name}
@@ -4525,7 +4529,15 @@ function SubagentPanel({
           {name}
         </span>
       )}
-      {model || status ? (
+      {doing ? (
+        <span
+          className="min-w-0 flex-1 truncate font-sans text-[12px] text-content/40"
+          title={doing}
+        >
+          {doing}
+        </span>
+      ) : null}
+      {model || status || block.tool?.startedAt != null || block.tool?.durationMs != null ? (
         <span className="flex min-w-0 max-w-[55%] shrink-0 items-baseline gap-2 font-sans text-[12px] text-content/40">
           {model ? (
             <span className="truncate" title={`Model: ${model}`}>
@@ -4533,6 +4545,7 @@ function SubagentPanel({
             </span>
           ) : null}
           {status ? <span className="shrink-0">{status}</span> : null}
+          <ToolTime block={block} running={active} />
         </span>
       ) : null}
     </span>
@@ -4540,14 +4553,14 @@ function SubagentPanel({
 
   // A run that has not reported a step yet has nothing to open into. The row
   // still holds its place, so the chevron arriving does not move anything.
-  if (steps.length === 0 && !report && !output.omitted) {
+  if (steps.length === 0 && !report && (running || !output.omitted)) {
     return (
       <div
         aria-label={`Subagent: ${name}`}
         title={brief}
         className="-mx-1.5 flex min-w-0 items-center gap-2 px-1.5 py-1"
       >
-        <SubagentMascot name={name} state={state} active={active} />
+        <SubagentMascot name={name} state={mascotState} active={active} />
         {label}
         <span className="size-3.5 shrink-0" />
       </div>
@@ -4568,7 +4581,7 @@ function SubagentPanel({
           open ? "bg-content/8" : ""
         }`}
       >
-        <SubagentMascot name={name} state={state} active={active} />
+        <SubagentMascot name={name} state={mascotState} active={active} />
         {label}
         <ChevronRight
           className={`size-3.5 shrink-0 text-content/35 transition-transform duration-200 group-hover:text-content/60 ${
@@ -4674,17 +4687,30 @@ function agentStepBlock(step: AgentStep, parentId: string): Block {
       ...(step.detail ? { detail: step.detail } : {}),
       ...(step.detailOmitted ? { detailOmitted: true } : {}),
       ...(step.preview ? { preview: step.preview } : {}),
+      ...(step.startedAt != null ? { startedAt: step.startedAt } : {}),
+      ...(step.durationMs != null ? { durationMs: step.durationMs } : {}),
     },
   };
   return ownStepBlock(block, parentId, step.id);
 }
 
-/** What a delegated run is up to: its newest step, or how much it got through. */
 /**
- * A run is counted, never narrated. Echoing the call in flight put a second
- * scrolling command line on every row — the shimmer on the name already says
- * the agent is working, and the count says how far it has got.
+ * Fork (L-560): what a subagent is doing now, as the label its step has in the
+ * trail. Only for a run whose provider says it is working (Interactive Claude);
+ * elsewhere the row is counted, never narrated.
  */
+function subagentDoing(
+  steps: AgentStep[],
+  parentId: string,
+  cwd?: string,
+): string | undefined {
+  for (let i = steps.length - 1; i >= 0; i--)
+    if (steps[i].kind === "tool")
+      return toolCallLabel(agentStepBlock(steps[i], parentId), cwd);
+  return undefined;
+}
+
+/** How far a delegated run has got: its steps so far, and how many failed. */
 function subagentStatusLine(block: Block, steps: AgentStep[]): string {
   if (toolCallState(block) === "rejected") return "failed";
   const tools = steps.filter((step) => step.kind === "tool").length;
@@ -5099,6 +5125,7 @@ function ActivityToolRow({
           >
             {summary}
           </div>
+          <ToolTime block={block} running={live} />
           <ToolCallStatusIcon state={state} />
           <SessionApprovalStatus block={block} />
           <button
@@ -5121,6 +5148,7 @@ function ActivityToolRow({
         >
           {bare ? null : <ActivityToolIcon state={state} live={live} />}
           {summary}
+          <ToolTime block={block} running={live && state === "pending"} />
           <SessionApprovalStatus block={block} />
           {pending ? null : <ToolCallStatusIcon state={state} />}
         </div>
@@ -5250,6 +5278,41 @@ function ToolCallStatusIcon({ state }: { state: ToolCallState }) {
   return null;
 }
 
+/** Below this a time says nothing, and a timer would only flicker. */
+const MIN_RUNNING_MS = 2000;
+const MIN_DURATION_MS = 1000;
+
+/**
+ * Fork (L-559): how long a tool call has been running, then how long it took.
+ * Only for providers that report it; waiting for approval is not running.
+ */
+function ToolTime({
+  block,
+  running,
+}: {
+  block: Block;
+  running: boolean;
+}): ReactNode {
+  const { startedAt, durationMs } = block.tool ?? {};
+  if (running && startedAt != null && !needsApproval(block))
+    return <RunningTime startedAt={startedAt} />;
+  if (durationMs == null || durationMs < MIN_DURATION_MS) return null;
+  return <TimeLabel ms={durationMs} />;
+}
+
+function RunningTime({ startedAt }: { startedAt: number }): ReactNode {
+  const elapsedMs = useElapsedFrom(startedAt, false) ?? 0;
+  return elapsedMs < MIN_RUNNING_MS ? null : <TimeLabel ms={elapsedMs} />;
+}
+
+function TimeLabel({ ms }: { ms: number }): ReactNode {
+  return (
+    <span className="shrink-0 font-sans text-[12px] tabular-nums text-content/40">
+      {formatElapsed(ms)}
+    </span>
+  );
+}
+
 function useElapsedFrom(
   startedAt: number | undefined,
   paused: boolean,
@@ -5343,6 +5406,7 @@ function ToolCall({
       ? detail
       : label;
   const state = toolCallState(block);
+  const toolRunning = block.streaming === true && state === "pending";
   const stateLabel =
     block.approval?.decided === "allow" && block.approval.scope === "session"
       ? "Allowed for this chat"
@@ -5395,6 +5459,7 @@ function ToolCall({
               onOpenFile={onOpenFile}
               onOpenDiff={onOpenDiff}
             />
+            <ToolTime block={block} running={toolRunning} />
             <SessionApprovalStatus block={block} />
           </div>
         )}
@@ -5423,6 +5488,7 @@ function ToolCall({
             failed={state === "rejected"}
             onOpenFile={onOpenFile}
           />
+          <ToolTime block={block} running={toolRunning} />
           <SessionApprovalStatus block={block} />
           <ChevronRight
             className={`size-3.5 shrink-0 text-content/35 transition-transform ${open ? "rotate-90" : ""}`}
@@ -5442,6 +5508,7 @@ function ToolCall({
             failed={state === "rejected"}
             onOpenFile={onOpenFile}
           />
+          <ToolTime block={block} running={toolRunning} />
         </div>
       )}
       {open && expandable ? (

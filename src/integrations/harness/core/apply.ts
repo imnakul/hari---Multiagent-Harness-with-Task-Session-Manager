@@ -108,6 +108,7 @@ export function applyHarnessEvent(
         paths: event.paths,
         streaming: true,
         agentModel: event.agentModel,
+        startedAt: event.startedAt,
         ...(event.background ? { background: true } : {}),
       });
     case "tool.updated":
@@ -121,9 +122,12 @@ export function applyHarnessEvent(
         paths: event.paths,
         streaming: event.status !== "completed" && event.status !== "failed",
         agentModel: event.agentModel,
+        durationMs: event.durationMs,
       });
     case "agent.step":
       return recordAgentStep(session, event);
+    case "agent.running":
+      return markAgentRunning(session, event);
     case "approval.requested":
       return attachApproval(session, event);
     case "approval.resolved": {
@@ -136,6 +140,10 @@ export function applyHarnessEvent(
                 decided: event.decision,
                 ...(event.scope ? { scope: event.scope } : {}),
               },
+              // Fork (L-559): waiting for the user is not running time.
+              ...(event.decision === "allow" && block.tool?.startedAt
+                ? { tool: { ...block.tool, startedAt: Date.now() } }
+                : {}),
             }
           : block,
       );
@@ -184,6 +192,15 @@ export function applyHarnessEvent(
     case "context.stale":
       return session.context ? { ...session, context: { ...session.context, stale: true } } : session;
     case "context":
+      // Fork (L-561): a size on its own is not a new measurement of the level.
+      if (event.used == null) {
+        if (!session.context || session.context.window === event.window)
+          return session;
+        return {
+          ...session,
+          context: mergeContextUsage(session.context, { window: event.window }),
+        };
+      }
       return {
         ...session,
         context: mergeContextUsage(session.context, {
@@ -1269,6 +1286,8 @@ function upsertTool(
     streaming: boolean;
     agentModel?: string;
     background?: boolean;
+    startedAt?: number;
+    durationMs?: number;
   },
 ): Session {
   const index = findToolIndex(session, patch);
@@ -1298,6 +1317,7 @@ function upsertTool(
         ...(preview ? { preview } : {}),
         ...(patch.paths ? { paths: patch.paths } : {}),
         ...(patch.background ? { background: true } : {}),
+        ...toolTimes(patch),
       },
     });
   }
@@ -1319,6 +1339,11 @@ function upsertTool(
   const status = patch.status ?? prev.tool?.status;
   const paths = patch.paths ?? prev.tool?.paths;
   const agentName = prev.agentRun?.steps.length ? prev.agentRun.name : label;
+  // The first start stands: the saved copy of a call can repeat it later.
+  const times = toolTimes({
+    startedAt: prev.tool?.startedAt ?? patch.startedAt,
+    durationMs: patch.durationMs ?? prev.tool?.durationMs,
+  });
   if (
     prev.text === label &&
     prev.streaming === patch.streaming &&
@@ -1327,6 +1352,8 @@ function upsertTool(
     prev.tool?.status === status &&
     prev.tool?.detail === detail &&
     prev.tool?.paths === paths &&
+    prev.tool?.startedAt === times.startedAt &&
+    prev.tool?.durationMs === times.durationMs &&
     (!patch.agentModel || prev.agentRun?.model === patch.agentModel) &&
     (!prev.agentRun || prev.agentRun.name === agentName) &&
     samePreview(prev.tool?.preview, preview)
@@ -1358,9 +1385,19 @@ function upsertTool(
       ...(preview ? { preview } : {}),
       ...(paths ? { paths } : {}),
       ...(prev.tool?.background ? { background: true } : {}),
+      ...times,
     },
   };
   return { ...session, blocks };
+}
+
+type ToolTimes = { startedAt?: number; durationMs?: number };
+
+function toolTimes({ startedAt, durationMs }: ToolTimes): ToolTimes {
+  return {
+    ...(startedAt != null ? { startedAt } : {}),
+    ...(durationMs != null ? { durationMs } : {}),
+  };
 }
 
 const MAX_TOOL_DETAIL_CHARS = 8_000;
@@ -1446,6 +1483,7 @@ function recordAgentStep(
     ...(event.status ? { status: event.status } : {}),
     ...(detail ? { detail } : {}),
     ...(event.preview ? { preview: event.preview } : {}),
+    ...toolTimes(event),
   };
 
   const at = run?.steps.findIndex((entry) => entry.id === event.stepId) ?? -1;
@@ -1480,6 +1518,7 @@ function recordAgentStep(
       ? { agentType: event.agentType ?? run?.agentType }
       : {}),
     steps,
+    ...(run?.running ? { running: true } : {}),
   };
   if (run && sameAgentRun(run, next)) return session;
   const blocks = session.blocks.slice();
@@ -1487,8 +1526,66 @@ function recordAgentStep(
   return { ...session, blocks };
 }
 
+/**
+ * Fork (L-489, L-560): an event about work that belongs to the chat, not to one
+ * turn. A newer (even failed) send must not drop it.
+ */
+export function outlivesTurn(event: HarnessEvent): boolean {
+  return (
+    event.type === "background.updated" ||
+    event.type === "agent.running" ||
+    (event.type === "agent.step" && event.detached === true)
+  );
+}
+
+/**
+ * Fork (L-560): a subagent started or stopped working. Its call may have
+ * returned long before, so when it stops, the time since the call began is the
+ * run's real length.
+ */
+function markAgentRunning(
+  session: Session,
+  event: Extract<HarnessEvent, { type: "agent.running" }>,
+): Session {
+  const index = session.blocks.findIndex(
+    (block) => block.tool?.callId === event.callId,
+  );
+  if (index < 0) return session;
+  const prev = session.blocks[index];
+  if ((prev.agentRun?.running === true) === event.running) return session;
+  const { running: _was, ...run } = prev.agentRun ?? {
+    name: prev.tool?.title || prev.text || "Subagent",
+    steps: [],
+  };
+  const startedAt = prev.tool?.startedAt;
+  const blocks = session.blocks.slice();
+  blocks[index] = event.running
+    ? { ...prev, agentRun: { ...run, running: true } }
+    : {
+        ...prev,
+        agentRun: {
+          ...run,
+          // A step it was stopped in never reports its end.
+          steps: run.steps.map((step) => {
+            if (step.status !== "in_progress") return step;
+            const { status: _open, ...rest } = step;
+            return rest;
+          }),
+        },
+        ...(prev.tool && startedAt != null && prev.tool.durationMs == null
+          ? { tool: { ...prev.tool, durationMs: Date.now() - startedAt } }
+          : {}),
+      };
+  return { ...session, blocks };
+}
+
 function sameAgentRun(a: AgentRunMeta, b: AgentRunMeta): boolean {
-  if (a.name !== b.name || a.agentType !== b.agentType || a.model !== b.model)
+  if (
+    a.name !== b.name ||
+    a.agentType !== b.agentType ||
+    a.model !== b.model ||
+    a.running !== b.running
+  )
     return false;
   if (a.steps.length !== b.steps.length) return false;
   return a.steps.every((step, index) => sameAgentStep(step, b.steps[index]));
@@ -1502,6 +1599,8 @@ function sameAgentStep(a: AgentStep, b: AgentStep): boolean {
     a.toolKind === b.toolKind &&
     a.status === b.status &&
     a.detail === b.detail &&
+    a.startedAt === b.startedAt &&
+    a.durationMs === b.durationMs &&
     samePreview(a.preview, b.preview)
   );
 }

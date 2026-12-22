@@ -433,6 +433,7 @@ import {
 import {
   applyHarnessEvent,
   applyHarnessEvents,
+  outlivesTurn,
   finishExternalTurn,
   appendUser,
   appendSteerUser,
@@ -11096,7 +11097,7 @@ function Workspace({
                   }
                   // Fork (L-489): which tasks run in the background belongs to the chat,
                   // not to one turn. A newer (even failed) send must not drop it.
-                  if (event.type === "background.updated") {
+                  if (outlivesTurn(event)) {
                     enqueueHarnessEvent(sessionId, event);
                     return;
                   }
@@ -11178,7 +11179,7 @@ function Workspace({
                   }
                   // Fork (L-489): which tasks run in the background belongs to the chat,
                   // not to one turn. A newer (even failed) send must not drop it.
-                  if (event.type === "background.updated") {
+                  if (outlivesTurn(event)) {
                     enqueueHarnessEvent(sessionId, event);
                     return;
                   }
@@ -14365,7 +14366,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                 }
                 // Fork (L-489): which tasks run in the background belongs to the chat,
                 // not to one turn. A newer (even failed) send must not drop it.
-                if (event.type === "background.updated") {
+                if (outlivesTurn(event)) {
                   enqueueHarnessEvent(sessionId, event);
                   return;
                 }
