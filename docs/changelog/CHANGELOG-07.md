@@ -8,7 +8,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: both panels always carry the frosted layer the Session overview uses (L-564). The grey suggestion is outside the text flow, cut with "…" at the edge and hidden with under 72 px of room; when it is cut, the list above shows it even for a single suggestion (L-528).
 - Files: [SharePanel.tsx](src/features/mobile/ui/SharePanel.tsx), [ClickupView.tsx](src/features/clickup/ui/ClickupView.tsx), [ComposerGhost.tsx](src/features/prompt-improve/ui/ComposerGhost.tsx), [usePromptAutocomplete.ts](src/features/prompt-improve/ui/usePromptAutocomplete.ts), [Composer.tsx](src/features/sessions/ui/Composer.tsx)
 - Verified: tsc and full desktop vitest pass (useSessionBoard timed out under load and passes alone). Desktop check left to the user.
-- Commit: not committed yet
+- Commit: 6fd4d4c6, released as 0.16.1-local8
 
 ## 2026-12-24 16:27 IST — Changed-files card after every turn; Claude's own menus in the chat (L-562, L-563)
 - Type: bug fix, improvement
@@ -17,7 +17,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [capture.rs](src-tauri/src/checkpoint/turn/capture.rs), [commits.rs](src-tauri/src/checkpoint/turn/commits.rs), [repos.rs](src-tauri/src/checkpoint/turn/repos.rs), [turn.rs](src-tauri/src/checkpoint/turn.rs), [checkpoint.rs](src-tauri/src/checkpoint.rs), [SessionReview.tsx](src/features/sessions/ui/SessionReview.tsx), [sessionEditTracking.ts](src/features/sessions/model/sessionEditTracking.ts), [checkpoint.ts](src/features/sessions/model/checkpoint.ts), [App.tsx](src/app/App.tsx), [claudeInteractiveMenu.ts](src/integrations/harness/providers/claude/claudeInteractiveMenu.ts), [claudeInteractive.ts](src/integrations/harness/providers/claude/claudeInteractive.ts), [claudeInteractiveTerminal.ts](src/integrations/harness/providers/claude/claudeInteractiveTerminal.ts). Spec: [claude-changed-files-and-menus-plan.md](docs/specs/claude-changed-files-and-menus-plan.md)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-24
 - Verified: tsc, phone vitest and cargo fmt pass. Desktop vitest: 4 files timed out while the machine was busy and pass when run alone. cargo test --lib 1127 passed, 2 failed (the known macOS-path `fs::tests`). The real resume question could not be made to appear; check it when it next shows. Desktop check left to the user.
-- Commit: not committed yet
+- Commit: 6fd4d4c6, released as 0.16.1-local8
 
 ## 2026-12-23 02:38 IST — Interactive Claude: tool times and applied edits, subagents at work, real context size (L-559 to L-561)
 - Type: improvement
