@@ -385,4 +385,51 @@ describe("real VT parser input gate", () => {
     await expect(terminal.reclaim()).rejects.toThrow("empty Claude prompt");
     expect(mocks.invoke).not.toHaveBeenCalled();
   });
+  it("reads Claude's own menu and presses keys without taking the input", async () => {
+    const terminal = await createInteractiveTerminal("menu-test", vi.fn());
+    cleanup = terminal.dispose;
+    let offset = 0;
+    const draw = async (pointer: number): Promise<void> => {
+      const rows = ["Resume from summary", "Resume full session as-is"].map(
+        (label, index) =>
+          `${index === pointer ? "\x1b[36m❯" : " "} ${index + 1}. ${label}\x1b[0m`,
+      );
+      const bytes = new TextEncoder().encode(
+        `\x1b[2J\x1b[HThis session is 5h old.\r\n\r\n${rows.join("\r\n")}\r\n\r\nEnter to confirm · Esc to cancel`,
+      );
+      vi.useRealTimers();
+      mocks.data?.(bytes, offset);
+      offset += bytes.length;
+      await new Promise<void>((resolve) => terminal.term.write("", resolve));
+    };
+    await draw(0);
+    // Not before the screen has settled.
+    expect(terminal.menu()).toBeNull();
+    vi.useFakeTimers();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(terminal.menu()).toMatchObject({
+      prompt: "This session is 5h old.",
+      options: [
+        { label: "Resume from summary" },
+        { label: "Resume full session as-is" },
+      ],
+      selected: 0,
+    });
+    await terminal.pressMenuKey("down");
+    await terminal.pressMenuKey("enter");
+    expect(mocks.write).toHaveBeenCalledWith(
+      "claude-interactive:menu-test",
+      "\x1b[B",
+    );
+    expect(mocks.write).toHaveBeenCalledWith(
+      "claude-interactive:menu-test",
+      "\r",
+    );
+    expect(terminal.owner).toBe(false);
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    await draw(1);
+    vi.useFakeTimers();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(terminal.menu()?.selected).toBe(1);
+  });
 });

@@ -54,6 +54,7 @@ import {
   type InteractiveTerminal,
   type InteractiveReadiness,
 } from "./claudeInteractiveTerminal";
+import { sameNativeMenu, type NativeMenu } from "./claudeInteractiveMenu";
 import {
   CONTROL_CHARS,
   INTERACTIVE_ATTACHMENTS_HEADER,
@@ -111,6 +112,8 @@ type Live = {
   onEvent: (event: HarnessEvent) => void;
   timer?: ReturnType<typeof setTimeout>;
   approvals: Map<number, Record<string, unknown>>;
+  /** Fork (L-563): Claude's own menu the chat is asking about. */
+  menu?: OpenMenu;
   external?: string;
   stopping: number;
   lastBlocked?: ReadinessSnapshot;
@@ -143,6 +146,14 @@ type Live = {
   interrupted?: "settling" | "confirmed" | "doubted";
   stopText?: string;
   lastReply?: string[];
+};
+type MenuOutcome = "answered" | "skipped" | "gone";
+type OpenMenu = {
+  requestId: number;
+  menu: NativeMenu;
+  /** The chosen answer is being entered in Claude's terminal. */
+  answering: boolean;
+  settle: (outcome: MenuOutcome) => void;
 };
 const bindings = new Map<string, Binding>();
 const RECLAIM_AFTER_INPUT_MS = 1500;
@@ -262,6 +273,143 @@ export function interactiveClaudeExternalTurn(id: string): string | undefined {
   return lives.get(id)?.external;
 }
 
+/**
+ * Request ids of Claude's own menus, above any id the hook bridge gives out.
+ * Positive because phone notifications carry them as plain digits.
+ */
+let nextMenuRequest = 2_000_000_000;
+const MENU_CHECK_MS = 200;
+/** How long Claude may take to redraw its menu after a key. */
+const MENU_KEY_MS = 3000;
+/** A menu missing this long was answered in the terminal. */
+const MENU_GONE_MS = 1500;
+const MENU_QUESTION = "menu";
+
+const pause = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Fork (L-563): asks in the chat what Claude is asking in its terminal, such
+ * as how to resume a long, old conversation, and waits for the answer. The
+ * answer can come from the chat, the phone or the terminal itself.
+ */
+async function askNativeMenu(
+  live: Live,
+  menu: NativeMenu,
+): Promise<MenuOutcome> {
+  const requestId = nextMenuRequest++;
+  let outcome: MenuOutcome | undefined;
+  const open: OpenMenu = {
+    requestId,
+    menu,
+    answering: false,
+    settle: (result) => {
+      outcome ??= result;
+    },
+  };
+  live.menu = open;
+  emit(live, {
+    type: "question.asked",
+    requestId,
+    title: "Claude Code question",
+    questions: [
+      {
+        id: MENU_QUESTION,
+        prompt: menu.prompt,
+        multiSelect: false,
+        allowCustom: false,
+        options: menu.options.map((option, index) => ({
+          id: String(index),
+          ...option,
+        })),
+      },
+    ],
+  });
+  let seen = Date.now();
+  while (!outcome) {
+    await pause(MENU_CHECK_MS);
+    if (live.stopped || live.fault || live.terminal.stopped) open.settle("gone");
+    else if (open.answering || sameNativeMenu(menu, live.terminal.menu()))
+      seen = Date.now();
+    else if (Date.now() - seen >= MENU_GONE_MS) open.settle("gone");
+  }
+  live.menu = undefined;
+  // Calls `onEvent` directly: a stopped Claude must not leave its question open.
+  live.onEvent({
+    type: "question.resolved",
+    requestId,
+    decision: outcome === "gone" ? "cancelled" : outcome,
+  });
+  return outcome;
+}
+
+/** Wait until the menu's pointer satisfies `done`, or the menu closed. */
+async function awaitMenu(
+  live: Live,
+  menu: NativeMenu,
+  done: (current: NativeMenu | null) => boolean,
+): Promise<boolean> {
+  const until = Date.now() + MENU_KEY_MS;
+  while (Date.now() < until && !live.stopped && !live.terminal.stopped) {
+    const current = live.terminal.menu();
+    if (done(sameNativeMenu(menu, current) ? current : null)) return true;
+    await pause(50);
+  }
+  return false;
+}
+
+/**
+ * Moves Claude's pointer to the chosen option one key at a time, reading the
+ * screen after each, and presses Enter only while it is on that option.
+ */
+async function answerNativeMenu(
+  live: Live,
+  open: OpenMenu,
+  reply: UserQuestionReply | undefined,
+): Promise<void> {
+  if (open.answering) return;
+  const choice =
+    reply?.kind === "answered"
+      ? Number(reply.answers[MENU_QUESTION]?.[0] ?? NaN)
+      : NaN;
+  if (!open.menu.options[choice]) {
+    open.settle("skipped");
+    return;
+  }
+  open.answering = true;
+  try {
+    for (let step = 0; step <= open.menu.options.length; step++) {
+      let at = -1;
+      if (
+        !(await awaitMenu(live, open.menu, (current) => {
+          at = current?.selected ?? -1;
+          return !!current;
+        }))
+      )
+        break;
+      if (at === choice) {
+        await live.terminal.pressMenuKey("enter");
+        if (await awaitMenu(live, open.menu, (current) => !current))
+          open.settle("answered");
+        break;
+      }
+      await live.terminal.pressMenuKey(at < choice ? "down" : "up");
+      const before = at;
+      await awaitMenu(
+        live,
+        open.menu,
+        (current) => !!current && current.selected !== before,
+      );
+    }
+  } catch {
+    /* reported as unanswered below */
+  } finally {
+    open.answering = false;
+    // Still open: the terminal is the way to answer it.
+    open.settle("skipped");
+  }
+}
+
 /** Screen states that clear on their own once Claude's terminal output settles. */
 const TRANSIENT_READINESS = new Set(["settling", "parsing", "prompt-mismatch"]);
 
@@ -277,6 +425,7 @@ async function waitForIdlePrompt(
   deadline: number,
   transientOnly = false,
 ): Promise<void> {
+  const answered: NativeMenu[] = [];
   while (
     !live.stopped &&
     !live.fault &&
@@ -286,6 +435,16 @@ async function waitForIdlePrompt(
     !live.terminal.owner &&
     Date.now() < deadline
   ) {
+    const menu = live.menu ? null : live.terminal.menu();
+    if (menu) {
+      // Asked before and still there: only the terminal can answer it.
+      if (answered.some((seen) => sameNativeMenu(seen, menu))) return;
+      answered.push(menu);
+      const asked = Date.now();
+      if ((await askNativeMenu(live, menu)) === "skipped") return;
+      deadline += Date.now() - asked;
+      continue;
+    }
     const screen = live.terminal.inspect();
     if (transientOnly && !TRANSIENT_READINESS.has(screen.reason)) return;
     if (
@@ -1384,13 +1543,7 @@ export async function sendInteractiveClaude(
   if (launched && launch) {
     const { pending } = launch;
     wakePoll(live);
-    pending.timer = setTimeout(() => {
-      if (live.pending === pending && !pending.accepted)
-        fail(
-          live,
-          "Claude has not picked up this message yet. Open the model picker → Open native terminal: a dialog may be waiting (a new account first asks whether to trust this folder). Once it is answered Claude sends the message itself, so do not resend it.",
-        );
-    }, LAUNCH_ACCEPT_TIMEOUT_MS);
+    void watchLaunch(live, pending);
     await launch.done;
     return;
   }
@@ -1585,6 +1738,32 @@ export async function sendInteractiveClaude(
   await done;
 }
 
+/**
+ * Waits for Claude to submit its launch prompt. A menu of its own can hold the
+ * prompt back; the chat asks it, and the time to answer does not count.
+ */
+async function watchLaunch(live: Live, pending: Pending): Promise<void> {
+  const waiting = (): boolean =>
+    live.pending === pending && !pending.accepted && !live.stopped;
+  const asked: NativeMenu[] = [];
+  let deadline = Date.now() + LAUNCH_ACCEPT_TIMEOUT_MS;
+  while (waiting() && Date.now() < deadline) {
+    await pause(MENU_CHECK_MS);
+    if (!waiting()) return;
+    // Someone typing in the terminal is already answering there.
+    const menu = live.terminal.owner ? null : live.terminal.menu();
+    if (!menu || asked.some((seen) => sameNativeMenu(seen, menu))) continue;
+    asked.push(menu);
+    if ((await askNativeMenu(live, menu)) === "skipped") break;
+    deadline = Date.now() + LAUNCH_AFTER_MENU_MS;
+  }
+  if (waiting())
+    fail(
+      live,
+      "Claude has not picked up this message yet. Open the model picker → Open native terminal: a dialog may be waiting (a new account first asks whether to trust this folder). Once it is answered Claude sends the message itself, so do not resend it.",
+    );
+}
+
 /** A prompt in flight and the promise its turn settles. */
 function newTurn(
   text: string,
@@ -1614,6 +1793,8 @@ function newTurn(
 
 /** How long a launch prompt may wait for Claude to submit it (a startup dialog holds it). */
 const LAUNCH_ACCEPT_TIMEOUT_MS = 45_000;
+/** After an answer Claude may first summarize the whole conversation. */
+const LAUNCH_AFTER_MENU_MS = 5 * 60_000;
 /** Longest wait for Claude to draw a paste; a resumed chat can stall seconds after it mounts. */
 const PASTE_SHOWN_TIMEOUT_MS = 20_000;
 /** Output this long after a paste is Claude's own drawing, not ConPTY's instant echo. */
@@ -1749,6 +1930,10 @@ export async function replyInteractiveClaude(
   reply?: UserQuestionReply,
 ): Promise<void> {
   const live = lives.get(id);
+  if (live?.menu?.requestId === requestId) {
+    if (decision !== "terminal") await answerNativeMenu(live, live.menu, reply);
+    return;
+  }
   const row = live?.approvals.get(requestId);
   if (!live || !row) return;
   wakePoll(live);

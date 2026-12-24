@@ -10,6 +10,8 @@ export type CheckpointFile = {
   exact: boolean;
   /** False when restoring could overwrite a change made outside this session. */
   undoable: boolean;
+  /** Fork (L-562): committed during the turn, so there is nothing to undo or commit. */
+  committed?: boolean;
 };
 
 export type CheckpointStatus = {

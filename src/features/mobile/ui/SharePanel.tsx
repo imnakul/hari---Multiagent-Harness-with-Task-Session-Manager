@@ -657,15 +657,13 @@ export function SharePanel({ overlay = false }: { overlay?: boolean }): JSX.Elem
         aria-label="Share panel"
         style={{ width: Math.min(width, max) }}
         className={`share-panel relative isolate my-2 mr-2 flex min-w-0 shrink-0 flex-col overflow-hidden rounded-xl border border-content/10 text-content ${
-          overlay ? "shadow-xl" : "bg-content/[0.02]"
+          overlay ? "shadow-xl" : ""
         }`}
       >
-        {/* Fork (L-306): docked, the panel is clear over the wallpaper like the
-            chats beside it; over another view it needs the frosted glass. */}
-        {/* Fork (L-430): docked, it never lies over the chat (it pops in
-            place), so it needs no frosted glass, not even while it moves:
-            switching a full-panel blur on as the close began froze the page. */}
-        {overlay ? <GlassBackdrop /> : null}
+        {/* Fork (L-564): frosted beside the chats too, like the Session
+            overview. Always on: switching the blur on as the close began
+            froze the page (L-430). */}
+        <GlassBackdrop />
         <ResizeHandle
           label="Resize Share panel"
           value={width}

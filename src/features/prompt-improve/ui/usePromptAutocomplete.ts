@@ -59,6 +59,8 @@ export function usePromptAutocomplete(options: {
   text: string;
   /** Caret at the very end, no selection: the only place ghost text fits. */
   caretAtEnd: boolean;
+  /** The ghost text is cut at the box's edge: list even a single suggestion. */
+  ghostCut?: boolean;
   /** A picker is open, a rewrite runs or the original is peeked. */
   blocked: boolean;
   cwd: string;
@@ -117,7 +119,7 @@ export function usePromptAutocomplete(options: {
   // New text: the first suggestion again, and the list waits for a pause.
   useEffect(() => {
     setActive(0);
-    if (suggestions.length < 2) return;
+    if (suggestions.length === 0) return;
     const timer = window.setTimeout(() => setIdleFor(text), LIST_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [text, suggestions.length]);
@@ -129,7 +131,10 @@ export function usePromptAutocomplete(options: {
 
   const current = Math.min(active, Math.max(0, suggestions.length - 1));
   const ghost = suggestions[current]?.completion ?? null;
-  const listOpen = suggestions.length > 1 && idleFor === text;
+  const listOpen =
+    (suggestions.length > 1 ||
+      (suggestions.length === 1 && options.ghostCut === true)) &&
+    idleFor === text;
 
   const accept = useCallback(
     (index?: number) => {

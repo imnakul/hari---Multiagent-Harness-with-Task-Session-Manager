@@ -6,6 +6,7 @@ import {
 } from "../../core/types";
 import { appendUser, applyHarnessEvent, stopStreaming } from "../../core/apply";
 import { noteClaudeMcpChanged } from "./claudeMcpGeneration";
+import type { NativeMenu } from "./claudeInteractiveMenu";
 import { newSession } from "../../../../features/sessions/model/session";
 
 const mocks = vi.hoisted(() => ({
@@ -34,6 +35,11 @@ const mocks = vi.hoisted(() => ({
   settle: undefined as "quiet" | "noisy" | undefined,
   /** Backend phase reported by poll instead of the hook-derived one. */
   phase: undefined as string | undefined,
+  /** Claude's own menu on screen, and the keys the chat pressed in it. */
+  menu: null as NativeMenu | null,
+  menuKeys: [] as string[],
+  /** What Claude does once a menu choice is entered. */
+  onMenuEnter: undefined as (() => void) | undefined,
   seq: 0,
   exit: undefined as ((code: number | null) => void) | undefined,
 }));
@@ -60,6 +66,19 @@ vi.mock("./claudeInteractiveTerminal", () => ({
       },
       ready: mocks.ready,
       composer: () => mocks.draft,
+      menu: () => mocks.menu,
+      pressMenuKey: async (key: string): Promise<void> => {
+        mocks.menuKeys.push(key);
+        if (!mocks.menu) return;
+        if (key === "enter") {
+          mocks.menu = null;
+          mocks.onMenuEnter?.();
+        } else
+          mocks.menu = {
+            ...mocks.menu,
+            selected: mocks.menu.selected + (key === "down" ? 1 : -1),
+          };
+      },
       inspect: () => ({
         reason: mocks.ready() ? "ready" : "prompt-mismatch",
         receivedBytes: 20,
@@ -156,6 +175,9 @@ beforeEach(() => {
   mocks.submits = [];
   mocks.outputAge = 1000;
   mocks.phase = undefined;
+  mocks.menu = null;
+  mocks.menuKeys = [];
+  mocks.onMenuEnter = undefined;
   mocks.seq = 0;
   mocks.starts = [];
   mocks.hooks = [];
@@ -419,6 +441,123 @@ describe("interactive turn delivery", () => {
     expect(String(error)).toContain("do not resend");
     expect(mocks.sends).toEqual([]);
     expect(hasInteractiveClaude("interactive-test")).toBe(true);
+  });
+  describe("Claude's own menus (L-563)", () => {
+    const RESUME: NativeMenu = {
+      prompt: "This session is 5h old.",
+      options: [
+        { label: "Resume from summary" },
+        { label: "Resume full session as-is" },
+        { label: "Don't ask me again" },
+      ],
+      selected: 0,
+    };
+    const asked = (): Extract<HarnessEvent, { type: "question.asked" }> => {
+      const event = events.find((item) => item.type === "question.asked");
+      if (event?.type !== "question.asked") throw new Error("Nothing was asked");
+      return event;
+    };
+    const resolved = (): HarnessEvent[] =>
+      events.filter((event) => event.type === "question.resolved");
+    const answer = (option: string): Promise<void> =>
+      replyInteractiveClaude("interactive-test", asked().requestId, "allow", {
+        kind: "answered",
+        answers: { menu: [option] },
+      });
+
+    it("asks in the chat, enters the choice and lets the message go on", async () => {
+      mocks.silentSend = true;
+      mocks.menu = RESUME;
+      mocks.onMenuEnter = (): void =>
+        hook("UserPromptSubmit", { prompt: input().text });
+      const turn = sendInteractiveClaude(input());
+      await waitFor(() => events.some((item) => item.type === "question.asked"));
+      expect(asked().questions).toEqual([
+        {
+          id: "menu",
+          prompt: "This session is 5h old.",
+          multiSelect: false,
+          allowCustom: false,
+          options: [
+            { id: "0", label: "Resume from summary" },
+            { id: "1", label: "Resume full session as-is" },
+            { id: "2", label: "Don't ask me again" },
+          ],
+        },
+      ]);
+      // Time spent deciding is not Claude failing to pick up the message.
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(mocks.menuKeys).toEqual([]);
+      void answer("1");
+      await waitFor(() => onAccepted.mock.calls.length === 1);
+      expect(mocks.menuKeys).toEqual(["down", "enter"]);
+      expect(mocks.owner).toBe(false);
+      await settle();
+      expect(resolved()).toMatchObject([{ decision: "answered" }]);
+      finish();
+      await vi.advanceTimersByTimeAsync(1000);
+      await turn;
+      expect(mocks.sends).toEqual([]);
+    });
+    it("asks when a running Claude shows a menu instead of its prompt", async () => {
+      await running();
+      mocks.menu = { ...RESUME, selected: 2 };
+      mocks.ready.mockImplementation(() => !mocks.menu);
+      const turn = sendInteractiveClaude(input());
+      await waitFor(() => events.some((item) => item.type === "question.asked"));
+      await vi.advanceTimersByTimeAsync(60_000);
+      void answer("0");
+      await waitFor(() => onAccepted.mock.calls.length === 1);
+      expect(mocks.menuKeys).toEqual(["up", "up", "enter"]);
+      expect(mocks.sends).toHaveLength(1);
+      finish();
+      await vi.advanceTimersByTimeAsync(1000);
+      await turn;
+    });
+    it("closes the question when it is answered in the terminal", async () => {
+      mocks.silentSend = true;
+      mocks.menu = RESUME;
+      const turn = sendInteractiveClaude(input());
+      await waitFor(() => events.some((item) => item.type === "question.asked"));
+      mocks.menu = null;
+      hook("UserPromptSubmit", { prompt: input().text });
+      await vi.advanceTimersByTimeAsync(2500);
+      expect(resolved()).toMatchObject([{ decision: "cancelled" }]);
+      expect(mocks.menuKeys).toEqual([]);
+      finish();
+      await vi.advanceTimersByTimeAsync(1000);
+      await turn;
+    });
+    it("points to the terminal when the question is skipped, pressing nothing", async () => {
+      mocks.silentSend = true;
+      mocks.menu = RESUME;
+      const turn = sendInteractiveClaude(input()).catch(
+        (error: unknown) => error,
+      );
+      await waitFor(() => events.some((item) => item.type === "question.asked"));
+      void replyInteractiveClaude(
+        "interactive-test",
+        asked().requestId,
+        "allow",
+        { kind: "skipped" },
+      );
+      await settle();
+      expect(await turn).toBeInstanceOf(HarnessNeedsAttentionError);
+      expect(resolved()).toMatchObject([{ decision: "skipped" }]);
+      expect(mocks.menuKeys).toEqual([]);
+    });
+    it("closes the question when Claude is stopped", async () => {
+      mocks.silentSend = true;
+      mocks.menu = RESUME;
+      const turn = sendInteractiveClaude(input()).catch(
+        (error: unknown) => error,
+      );
+      await waitFor(() => events.some((item) => item.type === "question.asked"));
+      await stopInteractiveClaude("interactive-test");
+      await settle();
+      expect(await turn).toBeInstanceOf(Error);
+      expect(resolved()).toMatchObject([{ decision: "cancelled" }]);
+    });
   });
   it.each(["first line\nsecond line", "Tabbed\tline\n\tIndented"])(
     "submits multiline input once and confirms native tab expansion (%s)",

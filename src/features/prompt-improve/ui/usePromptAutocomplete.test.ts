@@ -22,7 +22,7 @@ let hook: PromptAutocomplete;
 let text: string;
 let setTextState: (next: string) => void;
 
-function Probe({ blocked }: { blocked: boolean }) {
+function Probe({ blocked, ghostCut }: { blocked: boolean; ghostCut: boolean }) {
   const [value, setValue] = useState("");
   text = value;
   setTextState = setValue;
@@ -30,6 +30,7 @@ function Probe({ blocked }: { blocked: boolean }) {
     available: true,
     text: value,
     caretAtEnd: true,
+    ghostCut,
     blocked,
     cwd: "/home/me/shop",
     files: ["src/server/auth.ts"],
@@ -41,8 +42,8 @@ function Probe({ blocked }: { blocked: boolean }) {
   return createElement(AutocompleteList, { state: hook });
 }
 
-async function render(blocked = false): Promise<void> {
-  await act(async () => root.render(createElement(Probe, { blocked })));
+async function render(blocked = false, ghostCut = false): Promise<void> {
+  await act(async () => root.render(createElement(Probe, { blocked, ghostCut })));
 }
 
 async function type(next: string): Promise<void> {
@@ -130,6 +131,19 @@ describe("usePromptAutocomplete (L-528)", () => {
       hook.onKeyDown(key("ArrowDown", { altKey: true }));
     });
     expect(hook.ghost).toBe("and add rate limiting");
+  });
+
+  it("lists a single suggestion only when its ghost text is cut", async () => {
+    vi.useFakeTimers();
+    await render();
+    await type("Refactor the auth middleware a");
+    await act(async () => {
+      vi.advanceTimersByTime(LIST_DELAY_MS);
+    });
+    expect(hook.suggestions).toHaveLength(1);
+    expect(hook.listOpen).toBe(false);
+    await render(false, true);
+    expect(hook.listOpen).toBe(true);
   });
 
   it("stays quiet while blocked or switched off", async () => {

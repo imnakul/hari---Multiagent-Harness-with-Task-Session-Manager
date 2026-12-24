@@ -166,6 +166,7 @@ import {
   useResourceTokenMenu,
 } from "../../resources/ui/useResourceTokenMenu";
 import { PromptModeCards } from "../../prompt-improve/ui/PromptModeCards";
+import { ComposerGhost } from "../../prompt-improve/ui/ComposerGhost";
 import { usePromptAutocomplete } from "../../prompt-improve/ui/usePromptAutocomplete";
 import { ReplySuggestionList } from "../../prompt-improve/ui/ReplySuggestionList";
 import { useReplySuggestions } from "../../prompt-improve/ui/useReplySuggestions";
@@ -735,6 +736,8 @@ export function Composer({
   const [mention, setMention] = useState<MentionToken | null>(null);
   /** Caret at the end with nothing selected: where ghost text fits (L-528). */
   const [caretAtEnd, setCaretAtEnd] = useState(false);
+  /** The ghost text didn't fit on its line, so the list shows it whole. */
+  const [ghostCut, setGhostCut] = useState(false);
   const [mentionActive, setMentionActive] = useState(0);
   const [resendEdited, setResendEdited] = useState(false);
   const [runnerEnabled, setRunnerEnabled] = useState(loadComposerRunner);
@@ -1412,6 +1415,7 @@ export function Composer({
     available: !remote && !creatingSkill,
     text: draft,
     caretAtEnd,
+    ghostCut,
     blocked: suggestionsBlocked || replySuggestions.visible,
     cwd,
     blocks,
@@ -2892,12 +2896,11 @@ export function Composer({
                 mcpTags={selectedMcp}
               />
               {autocomplete.ghost ? (
-                <span className="text-content/35">
-                  {autocomplete.ghost}
-                  <span className="ml-1.5 rounded border border-content/15 px-1 align-[1px] text-[10px] text-content/40">
-                    Tab ⇥
-                  </span>
-                </span>
+                <ComposerGhost
+                  draft={draft}
+                  ghost={autocomplete.ghost}
+                  onCut={setGhostCut}
+                />
               ) : null}
             </div>
             <textarea

@@ -23,6 +23,9 @@ mod turn;
 pub struct CheckpointStore {
     root: PathBuf,
     gate: Arc<Mutex<()>>,
+    /// Set for the store of one repository inside a session's folder: the
+    /// store that holds every session.
+    home: Option<PathBuf>,
 }
 
 impl CheckpointStore {
@@ -30,7 +33,17 @@ impl CheckpointStore {
         Self {
             root,
             gate: Arc::new(Mutex::new(())),
+            home: None,
         }
+    }
+
+    fn home(&self) -> &Path {
+        self.home.as_deref().unwrap_or(&self.root)
+    }
+
+    /// Git indexes kept between recordings, one for each workspace.
+    fn indexes(&self) -> PathBuf {
+        self.home().join(".indexes")
     }
 
     fn exclusive<T>(
@@ -55,7 +68,7 @@ impl CheckpointStore {
             if same_cwd(&manifest.cwd, cwd) {
                 return Ok(());
             }
-            let _ = std::fs::remove_dir_all(&dir);
+            drop_manifest(&dir);
         }
         std::fs::create_dir_all(dir.join("files")).map_err(|e| e.to_string())?;
 
@@ -92,6 +105,8 @@ impl CheckpointStore {
         if self.has_turn_review(session_id, cwd)? {
             return Ok(());
         }
+        // The recorded repositories need no preparation.
+        let paths = &self.outside_group_paths(session_id, cwd, paths, |_, _, _| Ok(()))?;
         if paths.is_empty() {
             return Ok(());
         }
@@ -147,6 +162,7 @@ impl CheckpointStore {
         if self.capture_turn_paths(session_id, cwd, paths)? {
             return Ok(());
         }
+        let paths = &self.capture_group_paths(session_id, cwd, paths)?;
         if paths.is_empty() {
             return Ok(());
         }
@@ -197,6 +213,14 @@ impl CheckpointStore {
         if let Some(status) = self.turn_status(session_id, cwd)? {
             return Ok(status);
         }
+        let outside = self.manifest_status(session_id, cwd)?;
+        match self.repo_group(session_id, cwd)? {
+            Some(group) => self.group_status(&group, session_id, cwd, outside),
+            None => Ok(outside),
+        }
+    }
+
+    fn manifest_status(&self, session_id: &str, cwd: &str) -> Result<CheckpointStatus, String> {
         let Some(manifest) = self.load_matching(session_id, cwd)? else {
             return Ok(CheckpointStatus { files: Vec::new() });
         };
@@ -309,6 +333,11 @@ impl CheckpointStore {
         if let Some(diff) = self.turn_file_diff(session_id, cwd, relative)? {
             return Ok(diff);
         }
+        if let Some(group) = self.repo_group(session_id, cwd)? {
+            if let Some(diff) = self.group_file_diff(&group, session_id, cwd, relative)? {
+                return Ok(diff);
+            }
+        }
         let Some(manifest) = self.load_matching(session_id, cwd)? else {
             return Err("Session changes are no longer available".into());
         };
@@ -401,6 +430,33 @@ impl CheckpointStore {
         if let Some(status) = self.undo_turn(session_id, cwd, relative)? {
             return Ok(status);
         }
+        if let Some(group) = self.repo_group(session_id, cwd)? {
+            let status = self.status(session_id, cwd)?;
+            if relative.is_none() && status.files.iter().any(|file| !file.undoable) {
+                return Err(
+                    "Cannot safely undo all: one or more files changed outside this turn".into(),
+                );
+            }
+            self.change_group(
+                &group,
+                &status.files,
+                session_id,
+                cwd,
+                relative,
+                |store, cwd, relative| store.undo_turn(session_id, cwd, relative),
+                || self.undo_manifest(session_id, cwd, relative),
+            )?;
+            return self.status(session_id, cwd);
+        }
+        self.undo_manifest(session_id, cwd, relative)
+    }
+
+    fn undo_manifest(
+        &self,
+        session_id: &str,
+        cwd: &str,
+        relative: Option<&str>,
+    ) -> Result<CheckpointStatus, String> {
         let Some(mut manifest) = self.load_matching(session_id, cwd)? else {
             return Ok(CheckpointStatus { files: Vec::new() });
         };
@@ -431,7 +487,7 @@ impl CheckpointStore {
         for file in &changed.files {
             restore_one(&dir, &root, &manifest, &file.relative)?;
         }
-        let _ = std::fs::remove_dir_all(&dir);
+        drop_manifest(&dir);
         Ok(CheckpointStatus { files: Vec::new() })
     }
 
@@ -444,13 +500,35 @@ impl CheckpointStore {
         if let Some(status) = self.keep_turn(session_id, cwd, relative)? {
             return Ok(status);
         }
+        if let Some(group) = self.repo_group(session_id, cwd)? {
+            let status = self.status(session_id, cwd)?;
+            self.change_group(
+                &group,
+                &status.files,
+                session_id,
+                cwd,
+                relative,
+                |store, cwd, relative| store.keep_turn(session_id, cwd, relative),
+                || self.keep_manifest(session_id, cwd, relative),
+            )?;
+            return self.status(session_id, cwd);
+        }
+        self.keep_manifest(session_id, cwd, relative)
+    }
+
+    fn keep_manifest(
+        &self,
+        session_id: &str,
+        cwd: &str,
+        relative: Option<&str>,
+    ) -> Result<CheckpointStatus, String> {
         let Some(mut manifest) = self.load_matching(session_id, cwd)? else {
             return Ok(CheckpointStatus { files: Vec::new() });
         };
         let root = project_root(cwd)?;
         let dir = self.session_dir(session_id);
         let Some(relative) = relative else {
-            let _ = std::fs::remove_dir_all(&dir);
+            drop_manifest(&dir);
             return Ok(CheckpointStatus { files: Vec::new() });
         };
         let relative = resolve_repo_path(&root, relative)?;
@@ -554,6 +632,8 @@ pub struct CheckpointFile {
     /// so its net line ownership cannot be reconstructed exactly.
     pub exact: bool,
     pub undoable: bool,
+    /// Committed while the turn ran: shown for review, with nothing to undo.
+    pub committed: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -1085,6 +1165,7 @@ fn describe_change(
             deletions,
             exact,
             undoable,
+            committed: false,
         };
     }
     if let Some(file) = git {
@@ -1096,6 +1177,7 @@ fn describe_change(
             deletions: file.deletions,
             exact,
             undoable,
+            committed: false,
         };
     }
     let abs = root.join(relative);
@@ -1108,6 +1190,7 @@ fn describe_change(
         deletions: 0,
         exact,
         undoable,
+        committed: false,
     }
 }
 
@@ -1406,6 +1489,12 @@ fn write_manifest(dir: &Path, manifest: &Manifest) -> Result<(), String> {
     let bytes = serde_json::to_vec_pretty(manifest).map_err(|e| e.to_string())?;
     std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
     std::fs::rename(tmp, dest).map_err(|e| e.to_string())
+}
+
+/// Forget structured edits, leaving the session's recorded turns alone.
+fn drop_manifest(dir: &Path) {
+    let _ = std::fs::remove_file(dir.join("manifest.json"));
+    let _ = std::fs::remove_dir_all(dir.join("files"));
 }
 
 fn project_root(cwd: &str) -> Result<PathBuf, String> {

@@ -12,6 +12,7 @@ import {
   isPromptPlaceholder,
   showsNativeDialog,
 } from "./claudeInteractiveProtocol";
+import { readNativeMenu, type NativeMenu } from "./claudeInteractiveMenu";
 
 export type InteractiveReadiness = {
   reason:
@@ -58,6 +59,10 @@ export type InteractiveTerminal = {
    * or null when no single box is visible. Dim placeholder hints are skipped.
    */
   composer: () => string | null;
+  /** Claude's own menu on a settled screen, or null (L-563). */
+  menu: () => NativeMenu | null;
+  /** Press a key in that menu for the chat, which keeps the input. */
+  pressMenuKey: (key: MenuKey) => Promise<void>;
   repaint?: () => Promise<void>;
   reclaim: () => Promise<void>;
   resize: (cols: number, rows: number) => Promise<void>;
@@ -80,6 +85,10 @@ export function interactiveTerminalFor(
 export const PHONE_TERMINAL_KEYS = { escape: "\x1b", enter: "\r" } as const;
 export type PhoneTerminalKey = keyof typeof PHONE_TERMINAL_KEYS;
 const PHONE_TERMINAL_LINES = 18;
+const MENU_KEYS = { up: "\x1b[A", down: "\x1b[B", enter: "\r" } as const;
+export type MenuKey = keyof typeof MENU_KEYS;
+/** Claude draws a menu in several writes; read it once they stop. */
+const MENU_SETTLE_MS = 300;
 
 /**
  * Fork (Hari, L-304): what the phone shows of Claude's native terminal when a
@@ -419,6 +428,26 @@ export async function createInteractiveTerminal(
       }
       return boxes.length === 1 ? boxes[0] : null;
     },
+    menu: (): NativeMenu | null => {
+      if (
+        terminal.stopped ||
+        pendingParses ||
+        !offset ||
+        Date.now() - lastWrite < MENU_SETTLE_MS ||
+        terminal.composer() !== null
+      )
+        return null;
+      const buffer = term.buffer.active;
+      return readNativeMenu(
+        Array.from(
+          { length: term.rows },
+          (_, y) =>
+            buffer.getLine(buffer.baseY + y)?.translateToString(true) ?? "",
+        ),
+      );
+    },
+    // Not claude_interactive_terminal: that hands the input to the terminal.
+    pressMenuKey: (key): Promise<void> => writePty(ptyId, MENU_KEYS[key]),
     reclaim: async (): Promise<void> => {
       if (!terminal.ready())
         throw new Error(

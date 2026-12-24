@@ -372,3 +372,37 @@ it("keeps the settled change totals while a turn runs", async () => {
   await act(async () => root.render(createElement(Totals, { busy: false })));
   expect(totals).toBeNull();
 });
+
+it("keeps committed files reviewable without Undo or Commit", async () => {
+  const committed = status("done.ts", false);
+  committed.files[0].committed = true;
+  probes.status.mockResolvedValue(committed);
+  const renderCard = (session: string): Promise<void> =>
+    act(async () => {
+      root.render(
+        createElement(SessionReview, {
+          sessionId: sessionKey(session),
+          cwd: "/repo",
+          onOpenDiff: vi.fn(),
+          onCommit: vi.fn(),
+        }),
+      );
+    });
+  const buttons = (): string[] =>
+    [...container.querySelectorAll("button")].map(
+      (button) => button.textContent ?? "",
+    );
+  await renderCard("committed");
+  expect(container.textContent).toContain("Committed");
+  expect(buttons()).toEqual(expect.arrayContaining(["Keep", "Review"]));
+  expect(buttons()).not.toContain("Undo");
+  expect(buttons()).not.toContain("Commit");
+
+  // A file still waiting to be committed brings Commit back, not Undo.
+  probes.status.mockResolvedValue({
+    files: [...committed.files, ...status("open.ts").files],
+  });
+  await renderCard("mixed");
+  expect(buttons()).toContain("Commit");
+  expect(buttons()).not.toContain("Undo");
+});

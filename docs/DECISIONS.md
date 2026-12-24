@@ -4,6 +4,13 @@ Real tradeoffs we discussed and settled, newest first. Obvious choices are not r
 Each entry names what was chosen, why, and what was rejected. Link an entry from the
 changelog (`Decision:` line) when a change follows from it.
 
+## 2026-12-24 — Files Claude commits stay on the changed-files card (L-562)
+
+- Chose: files committed during a turn stay on the card, marked "Committed", without Undo and
+  Commit. Only commits made in the turn count, not files from a pull or branch switch.
+- Why: Claude often commits its own work, and those turns then showed no card at all.
+- Rejected: dropping committed files from the card (upstream's behaviour).
+
 ## 2026-12-16 — Suggested replies: reply chips first, one stateless helper call (L-544)
 
 - Chose: after a reply finishes, show chips read from the reply itself at once (questions

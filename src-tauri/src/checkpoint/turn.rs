@@ -3,9 +3,20 @@
 //! each displayed file, without inferring which process owns individual lines.
 use super::*;
 use std::io::Write;
+use std::time::Duration;
 
+mod capture;
+mod commits;
+mod repos;
 #[cfg(test)]
 mod tests;
+
+use capture::capture_workspace;
+use commits::{committed_paths, reflog_end};
+
+/// Marking overlapping turns as shared rewrites other sessions' reviews;
+/// repositories of one turn start at the same time and must not collide there.
+static OVERLAPS: Mutex<()> = Mutex::new(());
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,6 +33,15 @@ struct RecordedTurn {
     /// Older shared snapshots have no attribution evidence and stay out of the card.
     #[serde(default)]
     edited: BTreeSet<String>,
+    /// Where the turn's lines start in the HEAD reflog.
+    #[serde(default)]
+    reflog: Option<u64>,
+    /// Files committed while the turn ran. They stay in the card, marked.
+    #[serde(default)]
+    committed: BTreeSet<String>,
+    /// The turn changed nothing, so its status needs no Git.
+    #[serde(default)]
+    unchanged: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -56,16 +76,30 @@ struct Change {
 
 impl CheckpointStore {
     pub(super) fn begin_turn(&self, session_id: &str, cwd: &str, id: &str) -> Result<(), String> {
+        self.begin_turn_within(session_id, cwd, id, None)
+    }
+
+    fn begin_turn_within(
+        &self,
+        session_id: &str,
+        cwd: &str,
+        id: &str,
+        limit: Option<Duration>,
+    ) -> Result<(), String> {
         let root = std::fs::canonicalize(project_root(cwd)?).map_err(|e| e.to_string())?;
         let discovered = run_git(&root, &["rev-parse", "--show-toplevel"]);
         if let Err(error) = &discovered {
-            if error.contains("not a git repository")
-                && read_review(&self.session_dir(session_id))?.is_none()
-            {
-                // Preserve structured-edit review for folders without Git.
-                return self.ensure(session_id, cwd);
+            if error.contains("not a git repository") {
+                if self.begin_group(session_id, cwd, &root, id)? {
+                    return Ok(());
+                }
+                if read_review(&self.session_dir(session_id))?.is_none() {
+                    // Preserve structured-edit review for folders without Git.
+                    return self.ensure(session_id, cwd);
+                }
             }
         }
+        self.drop_group(session_id);
         let dir = self.session_dir(session_id);
         let mut review = read_review(&dir)?
             .filter(|saved| saved.cwd == path_to_js(&root))
@@ -82,7 +116,7 @@ impl CheckpointStore {
         if let Some(pending) = &pending {
             // A reload can interrupt checkpoint completion after the provider
             // already wrote files. Continue from that original boundary.
-            self.finish_turn(session_id, cwd, &pending.id)?;
+            self.finish_turn_within(session_id, cwd, &pending.id, limit)?;
             review = read_review(&dir)?.ok_or("Missing continued turn review")?;
         }
         let mut turn = RecordedTurn {
@@ -103,6 +137,12 @@ impl CheckpointStore {
                 .as_ref()
                 .map(|turn| turn.edited.clone())
                 .unwrap_or_default(),
+            reflog: match &pending {
+                Some(pending) => pending.reflog,
+                None => reflog_end(&root),
+            },
+            committed: BTreeSet::new(),
+            unchanged: false,
         };
         // Publish the pending state first. A failed baseline must not leave the
         // previous turn's card underneath the new response.
@@ -115,19 +155,22 @@ impl CheckpointStore {
                 .to_string();
             // Shared checkouts can include another session's writes. Keep the
             // recorded diff exact, but never offer to restore those turns.
-            for (other_dir, mut other) in self.active_turns(&root, session_id)? {
-                turn.shared = true;
-                if let Some(active) = other.active.as_mut() {
-                    active.shared = true;
+            {
+                let _overlaps = OVERLAPS.lock().map_err(|e| e.to_string())?;
+                for (other_dir, mut other) in self.active_turns(&root, session_id)? {
+                    turn.shared = true;
+                    if let Some(active) = other.active.as_mut() {
+                        active.shared = true;
+                    }
+                    write_review(&other_dir, &other)?;
                 }
-                write_review(&other_dir, &other)?;
             }
             let reference = turn_ref(session_id, id, "before");
             if let Some(before) = &turn.before {
                 run_git(&root, &["update-ref", &reference, before])?;
                 Ok(before.clone())
             } else {
-                capture_workspace(&root, &reference)
+                capture_workspace(&root, &reference, &self.indexes(), limit)
             }
         })();
         match capture {
@@ -143,6 +186,19 @@ impl CheckpointStore {
     }
 
     pub(super) fn finish_turn(&self, session_id: &str, cwd: &str, id: &str) -> Result<(), String> {
+        if let Some(group) = self.repo_group(session_id, cwd)? {
+            return self.finish_group(&group, session_id, cwd, id);
+        }
+        self.finish_turn_within(session_id, cwd, id, None)
+    }
+
+    fn finish_turn_within(
+        &self,
+        session_id: &str,
+        cwd: &str,
+        id: &str,
+        limit: Option<Duration>,
+    ) -> Result<(), String> {
         let dir = self.session_dir(session_id);
         let Some(mut review) = self.matching_turn_review(session_id, cwd)? else {
             return Ok(());
@@ -151,8 +207,17 @@ impl CheckpointStore {
             return Ok(());
         };
         if turn.before.is_some() {
-            match capture_workspace(Path::new(&review.cwd), &turn_ref(session_id, id, "after")) {
-                Ok(oid) => turn.after = Some(oid),
+            let root = Path::new(&review.cwd);
+            let reference = turn_ref(session_id, id, "after");
+            match capture_workspace(root, &reference, &self.indexes(), limit) {
+                Ok(oid) => {
+                    turn.after = Some(oid);
+                    if let Ok(recorded) = changes(root, &turn) {
+                        turn.unchanged = recorded.is_empty();
+                        turn.committed =
+                            committed_paths(root, &turn, &recorded).unwrap_or_default();
+                    }
+                }
                 Err(error) => turn.error = Some(error),
             }
         }
@@ -273,6 +338,7 @@ impl CheckpointStore {
             // remains available, but recovery must never make Undo available.
             recovered.head = None;
             recovered.shared = true;
+            recovered.unchanged = false;
             if !changes(root, &recovered)?
                 .iter()
                 .any(|change| edited.contains(&change.relative))
@@ -316,19 +382,31 @@ impl CheckpointStore {
     ) -> Result<Vec<(PathBuf, TurnReview)>, String> {
         let root = review_comparison_path(root);
         let mut active = Vec::new();
-        if !self.root.exists() {
+        if !self.home().exists() {
             return Ok(active);
         }
-        for entry in std::fs::read_dir(&self.root).map_err(|e| e.to_string())? {
+        for entry in std::fs::read_dir(self.home()).map_err(|e| e.to_string())? {
             let entry = entry.map_err(|e| e.to_string())?;
             if entry.file_name() == except {
                 continue;
             }
-            if let Some(review) = read_review(&entry.path())? {
-                let other = review_comparison_path(Path::new(&review.cwd));
-                if review.active.is_some() && (root.starts_with(&other) || other.starts_with(&root))
-                {
-                    active.push((entry.path(), review));
+            let mut dirs = vec![entry.path()];
+            // Sessions in a folder of repositories have one review for each.
+            if let Ok(repos) = std::fs::read_dir(entry.path().join("repos")) {
+                dirs.extend(
+                    repos
+                        .flatten()
+                        .map(|repo| repo.path().join(entry.file_name())),
+                );
+            }
+            for dir in dirs {
+                if let Some(review) = read_review(&dir)? {
+                    let other = review_comparison_path(Path::new(&review.cwd));
+                    if review.active.is_some()
+                        && (root.starts_with(&other) || other.starts_with(&root))
+                    {
+                        active.push((dir, review));
+                    }
                 }
             }
         }
@@ -344,6 +422,9 @@ impl CheckpointStore {
             return Ok(None);
         };
         let turn = completed_turn(&review)?;
+        if turn.unchanged {
+            return Ok(Some(CheckpointStatus { files: Vec::new() }));
+        }
         let root = PathBuf::from(&review.cwd);
         let head = run_git(&root, &["rev-parse", "--verify", "HEAD"])
             .ok()
@@ -364,7 +445,8 @@ impl CheckpointStore {
             .filter(|change| !turn.dismissed.contains(&change.relative))
             .filter(|change| !turn.shared || turn.edited.contains(&change.relative))
             .map(|change| {
-                let undoable = can_restore && restorable(&root, &change);
+                let committed = turn.committed.contains(&change.relative);
+                let undoable = can_restore && !committed && restorable(&root, &change);
                 CheckpointFile {
                     path: path_to_js(&root.join(&change.relative)),
                     relative: change.relative,
@@ -373,6 +455,7 @@ impl CheckpointStore {
                     deletions: change.deletions,
                     exact: true,
                     undoable,
+                    committed,
                 }
             })
             .collect();
@@ -499,6 +582,11 @@ impl CheckpointStore {
         let mut repos = BTreeSet::new();
         if let Some(review) = read_review(&dir)? {
             repos.insert(review.repo);
+        }
+        if let Ok(stores) = std::fs::read_dir(self.repo_stores(session_id)) {
+            for store in stores.flatten() {
+                CheckpointStore::new(store.path()).forget_turns(session_id)?;
+            }
         }
         let history = dir.join("turns");
         if history.exists() {
@@ -630,65 +718,10 @@ fn run_git(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     checked_output(&mut git_command(root, args))
 }
 
-struct PrivateIndex(PathBuf);
-impl Drop for PrivateIndex {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
-        let _ = std::fs::remove_file(self.0.with_extension("lock"));
-    }
-}
-
-fn capture_workspace(root: &Path, reference: &str) -> Result<String, String> {
-    if run_git(root, &["config", "--bool", "core.sparseCheckout"])
-        .ok()
-        .is_some_and(|bytes| bytes.starts_with(b"true"))
-    {
-        return Err("Workspace checkpoints are unavailable for sparse checkouts".into());
-    }
-    let index = PrivateIndex(
-        std::env::temp_dir().join(format!("monocode-checkpoint-{}", uuid::Uuid::new_v4())),
-    );
-    let run = |args: &[&str]| {
-        checked_output(
-            git_command(root, args)
-                .env("GIT_INDEX_FILE", &index.0)
-                .env("GIT_AUTHOR_NAME", "MonoCode")
-                .env("GIT_AUTHOR_EMAIL", "checkpoint@monocode.local")
-                .env("GIT_COMMITTER_NAME", "MonoCode")
-                .env("GIT_COMMITTER_EMAIL", "checkpoint@monocode.local"),
-        )
-    };
-    if run_git(root, &["rev-parse", "--verify", "HEAD"]).is_ok() {
-        run(&["read-tree", "HEAD"])?;
-    } else {
-        run(&["read-tree", "--empty"])?;
-    }
-    let durable = [
-        "-c",
-        "core.fsync=objects,reference",
-        "-c",
-        "core.fsyncMethod=fsync",
-    ];
-    run(&[durable.as_slice(), &["add", "-A", "--", "."]].concat())?;
-    let tree = String::from_utf8(run(&[durable.as_slice(), &["write-tree"]].concat())?)
-        .map_err(|e| e.to_string())?;
-    let commit = String::from_utf8(run(&[
-        durable.as_slice(),
-        &[
-            "commit-tree",
-            tree.trim(),
-            "-m",
-            "MonoCode workspace checkpoint",
-        ],
-    ]
-    .concat())?)
-    .map_err(|e| e.to_string())?;
-    run(&[
-        durable.as_slice(),
-        &["update-ref", reference, commit.trim()],
-    ]
-    .concat())?;
-    Ok(commit.trim().to_string())
+fn git_text(command: &mut Command) -> Result<String, String> {
+    String::from_utf8(checked_output(command)?)
+        .map(|text| text.trim_end_matches(['\r', '\n']).to_string())
+        .map_err(|e| e.to_string())
 }
 
 fn changes(root: &Path, turn: &RecordedTurn) -> Result<Vec<Change>, String> {
@@ -775,10 +808,11 @@ fn resolved_turn_paths(
     let Some(head) = head.filter(|head| Some(*head) != turn.head.as_deref()) else {
         return Ok(Vec::new());
     };
-    if recorded
-        .iter()
-        .all(|change| turn.dismissed.contains(&change.relative))
-    {
+    // Work committed during the turn is the turn's result, not an acceptance of it.
+    let settled = |change: &Change| {
+        turn.dismissed.contains(&change.relative) || turn.committed.contains(&change.relative)
+    };
+    if recorded.iter().all(settled) {
         return Ok(Vec::new());
     }
     let diff = [
@@ -810,7 +844,7 @@ fn resolved_turn_paths(
     Ok(recorded
         .iter()
         .filter(|change| {
-            !turn.dismissed.contains(&change.relative)
+            !settled(change)
                 && (!differs_from_result.contains(&change.relative)
                     || !pending.contains(&change.relative))
         })

@@ -80,6 +80,9 @@ export function SessionReview({
   if (files.length === 0) return null;
 
   const disabled = acting != null;
+  // Committed files can be reviewed; Undo and Commit no longer apply to them.
+  const anyCommitted = files.some((file) => file.committed);
+  const allCommitted = files.every((file) => file.committed);
   const canUndoAll = !undoLocked && files.every((file) => file.undoable);
   const visibleFiles = expanded ? files : files.slice(0, 3);
   const hiddenFileCount = files.length - visibleFiles.length;
@@ -130,21 +133,23 @@ export function SessionReview({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
-            <button
-              type="button"
-              title={
-                canUndoAll
-                  ? "Undo the recorded changes"
-                  : undoLocked
-                    ? "Undo is unavailable while another session is running in this project"
-                    : "Undo is unavailable because the workspace was shared, the branch moved, or a recorded file changed afterward"
-              }
-              disabled={disabled || !canUndoAll}
-              onClick={() => run("undo")}
-              className="h-7 rounded-md px-2.5 text-[11px] text-content/50 hover:bg-content/8 hover:text-content disabled:opacity-35"
-            >
-              Undo
-            </button>
+            {!anyCommitted ? (
+              <button
+                type="button"
+                title={
+                  canUndoAll
+                    ? "Undo the recorded changes"
+                    : undoLocked
+                      ? "Undo is unavailable while another session is running in this project"
+                      : "Undo is unavailable because the workspace was shared, the branch moved, or a recorded file changed afterward"
+                }
+                disabled={disabled || !canUndoAll}
+                onClick={() => run("undo")}
+                className="h-7 rounded-md px-2.5 text-[11px] text-content/50 hover:bg-content/8 hover:text-content disabled:opacity-35"
+              >
+                Undo
+              </button>
+            ) : null}
             <button
               type="button"
               title="Keep the recorded changes and dismiss this card"
@@ -154,7 +159,7 @@ export function SessionReview({
             >
               Keep
             </button>
-            {onCommit ? (
+            {onCommit && !allCommitted ? (
               <button
                 type="button"
                 title="Commit these changes"
@@ -344,6 +349,14 @@ function FileRow({
       <span className="min-w-0 flex-1 truncate font-mono text-[12px]">
         {file.relative}
       </span>
+      {file.committed ? (
+        <span
+          title="Committed during this turn"
+          className="shrink-0 text-[11px] font-medium text-content/45"
+        >
+          Committed
+        </span>
+      ) : null}
       {!file.exact ? (
         <span className="shrink-0 text-[11px] font-medium text-amber-300/80">
           Shared file
