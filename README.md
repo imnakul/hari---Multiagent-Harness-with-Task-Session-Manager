@@ -1,49 +1,45 @@
 <p align="center">
-  <img src="public/monocode.png" alt="MonoCode" width="88" />
+  <img src="https://raw.githubusercontent.com/imnakul/imnakul/main/assets/hari.png" alt="Hari: agents, tasks, browser, phone. One window." width="820" />
 </p>
 
-<h1 align="center">MonoCode</h1>
+<h1 align="center">Hari</h1>
 
 <p align="center">
-  <strong>A GUI for your coding agents.</strong>
+  <strong>A multi-agent harness with a task and session manager.</strong><br/>
+  Your coding agents, tasks, notes, browser, whiteboard, activity and phone in one window.
 </p>
 
 <p align="center">
-  <img width="1680" height="1050" alt="MonoCode with agent sessions open side by side" src="https://github.com/user-attachments/assets/2cd4a6ec-eb1e-4b45-8627-a76442ea3874" />
+  <a href="https://hari.nakulsrivastava.com">Website</a> ·
+  <a href="https://github.com/imnakul/hari---Multiagent-Harness-with-Task-Session-Manager/releases/latest">Download</a> ·
+  <a href="LICENSE">MIT License</a>
 </p>
 
-Works with your subscriptions on Claude Code, Codex, Cursor, Grok Build, OpenCode, Antigravity, Pi, omp, fx, Hermes Agent, and Devin. If they’re installed and logged in, MonoCode can run them. Tabs are sessions. The composer is the input. MonoCode does not sell tokens.
+Hari runs the coding agents you already pay for: Claude Code, Codex CLI, Cursor, Grok Build, OpenCode, Antigravity CLI, Command Code, Cline, Pi, omp, fx, Hermes Agent and Devin. If an agent is installed and signed in, Hari can run it. Hari does not sell tokens, and your sessions stay on your machine in a local SQLite database.
+
+## Features
+
+- **Many agents at once:** run up to 8 agents side by side in Focus, or dock 4 into Zen on the edge of your screen.
+- **Browser built in:** inspect the DOM, network payloads and screenshots, and send them straight into your prompt.
+- **AI whiteboard:** sketch flows with an AI partner and rewrite rough prompts in place.
+- **Tasks and sessions:** your ClickUp lists, local tasks and a Kanban session manager under one roof.
+- **Activity and history:** pick up a 200-turn chat where it left off, and see where your week went.
+- **Developer tools:** GPU WebGL terminals, a process monitor, a debug inspector and detailed settings.
+- **Android app:** Hari also ships for Android phones as an arm64 APK.
 
 ## Install
 
-Install and sign in to at least one supported agent first. See [provider setup](docs/providers.md) for instructions.
+Install and sign in to at least one supported agent first. See [provider setup](docs/providers.md).
 
 | Platform | Download |
 | --- | --- |
-| macOS, Apple Silicon | [MonoCode.dmg](https://dl.usemono.dev/MonoCode.dmg) |
-| macOS, Intel | [MonoCode_x64.dmg](https://dl.usemono.dev/MonoCode_x64.dmg) |
-| Linux, x86_64 | [.deb, .rpm, or AppImage](https://github.com/hardbeat920/monocode/releases/latest) |
-| Windows, x86_64 | [Installer](https://github.com/hardbeat920/monocode/releases/latest) |
-
-On macOS, open the DMG and drag MonoCode to Applications. On Windows, run the installer. See [Linux setup](docs/install.md) for dependencies and package instructions.
-
-## Get started
-
-Open a project folder, choose an agent, and send a message. Each tab is a session. Split panes to work with sessions side by side.
-
-- Keep conversations organized by project.
-- Use separate Git worktrees for parallel tasks.
-- Edit files and review changes in the app.
-- Start a message with `/operator` to let an agent open sessions and manage worktrees and notes.
-
-Monos are experimental agents that work across your projects. They keep a memory and can run scheduled tasks you set up with them.
-
-MonoCode is still early. If something breaks, [report a bug](https://github.com/hardbeat920/monocode/issues).
+| Windows, x64 | [Installer (.exe)](https://github.com/imnakul/hari---Multiagent-Harness-with-Task-Session-Manager/releases/latest) |
+| Android, arm64 | [APK](https://github.com/imnakul/hari---Multiagent-Harness-with-Task-Session-Manager/releases/latest) |
+| macOS, Linux | Build from source (below). See [Linux setup](docs/install.md) for dependencies. |
 
 ## Guides
 
 - [Provider setup](docs/providers.md)
-- [Linux installation](docs/install.md)
 - [Agent access with /operator](docs/agent-access.md)
 - [Remote sessions, experimental](docs/remote-access.md)
 
@@ -60,9 +56,9 @@ npm run tauri dev
 
 Small, focused contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
-## Contributors
+## Built on MonoCode
 
-Thanks to everyone who contributes to MonoCode!
+Hari is a fork of [MonoCode](https://github.com/hardbeat920/monocode) by Nick, extended with Windows and Android support and the features above. Thanks to everyone who contributes to MonoCode!
 
 [![MonoCode contributors](https://contrib.rocks/image?repo=hardbeat920/monocode)](https://github.com/hardbeat920/monocode/graphs/contributors)
 
