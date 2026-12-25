@@ -16,6 +16,7 @@ const PAGES = {
   examples: "My examples",
   more: "Make more questions",
   teacher: "Who answers",
+  sync: "Sync",
 } as const;
 
 // Fork (Hari, L-565): Learn, a place (L-346) with its own stack: the practice
@@ -63,6 +64,7 @@ export default function LearnLayout() {
             { label: "My examples", icon: "edit", onPress: () => router.push("/learn/examples") },
             { label: "Make more questions", icon: "add", onPress: () => router.push("/learn/more") },
             { label: "Who answers", icon: "sparkle", onPress: () => router.push("/learn/teacher") },
+            { label: "Sync", icon: "refresh", onPress: () => router.push("/learn/sync") },
           ],
         ]}
       />

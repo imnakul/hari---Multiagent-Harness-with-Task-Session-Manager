@@ -142,7 +142,7 @@ export function ExamplesPanel(): ReactNode {
       <section className="flex flex-col gap-4">
         <PanelHeading
           title="My examples"
-          note="Short stories from your own work. Feedback suggests which one backs up an answer. They stay on this computer and are only sent to the model you pick."
+          note="Short stories from your own work. Feedback suggests which one backs up an answer. They’re saved on this computer, and encrypted in your online copy if sync is on. Only the model you pick reads them."
         >
           <ImportFile />
         </PanelHeading>

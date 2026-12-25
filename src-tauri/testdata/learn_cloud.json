@@ -1,0 +1,48 @@
+{
+  "code": "0W50-YA3E-A1R7-Y9KB-HPKE-D5W3-KRZH-5M2Z",
+  "token": "da838877c6964e73cf614728655426faae7c941f0feddf825dc90f94163d4459",
+  "records": [
+    {
+      "record": {
+        "kind": "card",
+        "id": "design-1",
+        "json": "{\"id\":\"design-1\",\"box\":2}",
+        "updatedAt": 1766640000000,
+        "deleted": false
+      },
+      "locked": {
+        "key": "02a55be95d5d1b297a4154aa6657cb425728cca1ab0273226a9495db2df0e71f",
+        "data": "TvdQnpjOzzWhFElGGuSTs/v4Q0Z8punFEgD+T7kflncKicJgRH0ubTdvnSv5TFltNvZoWxHF04hVD5my47MvMtnorBUanE4EQPBAku+yaJwZa75lWqVx6dIy187x7rS7HZ6ORyDg/JxSJ1lyNaYf6cu5Mgi3xyVlpJPjqBkPbQ==",
+        "updatedAt": 1766640000000
+      }
+    },
+    {
+      "record": {
+        "kind": "attempt",
+        "id": "a-1",
+        "json": "{\"text\":\"Quotes \\\"here\\\", a\\nline, ₹ and 🎯\"}",
+        "updatedAt": 1766640000001,
+        "deleted": false
+      },
+      "locked": {
+        "key": "a5a54fc0a465913d408156f624a1a6900682aaec42c3c5815e538fcdcc266d40",
+        "data": "MWvWMYkRWZTXAAbdV3VLP60nlENg+VwRp3Fx88jEoqBNF9/eZbfeb8kK2VPz4pZP+Hl/NwzaTsAc5o0F6N0gbbibSXiew4+Mkb23Q/NmD55VWEO5dZ8ehm1EZJylfN4mGDKPSdYIqqN9dcxr67pHRR1o4UyPIR2dav/dZY1vCoGWfWRZykaUTAzFpUJkJtfumWpZBw0=",
+        "updatedAt": 1766640000001
+      }
+    },
+    {
+      "record": {
+        "kind": "saved",
+        "id": "s-1",
+        "json": "{}",
+        "updatedAt": 1766640000002,
+        "deleted": true
+      },
+      "locked": {
+        "key": "a457ebe1c2072e4b2b338eca133bb1863677ebe334535bedb571b90ff77e8faf",
+        "data": "wBNyHsrZWKSju1bSl+sJm7DP9enOdS167lWtkHshqVCvxGig4F14xlmRx5kENxPg4u7/KdtNKE4Fbi8bBRqs5pKsvRWl0cf3ILDUkZV7zz1POKaGUBH0QtoQqNee5aX7ftj2",
+        "updatedAt": 1766640000002
+      }
+    }
+  ]
+}

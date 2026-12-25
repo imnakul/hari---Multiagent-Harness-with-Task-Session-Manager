@@ -49,20 +49,20 @@ export function SavedPanel(): ReactNode {
           .map((item) => {
             const { questionId } = item;
             return (
-              <li key={item.id} className="flex items-start gap-2 py-4 first:pt-0">
-                <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-                  <p className="text-[11px] text-content/45">
+              <li key={item.id} className="flex flex-col gap-1.5 py-4 first:pt-0">
+                <div className="flex min-h-7 items-center gap-2">
+                  <p className="min-w-0 flex-1 text-[11px] text-content/45">
                     {KIND_LABEL[item.kind]} · {dayLabel(item.createdAt)}
                   </p>
-                  <p className="text-[13px] font-medium leading-relaxed text-content">{item.title}</p>
-                  {item.body ? (
-                    <AgentMarkdown text={item.body} className="text-[13px] leading-relaxed text-content/80" />
-                  ) : null}
                   {questionId && bank.some((question) => question.id === questionId) ? (
                     <SecondaryButton onClick={() => openQuestion(questionId)}>Open question</SecondaryButton>
                   ) : null}
+                  <SaveButton item={item} />
                 </div>
-                <SaveButton item={item} />
+                <p className="text-[13px] font-medium leading-relaxed text-content">{item.title}</p>
+                {item.body ? (
+                  <AgentMarkdown text={item.body} className="text-[13px] leading-relaxed text-content/80" />
+                ) : null}
               </li>
             );
           })}

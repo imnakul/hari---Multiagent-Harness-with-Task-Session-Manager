@@ -61,18 +61,18 @@ export default function LearnSavedScreen() {
             return (
               <View key={item.id} style={styles.card}>
                 <View style={styles.head}>
-                  <View style={styles.title}>
+                  <View style={styles.kind}>
                     <Label>
                       {KIND_LABEL[item.kind]} · {dayLabel(item.createdAt)}
                     </Label>
-                    <Text style={styles.titleText}>{item.title}</Text>
                   </View>
+                  {questionId && bank.some((question) => question.id === questionId) ? (
+                    <TextButton label="Open question" onPress={() => showQuestion(questionId)} />
+                  ) : null}
                   <SaveButton item={item} />
                 </View>
+                <Text style={styles.titleText}>{item.title}</Text>
                 {item.body ? <Markdown text={item.body} /> : null}
-                {questionId && bank.some((question) => question.id === questionId) ? (
-                  <TextButton label="Open question" onPress={() => showQuestion(questionId)} />
-                ) : null}
               </View>
             );
           })}
@@ -84,7 +84,7 @@ export default function LearnSavedScreen() {
 const useStyles = themedStyles((colors) => ({
   list: { gap: 10 },
   card: { gap: 8, padding: 14, borderRadius: radii.row, backgroundColor: withAlpha(colors.content, 0.05) },
-  head: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
-  title: { flex: 1, gap: 4 },
+  head: { flexDirection: "row", alignItems: "center", gap: 4 },
+  kind: { flex: 1 },
   titleText: { color: colors.content, fontSize: 16, lineHeight: 22, fontWeight: "500" },
 }));

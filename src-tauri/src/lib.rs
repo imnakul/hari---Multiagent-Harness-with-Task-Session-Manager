@@ -38,6 +38,7 @@ mod jira;
 mod jsonc;
 // Fork (L-565): the Learn page's records.
 mod learn;
+mod learn_cloud;
 mod linear;
 mod link_preview;
 #[cfg(target_os = "macos")]
@@ -467,6 +468,8 @@ pub fn run() {
                 eprintln!("monocode: phone apps: {error}");
             }
             mobile_access::init(app.handle())?;
+            // Fork (Hari, L-565): Learn's own online copy, when it is on.
+            learn_cloud::init(app.handle());
             // Fork (L-468): after the phone link, so its signal reaches Hari.
             idle_hibernate::init(app.handle());
             // Fork (Hari, L-303): started by "Share with Hari" with the app
@@ -947,6 +950,11 @@ pub fn run() {
             learn::learn_delete,
             learn::learn_folder,
             learn::learn_jobs,
+            learn_cloud::learn_cloud_status,
+            learn_cloud::learn_cloud_connect,
+            learn_cloud::learn_cloud_code,
+            learn_cloud::learn_cloud_sync,
+            learn_cloud::learn_cloud_disconnect,
             notes::notes_list,
             notes::notes_get,
             notes::notes_upsert,

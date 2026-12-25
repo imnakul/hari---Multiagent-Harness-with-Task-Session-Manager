@@ -320,6 +320,12 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     keywords: "practice flashcards interview questions design product terminology terms feedback training",
   },
   {
+    id: "learn-sync",
+    section: "general",
+    label: "Learn sync",
+    keywords: "convex cloud online copy backup encrypted recovery code phone qr",
+  },
+  {
     id: "activity-tracker",
     section: "general",
     label: "Activity tracker",

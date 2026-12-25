@@ -4,7 +4,7 @@ Branch: `nakul/windows-support-upstream-0.16.0`
 Base: `f20b2bd6`
 Created: 2026-12-25 03:31 (IST)
 Tier: Large (new feature area, new table)
-Status: Desktop and phone built, waiting for the phone try-out. Convex is optional and not started.
+Status: Desktop and phone built, with optional encrypted Convex sync, waiting for the try-out.
 
 ## Idea
 
@@ -60,7 +60,8 @@ in, so no project's files or rules are read and only that folder is trusted).
 
 ### Model — `src/features/learn/model/`
 
-- `types.ts`, `starter/*.ts` (question bank with sources and checklists), `bank.ts`
+- `types.ts`, `starter/*.ts` (question bank with sources and checklists), `starter/deeper/*.ts` (how
+  and why questions, examples inline), `bank.ts`. 424 questions in all
 - `schedule.ts` (boxes: 10 min, 1, 3, 7, 16, 35, 90 days), `stats.ts` (weak topics)
 - `prompts.ts` (teaching prompt, feedback, discussion, make more) and `replies.ts` (parsers)
 - `records.ts` (load, put, delete), `learnStore.ts` (state and actions), `learnJobs.ts` (AI work
@@ -87,6 +88,16 @@ Motion: transform and opacity, under 300 ms; none for keyboard use of the cards.
 - `shared/`: copies of the desktop's `model/` files, because the phone doesn't import desktop
   code. `tests/mobile/learnShared.test.ts` fails when they differ.
 
+### Online copy — `cloud/learn/`, optional
+
+- `cloud/learn/convex`: one owner per project, by a hash of the access token; records are locked
+  text with a time and a counter. Its README has the set-up steps.
+- `learn_cloud.rs` on the computer, `cloudCrypto.ts` and `learnCloud.ts` on the phone. Both lock a
+  record to the same text; `src-tauri/testdata/learn_cloud.json` tests that.
+- Locked with Nakul: syncs by itself plus "Sync now"; the phone reaches Convex directly and is linked
+  once by scanning a code; one recovery code, kept in each device's secure storage. Later: an easier
+  set-up for other people's own Convex projects.
+
 ### Personal data
 
 The first two tests, the profile and the work examples are imported from a file kept outside the
@@ -105,7 +116,8 @@ repo. Nothing personal is committed.
 - [x] Desktop try-out by Nakul (first round; fixes below)
 - [x] Phone app and direct sync, tests
 - [ ] Phone try-out by Nakul
-- [ ] Optional: encrypted Convex backup
+- [x] Optional: encrypted Convex sync, deployed to Nakul's project, tests
+- [ ] Sync try-out by Nakul
 
 ## Issues and fixes
 

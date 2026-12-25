@@ -25,6 +25,7 @@ import { AgentChoice } from "./AgentChoice";
 import { ExamplesPanel } from "./ExamplesPanel";
 import { HistoryPanel } from "./HistoryPanel";
 import { InteractivePane } from "./InteractivePane";
+import { LearnCloudButton } from "./LearnCloud";
 import { isTyping, LearnPageContext, useLearnPage, type LearnNotice, type LearnPage } from "./learnPage";
 import { MakeMore } from "./MakeMore";
 import { EmptyState, FilterChips } from "./parts";
@@ -256,7 +257,8 @@ export function LearnView({
         <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-stroke px-3 py-1">
           <SegmentedSwitch ariaLabel="Subject" options={TRACK_OPTIONS} value={section} onChange={setSection} />
           <SegmentedSwitch ariaLabel="Your work" options={panels} value={section} onChange={setSection} />
-          <div className="ml-auto min-w-0">
+          <div className="ml-auto flex min-w-0 items-center gap-1">
+            <LearnCloudButton active={active} />
             <AgentChoice />
           </div>
         </div>

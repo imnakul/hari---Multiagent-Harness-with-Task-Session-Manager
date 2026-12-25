@@ -2,6 +2,39 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-25 12:42 IST — Centre chat also moves the pinned strip, prompt marks and jump button (L-518)
+- Type: bug fix
+- Why: with "Centre chat in the window" on, these three stayed centred on, or at the edge of, the pane while the chat moved.
+- What: the pinned strip and the jump button shift with the chat. The prompt marks stand just right of the chat column, or at the pane edge when there is no room. Nothing changes with the experiment off or in split view.
+- Files: [SessionPane.tsx](src/features/sessions/ui/SessionPane.tsx), [PinnedStrip.tsx](src/features/sessions/ui/PinnedStrip.tsx), [PromptOutline.tsx](src/features/sessions/ui/PromptOutline.tsx), [TranscriptJumpToBottom.tsx](src/features/sessions/ui/TranscriptJumpToBottom.tsx), [index.css](src/styles/index.css)
+- Verified: tsc and desktop vitest. Desktop check left to the user.
+- Commit: not committed yet
+
+## 2026-12-25 12:35 IST — Learn sync through your own Convex project (L-565)
+- Type: feature
+- Why: the phone and the computer could only trade Learn changes while both were on and linked.
+- What: with Learn sync on, each side syncs by itself with an online copy: at the start, on coming back to Learn, and a few seconds after a change. Every record is encrypted on the device first, with keys made from a recovery code. Set up is in Settings → General → Learn sync, which also shows the recovery code and the code a phone scans; Learn's bar shows how fresh the copy is and syncs on click. On the phone it is Learn → menu → Sync. The newer copy of a record wins and deletions travel too. "Turn off" keeps the online copy; "Delete online copy" stops sync on every device and leaves what they hold. The direct phone link keeps working as before.
+- Files: [cloud/learn/](cloud/learn/), [learn_cloud.rs](src-tauri/src/learn_cloud.rs), [learn.rs](src-tauri/src/learn.rs), [learn_cloud.json](src-tauri/testdata/learn_cloud.json), [LearnCloud.tsx](src/features/learn/ui/LearnCloud.tsx), [learnCloud.ts](src/features/learn/model/learnCloud.ts), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [sync.tsx](mobile/src/app/learn/sync.tsx), [learnCloud.ts](mobile/src/features/learn/learnCloud.ts), [cloudCrypto.ts](mobile/src/features/learn/cloudCrypto.ts), [LearnCloudSync.tsx](mobile/src/features/learn/LearnCloudSync.tsx), [PairingScanner.tsx](mobile/src/features/connection/PairingScanner.tsx)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-25
+- Verified: tsc (both and the server), phone lint, cargo fmt, clippy, the vite build and the Android bundle pass. Desktop vitest 9080 passed, phone vitest 542 passed. cargo test --lib: 1146 passed, only the 2 known macOS-path `fs::tests` fail. Against the deployed project with made-up records: the server check passed, and the phone code traded 450 records and a deletion between two stand-in phones; both erased their records. Not tried by hand: the screens, scanning the code, and the computer app against the real project.
+- Commit: not committed yet
+
+## 2026-12-25 12:21 IST — Added and removed lines on each file in Changes (L-566)
+- Type: improvement
+- Why: the Changes tab showed only a total, so you could not see which file held most of the lines.
+- What: each file shows its + and − lines beside the status letter, in list and tree view. Hovering a row swaps them for Discard and Stage; the open file shows both. A file with staged and unstaged edits shows its combined count in both sections.
+- Files: [GitChangesPanel.tsx](src/features/source-control/ui/GitChangesPanel.tsx)
+- Verified: tsc and desktop vitest. Desktop check left to the user.
+- Commit: not committed yet
+
+## 2026-12-25 12:16 IST — Learn: 236 more questions; "Open question" beside the bookmark (L-565)
+- Type: improvement
+- Why: Nakul asked for 200 to 300 more questions, aimed at understanding the work as well as interviews, and for the Saved panel's button to sit beside the bookmark.
+- What: 424 starter questions, up from 188: Design 102, Product 81, and 30 to 38 words in each of the seven Terminology topics. The new ones ask how and why things work, each with a checklist and examples. In Saved, on the computer and the phone, "Open question" is in the top row beside the bookmark, and the title uses the full width.
+- Files: [starter/deeper/](src/features/learn/model/starter/deeper/), [build.ts](src/features/learn/model/starter/build.ts), [bank.ts](src/features/learn/model/bank.ts), [learnModel.test.ts](src/features/learn/model/learnModel.test.ts), [SavedPanel.tsx](src/features/learn/ui/SavedPanel.tsx), [saved.tsx](mobile/src/app/learn/saved.tsx), [shared/](mobile/src/features/learn/shared/)
+- Verified: tsc (both), phone lint, the vite build and the Android bundle pass. Phone vitest 528 passed. Desktop vitest 9072 passed; `iconCatalog.test.ts` failed in the full run and passes alone. All 103 new source links open. Not tried by hand.
+- Commit: not committed yet
+
 ## 2026-12-25 11:40 IST — Learn: 86 more questions, in random order (L-565)
 - Type: improvement
 - Why: Nakul kept meeting the same first questions, some already answered in an earlier test, and wanted more in every category.

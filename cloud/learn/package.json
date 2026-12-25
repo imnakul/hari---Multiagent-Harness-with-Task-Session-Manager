@@ -1,0 +1,16 @@
+{
+  "name": "hari-learn-sync",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "node --env-file=../../.env.local node_modules/convex/bin/main.js deploy",
+    "live-check": "node live-check.ts",
+    "check": "tsc --noEmit -p convex/tsconfig.json"
+  },
+  "dependencies": {
+    "convex": "1.52.0"
+  },
+  "devDependencies": {
+    "typescript": "~5.8.3"
+  }
+}

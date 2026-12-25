@@ -4,6 +4,20 @@ Real tradeoffs we discussed and settled, newest first. Obvious choices are not r
 Each entry names what was chosen, why, and what was rejected. Link an entry from the
 changelog (`Decision:` line) when a change follows from it.
 
+## 2026-12-25 — Learn also syncs through the user's own Convex project, encrypted (L-565)
+
+- Chose: each device talks to Convex directly and encrypts every record first, with keys made
+  from one recovery code. The first device to turn sync on claims the project. The direct phone
+  link stays, and both can run at once.
+- Why: the phone and the computer stay the same while the other is off, and there is a backup.
+  Convex can't read anything, and no sign-in is needed.
+- Rejected:
+  - The computer passing changes on: the phone would still need it to be on.
+  - A Convex sign-in: more to set up, and the data would be readable online.
+  - A button only: easy to forget, so devices drift apart. "Sync now" is there as well.
+- Trade-off: a lost recovery code can't be reset, and each person deploys `cloud/learn` to a
+  Convex project of their own. This updates "Rejected for now" in the entry below.
+
 ## 2026-12-25 — The phone keeps its own Learn data and syncs with the computer directly (L-565)
 
 - Chose: the phone holds a full copy and trades changes with the computer over the existing

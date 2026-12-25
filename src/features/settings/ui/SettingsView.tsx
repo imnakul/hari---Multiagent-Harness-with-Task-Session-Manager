@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { createPortal } from "react-dom";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ConnectionsSettings } from "../../connections/ui/ConnectionsSettings";
+import { LearnCloudSetting } from "../../learn/ui/LearnCloud";
 import { MobileSettings } from "../../mobile/ui/MobileSettings";
 import { AsideLinkSettings } from "../../aside-link/ui/AsideLinkSettings";
 import {
@@ -1605,6 +1606,13 @@ function GeneralPage({
           description="Practise design, product and technical words with questions and flashcards, and get feedback from Claude, Codex or Antigravity. Your answers are saved on this computer."
         >
           <Toggle label="Learn" on={learnEnabled} onChange={saveLearnEnabled} />
+        </Row>
+        <Row
+          id="learn-sync"
+          label="Learn sync"
+          description="Keep Learn the same on your computer and phone through your own Convex project, even when the other one is off. Everything is encrypted before it leaves this computer."
+        >
+          <LearnCloudSetting />
         </Row>
         <Row
           id="activity-tracker"

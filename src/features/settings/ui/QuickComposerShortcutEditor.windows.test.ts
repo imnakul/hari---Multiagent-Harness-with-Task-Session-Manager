@@ -17,6 +17,7 @@ vi.mock("../../../platform/tauri/platform", () => ({
 }));
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(async () => undefined),
+  isTauri: () => false,
   convertFileSrc: (path: string) => path,
 }));
 vi.mock("@tauri-apps/api/window", () => ({

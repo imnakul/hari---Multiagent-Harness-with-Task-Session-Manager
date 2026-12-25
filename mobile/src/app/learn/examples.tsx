@@ -109,7 +109,7 @@ export default function LearnExamplesScreen() {
         <View style={styles.section}>
           <Heading
             title="My examples"
-            note="Short stories from your own work. Feedback suggests which one backs up an answer. They stay on this phone and your computer, and are only sent to the model you pick."
+            note="Short stories from your own work. Feedback suggests which one backs up an answer. They’re saved on this phone and your computer, and encrypted in your online copy if sync is on. Only the model you pick reads them."
           />
           <AddExample />
           {examples.map((item) => (

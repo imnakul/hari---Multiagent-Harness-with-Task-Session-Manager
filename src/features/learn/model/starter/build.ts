@@ -6,6 +6,7 @@ type OpenQuestion = {
   prompt: string;
   answer: string;
   checklist: string[];
+  examples?: readonly string[];
   source?: LearnSource;
 };
 
@@ -22,6 +23,7 @@ export function term(input: {
   term: string;
   ask: string;
   answer: string;
+  examples?: readonly string[];
   source?: LearnSource;
 }): LearnQuestion {
   return {
@@ -36,6 +38,7 @@ export function term(input: {
       "Says what to ask for, or gives an example",
     ],
     term: { say: input.say, term: input.term, ask: input.ask },
+    ...(input.examples ? { examples: input.examples } : {}),
     ...(input.source ? { source: input.source } : {}),
     origin: "starter",
   };

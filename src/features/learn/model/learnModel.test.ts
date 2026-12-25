@@ -64,16 +64,18 @@ describe("starter questions", () => {
       expect(isLearnRecord("question", item), item.id).toBe(true);
       if (item.source) expect(item.source.url, item.id).toMatch(/^https:\/\//);
     }
-    expect(questionsFor(STARTER_QUESTIONS, "design").length).toBeGreaterThanOrEqual(35);
-    expect(questionsFor(STARTER_QUESTIONS, "product").length).toBeGreaterThanOrEqual(35);
+    expect(questionsFor(STARTER_QUESTIONS, "design").length).toBeGreaterThanOrEqual(100);
+    expect(questionsFor(STARTER_QUESTIONS, "product").length).toBeGreaterThanOrEqual(80);
     for (const topic of ["motion", "design", "product", "frontend", "backend", "architecture", "ai"] as const) {
-      expect(questionsFor(STARTER_QUESTIONS, "terminology", topic).length, topic).toBeGreaterThanOrEqual(14);
+      expect(questionsFor(STARTER_QUESTIONS, "terminology", topic).length, topic).toBeGreaterThanOrEqual(30);
     }
   });
 
   it("each have at least two examples, and no example is left without a question", () => {
     for (const item of STARTER_QUESTIONS) expect(item.examples?.length, item.id).toBeGreaterThanOrEqual(2);
-    expect(Object.keys(STARTER_EXAMPLES).sort()).toEqual(STARTER_QUESTIONS.map((item) => item.id).sort());
+    // An example kept by id must reach its question, not be hidden by one written beside the answer.
+    const shown = new Map(STARTER_QUESTIONS.map((item) => [item.id, item.examples]));
+    for (const [id, examples] of Object.entries(STARTER_EXAMPLES)) expect(shown.get(id), id).toBe(examples);
     expect(isLearnRecord("question", question("a", { examples: [2] as unknown as string[] }))).toBe(false);
   });
 

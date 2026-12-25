@@ -15,10 +15,12 @@ export function PairingScanner({
   open,
   onClose,
   onScanned,
+  hint = "Scan the code in desktop Settings → Connections",
 }: {
   open: boolean;
   onClose: () => void;
   onScanned: (data: string) => void;
+  hint?: string;
 }) {
   const colors = useColors();
   const connectionStyles = useConnectionStyles();
@@ -35,7 +37,7 @@ export function PairingScanner({
         ) : null}
         <View style={{ padding: 24, paddingBottom: insets.bottom + 24 }}>
           <Text style={[connectionStyles.subtitle, { textAlign: "center" }]}>
-            Scan the code in desktop Settings → Connections
+            {hint}
           </Text>
           <Pressable onPress={onClose}>
             <Text style={connectionStyles.secondary}>Cancel</Text>

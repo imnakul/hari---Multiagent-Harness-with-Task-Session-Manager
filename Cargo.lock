@@ -2906,6 +2906,7 @@ dependencies = [
  "portable-pty",
  "quinn",
  "raw-window-handle",
+ "ring",
  "rusqlite",
  "serde",
  "serde_json",
