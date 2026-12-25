@@ -1,6 +1,7 @@
 import type { ProcessedUsage } from "./tokenAccounting";
 import type { RemoteControlStatus } from "../../../integrations/harness/core/types";
 import { deriveLocalSessionTitle } from "./sessionTitle";
+import { withoutSharedNotes } from "./sharedNotes";
 import { dropContextWindow, type ContextUsage } from "./contextUsage";
 import type { UserQuestionPrompt } from "./userQuestion";
 import type { McpFormPrompt } from "./mcpForm";
@@ -70,6 +71,8 @@ export type MonoSpawnedSession = {
   title: string;
   harness: HarnessId;
   model: string;
+  /** Fork (L-567): the saved notes the Mono gave it when it started. */
+  notes?: string[];
 };
 
 export type TaskListItemStatus =
@@ -838,7 +841,11 @@ export function titleFromPrompt(
   harness: HarnessId,
   attachments: Attachment[] = [],
 ): string {
-  return deriveLocalSessionTitle(prompt, HARNESS_LABEL[harness], attachments);
+  return deriveLocalSessionTitle(
+    withoutSharedNotes(prompt),
+    HARNESS_LABEL[harness],
+    attachments,
+  );
 }
 
 export function formatSessionTitle(harness: HarnessId, title: string): string {

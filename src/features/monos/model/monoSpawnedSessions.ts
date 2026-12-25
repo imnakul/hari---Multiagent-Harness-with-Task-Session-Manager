@@ -1,3 +1,4 @@
+import { sanitizeSharedNotes } from "../../sessions/model/sharedNotes";
 import { unwrapShellCommand } from "../../../integrations/harness/core/shellIntent";
 import { monoCodeToolCall } from "../../sessions/model/monocodeToolCall";
 import {
@@ -32,6 +33,7 @@ export function sanitizeMonoSpawnedSessions(
       !item.model.trim()
     )
       continue;
+    const notes = sanitizeSharedNotes(item.notes);
     if (!result.has(item.sessionId))
       result.set(item.sessionId, {
         sessionId: item.sessionId,
@@ -39,6 +41,7 @@ export function sanitizeMonoSpawnedSessions(
         title: item.title.trim().slice(0, 300) || "Agent session",
         harness: item.harness,
         model: item.model,
+        ...(notes.length ? { notes } : {}),
       });
   }
   return [...result.values()];
@@ -168,7 +171,9 @@ export function monoSpawnedSessions(
   // listing or reading a session alone never puts a card in the chat.
   for (const receipt of receipts) {
     for (const entry of [...receipt.listed, ...receipt.launches]) {
-      known.set(entry.sessionId, entry);
+      // The CLI's own output has no notes, so keep the ones already known.
+      const notes = entry.notes ?? known.get(entry.sessionId)?.notes;
+      known.set(entry.sessionId, notes ? { ...entry, notes } : entry);
     }
   }
   const found = new Map<string, MonoSpawnedSession>();

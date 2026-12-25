@@ -35,6 +35,7 @@ vi.mock("../model/monoFiles", async (original) => ({
 let container: HTMLDivElement;
 let root: Root;
 const onRuntimeModeChange = vi.fn();
+const onModelSettingsChange = vi.fn();
 const onClose = vi.fn();
 
 beforeEach(() => {
@@ -69,6 +70,7 @@ async function render(
   busy = false,
   onReset?: () => Promise<void>,
   providerAccount?: { accountId: string; opensNewChat: boolean; onSelect: (id: string) => void },
+  claude?: { modelSettings: Record<string, string> },
 ) {
   await act(async () =>
     root.render(
@@ -77,14 +79,14 @@ async function render(
         agent: { name: "Broski", mascot: "cat", color: "#9c9", projects: [] },
         status: busy ? "working" : "idle",
         cwd: "/home",
-        harness: "codex",
-        model: "codex:gpt-5.4",
-        modelSettings: {},
+        harness: claude ? "claude" : "codex",
+        model: claude ? "claude:sonnet" : "codex:gpt-5.4",
+        modelSettings: claude?.modelSettings ?? {},
         runtimeMode,
         busy,
         providerAccount,
         onModelChange: vi.fn(),
-        onModelSettingsChange: vi.fn(),
+        onModelSettingsChange,
         onRuntimeModeChange,
         onReset,
         onClose,
@@ -215,4 +217,34 @@ it("passes the account choice into its model menu without opening a new chat (L-
   expect(account).toMatchObject({ accountId: "work", opensNewChat: false });
   account.onSelect("personal");
   expect(onSelect).toHaveBeenCalledWith("personal");
+});
+
+function modeTab(label: string): HTMLButtonElement | null {
+  return (
+    [
+      ...dialog().querySelectorAll<HTMLButtonElement>(
+        '[aria-label="Claude mode"] [role="tab"]',
+      ),
+    ].find((tab) => tab.textContent === label) ?? null
+  );
+}
+
+it("switches its own chat between Structured and Interactive (L-569)", async () => {
+  const claude = { modelSettings: { effort: "medium" } };
+  await render("auto", false, undefined, undefined, claude);
+  expect(modeTab("Structured")?.getAttribute("aria-selected")).toBe("true");
+  act(() => modeTab("Interactive")?.click());
+  expect(onModelSettingsChange).toHaveBeenCalledWith({
+    effort: "medium",
+    claudeExecution: "interactive",
+  });
+});
+
+it("holds the mode while it works, and offers it for Claude only (L-569)", async () => {
+  await render("auto", true, undefined, undefined, { modelSettings: {} });
+  act(() => modeTab("Interactive")?.click());
+  expect(onModelSettingsChange).not.toHaveBeenCalled();
+  expect(dialog().textContent).toContain("when it finishes");
+  await render();
+  expect(modeTab("Interactive")).toBeNull();
 });

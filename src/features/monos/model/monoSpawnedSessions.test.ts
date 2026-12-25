@@ -253,3 +253,16 @@ it("reads a launched session's state for its card", () => {
     "done",
   );
 });
+
+it("keeps the notes shared with a launch, saved and beside its receipt (L-567)", () => {
+  const withNotes = { ...launch, notes: ["Uses pnpm"] };
+  expect(sanitizeMonoSpawnedSessions([withNotes])).toEqual([withNotes]);
+  expect(sanitizeMonoSpawnedSessions([{ ...launch, notes: "x" }])).toEqual([
+    launch,
+  ]);
+  const turn: Block[] = [
+    { id: "u", role: "user", text: "Go", monoSpawnedSessions: [withNotes] },
+    receipt(),
+  ];
+  expect(monoSpawnedSessions(turn)).toEqual([withNotes]);
+});

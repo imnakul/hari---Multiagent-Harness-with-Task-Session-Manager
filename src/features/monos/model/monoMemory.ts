@@ -196,6 +196,42 @@ export function topicName(value: string): string {
   return name;
 }
 
+/** Live facts in a memory file that are still current on `date`. */
+function currentFacts(text: string, date: string): string[] {
+  return memoryLines(text)
+    .filter((line) => !line.struck && !(line.until && line.until < date))
+    .map((line) => line.text);
+}
+
+/**
+ * Fork (L-567): the text of one note to share with a task. With `find` it is
+ * the one current entry holding that text; without, everything current in the
+ * file. Credentials the user typed in by hand are redacted here too.
+ */
+export function noteToShare(
+  text: string,
+  find: string | undefined,
+  date: string,
+): string {
+  const facts = currentFacts(text, date);
+  if (find === undefined) {
+    if (!facts.length) throw new Error("That topic has no current notes");
+    return redactSecrets(facts.join("\n  "));
+  }
+  const needle = find.trim();
+  if (!needle) throw new Error("find must not be empty");
+  const hits = facts.filter((fact) => fact.includes(needle));
+  if (!hits.length)
+    throw new Error(
+      `No current memory entry contains "${needle.slice(0, 80)}"; read memory first`,
+    );
+  if (hits.length > 1)
+    throw new Error(
+      `${hits.length} entries contain "${needle.slice(0, 80)}"; quote more of the one you mean`,
+    );
+  return redactSecrets(hits[0]);
+}
+
 export type MemoryHit = { file: string; line: string; date?: string };
 
 /** Words too common to say anything about which note a question is after. */

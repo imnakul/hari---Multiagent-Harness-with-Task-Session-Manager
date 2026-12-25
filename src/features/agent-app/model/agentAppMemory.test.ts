@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, it, vi } from "vitest";
+import { setHarnessModels } from "../../sessions/model/models";
 import { newSession } from "../../sessions/model/session";
 import {
   MonoFileConflict,
@@ -10,6 +11,10 @@ import {
   type Habit,
 } from "../../monos/model/monoHabits";
 import { handleAgentApp, type AgentAppHost } from "./agentApp";
+
+vi.mock("../../../integrations/harness/core/availability", () => ({
+  isHarnessAvailable: (id: string) => id === "codex",
+}));
 
 /** The agent's folder as a map, with a hash that changes on every write. */
 function fixture(agent = true) {
@@ -26,7 +31,9 @@ function fixture(agent = true) {
       return hash(path);
     },
   );
+  const start = vi.fn<AgentAppHost["start"]>(async () => {});
   const host = {
+    start,
     isMono: (id: string) => agent && id === "agent",
     monoOf: (id: string) =>
       agent && id === "agent" ? { id: "mono-1", projects: [] } : undefined,
@@ -50,8 +57,8 @@ function fixture(agent = true) {
     now: () => new Date(2026, 9, 4, 12),
   } as unknown as AgentAppHost;
   const run = (action: string, input: Record<string, unknown> = {}) =>
-    handleAgentApp(source, `req-${Math.random()}`, action, input, host);
-  return { files, write, versions, run };
+    handleAgentApp(source, `req-${Math.random().toString(36).slice(2)}`, action, input, host);
+  return { files, write, versions, run, start, host };
 }
 
 it("adds, supersedes and removes dated entries in MEMORY.md", async () => {
@@ -140,7 +147,7 @@ function habitsFixture(mono = true) {
     now: () => new Date(2026, 9, 5, 8),
   } as unknown as AgentAppHost;
   const run = (action: string, input: Record<string, unknown> = {}) =>
-    handleAgentApp(source, `req-${Math.random()}`, action, input, host);
+    handleAgentApp(source, `req-${Math.random().toString(36).slice(2)}`, action, input, host);
   return { run, habits: () => stored };
 }
 
@@ -205,7 +212,7 @@ function projectFixture(projects: string[], cwd = "/Users/me") {
     sessions,
   } as unknown as AgentAppHost;
   const run = (action: string, input: Record<string, unknown> = {}) =>
-    handleAgentApp(source, `req-${Math.random()}`, action, input, host);
+    handleAgentApp(source, `req-${Math.random().toString(36).slice(2)}`, action, input, host);
   return { run, sessions };
 }
 
@@ -241,4 +248,90 @@ it("uses a Mono's only project, or the one its chat started in", async () => {
   await expect(projectFixture([]).run("sessions.list")).rejects.toThrow(
     "none yet",
   );
+});
+
+/** Starts a task as the Mono and returns what was launched. */
+function launcher({ files, run, start, host }: ReturnType<typeof fixture>) {
+  host.monoOf = () => ({ id: "mono-1", projects: ["/tmp/project"] });
+  setHarnessModels("codex", [
+    {
+      id: "codex:test",
+      harness: "codex",
+      name: "Test model",
+      settings: [
+        {
+          id: "effort",
+          label: "Effort",
+          kind: "select",
+          value: "high",
+          options: [{ value: "high", label: "High" }],
+        },
+      ],
+    },
+  ]);
+  files.set(
+    "MEMORY.md",
+    [
+      "# Memory",
+      "- 2026-10-01 · The user likes short replies",
+      "- 2026-10-02 · Site deploys from main",
+      "- ~~2026-09-01 · Site deploys from release~~ · superseded 2026-10-02",
+      "- 2026-09-01 · Freeze on deploys · until 2026-09-30",
+    ].join("\n"),
+  );
+  files.set(
+    "memory/Site.md",
+    "- 2026-10-02 · Uses Next.js\n- 2026-10-03 · Tests run with vitest\n",
+  );
+  return async (notes: unknown, prompt = "Fix the header") => {
+    const result = await run("sessions.start", { prompt, effort: "high", notes });
+    return { result, launch: start.mock.calls.at(-1)?.[0] };
+  };
+}
+
+it("puts the chosen notes at the top of the task it starts (L-567)", async () => {
+  const launch = launcher(fixture());
+  const { result, launch: started } = await launch([
+    { find: "short replies" },
+    { topic: "Site", find: "vitest" },
+    { find: "short replies" },
+  ]);
+  expect(result).toMatchObject({ submitted: true, notesShared: 2 });
+  expect(started?.sharedNotes).toEqual([
+    "The user likes short replies",
+    "Tests run with vitest",
+  ]);
+  expect(started?.prompt).toMatch(
+    /^<shared_notes>\n[^]*- The user likes short replies\n- Tests run with vitest\n<\/shared_notes>\n\nFix the header$/,
+  );
+  expect((await launch([{ topic: "Site" }])).launch?.sharedNotes).toEqual([
+    "Uses Next.js\n  Tests run with vitest",
+  ]);
+});
+
+it("starts nothing when a note is missing, outdated, unclear or too much", async () => {
+  const setup = fixture();
+  const launch = launcher(setup);
+  for (const [notes, message] of [
+    [[{ find: "likes long replies" }], "No current memory entry"],
+    [[{ find: "from release" }], "No current memory entry"],
+    [[{ find: "Freeze" }], "No current memory entry"],
+    [[{ find: "e" }], "quote more"],
+    [[{ topic: "Nope" }], "No such memory topic"],
+    [["Site deploys from main"], "Each note must be"],
+    [[{ find: "Site", extra: 1 }], "Each note must be"],
+    ["Site", "must be a list"],
+    [Array.from({ length: 13 }, () => ({ find: "Site" })), "at most 12"],
+  ] as [unknown, string][])
+    await expect(launch(notes)).rejects.toThrow(message);
+  setup.files.set("memory/Big.md", `- ${"x".repeat(6_001)}`);
+  await expect(launch([{ topic: "Big" }])).rejects.toThrow("the limit is 6000");
+  expect(setup.start).not.toHaveBeenCalled();
+});
+
+it("starts as before without notes", async () => {
+  const { result, launch } = await launcher(fixture())([]);
+  expect(result).not.toHaveProperty("notesShared");
+  expect(launch?.prompt).toBe("Fix the header");
+  expect(launch?.sharedNotes).toBeUndefined();
 });

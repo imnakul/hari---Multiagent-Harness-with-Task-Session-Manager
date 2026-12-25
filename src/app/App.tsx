@@ -212,6 +212,7 @@ import {
   type LaunchedSessionState,
   type LaunchedSessionView,
 } from "../features/monos/model/monoSpawnedSessions";
+import { withoutSharedNotes } from "../features/sessions/model/sharedNotes";
 import { groupMonoTurns } from "../features/sessions/model/transcriptActivity";
 import {
   resolveMonoActivity,
@@ -548,6 +549,7 @@ import {
   preferredModelSettings,
   resolveModel,
   saveLastModelSettings,
+  withoutClaudeExecution,
   saveRecentModelChoice,
 } from "../features/sessions/model/models";
 
@@ -9608,7 +9610,12 @@ function Workspace({
       const resolved = resolveModel(harness, model);
       saveRecentModelChoice(resolved.harness, resolved.id);
       if (current.modelSettings) {
-        saveLastModelSettings(current.modelSettings, "fill");
+        saveLastModelSettings(
+          isMonoSession(sessionId)
+            ? withoutClaudeExecution(current.modelSettings)
+            : current.modelSettings,
+          "fill",
+        );
       }
       const preferredSettings = preferredModelSettings(
         resolved,
@@ -9673,7 +9680,12 @@ function Workspace({
 
   const onModelSettingsChange = useCallback(
     (sessionId: string, modelSettings: Record<string, string>) => {
-      saveLastModelSettings(modelSettings);
+      // Fork (L-569): a Mono's mode is its own; new chats keep theirs.
+      saveLastModelSettings(
+        isMonoSession(sessionId)
+          ? withoutClaudeExecution(modelSettings)
+          : modelSettings,
+      );
       setSessions((prev) =>
         prev.map((s) => (s.id === sessionId ? { ...s, modelSettings } : s)),
       );
@@ -10725,7 +10737,7 @@ function Workspace({
           return;
         }
         const titleMessage =
-          harnessText || attachments.map((file) => file.name).join(", ");
+          withoutSharedNotes(harnessText) || attachments.map((file) => file.name).join(", ");
         void generateHelperTitle({
           chatHarness: current.harness,
           sessionId,
@@ -10846,7 +10858,7 @@ function Workspace({
           notifyReviewChanged(sessionId);
 
           const branchMessage =
-            harnessText || attachments.map((file) => file.name).join(", ");
+            withoutSharedNotes(harnessText) || attachments.map((file) => file.name).join(", ");
           const branchName = current.harness === "claude" && current.modelSettings?.claudeExecution === "interactive"
             ? Promise.resolve(null)
             : generateHarnessBranchName(
@@ -15406,14 +15418,16 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                 const created =
                   sessionsRef.current.find((session) => session.id === id) ??
                   existing;
+                const task = withoutSharedNotes(launch.prompt);
                 rememberSession({
                   sessionId: id,
                   cwd: created?.cwd ?? launch.cwd,
-                  title: created?.title ?? launch.prompt.trim().slice(0, 300),
+                  title: created?.title ?? task.trim().slice(0, 300),
                   harness: created?.harness ?? launch.harness,
                   model:
                     created?.model ??
                     resolveModel(launch.harness, launch.model).id,
+                  ...(launch.sharedNotes ? { notes: launch.sharedNotes } : {}),
                 });
               };
               const open = sessionsRef.current.find(
@@ -15451,7 +15465,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                     id,
                     id,
                     launch.cwd,
-                    launch.prompt,
+                    withoutSharedNotes(launch.prompt),
                   )
                 : undefined;
               try {

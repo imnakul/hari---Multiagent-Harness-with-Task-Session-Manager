@@ -72,6 +72,11 @@ import type { QuickLaunch } from "../../quick-composer/model/quickComposer";
 import type { Worktree, Worktrees } from "../../source-control/model/worktrees";
 import { pathKey, projectName } from "../../../shared/lib/paths";
 import type { SplitDir } from "../../workspace/model/layout";
+import {
+  SHARED_NOTES_CHARS,
+  SHARED_NOTES_MAX,
+  withSharedNotes,
+} from "../../sessions/model/sharedNotes";
 import { consumeOperatorCommand } from "../../sessions/model/operatorCommand";
 import {
   sessionConversationPage,
@@ -104,6 +109,7 @@ import {
   fitMemoryBudget,
   memoryDate,
   memoryEntry,
+  noteToShare,
   removeMemoryEntry,
   searchMemory,
   sinceDate,
@@ -314,6 +320,7 @@ const FIELDS = new Map<string, readonly string[]>([
       "notifyOnComplete",
       "account",
       "claudeExecution",
+      "notes",
     ],
   ],
   ["worktrees.list", ["project"]],
@@ -794,6 +801,76 @@ function startLaunch(
       : {}),
     ...(worktreeBase ? { worktreeBase } : {}),
   };
+}
+
+/**
+ * Fork (L-568): a Mono chooses the effort of every task it starts. Without
+ * this a task quietly copied the Mono's own effort.
+ */
+function requireMonoEffort(
+  source: Session,
+  input: Record<string, unknown>,
+  launch: QuickLaunch,
+  host: AgentAppHost,
+): void {
+  if (!host.isMono(source.id) && !host.isHabitRun?.(source.id)) return;
+  const setting = modelEffortSetting(resolveModel(launch.harness, launch.model));
+  if (!setting || input.effort !== undefined) return;
+  const settings = input.modelSettings as Record<string, unknown> | undefined;
+  if (settings?.[setting.id] !== undefined) return;
+  throw new Error(
+    `Choose this task's effort and start it again: pass "effort" ("high" for coding, debugging and planning, "medium" for simple work, or what the user asked for). ${launch.model} accepts: ${setting.options.map((option) => option.value).join(", ")}. Nothing was started.`,
+  );
+}
+
+/**
+ * Fork (L-567): the saved notes a Mono picked for a task, read from its
+ * memory now. A note that isn't there stops the launch, so a task never runs
+ * on a remembered-wrong fact.
+ */
+async function sharedNotes(
+  source: Session,
+  raw: unknown,
+  host: AgentAppHost,
+): Promise<string[]> {
+  if (raw === undefined) return [];
+  const monoId = host.monoOf?.(source.id)?.id;
+  if (!monoId) throw new Error("Only a Mono can share notes from its memory");
+  if (!Array.isArray(raw))
+    throw new Error('notes must be a list like [{"find":"<text of the entry>"}]');
+  if (raw.length > SHARED_NOTES_MAX)
+    throw new Error(
+      `Share at most ${SHARED_NOTES_MAX} notes; pick the ones this task needs`,
+    );
+  if (!raw.length) return [];
+  const date = memoryDate(host.now?.() ?? new Date());
+  const memory = (await host.agentFiles(monoId)).memory;
+  const notes: string[] = [];
+  for (const item of raw as unknown[]) {
+    if (!item || typeof item !== "object" || Array.isArray(item))
+      throw new Error('Each note must be {"find":"..."} or {"topic":"..."}');
+    const { find, topic, ...rest } = item as Record<string, unknown>;
+    if (Object.keys(rest).length || (find === undefined && topic === undefined))
+      throw new Error('Each note must be {"find":"..."} or {"topic":"..."}');
+    const path = memoryPath(topic);
+    const text =
+      topic === undefined
+        ? memory
+        : (await host.readAgentFile(monoId, path)).text;
+    if (text == null) throw new Error("No such memory topic");
+    const note = noteToShare(
+      text,
+      find === undefined ? undefined : requiredString(find, "find", 2000),
+      date,
+    );
+    if (!notes.includes(note)) notes.push(note);
+  }
+  const size = notes.reduce((sum, note) => sum + note.length, 0);
+  if (size > SHARED_NOTES_CHARS)
+    throw new Error(
+      `These notes are ${size} characters; the limit is ${SHARED_NOTES_CHARS}. Share fewer, or single entries of a topic`,
+    );
+  return notes;
 }
 
 function memoryPath(topic: unknown): AgentFilePath {
@@ -1651,6 +1728,7 @@ export async function handleAgentApp(
           "request ID must use letters, digits, underscores or hyphens",
         );
       const launch = startLaunch(source, input, host);
+      requireMonoEffort(source, input, launch, host);
       // Fork (L-382): a Mono's Claude sessions run Interactive (the real
       // Claude app); remote projects cannot, so they stay Structured. Applied
       // here, not in startLaunch, so session_manager.write is unchanged.
@@ -1688,6 +1766,11 @@ export async function handleAgentApp(
           ? undefined
           : (optionalString(input.besideSessionId, "besideSessionId", 256) ??
             source.id);
+      const notes = await sharedNotes(source, input.notes, host);
+      if (notes.length) {
+        launch.prompt = withSharedNotes(launch.prompt, notes);
+        launch.sharedNotes = notes;
+      }
       const id = `app-${source.id}-${requestId}`;
       if (besideSessionId)
         await host.start(
@@ -1723,6 +1806,7 @@ export async function handleAgentApp(
         ...(launch.providerAccountId
           ? { account: launch.providerAccountId }
           : {}),
+        ...(notes.length ? { notesShared: notes.length } : {}),
         ...(notifyMonoId ? { notifyOnComplete: true } : {}),
       };
     }

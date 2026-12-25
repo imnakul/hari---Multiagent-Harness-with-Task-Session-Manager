@@ -55,6 +55,8 @@ export type QuickLaunch = {
   /** Mono's visibility preference, captured before creating the session. */
   sidebarHidden?: boolean;
   prompt: string;
+  /** Fork (L-567): the notes already written into `prompt`, for the task's card. */
+  sharedNotes?: string[];
   /** Create an unsent user draft instead of starting an agent turn. */
   draft?: boolean;
   /** Turn mode picked with a leading composer command. */

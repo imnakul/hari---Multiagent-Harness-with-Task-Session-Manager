@@ -709,6 +709,18 @@ export function loadLastModelSettings(): Record<string, string> {
   }
 }
 
+/**
+ * Fork (L-569): settings to remember from a Mono's chat. Its Claude mode is
+ * its own choice, so it never becomes the default for new chats.
+ */
+export function withoutClaudeExecution(
+  settings: Record<string, string>,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(settings).filter(([id]) => id !== "claudeExecution"),
+  );
+}
+
 export function saveLastModelSettings(
   settings: Record<string, string>,
   mode: "overwrite" | "fill" = "overwrite",

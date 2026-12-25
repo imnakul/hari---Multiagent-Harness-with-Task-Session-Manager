@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { projectName } from "../../../shared/lib/paths";
 import {
   Chatting,
@@ -8,7 +8,9 @@ import {
   CircleX,
   Clock,
   Loader,
+  StickyNote,
 } from "../../../shared/ui/icons";
+import { Popover } from "../../../shared/ui/Popover";
 import {
   sessionDisplayTitle,
   type MonoSpawnedSession,
@@ -97,7 +99,7 @@ export function LaunchedSessionCard({
     launch.harness,
   );
   const status = view ? STATUS[view.state] : undefined;
-  return (
+  const card = (
     <button
       type="button"
       data-launched-session={launch.sessionId}
@@ -125,5 +127,63 @@ export function LaunchedSessionCard({
         <span className="min-w-0 truncate">{projectName(launch.cwd)}</span>
       </span>
     </button>
+  );
+  if (!launch.notes?.length) return card;
+  return (
+    <div className="flex min-w-0 max-w-full items-center gap-2">
+      {card}
+      <SharedNotes notes={launch.notes} />
+    </div>
+  );
+}
+
+/** Fork (L-567): the saved notes the Mono gave this session, to read. */
+function SharedNotes({ notes }: { notes: readonly string[] }): ReactNode {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 font-sans text-[12px] text-content/55 transition-[color,background-color,scale] duration-100 hover:bg-content/5 hover:text-content/85 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent active:scale-96 motion-reduce:active:scale-100"
+      >
+        <StickyNote aria-hidden className="size-3.5" strokeWidth={1.75} />
+        <span className="tabular-nums">
+          {notes.length} {notes.length === 1 ? "note" : "notes"} shared
+        </span>
+      </button>
+      {open ? (
+        <Popover
+          anchor={trigger}
+          side="top"
+          align="start"
+          width={340}
+          maxHeight={320}
+          onDismiss={() => setOpen(false)}
+          role="dialog"
+          aria-label="Shared notes"
+        >
+          <div className="max-h-80 overflow-y-auto overscroll-contain p-3 font-sans">
+            <p className="pb-2 text-[12px] text-content/50">
+              From memory, as they were when this started
+            </p>
+            <ul className="flex flex-col gap-2">
+              {notes.map((note) => (
+                <li
+                  key={note}
+                  className="whitespace-pre-line break-words text-[13px] leading-5 text-content/85 select-text"
+                >
+                  {note}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Popover>
+      ) : null}
+    </>
   );
 }

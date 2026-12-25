@@ -137,7 +137,7 @@ describe("agent app commands", () => {
       });
       for (const draft of [false, true]) {
         await handleAgentApp(source, `launch-${draft}`, "sessions.start", {
-          prompt: "Review the project",
+          effort: "medium", prompt: "Review the project",
           draft,
           notifyOnComplete: false,
         }, host);
@@ -168,7 +168,7 @@ describe("agent app commands", () => {
       showStartedSessionsInSidebar: false,
     });
     await handleAgentApp(source, "habit-launch", "sessions.start", {
-      prompt: "Review the project",
+      effort: "medium", prompt: "Review the project",
       notifyOnComplete: false,
     }, host);
     expect(host.start).toHaveBeenCalledWith(
@@ -188,7 +188,7 @@ describe("agent app commands", () => {
     });
     for (const request of ["first", "second"])
       await handleAgentApp(source, request, "sessions.start", {
-        prompt: "Review the project",
+        effort: "medium", prompt: "Review the project",
         notifyOnComplete: false,
       }, host);
     expect(loadSessionFolders(source.cwd)).toEqual([
@@ -210,7 +210,7 @@ describe("agent app commands", () => {
       folder: { name: "Captain Jack", color: "#5b8def" },
     });
     await handleAgentApp(source, "hidden", "sessions.start", {
-      prompt: "Review the project",
+      effort: "medium", prompt: "Review the project",
       notifyOnComplete: false,
     }, host);
     expect(loadSessionFolders(source.cwd)).toEqual([]);
@@ -408,7 +408,7 @@ describe("agent app commands", () => {
         "monitored",
         "sessions.start",
         {
-          prompt: "Review the API",
+          effort: "medium", prompt: "Review the API",
           ...(notifyOnComplete === undefined ? {} : { notifyOnComplete }),
         },
         host,
@@ -428,7 +428,7 @@ describe("agent app commands", () => {
       source,
       "ordinary",
       "sessions.start",
-      { prompt: "Review", notifyOnComplete: false },
+      { effort: "medium", prompt: "Review", notifyOnComplete: false },
       host,
     );
     expect(optedOut).not.toHaveProperty("notifyOnComplete");
@@ -445,7 +445,7 @@ describe("agent app commands", () => {
       source,
       "draft",
       "sessions.start",
-      { prompt: "Review the API", draft: true },
+      { effort: "medium", prompt: "Review the API", draft: true },
       host,
     );
     expect(result).toMatchObject({ submitted: false, draft: true });
@@ -463,7 +463,7 @@ describe("agent app commands", () => {
       source,
       "ordinary",
       "sessions.start",
-      { prompt: "Review the API" },
+      { effort: "medium", prompt: "Review the API" },
       host,
     );
     expect(result).not.toHaveProperty("notifyOnComplete");
@@ -510,7 +510,7 @@ describe("agent app commands", () => {
       source,
       "background",
       "sessions.start",
-      { prompt: "Review the API", ...options },
+      { effort: "medium", prompt: "Review the API", ...options },
       host,
     );
     expect(vi.mocked(host.start).mock.calls[0][0]).toMatchObject({
@@ -527,7 +527,7 @@ describe("agent app commands", () => {
       "monitored-split",
       "sessions.start",
       {
-        prompt: "Review",
+        effort: "medium", prompt: "Review",
         placement: "right",
       },
       host,
@@ -590,7 +590,7 @@ describe("agent app commands", () => {
         "draft-notify",
         "sessions.start",
         {
-          prompt: "Review",
+          effort: "medium", prompt: "Review",
           draft: true,
           notifyOnComplete: true,
         },
@@ -860,7 +860,7 @@ describe("agent app commands", () => {
     host.isMono = () => true;
     host.monoOf = () => ({ id: "mono", projects: [source.cwd, "/tmp/other"] });
     await handleAgentApp(source, "launch", "sessions.start", {
-      prompt: "Review the project",
+      effort: "medium", prompt: "Review the project",
       project,
       notifyOnComplete: false,
     }, host);
@@ -880,7 +880,7 @@ describe("agent app commands", () => {
       defaultRoot: "/tmp/other-worktrees",
     });
     await handleAgentApp(source, "launch", "sessions.start", {
-      prompt: "Review the feature",
+      effort: "medium", prompt: "Review the feature",
       project: "/tmp/other",
       worktreeCwd: chosen,
       notifyOnComplete: false,
@@ -1579,7 +1579,7 @@ describe("Mono-started Claude sessions run Interactive (L-382)", () => {
       source,
       "r4",
       "sessions.start",
-      { prompt: "Go", harness: "codex", model: "codex:test" },
+      { effort: "medium", prompt: "Go", harness: "codex", model: "codex:test" },
       host,
     );
     expect(
@@ -1652,7 +1652,7 @@ describe("Mono-started Claude sessions run Interactive (L-382)", () => {
           source,
           "a7",
           "sessions.start",
-          { prompt: "Go", harness: "codex", model: "codex:test", claudeExecution: "interactive" },
+          { effort: "medium", prompt: "Go", harness: "codex", model: "codex:test", claudeExecution: "interactive" },
           host,
         ),
       ).rejects.toThrow("claudeExecution applies only to harness claude");
@@ -1780,5 +1780,61 @@ describe("Mono-started Claude sessions run Interactive (L-382)", () => {
     expect(await handleAgentApp(source, "m2", "models.list", {}, host)).not.toHaveProperty(
       "claudeSessions",
     );
+  });
+});
+
+describe("the effort of a Mono's tasks (L-568)", () => {
+  const start = (
+    { source, host }: ReturnType<typeof fixture>,
+    input: Record<string, unknown> = {},
+  ): Promise<unknown> =>
+    handleAgentApp(
+      source,
+      "effort",
+      "sessions.start",
+      { prompt: "Fix the bug", ...input },
+      host,
+    );
+
+  it("starts nothing until the Mono, or its habit, chooses one", async () => {
+    const mono = fixture();
+    mono.host.isMono = () => true;
+    // Its own effort is never copied by habit.
+    mono.source.modelSettings = { effort: "medium" };
+    await expect(start(mono)).rejects.toThrow(
+      /Choose this task's effort.*codex:test accepts: medium, high/,
+    );
+    expect(mono.host.start).not.toHaveBeenCalled();
+
+    const habit = fixture();
+    habit.host.isHabitRun = () => true;
+    await expect(start(habit)).rejects.toThrow("Choose this task's effort");
+    expect(habit.host.start).not.toHaveBeenCalled();
+  });
+
+  it.each([{ effort: "high" }, { modelSettings: { effort: "high" } }])(
+    "uses the one it gives: %j",
+    async (input) => {
+      const mono = fixture();
+      mono.host.isMono = () => true;
+      await start(mono, input);
+      expect(
+        vi.mocked(mono.host.start).mock.calls[0][0].modelSettings,
+      ).toMatchObject({ effort: "high" });
+    },
+  );
+
+  it("leaves a normal chat's launches as they were", async () => {
+    const chat = fixture();
+    await start(chat);
+    expect(chat.host.start).toHaveBeenCalledOnce();
+  });
+
+  it("gives notes to Monos only", async () => {
+    const chat = fixture();
+    await expect(start(chat, { notes: [{ find: "x" }] })).rejects.toThrow(
+      "Only a Mono",
+    );
+    expect(chat.host.start).not.toHaveBeenCalled();
   });
 });

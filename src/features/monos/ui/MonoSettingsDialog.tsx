@@ -10,6 +10,7 @@ import { isImeComposition } from "../../../shared/lib/keyboard";
 import { useLockOverscroll } from "../../../shared/hooks/useLockOverscroll";
 import { Modal } from "../../../shared/ui/Modal";
 import { Popover } from "../../../shared/ui/Popover";
+import { SegmentedSwitch } from "../../../shared/ui/SegmentedSwitch";
 import { Settings, Sparkles, StickyNote } from "../../../shared/ui/icons";
 import type { HarnessId, RuntimeMode } from "../../sessions/model/session";
 import { AccessPicker } from "../../sessions/ui/AccessPicker";
@@ -46,6 +47,11 @@ const SECTIONS: {
   { id: "soul", label: "Soul", icon: Sparkles },
   { id: "memory", label: "Memory", icon: StickyNote },
 ];
+
+const CLAUDE_MODES = [
+  { id: "structured", label: "Structured" },
+  { id: "interactive", label: "Interactive" },
+] as const;
 
 type Props = {
   monoId: string;
@@ -196,6 +202,33 @@ function GeneralSection({
             onSettingsChange={onModelSettingsChange}
           />
         </SettingRow>
+        {harness === "claude" ? (
+          // Fork (L-569): the Mono's own chat; habits always run Structured.
+          <SettingRow
+            label="Claude mode"
+            description={
+              busy
+                ? "You can change this when it finishes."
+                : "Interactive uses the Claude Code app itself; messages you send while it works wait their turn. Structured takes them right away."
+            }
+          >
+            <div inert={busy} className={busy ? "opacity-50" : ""}>
+              <SegmentedSwitch
+                options={CLAUDE_MODES}
+                value={
+                  modelSettings.claudeExecution === "interactive"
+                    ? "interactive"
+                    : "structured"
+                }
+                ariaLabel="Claude mode"
+                onChange={(claudeExecution) => {
+                  if (!busy)
+                    onModelSettingsChange({ ...modelSettings, claudeExecution });
+                }}
+              />
+            </div>
+          </SettingRow>
+        ) : null}
         <ModelSettingRows
           harness={harness}
           model={model}

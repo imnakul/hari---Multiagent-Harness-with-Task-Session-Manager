@@ -32,6 +32,7 @@ import {
   type ReactNode,
 } from "react";
 import { Composer } from "./Composer";
+import { MonoModelPicker } from "./MonoModelPicker";
 import { isInteractiveClaudeSession } from "../model/steerSupport";
 import { stopInteractiveBackgroundTask } from "../../../integrations/harness/providers/claude/claudeInteractive";
 import type { Worktree } from "../../source-control/model/worktrees";
@@ -112,7 +113,6 @@ import { MonoComposer } from "../../monos/ui/MonoComposer";
 import type { LaunchedSessionView } from "../../monos/model/monoSpawnedSessions";
 import {
   ModelControlPills,
-  ModelPicker,
   type ModelSwitchChoice,
 } from "./ModelPicker";
 import { ContextMeter } from "./ContextMeter";
@@ -1870,7 +1870,9 @@ const LocalSessionPane = memo(function LocalSessionPane({
                     }
                     controls={
                       <>
-                        <ModelPicker
+                        <MonoModelPicker
+                          sessionId={session.id}
+                          busy={!!session.busy}
                           harness={session.harness}
                           model={session.model}
                           values={session.modelSettings}
@@ -1880,8 +1882,8 @@ const LocalSessionPane = memo(function LocalSessionPane({
                           hotkeys={focused && !btw.open}
                           variant="text"
                           labelClassName="@max-sm:hidden"
-                          onChange={(harness, model) =>
-                            onModelChange(session.id, harness, model)
+                          onChange={(harness, model, choice) =>
+                            onModelChange(session.id, harness, model, choice)
                           }
                           onSettingsChange={(settings) =>
                             onModelSettingsChange(session.id, settings)

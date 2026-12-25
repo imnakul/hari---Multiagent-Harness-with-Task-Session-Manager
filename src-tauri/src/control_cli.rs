@@ -174,7 +174,8 @@ Actions:
                   "placement":"right",
                   "besideSessionId":"<visible session ID>",
                   "account":"<account id or name>",
-                  "claudeExecution":"interactive"}
+                  "claudeExecution":"interactive",
+                  "notes":[{"find":"<text of a memory entry>"}]}
                   Start a session with the prompt. It waits in the sidebar,
                   under the calling session, until the user opens it. Set
                   reveal:true or placement right or down only when the user
@@ -192,6 +193,15 @@ Actions:
                   to use the composer's choice. Remote projects run Structured.
                   A Mono's Claude sessions run Interactive unless
                   claudeExecution says otherwise.
+                  A Mono must choose effort for every session it starts when
+                  the model has one: high for coding, debugging and planning,
+                  medium for simple work, or what the user asked for.
+                  notes shares saved memory with the session, as text at the
+                  top of its first message. Each is {"find":"..."} for one
+                  current entry of MEMORY.md, {"topic":"...","find":"..."}
+                  for one entry of a topic, or {"topic":"..."} for all of it.
+                  At most 12 notes and 6000 characters. A note that does not
+                  match stops the launch. Monos only.
                   Submitted sessions notify the calling Mono by default when
                   this turn completes, fails or is cancelled. The Mono reviews
                   it and reports back once idle. Set notifyOnComplete:false
