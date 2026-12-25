@@ -2,6 +2,14 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-25 14:25 IST — 0.16.2-local10, so the update button offers it (L-533)
+- Type: bug fix
+- Why: 0.16.1-local11 was numbered by hand. The desktop updater compares the name as text, so it counted as older than local7 and Hari said "You are on the latest version".
+- What: the same code as 0.16.1-local11 under a number that is newer than every earlier release. Each patch now starts at local10, so local10 to local99 stay in order.
+- Files: the five version files, [justfile](justfile)
+- Verified: `just bump` accepts it, and semver ranks it above local7, local8 and local11.
+- Commit: the release commit of 0.16.2-local10
+
 ## 2026-12-25 12:57 IST — Release build works again (local9 and local10 were never published)
 - Type: bug fix
 - Why: Learn uses `at` and `replaceAll`, which the ES2020 type library in `tsconfig.json` lacks. Extra packages on the development computer hid it, so only the release server failed.

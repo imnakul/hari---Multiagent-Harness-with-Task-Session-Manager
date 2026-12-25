@@ -286,7 +286,7 @@ index:
 version:
     @node -p "require('./package.json').version"
 
-# Set the version in all five version files (e.g. `just bump 0.16.1-local2`); local runs 0 to 99
+# Set the version in all five version files (e.g. `just bump 0.16.2-local11`); local runs 10 to 99
 [group('release')]
 [script("node")]
 [extension(".mjs")]
@@ -321,7 +321,7 @@ bump new:
       return x.pre.length - y.pre.length;
     };
     if (semverCompare(next, old) <= 0)
-      throw new Error(`${next} is not newer than ${old} for the desktop updater (SemVer). Raise the patch, e.g. 0.16.1-local1.`);
+      throw new Error(`${next} is not newer than ${old} for the desktop updater (SemVer). Raise the patch and start at local10, e.g. 0.16.2-local10.`);
     const oldCode = (() => { try { return versionCode(old); } catch { return 0; } })();
     if (versionCode(next) <= oldCode)
       throw new Error(`${next} doesn't raise the phone build number above ${old}.`);
