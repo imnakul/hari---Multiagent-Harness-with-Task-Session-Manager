@@ -8,7 +8,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: the type library is ES2022. Nothing changes in the app. local11 carries everything meant for local9 and local10.
 - Files: [tsconfig.json](tsconfig.json)
 - Verified: a clean clone with `npm ci` failed with the same two errors, and `npm run build` passes there with the fix.
-- Commit: not committed yet
+- Commit: e40352f1, released as 0.16.1-local11
 
 ## 2026-12-25 12:42 IST — Centre chat also moves the pinned strip, prompt marks and jump button (L-518)
 - Type: bug fix
@@ -16,7 +16,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: the pinned strip and the jump button shift with the chat. The prompt marks stand just right of the chat column, or at the pane edge when there is no room. Nothing changes with the experiment off or in split view.
 - Files: [SessionPane.tsx](src/features/sessions/ui/SessionPane.tsx), [PinnedStrip.tsx](src/features/sessions/ui/PinnedStrip.tsx), [PromptOutline.tsx](src/features/sessions/ui/PromptOutline.tsx), [TranscriptJumpToBottom.tsx](src/features/sessions/ui/TranscriptJumpToBottom.tsx), [index.css](src/styles/index.css)
 - Verified: tsc and desktop vitest. Desktop check left to the user.
-- Commit: c9a95636, released as 0.16.1-local10
+- Commit: c9a95636, released as 0.16.1-local11
 
 ## 2026-12-25 12:35 IST — Learn sync through your own Convex project (L-565)
 - Type: feature
@@ -25,7 +25,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [cloud/learn/](cloud/learn/), [learn_cloud.rs](src-tauri/src/learn_cloud.rs), [learn.rs](src-tauri/src/learn.rs), [learn_cloud.json](src-tauri/testdata/learn_cloud.json), [LearnCloud.tsx](src/features/learn/ui/LearnCloud.tsx), [learnCloud.ts](src/features/learn/model/learnCloud.ts), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [sync.tsx](mobile/src/app/learn/sync.tsx), [learnCloud.ts](mobile/src/features/learn/learnCloud.ts), [cloudCrypto.ts](mobile/src/features/learn/cloudCrypto.ts), [LearnCloudSync.tsx](mobile/src/features/learn/LearnCloudSync.tsx), [PairingScanner.tsx](mobile/src/features/connection/PairingScanner.tsx)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-25
 - Verified: tsc (both and the server), phone lint, cargo fmt, clippy, the vite build and the Android bundle pass. Desktop vitest 9080 passed, phone vitest 542 passed. cargo test --lib: 1146 passed, only the 2 known macOS-path `fs::tests` fail. Against the deployed project with made-up records: the server check passed, and the phone code traded 450 records and a deletion between two stand-in phones; both erased their records. Not tried by hand: the screens, scanning the code, and the computer app against the real project.
-- Commit: 4e986c67, released as 0.16.1-local10
+- Commit: 4e986c67, released as 0.16.1-local11
 
 ## 2026-12-25 12:21 IST — Added and removed lines on each file in Changes (L-566)
 - Type: improvement
@@ -33,7 +33,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: each file shows its + and − lines beside the status letter, in list and tree view. Hovering a row swaps them for Discard and Stage; the open file shows both. A file with staged and unstaged edits shows its combined count in both sections.
 - Files: [GitChangesPanel.tsx](src/features/source-control/ui/GitChangesPanel.tsx)
 - Verified: tsc and desktop vitest. Desktop check left to the user.
-- Commit: c9a95636, released as 0.16.1-local10
+- Commit: c9a95636, released as 0.16.1-local11
 
 ## 2026-12-25 12:16 IST — Learn: 236 more questions; "Open question" beside the bookmark (L-565)
 - Type: improvement
@@ -41,7 +41,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: 424 starter questions, up from 188: Design 102, Product 81, and 30 to 38 words in each of the seven Terminology topics. The new ones ask how and why things work, each with a checklist and examples. In Saved, on the computer and the phone, "Open question" is in the top row beside the bookmark, and the title uses the full width.
 - Files: [starter/deeper/](src/features/learn/model/starter/deeper/), [build.ts](src/features/learn/model/starter/build.ts), [bank.ts](src/features/learn/model/bank.ts), [learnModel.test.ts](src/features/learn/model/learnModel.test.ts), [SavedPanel.tsx](src/features/learn/ui/SavedPanel.tsx), [saved.tsx](mobile/src/app/learn/saved.tsx), [shared/](mobile/src/features/learn/shared/)
 - Verified: tsc (both), phone lint, the vite build and the Android bundle pass. Phone vitest 528 passed. Desktop vitest 9072 passed; `iconCatalog.test.ts` failed in the full run and passes alone. All 103 new source links open. Not tried by hand.
-- Commit: 4e986c67, released as 0.16.1-local10
+- Commit: 4e986c67, released as 0.16.1-local11
 
 ## 2026-12-25 11:40 IST — Learn: 86 more questions, in random order (L-565)
 - Type: improvement
@@ -49,7 +49,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: 188 starter questions, up from 102: Design 37, Product 36, and 14 to 18 words in each of the seven Terminology topics, each with a checklist and 2–3 examples. Unanswered questions and new flashcards come in random order, new each time Hari starts and steady until then. The weekly exercise still comes first when due, and answered questions come last, lowest score first. Going back to an answered question makes Next a new one. Weak topics no longer come first; they still show in History and steer "Make more".
 - Files: [starter/](src/features/learn/model/starter/), [schedule.ts](src/features/learn/model/schedule.ts), [stats.ts](src/features/learn/model/stats.ts), [InteractivePane.tsx](src/features/learn/ui/InteractivePane.tsx), [Practice.tsx](mobile/src/features/learn/Practice.tsx), [learnModel.test.ts](src/features/learn/model/learnModel.test.ts), [shared/](mobile/src/features/learn/shared/)
 - Verified: tsc (both) and phone lint pass. Desktop vitest 9073 passed, phone vitest 524 passed. The vite build and the Android bundle pass. All 120 source links open. Not tried on a phone.
-- Commit: 1e111e5a, released as 0.16.1-local9
+- Commit: 1e111e5a, released as 0.16.1-local11
 
 ## 2026-12-25 11:26 IST — Learn on the phone, synced with the computer; feedback buttons in one row (L-565)
 - Type: feature
@@ -58,7 +58,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [app/learn/](mobile/src/app/learn/), [features/learn/](mobile/src/features/learn/) (`shared/` is a copy of [model/](src/features/learn/model/), kept equal by [learnShared.test.ts](tests/mobile/learnShared.test.ts)), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx), [_layout.tsx](mobile/src/app/_layout.tsx), [learn.rs](src-tauri/src/learn.rs), [mobile_access.rs](src-tauri/src/mobile_access.rs), [useMobileWorkspace.ts](src/features/mobile/hooks/useMobileWorkspace.ts), [learn/](src/features/learn/)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-25
 - Verified: tsc (both), phone lint, cargo fmt, the vite build and the Android bundle pass. Phone tests pass. Desktop vitest: 9070 passed; `iconCatalog.test.ts` timed out under load and passes alone. cargo test --lib: only the 2 known macOS-path `fs::tests` fail. Clippy's errors are in files this change does not touch. Not tried on a phone or with real AI replies.
-- Commit: 1e111e5a, released as 0.16.1-local9
+- Commit: 1e111e5a, released as 0.16.1-local11
 
 ## 2026-12-25 10:47 IST — Learn: account menu, examples in answers, clearer rewrite button (L-565)
 - Type: improvement
@@ -66,7 +66,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: an account menu beside the model, shown for Claude and Codex even with one account; Claude's says "Interactive", and a row opens Settings → Providers to add another. All 102 starter answers have 2–3 examples, and "Make more" asks for them too. "Improve my answer" is now "Rewrite for a new score", with a line saying what happens.
 - Files: [AccountChoice.tsx](src/features/learn/ui/AccountChoice.tsx), [AgentChoice.tsx](src/features/learn/ui/AgentChoice.tsx), [AnswerBlock.tsx](src/features/learn/ui/AnswerBlock.tsx), [InteractivePane.tsx](src/features/learn/ui/InteractivePane.tsx), [examples.ts](src/features/learn/model/starter/examples.ts), [bank.ts](src/features/learn/model/bank.ts), [prompts.ts](src/features/learn/model/prompts.ts), [replies.ts](src/features/learn/model/replies.ts), [records.ts](src/features/learn/model/records.ts), [types.ts](src/features/learn/model/types.ts)
 - Verified: tsc and the vite build pass. Full desktop vitest: 9065 passed; `iconCatalog.test.ts` timed out under load and passes alone. Desktop check left to the user.
-- Commit: 1e111e5a, released as 0.16.1-local9
+- Commit: 1e111e5a, released as 0.16.1-local11
 
 ## 2026-12-25 04:20 IST — Learn: practise design, product and technical words (L-565)
 - Type: feature
@@ -75,7 +75,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [learn/](src/features/learn/), [learnHelper.ts](src/integrations/harness/core/learnHelper.ts), [learn.rs](src-tauri/src/learn.rs), [session_store.rs](src-tauri/src/session_store.rs), [lib.rs](src-tauri/src/lib.rs), [settings.ts](src/features/settings/model/settings.ts), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [appViewTabs.ts](src/features/workspace/model/appViewTabs.ts), [SegmentedSwitch.tsx](src/shared/ui/SegmentedSwitch.tsx), [App.tsx](src/app/App.tsx), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [ProjectRail.tsx](src/app/shell/ProjectRail.tsx), [TitleBar.tsx](src/app/shell/TitleBar.tsx). Spec: [hari-learn-plan.md](docs/specs/hari-learn-plan.md)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-25
 - Verified: tsc, cargo fmt and the vite build pass. Desktop vitest: 8 files failed while two full runs were going at once and pass when run alone. cargo test --lib 1131 passed, 2 failed (the known macOS-path `fs::tests`). Clippy reports 18 errors, all in files this change does not touch. AI replies were not tried against real accounts. Desktop check left to the user.
-- Commit: 1e111e5a, released as 0.16.1-local9
+- Commit: 1e111e5a, released as 0.16.1-local11
 
 ## 2026-12-24 16:35 IST — Frosted phone and ClickUp panels beside chats; composer suggestion no longer moves your word (L-564, L-528)
 - Type: improvement, bug fix
