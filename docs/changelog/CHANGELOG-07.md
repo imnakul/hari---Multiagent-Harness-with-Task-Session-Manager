@@ -8,7 +8,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: Terminology is a column of cards with a drawing each, one per screen on the phone. Some have a value to drag, and about every ten cards one asks "Which one is right?" (one tap, no score). Terms made with Make more get a drawing too when one fits. Topic and mode are dropdowns. Past answers and saved items are kept.
 - Files: [cards/](src/features/learn/model/cards/), [termFeed.ts](src/features/learn/model/termFeed.ts), [TermFeed.tsx](src/features/learn/ui/TermFeed.tsx), [TermPicture.tsx](src/features/learn/ui/TermPicture.tsx), [LearnView.tsx](src/features/learn/ui/LearnView.tsx), [phone TermFeed.tsx](mobile/src/features/learn/TermFeed.tsx), [phone Learn screen](mobile/src/app/learn/index.tsx)
 - Verified: tsc (both), phone lint, desktop and phone vitest; three desktop files that failed in the full run pass alone. Desktop cards were looked at in a browser, light and dark. The phone screens and the desktop app are left to try: [spec](docs/specs/learn-picture-cards.md).
-- Commit: not committed yet
+- Commit: 7a820993, released as 0.16.2-local11
 
 ## 2026-12-26 04:20 IST — Monos share notes with tasks, choose their effort, and can chat in Interactive (L-567 to L-569)
 - Type: feature
@@ -16,7 +16,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: a Mono picks saved notes for a task; Hari checks them and puts them at the top of its first message, and the task's card shows them. Starting a task without an effort is refused, with the choices listed. Mono settings has a Claude mode switch, and the Mono chat's model picker can open Claude's terminal.
 - Files: [sharedNotes.ts](src/features/sessions/model/sharedNotes.ts), [monoMemory.ts](src/features/monos/model/monoMemory.ts), [agentApp.ts](src/features/agent-app/model/agentApp.ts), [App.tsx](src/app/App.tsx), [LaunchedSessionCard.tsx](src/features/monos/ui/LaunchedSessionCard.tsx), [MonoSettingsDialog.tsx](src/features/monos/ui/MonoSettingsDialog.tsx), [MonoModelPicker.tsx](src/features/sessions/ui/MonoModelPicker.tsx), [monoFiles.ts](src/features/monos/model/monoFiles.ts), [control_cli.rs](src-tauri/src/control_cli.rs)
 - Verified: tsc, desktop vitest and `cargo test` (only the two known macOS-path failures). Files that failed in the full run pass alone. Desktop checks are listed in the [spec](docs/specs/mono-task-notes-effort-mode.md).
-- Commit: not committed yet
+- Commit: c7c7becf, released as 0.16.2-local11
 
 ## 2026-12-25 14:25 IST — 0.16.2-local10, so the update button offers it (L-533)
 - Type: bug fix
