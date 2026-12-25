@@ -586,6 +586,7 @@ import {
   loadLiveAgentsEnabled,
   loadModelControls,
   loadSessionManagerInSidebar,
+  loadLearnEnabled,
   loadNotesEnabled,
   loadSessionLabels,
   loadSessionMetadataHover,
@@ -629,7 +630,9 @@ import {
   saveLiveAgentsEnabled,
   saveSessionManagerInSidebar,
   saveModelControls,
+  saveLearnEnabled,
   saveNotesEnabled,
+  subscribeLearnEnabled,
   saveAllAccountsUsage,
   saveRemainingQuota,
   saveMonosEnabled,
@@ -1339,6 +1342,11 @@ function GeneralPage({
   const [notificationPermission, setNotificationPermission] =
     useState<NotificationPermission>(cachedNotificationPermission);
   const [notesEnabled, setNotesEnabled] = useState(loadNotesEnabled);
+  const learnEnabled = useSyncExternalStore(
+    subscribeLearnEnabled,
+    loadLearnEnabled,
+    () => false,
+  );
   const trackerEnabled = useTrackerEnabled();
   const aiNotesEnabled = useAiNotesEnabled();
   const [sessionLabels, setSessionLabels] = useState(loadSessionLabels);
@@ -1590,6 +1598,13 @@ function GeneralPage({
           description="A global markdown notebook on the project rail. Save a finished turn from the transcript, then mention it later with @note or add it to chat."
         >
           <Toggle label="Notes" on={notesEnabled} onChange={onNotesEnabled} />
+        </Row>
+        <Row
+          id="learn"
+          label="Learn"
+          description="Practise design, product and technical words with questions and flashcards, and get feedback from Claude, Codex or Antigravity. Your answers are saved on this computer."
+        >
+          <Toggle label="Learn" on={learnEnabled} onChange={saveLearnEnabled} />
         </Row>
         <Row
           id="activity-tracker"

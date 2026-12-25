@@ -4,6 +4,26 @@ Real tradeoffs we discussed and settled, newest first. Obvious choices are not r
 Each entry names what was chosen, why, and what was rejected. Link an entry from the
 changelog (`Decision:` line) when a change follows from it.
 
+## 2026-12-25 — The phone keeps its own Learn data and syncs with the computer directly (L-565)
+
+- Chose: the phone holds a full copy and trades changes with the computer over the existing
+  encrypted phone link. The newer copy of a record wins.
+- Why: practice works anywhere, with no account to set up. AI replies need the computer anyway.
+- Rejected for now: Convex between the two. It would only add a backup and syncing while the
+  computer is off, and needs a sign-in. It can still be added later.
+- Trade-off: with several paired computers, the phone shares one set of Learn data with all.
+
+## 2026-12-25 — Learn is its own page, stored on this computer first (L-565)
+
+- Chose: a Learn page with its own local table. Sync comes later as an option, through each
+  person's own Convex project, encrypted before it leaves the computer.
+- Why: flashcards, scores, history and use on the phone without the computer need their own
+  data. Local first means it works with no account, and nobody's answers sit on a shared server.
+- Rejected:
+  - Monos: they are chats and need the computer; no cards, scores or schedule.
+  - A hosted-only database: no offline use, and everyone would need an account.
+  - A separate website: AI feedback would need a paid API key.
+
 ## 2026-12-24 — Files Claude commits stay on the changed-files card (L-562)
 
 - Chose: files committed during a turn stay on the card, marked "Committed", without Undo and

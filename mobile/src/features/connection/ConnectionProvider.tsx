@@ -61,6 +61,8 @@ export type Catalog = {
   shareLimit?: boolean;
   /** Fork (Hari, L-494): the desktop keeps scheduled prompts (`schedules.*`). */
   schedules?: boolean;
+  /** Fork (Hari, L-565): the desktop syncs Learn and answers for it (`learn.*`). */
+  learn?: boolean;
   /** Its Link previews setting and card style, which the phone follows. */
   linkPreviews?: LinkPreviewSettings;
 };

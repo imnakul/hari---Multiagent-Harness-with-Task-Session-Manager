@@ -16,6 +16,7 @@ export type MoreDestination =
   | "/notes"
   | "/notifications"
   | "/schedules"
+  | "/learn"
   | "/settings";
 
 export const MORE_ITEMS: { label: string; icon: IconName; to: MoreDestination }[] = [
@@ -25,6 +26,8 @@ export const MORE_ITEMS: { label: string; icon: IconName; to: MoreDestination }[
   { label: "Notifications", icon: "notifications", to: "/notifications" },
   // Fork (Hari, L-494).
   { label: "Scheduled", icon: "clock", to: "/schedules" },
+  // Fork (Hari, L-565).
+  { label: "Learn", icon: "learn", to: "/learn" },
   { label: "Settings", icon: "settings", to: "/settings" },
 ];
 

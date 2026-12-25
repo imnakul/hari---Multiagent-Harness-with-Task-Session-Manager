@@ -17,6 +17,7 @@ Small tasks have no spec (see the tier table in `docs/WORKING-AGREEMENT.md`).
 
 | Created (IST) | Spec | Notes |
 |---|---|---|
+| 2026-12-25 03:31 | [Review — Learn: practise Product and Design Engineering (L-565)](hari-learn-plan.md) | Off by default. Desktop and phone built, synced over the phone link; phone try-out pending. Optional later: backup through each person's own Convex project. |
 | 2026-12-24 16:27 | [Review — Changed files after a turn, Claude's own menus (L-562, L-563)](claude-changed-files-and-menus-plan.md) | Interactive Claude. Built; desktop checks pending, the resume question when it next appears. |
 | 2026-12-23 02:38 | [Review — Tool times, subagents at work, real context size (L-559 to L-561)](claude-tool-rows-plan.md) | Interactive Claude only, from its hooks. Built; desktop checks pending. Live command output is possible and not built. |
 | 2026-12-23 01:57 | [Review — Live Claude text, idle shutdown, stop and model-switch notices, phone titles (L-554 to L-558)](claude-live-text-plan.md) | Interactive Claude replies and tool rows appear as they happen, from Claude's hooks; the saved file takes over. Built; desktop and phone checks pending. |

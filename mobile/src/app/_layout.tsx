@@ -16,6 +16,7 @@ import {
 import { WorkspaceGate } from "@/features/connection/WorkspaceGate";
 
 import { SessionNotifications } from "@/features/notifications/SessionNotifications";
+import { LearnSync } from "@/features/learn/LearnSync";
 import { LinkStreamSync } from "@/features/link/LinkStreamSync";
 import { NotificationFeedSync } from "@/features/notifications/NotificationFeedSync";
 import { PanelActions } from "@/features/notifications/PanelActions";
@@ -224,6 +225,8 @@ function LinkedWorkspace() {
       <PcSync />
       {/* Fork (Hari, L-281): Tasks and Notes kept on the phone for offline. */}
       <ToolsSync />
+      {/* Fork (Hari, L-565): Learn, the same on the phone and the computer. */}
+      <LearnSync />
       <LiveUpdates />
       <HariUpdatePrompt />
       <SessionActivity />
@@ -284,6 +287,8 @@ function LinkedWorkspace() {
                 <Stack.Screen name="notifications" options={pushed} />
                 {/* Fork (Hari, L-494): scheduled prompts, a place of its own. */}
                 <Stack.Screen name="schedules" options={pushed} />
+                {/* Fork (Hari, L-565): practice questions, a place of its own. */}
+                <Stack.Screen name="learn" options={pushed} />
                 <Stack.Screen name="share" />
                 <Stack.Screen name="computer" />
                 <Stack.Screen name="changes" options={screens.changes} />
@@ -313,6 +318,7 @@ const SOLID_ROUTES = new Set([
   "notes",
   "notifications",
   "schedules",
+  "learn",
   "mono-profile/[monoId]",
 ]);
 

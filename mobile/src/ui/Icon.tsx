@@ -3,6 +3,7 @@ import VolumeOffIcon from "@hugeicons/core-free-icons/VolumeOffIcon";
 import ViewOffSlashIcon from "@hugeicons/core-free-icons/ViewOffSlashIcon";
 import PinIcon from "@hugeicons/core-free-icons/PinIcon";
 import Bookmark02Icon from "@hugeicons/core-free-icons/Bookmark02Icon";
+import BookOpen01Icon from "@hugeicons/core-free-icons/BookOpen01Icon";
 import BluetoothIcon from "@hugeicons/core-free-icons/BluetoothIcon";
 import MicOff01Icon from "@hugeicons/core-free-icons/MicOff01Icon";
 import Camera02Icon from "@hugeicons/core-free-icons/Camera02Icon";
@@ -170,6 +171,8 @@ const icons = {
   // Fork (Hari, L-290..L-295): Share pins and saves; Control audio, media, Bluetooth, camera.
   pin: PinIcon,
   bookmark: Bookmark02Icon,
+  // Fork (Hari, L-565).
+  learn: BookOpen01Icon,
   bluetooth: BluetoothIcon,
   micOn: Mic01Icon,
   micOff: MicOff01Icon,

@@ -17,6 +17,7 @@ import {
   Settings,
   Zap,
   Whiteboard,
+  BookOpen,
   Library,
   SmartPhone,
   Globe,
@@ -172,6 +173,7 @@ type Props = {
   onOpenAutomations?: () => void;
   onOpenWhiteboard?: () => void;
   onOpenResources?: () => void;
+  onOpenLearn?: () => void;
   /** Fork (L-381): shown while ClickUp is linked to the project in view. */
   onOpenClickup?: () => void;
   clickupActive?: boolean;
@@ -180,6 +182,7 @@ type Props = {
   automationsActive?: boolean;
   whiteboardActive?: boolean;
   resourcesActive?: boolean;
+  learnActive?: boolean;
   shareActive?: boolean;
   browserActive?: boolean;
   onTogglePanel?: () => void;
@@ -242,6 +245,7 @@ export function ProjectRail({
   onOpenAutomations,
   onOpenWhiteboard,
   onOpenResources,
+  onOpenLearn,
   onOpenClickup,
   clickupActive = false,
   onOpenShare,
@@ -249,6 +253,7 @@ export function ProjectRail({
   automationsActive = false,
   whiteboardActive = false,
   resourcesActive = false,
+  learnActive = false,
   shareActive = false,
   browserActive = false,
   onTogglePanel,
@@ -456,6 +461,7 @@ export function ProjectRail({
     automationsActive ||
     whiteboardActive ||
     resourcesActive ||
+    learnActive ||
     shareActive ||
     browserActive ||
     !!monos?.activeId;
@@ -566,6 +572,15 @@ export function ProjectRail({
                 onClick={onOpenResources}
                 active={resourcesActive}
                 ariaLabel="Resources"
+              />
+            ) : null}
+            {onOpenLearn ? (
+              <RailAction
+                label="Learn"
+                icon={BookOpen}
+                onClick={onOpenLearn}
+                active={learnActive}
+                ariaLabel="Learn"
               />
             ) : null}
             {onOpenWhiteboard ? (

@@ -1116,6 +1116,7 @@ import {
   loadCollapsedProjectRailMode,
   loadFileTabMode,
   loadLiveAgentsEnabled,
+  loadLearnEnabled,
   loadNotesEnabled,
   loadSessionManagerInSidebar,
   loadMonosEnabled,
@@ -1130,6 +1131,7 @@ import {
   saveSettingsSection,
   saveAutosave,
   subscribeLiveAgentsEnabled,
+  subscribeLearnEnabled,
   subscribeNotesEnabled,
   subscribeSessionManagerInSidebar,
   type CollapsedProjectRailMode,
@@ -1272,6 +1274,13 @@ const ResourcesView = lazySurface(
   async () => {
     const module = await import("../features/resources/ui/ResourcesView");
     return { default: module.ResourcesView };
+  },
+);
+// Fork (L-565): practise design, product and technical words.
+const LearnView = lazySurface(
+  async () => {
+    const module = await import("../features/learn/ui/LearnView");
+    return { default: module.LearnView };
   },
 );
 const ActivityView = lazySurface(
@@ -1881,7 +1890,7 @@ function Workspace({
     useState<InboxSessionPortal | null>(null);
   const openingInboxSessions = useRef(new Map<string, Promise<string>>());
   const [recordsViewOpen, setRecordsViewOpen] = useState(false);
-  const [recordKind, setRecordKind] = useState<"notes" | "tasks" | "kanban" | "activity" | "resources">(
+  const [recordKind, setRecordKind] = useState<"notes" | "tasks" | "kanban" | "activity" | "resources" | "learn">(
     "notes",
   );
   /** The shared session composer in a modal: Session Manager drafts, or Task Manager "Work on…" (`task`). */
@@ -1896,6 +1905,7 @@ function Workspace({
   const notesViewOpen = recordsViewOpen && recordKind === "notes";
   const activityViewOpen = recordsViewOpen && recordKind === "activity";
   const resourcesViewOpen = recordsViewOpen && recordKind === "resources";
+  const learnViewOpen = recordsViewOpen && recordKind === "learn";
   const [boardWorkspaceHost, setBoardWorkspaceHost] =
     useState<HTMLElement | null>(null);
   const [boardPaneVisible, setBoardPaneVisible] = useState(false);
@@ -1978,6 +1988,11 @@ function Workspace({
     () => true,
   );
   const trackerEnabled = useTrackerEnabled();
+  const learnEnabled = useSyncExternalStore(
+    subscribeLearnEnabled,
+    loadLearnEnabled,
+    () => false,
+  );
   // Logs each prompt and finished turn for Activity; a no-op while it is off.
   useActivityRecorder(sessions);
   const liveAgentsEnabled = useSyncExternalStore(
@@ -2077,7 +2092,7 @@ function Workspace({
     search: false,
     inbox: false,
     notes: false,
-    recordKind: "notes" as "notes" | "tasks" | "kanban" | "activity" | "resources",
+    recordKind: "notes" as "notes" | "tasks" | "kanban" | "activity" | "resources" | "learn",
     automations: false,
     whiteboard: false,
     share: false,
@@ -2435,6 +2450,10 @@ function Workspace({
   useEffect(() => {
     if (!trackerEnabled && recordKind === "activity") setRecordsViewOpen(false);
   }, [trackerEnabled, recordKind]);
+
+  useEffect(() => {
+    if (!learnEnabled && recordKind === "learn") setRecordsViewOpen(false);
+  }, [learnEnabled, recordKind]);
 
   useEffect(
     () =>
@@ -16033,7 +16052,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
             .filter(
               (view) =>
                 (view !== "notes" || notesEnabled) &&
-                (view !== "activity" || trackerEnabled),
+                (view !== "activity" || trackerEnabled) &&
+                (view !== "learn" || learnEnabled),
             )
             .map((view): TitleTab => ({
               id: appViewTabId(view),
@@ -16657,6 +16677,26 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     });
   }, []);
 
+  // Fork (L-565): Learn, a records view like Resources; off until enabled in Settings.
+  const onOpenLearn = useCallback(() => {
+    if (!loadLearnEnabled()) return;
+    workspaceNavigation.cancel();
+    startTransition(() => {
+      closeMonoView();
+      rememberAppView("learn");
+      setFilePickerOpen(false);
+      setSettingsOpen(false);
+      setSearchViewOpen(false);
+      setInboxViewOpen(false);
+      setAutomationsViewOpen(false);
+      setWhiteboardViewOpen(false);
+      setClickupViewOpen(false);
+      setBrowserViewOpen(false);
+      setRecordKind("learn");
+      setRecordsViewOpen(true);
+    });
+  }, []);
+
   const onLeaveNotes = useCallback(() => {
     setRecordsViewOpen(false);
   }, []);
@@ -17006,6 +17046,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       kanban: leavingFocus(onOpenKanban),
       activity: leavingFocus(onOpenActivity),
       resources: leavingFocus(onOpenResources),
+      learn: leavingFocus(onOpenLearn),
       automations: leavingFocus(onOpenAutomations),
       whiteboard: leavingFocus(onOpenWhiteboard),
       clickup: leavingFocus(onOpenClickup),
@@ -17023,6 +17064,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     onOpenKanban,
     onOpenActivity,
     onOpenResources,
+    onOpenLearn,
     onOpenAutomations,
     onOpenWhiteboard,
     onOpenShare,
@@ -17053,7 +17095,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     setRecordsViewOpen(
       returnView.notes &&
         (returnView.recordKind !== "notes" || loadNotesEnabled()) &&
-        (returnView.recordKind !== "activity" || loadTrackerEnabled()),
+        (returnView.recordKind !== "activity" || loadTrackerEnabled()) &&
+        (returnView.recordKind !== "learn" || loadLearnEnabled()),
     );
     setAutomationsViewOpen(returnView.automations);
     setWhiteboardViewOpen(returnView.whiteboard);
@@ -17292,6 +17335,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           kanban: onOpenKanban,
           activity: onOpenActivity,
           resources: onOpenResources,
+          learn: onOpenLearn,
           automations: onOpenAutomations,
           whiteboard: onOpenWhiteboard,
           clickup: onOpenClickup,
@@ -17360,7 +17404,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
         view === "tasks" ||
         view === "kanban" ||
         view === "activity" ||
-        view === "resources"
+        view === "resources" ||
+        view === "learn"
       ) {
         setRecordsViewOpen((open) => recordKindRef.current === view ? false : open);
       }
@@ -18715,7 +18760,8 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   const newTabViewList = newTabViews(
     (view) =>
       (view !== "notes" || notesEnabled) &&
-      (view !== "activity" || trackerEnabled),
+      (view !== "activity" || trackerEnabled) &&
+      (view !== "learn" || learnEnabled),
   );
   const onOpenViewFromTitleBar = (view: AppView) => sidebarPages[view]();
   const workspaceTitleBar = (
@@ -18947,6 +18993,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       onOpenAutomations={sidebarPages.automations}
       onOpenWhiteboard={sidebarPages.whiteboard}
       onOpenResources={sidebarPages.resources}
+      onOpenLearn={learnEnabled ? sidebarPages.learn : undefined}
       // Fork (L-387): ClickUp stays in the sidebar in every project; the page itself handles setup.
       onOpenClickup={sidebarPages.clickup}
       onOpenBrowser={sidebarPages.browser}
@@ -18959,6 +19006,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
       automationsActive={automationsViewOpen}
       whiteboardActive={whiteboardViewOpen}
       resourcesActive={resourcesViewOpen}
+      learnActive={learnViewOpen}
       clickupActive={clickupViewOpen}
       browserActive={browserViewOpen}
       notesEnabled={notesEnabled}
@@ -19800,6 +19848,23 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
                         onClose={onLeaveNotes}
                         onToggleSidebar={onToggleSidebar}
                         onOpenSettings={() => openSettings("resources")}
+                      />
+                    </AppViewSurface>
+                  ) : null}
+                  {learnViewOpen ||
+                  (insetLayout &&
+                    learnEnabled &&
+                    openAppViews.includes("learn")) ? (
+                    <AppViewSurface active={learnViewOpen}>
+                      <LearnView
+                        tabbed={insetLayout}
+                        active={learnViewOpen && !zenMode}
+                        besideRail={
+                          insetLayout || projectRailOpen || compactProjectRail
+                        }
+                        compactRail={!insetLayout && compactRailActive}
+                        onClose={onLeaveNotes}
+                        onToggleSidebar={onToggleSidebar}
                       />
                     </AppViewSurface>
                   ) : null}

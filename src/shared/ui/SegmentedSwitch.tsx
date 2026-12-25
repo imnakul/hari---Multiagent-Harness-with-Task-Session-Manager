@@ -29,6 +29,9 @@ export type SegmentedOption<T extends string> = {
  * Fork (L-306): the selected background is one shape that glides to the
  * option you pick (transform), instead of jumping between buttons. It lands
  * without gliding the first time and whenever the switch is resized.
+ *
+ * Fork (L-565): when no option is selected, the first one takes the tab stop,
+ * so two switches can share one choice.
  */
 export function SegmentedSwitch<T extends string>({
   options,
@@ -80,12 +83,14 @@ export function SegmentedSwitch<T extends string>({
     return () => observer.disconnect();
   }, [value, options]);
 
+  const tabStop = options.some((option) => option.id === value) ? value : options[0]?.id;
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const delta =
       event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (!delta) return;
     event.preventDefault();
-    const index = options.findIndex((option) => option.id === value);
+    const index = options.findIndex((option) => option.id === tabStop);
     const next = options[(index + delta + options.length) % options.length];
     if (!next) return;
     onChange(next.id);
@@ -122,7 +127,7 @@ export function SegmentedSwitch<T extends string>({
             type="button"
             role="tab"
             aria-selected={selected}
-            tabIndex={selected ? 0 : -1}
+            tabIndex={tabStop === id ? 0 : -1}
             onClick={() => onChange(id)}
             onDragOver={
               onOptionDrop

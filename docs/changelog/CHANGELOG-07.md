@@ -2,6 +2,40 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-25 11:40 IST — Learn: 86 more questions, in random order (L-565)
+- Type: improvement
+- Why: Nakul kept meeting the same first questions, some already answered in an earlier test, and wanted more in every category.
+- What: 188 starter questions, up from 102: Design 37, Product 36, and 14 to 18 words in each of the seven Terminology topics, each with a checklist and 2–3 examples. Unanswered questions and new flashcards come in random order, new each time Hari starts and steady until then. The weekly exercise still comes first when due, and answered questions come last, lowest score first. Going back to an answered question makes Next a new one. Weak topics no longer come first; they still show in History and steer "Make more".
+- Files: [starter/](src/features/learn/model/starter/), [schedule.ts](src/features/learn/model/schedule.ts), [stats.ts](src/features/learn/model/stats.ts), [InteractivePane.tsx](src/features/learn/ui/InteractivePane.tsx), [Practice.tsx](mobile/src/features/learn/Practice.tsx), [learnModel.test.ts](src/features/learn/model/learnModel.test.ts), [shared/](mobile/src/features/learn/shared/)
+- Verified: tsc (both) and phone lint pass. Desktop vitest 9073 passed, phone vitest 524 passed. The vite build and the Android bundle pass. All 120 source links open. Not tried on a phone.
+- Commit: uncommitted
+
+## 2026-12-25 11:26 IST — Learn on the phone, synced with the computer; feedback buttons in one row (L-565)
+- Type: feature
+- Why: Nakul wants to practise away from the computer, and the answer buttons sat in separate rows.
+- What: Learn is in the phone's More menu. Practice, flashcards, saving answers, history, saved items, own examples and About you work without the computer. Feedback, discussion and "Make more" run on the computer, with the same model as there or one picked on the phone. Both sides trade changes over the phone link: the newer copy wins, and deletions travel too. An older Hari on the computer gives an "Update Hari on your computer" message. On the desktop, "Model answer" is on the left and the feedback and rewrite buttons on the right of the same row.
+- Files: [app/learn/](mobile/src/app/learn/), [features/learn/](mobile/src/features/learn/) (`shared/` is a copy of [model/](src/features/learn/model/), kept equal by [learnShared.test.ts](tests/mobile/learnShared.test.ts)), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx), [_layout.tsx](mobile/src/app/_layout.tsx), [learn.rs](src-tauri/src/learn.rs), [mobile_access.rs](src-tauri/src/mobile_access.rs), [useMobileWorkspace.ts](src/features/mobile/hooks/useMobileWorkspace.ts), [learn/](src/features/learn/)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-25
+- Verified: tsc (both), phone lint, cargo fmt, the vite build and the Android bundle pass. Phone tests pass. Desktop vitest: 9070 passed; `iconCatalog.test.ts` timed out under load and passes alone. cargo test --lib: only the 2 known macOS-path `fs::tests` fail. Clippy's errors are in files this change does not touch. Not tried on a phone or with real AI replies.
+- Commit: uncommitted
+
+## 2026-12-25 10:47 IST — Learn: account menu, examples in answers, clearer rewrite button (L-565)
+- Type: improvement
+- Why: on first use Nakul could not see which Claude account Learn used or that it runs Claude Interactive, did not know what "Improve my answer" was for, and wanted examples with the model answers.
+- What: an account menu beside the model, shown for Claude and Codex even with one account; Claude's says "Interactive", and a row opens Settings → Providers to add another. All 102 starter answers have 2–3 examples, and "Make more" asks for them too. "Improve my answer" is now "Rewrite for a new score", with a line saying what happens.
+- Files: [AccountChoice.tsx](src/features/learn/ui/AccountChoice.tsx), [AgentChoice.tsx](src/features/learn/ui/AgentChoice.tsx), [AnswerBlock.tsx](src/features/learn/ui/AnswerBlock.tsx), [InteractivePane.tsx](src/features/learn/ui/InteractivePane.tsx), [examples.ts](src/features/learn/model/starter/examples.ts), [bank.ts](src/features/learn/model/bank.ts), [prompts.ts](src/features/learn/model/prompts.ts), [replies.ts](src/features/learn/model/replies.ts), [records.ts](src/features/learn/model/records.ts), [types.ts](src/features/learn/model/types.ts)
+- Verified: tsc and the vite build pass. Full desktop vitest: 9065 passed; `iconCatalog.test.ts` timed out under load and passes alone. Desktop check left to the user.
+- Commit: uncommitted
+
+## 2026-12-25 04:20 IST — Learn: practise design, product and technical words (L-565)
+- Type: feature
+- Why: Nakul wants to become an expert Product & Design Engineer: use the right terms, answer interview questions, and back answers with facts and examples.
+- What: a Learn page, off by default (Settings → General). Design, Product and Terminology tabs, each with Interactive (type an answer) and Read (flashcards; missed cards return sooner). 102 starter questions, with source links on cited facts. Feedback now or later from Claude, Codex or Antigravity: score 0–3, what was good, what was missing, a stronger answer and a term to remember. Discussion under each question, "Make more" questions (marked Unverified), history with weak topics, saved items, own work examples and a file import. Stored on this computer; sync and the phone are step 2.
+- Files: [learn/](src/features/learn/), [learnHelper.ts](src/integrations/harness/core/learnHelper.ts), [learn.rs](src-tauri/src/learn.rs), [session_store.rs](src-tauri/src/session_store.rs), [lib.rs](src-tauri/src/lib.rs), [settings.ts](src/features/settings/model/settings.ts), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [appViewTabs.ts](src/features/workspace/model/appViewTabs.ts), [SegmentedSwitch.tsx](src/shared/ui/SegmentedSwitch.tsx), [App.tsx](src/app/App.tsx), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [ProjectRail.tsx](src/app/shell/ProjectRail.tsx), [TitleBar.tsx](src/app/shell/TitleBar.tsx). Spec: [hari-learn-plan.md](docs/specs/hari-learn-plan.md)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-25
+- Verified: tsc, cargo fmt and the vite build pass. Desktop vitest: 8 files failed while two full runs were going at once and pass when run alone. cargo test --lib 1131 passed, 2 failed (the known macOS-path `fs::tests`). Clippy reports 18 errors, all in files this change does not touch. AI replies were not tried against real accounts. Desktop check left to the user.
+- Commit: uncommitted
+
 ## 2026-12-24 16:35 IST — Frosted phone and ClickUp panels beside chats; composer suggestion no longer moves your word (L-564, L-528)
 - Type: improvement, bug fix
 - Why: the phone panel beside a chat (clear since L-306) and the ClickUp task panel were hard to read over a detailed wallpaper. In the composer, grey text that did not fit pulled the last typed word to the next line while the caret stayed behind.

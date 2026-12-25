@@ -919,6 +919,8 @@ async fn handle(
             catalog["shareLimit"] = json!(true);
             // Fork (Hari, L-494): scheduled prompts.
             catalog["schedules"] = json!(true);
+            // Fork (Hari, L-565): Learn syncs with the phone and answers for it.
+            catalog["learn"] = json!(true);
             if let Some(links) = inner
                 .catalogs
                 .values()
@@ -939,6 +941,10 @@ async fn handle(
         }
         // Fork (Hari, L-494): scheduled prompts, answered off the lock.
         if crate::scheduled_prompts::handles(method) {
+            break 'locked Err(std::mem::take(&mut params));
+        }
+        // Fork (Hari, L-565): Learn's records, traded off the lock.
+        if crate::learn::handles(method) {
             break 'locked Err(std::mem::take(&mut params));
         }
         // Fork (Hari, L-280): the Computer screen, run off the lock.
@@ -1018,6 +1024,8 @@ async fn handle(
             "session.rename",
             "session.delete",
             "session.archive",
+            // Fork (Hari, L-565): feedback, discussion and new questions in Learn.
+            "learn.job",
         ]
         .contains(&method)
         {
@@ -1047,14 +1055,22 @@ async fn handle(
             | "project.logo" => "project.changes",
             _ => method,
         };
-        let entity = if route == "session.start" || route == "project.changes" {
-            params["projectId"].as_str()
+        let owner = if method == "learn.job" {
+            // Learn belongs to no project: the window already on this job, else any.
+            crate::learn::job_window(&params["keys"])
+                .filter(|window| inner.catalogs.contains_key(window))
+                .or_else(|| inner.catalogs.keys().min().cloned())
+                .ok_or("Open Hari on your computer first")?
         } else {
-            params["conversationId"].as_str()
-        }
-        .ok_or("Missing workspace item")?;
-        let owner = pick_owner(&inner.catalogs, route, entity)
-            .ok_or("This workspace item is no longer available")?;
+            let entity = if route == "session.start" || route == "project.changes" {
+                params["projectId"].as_str()
+            } else {
+                params["conversationId"].as_str()
+            }
+            .ok_or("Missing workspace item")?;
+            pick_owner(&inner.catalogs, route, entity)
+                .ok_or("This workspace item is no longer available")?
+        };
         drop(catalog);
         let id = uuid::Uuid::new_v4().to_string();
         let command_id = request["id"]
@@ -1102,6 +1118,9 @@ async fn handle(
         }
         Err(params) if crate::mobile_phone_usage::handles(method) => {
             return crate::mobile_phone_usage::handle(app, method, &params)
+        }
+        Err(params) if crate::learn::handles(method) => {
+            return crate::learn::handle(app, params).await
         }
         Err(params) if crate::scheduled_prompts::handles(method) => {
             return crate::scheduled_prompts::handle(app, method, params).await

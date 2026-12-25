@@ -303,6 +303,9 @@ export function useMobileWorkspace(options: Options) {
               );
             } else if (payload.method === "project.logo") {
               result = await mobileProjectLogoImage(String(payload.params.projectId ?? ""));
+            } else if (payload.method === "learn.job") {
+              // Fork (Hari, L-565): loaded on demand; most phones never ask.
+              result = await (await import("../../learn/model/learnPhone")).answerLearnJob(payload.params);
             } else if (payload.method === "models.list") {
               const conversationId =
                 typeof payload.params.conversationId === "string"

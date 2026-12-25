@@ -36,6 +36,8 @@ mod inbox_media;
 mod interactive_delivery;
 mod jira;
 mod jsonc;
+// Fork (L-565): the Learn page's records.
+mod learn;
 mod linear;
 mod link_preview;
 #[cfg(target_os = "macos")]
@@ -940,6 +942,11 @@ pub fn run() {
             debug_inspector::debug_inspector_session_identity,
             provider_sessions::provider_cloud_save,
             provider_sessions::provider_cloud_list,
+            learn::learn_list,
+            learn::learn_put,
+            learn::learn_delete,
+            learn::learn_folder,
+            learn::learn_jobs,
             notes::notes_list,
             notes::notes_get,
             notes::notes_upsert,

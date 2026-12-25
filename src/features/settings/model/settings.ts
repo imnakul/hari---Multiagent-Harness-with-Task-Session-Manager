@@ -314,6 +314,12 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     keywords: "notebook markdown rail scratchpad",
   },
   {
+    id: "learn",
+    section: "general",
+    label: "Learn",
+    keywords: "practice flashcards interview questions design product terminology terms feedback training",
+  },
+  {
     id: "activity-tracker",
     section: "general",
     label: "Activity tracker",
@@ -1502,6 +1508,33 @@ export function subscribeNotesEnabled(onStoreChange: () => void) {
   window.addEventListener(NOTES_ENABLED_CHANGE_EVENT, onStoreChange);
   return () =>
     window.removeEventListener(NOTES_ENABLED_CHANGE_EVENT, onStoreChange);
+}
+
+const LEARN_ENABLED_KEY = "monocode.learnEnabled";
+
+/** Fork (L-565): Learn is off until someone turns it on. */
+export const LEARN_ENABLED_DEFAULT = false;
+
+/** Fired on `window` when the Learn setting flips. */
+export const LEARN_ENABLED_CHANGE_EVENT = "monocode:learn-enabled-change";
+
+export function loadLearnEnabled(): boolean {
+  return readFlag(LEARN_ENABLED_KEY) ?? LEARN_ENABLED_DEFAULT;
+}
+
+export function saveLearnEnabled(value: boolean): void {
+  writeFlag(LEARN_ENABLED_KEY, value);
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent<boolean>(LEARN_ENABLED_CHANGE_EVENT, { detail: value }),
+  );
+}
+
+export function subscribeLearnEnabled(onStoreChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(LEARN_ENABLED_CHANGE_EVENT, onStoreChange);
+  return () =>
+    window.removeEventListener(LEARN_ENABLED_CHANGE_EVENT, onStoreChange);
 }
 
 const MONOS_ENABLED_KEY = "monocode.monosEnabled";
