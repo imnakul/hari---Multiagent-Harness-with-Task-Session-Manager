@@ -8,7 +8,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: 188 starter questions, up from 102: Design 37, Product 36, and 14 to 18 words in each of the seven Terminology topics, each with a checklist and 2–3 examples. Unanswered questions and new flashcards come in random order, new each time Hari starts and steady until then. The weekly exercise still comes first when due, and answered questions come last, lowest score first. Going back to an answered question makes Next a new one. Weak topics no longer come first; they still show in History and steer "Make more".
 - Files: [starter/](src/features/learn/model/starter/), [schedule.ts](src/features/learn/model/schedule.ts), [stats.ts](src/features/learn/model/stats.ts), [InteractivePane.tsx](src/features/learn/ui/InteractivePane.tsx), [Practice.tsx](mobile/src/features/learn/Practice.tsx), [learnModel.test.ts](src/features/learn/model/learnModel.test.ts), [shared/](mobile/src/features/learn/shared/)
 - Verified: tsc (both) and phone lint pass. Desktop vitest 9073 passed, phone vitest 524 passed. The vite build and the Android bundle pass. All 120 source links open. Not tried on a phone.
-- Commit: uncommitted
+- Commit: 1e111e5a, released as 0.16.1-local9
 
 ## 2026-12-25 11:26 IST — Learn on the phone, synced with the computer; feedback buttons in one row (L-565)
 - Type: feature
@@ -17,7 +17,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [app/learn/](mobile/src/app/learn/), [features/learn/](mobile/src/features/learn/) (`shared/` is a copy of [model/](src/features/learn/model/), kept equal by [learnShared.test.ts](tests/mobile/learnShared.test.ts)), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx), [_layout.tsx](mobile/src/app/_layout.tsx), [learn.rs](src-tauri/src/learn.rs), [mobile_access.rs](src-tauri/src/mobile_access.rs), [useMobileWorkspace.ts](src/features/mobile/hooks/useMobileWorkspace.ts), [learn/](src/features/learn/)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-25
 - Verified: tsc (both), phone lint, cargo fmt, the vite build and the Android bundle pass. Phone tests pass. Desktop vitest: 9070 passed; `iconCatalog.test.ts` timed out under load and passes alone. cargo test --lib: only the 2 known macOS-path `fs::tests` fail. Clippy's errors are in files this change does not touch. Not tried on a phone or with real AI replies.
-- Commit: uncommitted
+- Commit: 1e111e5a, released as 0.16.1-local9
 
 ## 2026-12-25 10:47 IST — Learn: account menu, examples in answers, clearer rewrite button (L-565)
 - Type: improvement
@@ -25,7 +25,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - What: an account menu beside the model, shown for Claude and Codex even with one account; Claude's says "Interactive", and a row opens Settings → Providers to add another. All 102 starter answers have 2–3 examples, and "Make more" asks for them too. "Improve my answer" is now "Rewrite for a new score", with a line saying what happens.
 - Files: [AccountChoice.tsx](src/features/learn/ui/AccountChoice.tsx), [AgentChoice.tsx](src/features/learn/ui/AgentChoice.tsx), [AnswerBlock.tsx](src/features/learn/ui/AnswerBlock.tsx), [InteractivePane.tsx](src/features/learn/ui/InteractivePane.tsx), [examples.ts](src/features/learn/model/starter/examples.ts), [bank.ts](src/features/learn/model/bank.ts), [prompts.ts](src/features/learn/model/prompts.ts), [replies.ts](src/features/learn/model/replies.ts), [records.ts](src/features/learn/model/records.ts), [types.ts](src/features/learn/model/types.ts)
 - Verified: tsc and the vite build pass. Full desktop vitest: 9065 passed; `iconCatalog.test.ts` timed out under load and passes alone. Desktop check left to the user.
-- Commit: uncommitted
+- Commit: 1e111e5a, released as 0.16.1-local9
 
 ## 2026-12-25 04:20 IST — Learn: practise design, product and technical words (L-565)
 - Type: feature
@@ -34,7 +34,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [learn/](src/features/learn/), [learnHelper.ts](src/integrations/harness/core/learnHelper.ts), [learn.rs](src-tauri/src/learn.rs), [session_store.rs](src-tauri/src/session_store.rs), [lib.rs](src-tauri/src/lib.rs), [settings.ts](src/features/settings/model/settings.ts), [SettingsView.tsx](src/features/settings/ui/SettingsView.tsx), [appViewTabs.ts](src/features/workspace/model/appViewTabs.ts), [SegmentedSwitch.tsx](src/shared/ui/SegmentedSwitch.tsx), [App.tsx](src/app/App.tsx), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [ProjectRail.tsx](src/app/shell/ProjectRail.tsx), [TitleBar.tsx](src/app/shell/TitleBar.tsx). Spec: [hari-learn-plan.md](docs/specs/hari-learn-plan.md)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-25
 - Verified: tsc, cargo fmt and the vite build pass. Desktop vitest: 8 files failed while two full runs were going at once and pass when run alone. cargo test --lib 1131 passed, 2 failed (the known macOS-path `fs::tests`). Clippy reports 18 errors, all in files this change does not touch. AI replies were not tried against real accounts. Desktop check left to the user.
-- Commit: uncommitted
+- Commit: 1e111e5a, released as 0.16.1-local9
 
 ## 2026-12-24 16:35 IST — Frosted phone and ClickUp panels beside chats; composer suggestion no longer moves your word (L-564, L-528)
 - Type: improvement, bug fix
