@@ -127,7 +127,7 @@ export function PinnedStrip({
     <div
       ref={frame}
       data-pinned-strip=""
-      className="pointer-events-none absolute inset-x-3 top-2 z-20 flex justify-center"
+      className="chat-centre pointer-events-none absolute inset-x-3 top-2 z-20 flex justify-center"
     >
       <div
         className="pointer-events-auto relative isolate w-full max-w-[640px] rounded-xl border border-content/10 shadow-lg"

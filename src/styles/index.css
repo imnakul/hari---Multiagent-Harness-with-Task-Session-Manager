@@ -5005,7 +5005,17 @@ html.theme-light .btw-burst {
   translate: var(--chat-centre-shift, 0px) 0;
   transition: translate 160ms ease-out;
 }
+/* The prompt marks stand just right of the centred column (half of max-w-4xl,
+   plus 2.5rem for the marks), never past their usual place at the pane's edge.
+   Without the experiment the huge fallback keeps them at that edge. */
+.prompt-outline-rail {
+  translate: calc(
+      1rem - max(1rem, 50cqw - 30.5rem - var(--chat-centre-shift, 1000rem))
+    ) -50%;
+  transition: translate 160ms ease-out;
+}
 @media (prefers-reduced-motion: reduce) {
+  .prompt-outline-rail,
   .chat-centre {
     transition: none;
   }

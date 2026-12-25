@@ -41,6 +41,24 @@ describe("ChangeRow", () => {
     deletions: 15,
   };
 
+  it("shows the added and removed lines, and nothing for a file without any", () => {
+    const row = (file: GitChangedFile): string =>
+      renderToStaticMarkup(
+        createElement(ChangeRow, {
+          file,
+          active: false,
+          busy: false,
+          kind: "unstaged",
+          onOpenFile: vi.fn(),
+          onAction: vi.fn(),
+        }),
+      );
+    const markup = row({ ...deletedFile, additions: 7 });
+    expect(markup).toContain(">+7<");
+    expect(markup).toContain(">−42<");
+    expect(row({ ...deletedFile, deletions: 0 })).not.toContain("text-diff-add-fg");
+  });
+
   it("calls onOpenFile with { kind, status } when primary button is clicked", () => {
     const onOpenFile = vi.fn();
     const onAction = vi.fn();

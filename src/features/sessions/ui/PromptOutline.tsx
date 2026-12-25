@@ -294,7 +294,7 @@ export function PromptOutline({
         onMouseLeave={leaveRail}
         onBlur={blurRail}
         onKeyDown={onKeyDown}
-        className="pointer-events-auto absolute top-1/2 right-4 flex -translate-y-1/2 flex-col items-end @max-[58rem]:hidden"
+        className="prompt-outline-rail pointer-events-auto absolute top-1/2 right-4 flex flex-col items-end @max-[58rem]:hidden"
       >
         {bars.map((prompt, index) => {
           const lift = barLift(index, hoverIndex);

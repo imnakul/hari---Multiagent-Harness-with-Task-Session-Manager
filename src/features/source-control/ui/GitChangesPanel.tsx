@@ -83,6 +83,7 @@ import { PrDetailsDialog } from "./PrDetailsDialog";
 import { invalidateWatchedFiles } from "../../files/model/fileWatch";
 import { MOD } from "../../../platform/tauri/platform";
 import { applyProjectDiffStats } from "../hooks/useProjectDiffStats";
+import { DiffStat } from "../../sessions/ui/DiffStat";
 import { useLockOverscroll } from "../../../shared/hooks/useLockOverscroll";
 import { isRemoteProjectPath } from "../../projects/model/recents";
 
@@ -1598,6 +1599,7 @@ export function ChangeRow({
   const name = basename(file.relative);
   const tree = depth !== undefined;
   const dir = tree ? "" : dirname(file.relative);
+  const hasStat = file.additions > 0 || file.deletions > 0;
   return (
     <li>
       <div
@@ -1628,9 +1630,11 @@ export function ChangeRow({
           <span
             className={`min-w-0 flex-1 truncate ${
               active
-                ? kind === "unstaged"
-                  ? "pr-12"
-                  : "pr-6"
+                ? hasStat
+                  ? "pr-1"
+                  : kind === "unstaged"
+                    ? "pr-12"
+                    : "pr-6"
                 : kind === "unstaged"
                   ? "pr-1 group-hover:pr-12 group-focus-within:pr-12"
                   : "pr-1 group-hover:pr-6 group-focus-within:pr-6"
@@ -1641,6 +1645,19 @@ export function ChangeRow({
               <span className="ml-1.5 text-[11px] text-content/40">{dir}</span>
             ) : null}
           </span>
+          {/* The row's buttons take this spot on hover; the open file shows both. */}
+          <DiffStat
+            additions={file.additions}
+            deletions={file.deletions}
+            compact
+            className={
+              active
+                ? kind === "unstaged"
+                  ? "mr-10"
+                  : "mr-5"
+                : "group-hover:hidden group-focus-within:hidden"
+            }
+          />
           <span
             className={`w-3.5 shrink-0 text-right font-mono text-[11px] font-semibold ${statusColor(
               file.status,

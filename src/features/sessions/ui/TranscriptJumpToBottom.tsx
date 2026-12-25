@@ -36,7 +36,7 @@ export function TranscriptJumpToBottom({
   );
   if (!visible) return null;
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-2 z-30 flex justify-center">
+    <div className="chat-centre pointer-events-none absolute inset-x-0 bottom-2 z-30 flex justify-center">
       <button
         type="button"
         title="Jump to latest"
