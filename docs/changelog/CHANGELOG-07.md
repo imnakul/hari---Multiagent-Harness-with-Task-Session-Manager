@@ -2,6 +2,14 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-25 12:57 IST — Release build works again (local9 and local10 were never published)
+- Type: bug fix
+- Why: Learn uses `at` and `replaceAll`, which the ES2020 type library in `tsconfig.json` lacks. Extra packages on the development computer hid it, so only the release server failed.
+- What: the type library is ES2022. Nothing changes in the app. local11 carries everything meant for local9 and local10.
+- Files: [tsconfig.json](tsconfig.json)
+- Verified: a clean clone with `npm ci` failed with the same two errors, and `npm run build` passes there with the fix.
+- Commit: not committed yet
+
 ## 2026-12-25 12:42 IST — Centre chat also moves the pinned strip, prompt marks and jump button (L-518)
 - Type: bug fix
 - Why: with "Centre chat in the window" on, these three stayed centred on, or at the edge of, the pane while the chat moved.
