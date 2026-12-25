@@ -134,6 +134,14 @@ export function buildTalkPrompt(input: {
   ]);
 }
 
+const PICTURE_GUIDE = `Each term is shown as a card with a picture the app draws. Pick the one kind that shows the idea best, or leave "picture" out if none does. Prefer terms that can be shown.
+- Wrong beside right, as mini screens: {"kind":"screens","panels":[{"label":"What's wrong","good":false,"rows":["title:Cart","text*2","same:Submit|Continue"]},{"label":"Why this works","good":true,"rows":["title:Cart","text*2","button:Pay"]}]}
+- A screen that changes: {"kind":"states","steps":[{"text":"What happens now","rows":["…"]}]}, 2 to 5 steps.
+- Boxes with messages between them: {"kind":"flow","nodes":["App","Server"],"steps":[{"from":0,"to":1,"text":"What is sent","bad":false}]}, 2 to 4 nodes, up to 6 steps.
+- A speed curve: {"kind":"curve","curves":[{"label":"…","good":true,"ease":"out"}]}. ease is linear, in, out, inOut or back.
+- Numbers: {"kind":"bars","unit":"%","bars":[{"label":"A","value":4,"lead":true}]} or {"kind":"funnel","steps":[{"label":"Visited","value":1000}]}
+"rows" are up to 7 parts from the top: title:, big:, line:, note:, text*2 (grey lines), button:, ghost:, link:, pair:No|Yes, input:, wrong: (a field with an error), bad:, good:, card:, image, boxes*3, list*3. Keep their words under 18 characters.`;
+
 export function buildMakeMorePrompt(input: {
   track: LearnTrack;
   count: number;
@@ -148,7 +156,7 @@ export function buildMakeMorePrompt(input: {
       : '"design", "motion", "product" or "ai"';
   const shape =
     input.track === "terminology"
-      ? `{"questions":[{"topic":"frontend","prompt":"“What a person would say in plain words.” What is the term, and what would you ask for?","say":"What a person would say in plain words.","term":"The term","ask":"“How to ask for it, with a number.”","answer":"2-4 sentences in Markdown","examples":["…","…"],"checklist":["…"]}]}`
+      ? `{"questions":[{"topic":"frontend","prompt":"“What a person would say in plain words.” What is the term, and what would you ask for?","say":"What a person would say in plain words.","term":"The term","ask":"“How to ask for it, with a number.”","answer":"2-4 sentences in Markdown","examples":["…","…"],"checklist":["…"],"rule":"The term in one line, under 90 characters.","picture":{…}}]}`
       : `{"questions":[{"topic":"design","prompt":"…","answer":"Markdown, under 130 words","examples":["…","…"],"checklist":["…"]}]}`;
   return join([
     TEACHER,
@@ -156,6 +164,7 @@ export function buildMakeMorePrompt(input: {
     `Write ${input.count} new practice questions for the ${TRACK_LABEL[input.track]} tab.`,
     input.instructions.trim() || DEFAULT_MAKE_MORE,
     `Give each question 2 or 3 "examples", 1-2 sentences each: a concrete screen or moment, a before and after, or how to say it in an interview. Name a real product only when you are sure it is true.`,
+    input.track === "terminology" ? PICTURE_GUIDE : "",
     `If you aren't sure of a number, leave it out. The app marks these questions as "Unverified".`,
     input.weak.length ? `Weak topics right now: ${input.weak.join(", ")}.` : "",
     `Already in the app; don't repeat these or ask the same thing in other words:\n${block(

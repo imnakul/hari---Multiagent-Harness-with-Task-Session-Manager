@@ -110,3 +110,19 @@ export function saveDraft(questionId: string, text: string): void {
   else delete drafts[questionId];
   writeObject(DRAFTS_KEY, drafts);
 }
+
+const TERM_PLACE_KEY = "monocode.learn.termPlace";
+
+/** The Terminology card last read, per topic, so the feed opens there after a restart. */
+export function loadTermPlace(topic: string): string | undefined {
+  const id = readObject(TERM_PLACE_KEY)[topic];
+  return typeof id === "string" ? id : undefined;
+}
+
+export function saveTermPlace(topic: string, id: string): void {
+  try {
+    localStorage.setItem(TERM_PLACE_KEY, JSON.stringify({ ...readObject(TERM_PLACE_KEY), [topic]: id }));
+  } catch {
+    // Without storage the feed just starts at a new card.
+  }
+}

@@ -211,6 +211,7 @@ export function TileSlider({
   format = (shown) => `${shown}%`,
   hint,
   disabled,
+  everyMs = SLIDER_SEND_MS,
   onChange,
 }: {
   icon: IconName;
@@ -222,6 +223,8 @@ export function TileSlider({
   format?: (value: number) => string;
   hint?: string;
   disabled?: boolean;
+  /** At most one `onChange` per this many milliseconds during a drag. */
+  everyMs?: number;
   onChange: (value: number, final: boolean) => void;
 }) {
   const styles = useStyles();
@@ -268,10 +271,10 @@ export function TileSlider({
       sentAt.current = Date.now();
       latest.current(next, false);
     };
-    const wait = SLIDER_SEND_MS - (Date.now() - sentAt.current);
+    const wait = everyMs - (Date.now() - sentAt.current);
     if (wait <= 0) send();
     else trailing.current = setTimeout(send, wait);
-  }, []);
+  }, [everyMs]);
   const commit = useCallback((next: number) => {
     clearTimeout(trailing.current);
     dragging.current = false;

@@ -38,13 +38,15 @@ export function MakeMore({ track }: { track: LearnTrack }): ReactNode {
     const before = getLearnState().tables.question.size;
     await makeMore(track, agent);
     const added = getLearnState().tables.question.size - before;
-    if (added > 0) notify({ text: `${added} new ${added === 1 ? "question" : "questions"} in ${TRACK_LABEL[track]}` });
+    if (added > 0) notify({ text: `${added} new ${added === 1 ? noun.slice(0, -1) : noun} in ${TRACK_LABEL[track]}` });
   };
+
+  const noun = track === "terminology" ? "cards" : "questions";
 
   if (isRunning(jobs, key)) {
     return (
       <div role="status" className="flex items-center gap-2 text-[12px]">
-        <Shimmer>Writing questions…</Shimmer>
+        <Shimmer>{`Writing ${noun}…`}</Shimmer>
         <SecondaryButton onClick={() => stopLearnJob(key)}>Stop</SecondaryButton>
       </div>
     );
@@ -61,7 +63,7 @@ export function MakeMore({ track }: { track: LearnTrack }): ReactNode {
         }}
       >
         <Plus aria-hidden className="size-3.5" strokeWidth={1.75} />
-        {job?.state === "failed" ? "Couldn't make questions" : "Make more"}
+        {job?.state === "failed" ? `Couldn't make ${noun}` : "Make more"}
       </SecondaryButton>
       {open ? (
         <Popover
@@ -70,7 +72,7 @@ export function MakeMore({ track }: { track: LearnTrack }): ReactNode {
           align="end"
           width={400}
           role="dialog"
-          aria-label="Make more questions"
+          aria-label={`Make more ${noun}`}
           onDismiss={(reason) => {
             setOpen(false);
             if (reason === "escape") trigger.current?.focus();
@@ -86,7 +88,7 @@ export function MakeMore({ track }: { track: LearnTrack }): ReactNode {
               </div>
             ) : null}
             <label className="flex flex-col gap-1.5 text-[12px] text-content/70">
-              How to write the questions
+              How to write the {noun}
               <textarea
                 value={text}
                 rows={9}
@@ -95,7 +97,7 @@ export function MakeMore({ track }: { track: LearnTrack }): ReactNode {
               />
             </label>
             <p className="text-[11px] leading-relaxed text-content/45">
-              Makes about {MAKE_MORE_COUNT} questions for {TRACK_LABEL[track]}, leaning on your weak topics. They are
+              Makes about {MAKE_MORE_COUNT} {noun} for {TRACK_LABEL[track]}, leaning on your weak topics. They are
               marked Unverified.
             </p>
             <div className="flex items-center justify-between gap-2">
@@ -106,7 +108,7 @@ export function MakeMore({ track }: { track: LearnTrack }): ReactNode {
                 Reset instructions
               </SecondaryButton>
               <PrimaryButton disabled={saving} onClick={() => void start()}>
-                Make questions
+                Make {noun}
               </PrimaryButton>
             </div>
           </div>

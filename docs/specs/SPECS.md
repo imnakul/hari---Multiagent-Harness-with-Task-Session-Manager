@@ -46,6 +46,8 @@ Small tasks have no spec (see the tier table in `docs/WORKING-AGREEMENT.md`).
 
 | Created (IST) | Spec | Notes |
 |---|---|---|
+| 2026-12-26 05:05 | [Review — Learn: Terminology as picture cards (L-570)](learn-picture-cards.md) | Extends L-565. Built and tested on desktop and phone; the try-out in the spec is left. |
+| 2026-12-26 04:20 | [Review — Monos: notes for tasks, a chosen effort, and Interactive chats (L-567 to L-569)](mono-task-notes-effort-mode.md) | L-567 to L-569. Built and tested; the desktop checks in the spec are left. |
 | 2026-12-15 13:00 | [Review — Skills page: types, icons, full sync, install by command (L-520 to L-523)](skills-types-sync-install-plan.md) | Complex spec: sync reaches every provider MonoCode runs (Claude accounts, OpenCode, Antigravity; Codex stays on `~/.agents/skills`), ten skill types and per-skill icons filled in by the AI helper model, a Sync button that syncs plus categorises, installing a skill by command via `npx skills add`, and a one-row-per-skill list that expands in place. |
 | 2026-12-02 13:07 | [Review — Aside link: one conversation, visible steps, lighter prompts (L-449)](aside-link-sync-plan.md) | Steps as list lines in the reply; MonoCode sends go through `aside session resume` with Open Aside / Retry; page note only on change, guide once; chat-ID lookup; Aside attachments as real attachments. Desktop checks pending. |
 | 2026-12-01 09:40 | [Review — Antigravity over `agy acp` (L-431)](antigravity-acp-cli-plan.md) | Shown as "Antigravity" (id unchanged). Replaces stream-json: approvals, questions, Plan, modes, cancel, images, real tool rows, context meter; helpers unchanged in shape. Desktop checks pending. |

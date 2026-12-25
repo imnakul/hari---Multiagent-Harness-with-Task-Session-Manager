@@ -15,7 +15,7 @@ const TERM_PARTS = [
   ["ask", "What to ask for"],
 ] as const;
 
-function Trust({ question }: { question: LearnQuestion }) {
+export function Trust({ question }: { question: LearnQuestion }) {
   const styles = useStyles();
   const trust = trustLabel(question);
   const { source } = question;
@@ -39,6 +39,27 @@ function Trust({ question }: { question: LearnQuestion }) {
   );
 }
 
+/** Saves a term with its wording and examples. */
+export function SaveTerm({ question }: { question: LearnQuestion }) {
+  const { term, examples = [] } = question;
+  if (!term) return null;
+  return (
+    <SaveButton
+      item={{
+        id: `term-${question.id}`,
+        kind: "term",
+        title: term.term,
+        body: [
+          `**What you'd say:** ${term.say}`,
+          `**What to ask for:** ${term.ask}`,
+          ...(examples.length ? [`**Examples:**\n\n${examples.map((example) => `- ${example}`).join("\n")}`] : []),
+        ].join("\n\n"),
+        questionId: question.id,
+      }}
+    />
+  );
+}
+
 /** Fork (Hari, L-565): the model answer, what a full one covers, and where it comes from. */
 export function AnswerBlock({ question }: { question: LearnQuestion }) {
   const styles = useStyles();
@@ -59,19 +80,7 @@ export function AnswerBlock({ question }: { question: LearnQuestion }) {
               </View>
             ))}
           </View>
-          <SaveButton
-            item={{
-              id: `term-${question.id}`,
-              kind: "term",
-              title: term.term,
-              body: [
-                `**What you'd say:** ${term.say}`,
-                `**What to ask for:** ${term.ask}`,
-                ...(exampleList ? [`**Examples:**\n\n${exampleList}`] : []),
-              ].join("\n\n"),
-              questionId: question.id,
-            }}
-          />
+          <SaveTerm question={question} />
         </View>
       ) : null}
       <Markdown text={question.answer} />

@@ -52,7 +52,9 @@ const feedback = {
 
 function button(name: string): HTMLButtonElement {
   const found = [...host.querySelectorAll("button")].find(
-    (entry) => entry.getAttribute("aria-label") === name || entry.textContent?.trim().startsWith(name),
+    (entry) =>
+      entry.getAttribute("aria-label") === name ||
+      (name.endsWith(": ") && entry.getAttribute("aria-label")?.startsWith(name)) || entry.textContent?.trim().startsWith(name),
   );
   if (!found) throw new Error(`No button "${name}" in: ${host.textContent}`);
   return found;
@@ -77,7 +79,17 @@ async function open(...rows: LearnWrite[]): Promise<void> {
   disk.rows = rows;
   await act(async () => root.render(createElement(LearnView, { onClose, onToggleSidebar: vi.fn() })));
   await click("Design");
-  await click("Interactive");
+  await choose("Way to learn", "Interactive");
+}
+async function choose(label: string, option: string): Promise<void> {
+  await click(`${label}: `);
+  await act(async () => {
+    const found = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (entry) => entry.textContent?.trim() === option,
+    );
+    if (!found) throw new Error(`No option "${option}"`);
+    found.click();
+  });
 }
 
 beforeEach(() => {
@@ -160,7 +172,7 @@ describe("Learn page", () => {
 
   it("holds the answer back until it is revealed, then schedules the card", async () => {
     await open();
-    await click("Read");
+    await choose("Way to learn", "Read");
     const first = heading();
     expect(host.querySelector('[aria-label="Model answer"]')).toBeNull();
     await press("2");

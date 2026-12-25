@@ -1,3 +1,4 @@
+import { parsePicture } from "./cards/pictures";
 import { extractJsonObject } from "../../../shared/lib/jsonText";
 import {
   LEARN_TOPICS,
@@ -93,6 +94,13 @@ function topicOf(value: unknown, track: LearnTrack): LearnTopic {
   return track === "product" ? "product" : "design";
 }
 
+/** The rule and picture for a new term. A picture that can't be drawn is left out. */
+function cardFrom(item: Record<string, unknown>): Pick<LearnQuestion, "card"> {
+  const rule = text(item.rule, 140);
+  const picture = parsePicture(item.picture);
+  return rule ? { card: { rule, ...(picture ? { picture } : {}) } } : {};
+}
+
 /** New questions from a reply, without repeats of `existing`. */
 export function parseQuestionsReply(
   raw: string,
@@ -123,7 +131,7 @@ export function parseQuestionsReply(
       answer,
       checklist: textList(item.checklist, 6, 300),
       ...(examples.length ? { examples } : {}),
-      ...(term.say && term.term && term.ask ? { term } : {}),
+      ...(term.say && term.term && term.ask ? { term, ...cardFrom(item) } : {}),
       origin: "generated",
       createdAt: input.now,
     });

@@ -15,7 +15,7 @@ export type LearnPage = {
   save: (...changes: LearnWrite[]) => Promise<boolean>;
   /** Deletes at once. With a label, says so and offers Undo. */
   remove: (record: LearnWrite, label?: string) => void;
-  /** Opens a question in Interactive, from any panel. */
+  /** Opens a question in Interactive, or a term's card, from any panel. */
   openQuestion: (id: string) => void;
 };
 

@@ -47,6 +47,8 @@ export type LearnQuestion = {
   /** Terminology: "What you'd say | The term | What to ask for". */
   term?: { say: string; term: string; ask: string };
   source?: LearnSource;
+  /** The one-line rule and picture an AI made for its own term (L-570). Read it with `termCard`. */
+  card?: { rule?: unknown; picture?: unknown };
   origin: "starter" | "generated";
   createdAt?: number;
 };

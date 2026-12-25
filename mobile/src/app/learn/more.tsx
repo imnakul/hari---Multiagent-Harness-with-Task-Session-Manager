@@ -26,6 +26,8 @@ export default function LearnMoreScreen() {
   const key = makeMoreJob(track);
   const job = useLearnJobs().get(key);
 
+  const noun = track === "terminology" ? "cards" : "questions";
+
   const start = () => {
     const instructions = text.trim();
     if (!instructions || instructions === DEFAULT_MAKE_MORE) {
@@ -46,21 +48,21 @@ export default function LearnMoreScreen() {
           <Segments label="Subject" value={track} options={TRACKS} onChange={setTrack} />
         </View>
         <View style={styles.field}>
-          <Label>How to write the questions</Label>
+          <Label>{`How to write the ${noun}`}</Label>
           <Field
             value={text}
             onChangeText={setText}
             multiline
             minHeight={200}
-            accessibilityLabel="How to write the questions"
+            accessibilityLabel={`How to write the ${noun}`}
           />
         </View>
         <Text style={styles.note}>
-          Makes about {MAKE_MORE_COUNT} questions for {TRACK_LABEL[track]}, leaning on your weak topics. They are
+          Makes about {MAKE_MORE_COUNT} {noun} for {TRACK_LABEL[track]}, leaning on your weak topics. They are
           marked Unverified.
         </Text>
         {job?.state === "running" ? (
-          <ActionRow left={<Shimmer style={styles.note}>Writing questions…</Shimmer>}>
+          <ActionRow left={<Shimmer style={styles.note}>{`Writing ${noun}…`}</Shimmer>}>
             <Chip label="Stop" onPress={() => stopLearnJob(key)} />
           </ActionRow>
         ) : (
@@ -77,7 +79,7 @@ export default function LearnMoreScreen() {
                 )
               }
             >
-              <PrimaryButton label={job ? "Try again" : "Make questions"} onPress={start} />
+              <PrimaryButton label={job ? "Try again" : `Make ${noun}`} onPress={start} />
             </ActionRow>
           </>
         )}

@@ -85,7 +85,7 @@ export function rememberQuestion(place: string, id: string): void {
   setLearnView({ questions: { ...getLearnView().questions, [place]: id } });
 }
 
-/** Shows a question in Interactive. False when it no longer exists. */
+/** Shows a question in Interactive, or a term's card. False when it no longer exists. */
 export function openQuestion(id: string): boolean {
   const bank = questionBank([...getLearnState().tables.question.values()]);
   const question = bank.find((candidate) => candidate.id === id);
@@ -93,7 +93,8 @@ export function openQuestion(id: string): boolean {
   const { topics, questions, opened } = getLearnView();
   setLearnView({
     track: question.track,
-    mode: "interactive",
+    // Terminology has no modes: it opens at the term's card.
+    ...(question.track === "terminology" ? {} : { mode: "interactive" }),
     topics: { ...topics, [question.track]: "all" },
     questions: { ...questions, [placeKey(question.track, "all")]: id },
     opened: opened + 1,

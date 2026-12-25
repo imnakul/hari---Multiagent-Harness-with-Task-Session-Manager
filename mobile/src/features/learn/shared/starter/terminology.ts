@@ -233,6 +233,18 @@ export const TERMINOLOGY_QUESTIONS: LearnQuestion[] = [
     source: { label: "W3C: focus visible", url: "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html" },
   }),
   term({
+    id: "nested-radius",
+    topic: "design",
+    say: "The rounded card inside the rounded box looks off at the corners.",
+    term: "Nested corner radius",
+    ask: "“Make the corners concentric: outer radius 40, padding 24, so the inner radius is 16.”",
+    answer: "When one rounded shape sits inside another, both corners should share one centre. Take the outer radius and subtract the gap between them. Use the same radius for both and the gap gets thicker at the corner.",
+    examples: [
+      "A button with 8 px of space around it, in a card with a 20 px radius, wants a radius of 12.",
+      "If the gap is bigger than the outer radius, the sum goes below zero. Then pick any small radius; the eye no longer links the two corners.",
+    ],
+  }),
+  term({
     id: "fitts",
     topic: "design",
     say: "Big, close buttons are quicker to hit than small, far ones.",

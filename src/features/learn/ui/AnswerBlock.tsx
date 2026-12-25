@@ -13,7 +13,7 @@ const TERM_COLUMNS = [
   ["ask", "What to ask for"],
 ] as const;
 
-function Trust({ question }: { question: LearnQuestion }): ReactNode {
+export function Trust({ question }: { question: LearnQuestion }): ReactNode {
   const { notify } = useLearnPage();
   const trust = trustLabel(question);
   const source = question.source;
@@ -46,6 +46,27 @@ function Trust({ question }: { question: LearnQuestion }): ReactNode {
   );
 }
 
+/** Saves a term with its wording and examples. */
+export function SaveTerm({ question }: { question: LearnQuestion }): ReactNode {
+  const { term, examples = [] } = question;
+  if (!term) return null;
+  return (
+    <SaveButton
+      item={{
+        id: `term-${question.id}`,
+        kind: "term",
+        title: term.term,
+        body: [
+          `**What you'd say:** ${term.say}`,
+          `**What to ask for:** ${term.ask}`,
+          ...(examples.length ? [`**Examples:**\n\n${examples.map((example) => `- ${example}`).join("\n")}`] : []),
+        ].join("\n\n"),
+        questionId: question.id,
+      }}
+    />
+  );
+}
+
 /** The model answer: term, explanation, what a full answer covers, and where it comes from. */
 export function AnswerBlock({ question }: { question: LearnQuestion }): ReactNode {
   const { term, examples = [] } = question;
@@ -71,19 +92,7 @@ export function AnswerBlock({ question }: { question: LearnQuestion }): ReactNod
               </div>
             ))}
           </dl>
-          <SaveButton
-            item={{
-              id: `term-${question.id}`,
-              kind: "term",
-              title: term.term,
-              body: [
-                `**What you'd say:** ${term.say}`,
-                `**What to ask for:** ${term.ask}`,
-                ...(exampleList ? [`**Examples:**\n\n${exampleList}`] : []),
-              ].join("\n\n"),
-              questionId: question.id,
-            }}
-          />
+          <SaveTerm question={question} />
         </div>
       ) : null}
       <AgentMarkdown text={question.answer} className="text-[13px] leading-relaxed" />

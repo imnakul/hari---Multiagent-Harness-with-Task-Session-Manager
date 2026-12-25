@@ -4,11 +4,13 @@ import { WindowControls } from "../../../app/shell/WindowControls";
 import { IS_MAC } from "../../../platform/tauri/platform";
 import { useLockOverscroll } from "../../../shared/hooks/useLockOverscroll";
 import { BookOpen } from "../../../shared/ui/icons";
+import { SearchableSelect } from "../../../shared/ui/SearchableSelect";
 import { SecondaryButton } from "../../../shared/ui/SecondaryButton";
 import { SegmentedSwitch, type SegmentedOption } from "../../../shared/ui/SegmentedSwitch";
 import { questionBank, questionsFor } from "../model/bank";
 import { loadLearn, removeLearn, saveLearn, useLearnState } from "../model/learnStore";
-import { loadLearnAgent, saveLearnAgent, type LearnAgent } from "../model/prefs";
+import { inFeed } from "../model/cards";
+import { loadLearnAgent, loadTermPlace, saveLearnAgent, saveTermPlace, type LearnAgent } from "../model/prefs";
 import { startLearnSync } from "../model/learnSync";
 import { waitingAttempts } from "../model/stats";
 import {
@@ -28,9 +30,10 @@ import { InteractivePane } from "./InteractivePane";
 import { LearnCloudButton } from "./LearnCloud";
 import { isTyping, LearnPageContext, useLearnPage, type LearnNotice, type LearnPage } from "./learnPage";
 import { MakeMore } from "./MakeMore";
-import { EmptyState, FilterChips } from "./parts";
+import { EmptyState } from "./parts";
 import { ReadPane } from "./ReadPane";
 import { SavedPanel } from "./SavedPanel";
+import { TermFeed } from "./TermFeed";
 import { WaitingPanel } from "./WaitingPanel";
 
 const NOTICE_MS = 6_000;
@@ -42,9 +45,9 @@ const TRACK_OPTIONS: SegmentedOption<Section>[] = LEARN_TRACKS.map((id) => ({
   id,
   label: TRACK_LABEL[id],
 }));
-const MODE_OPTIONS: SegmentedOption<LearnMode>[] = [
-  { id: "interactive", label: "Interactive" },
-  { id: "read", label: "Read" },
+const MODE_OPTIONS: { value: LearnMode; label: string }[] = [
+  { value: "interactive", label: "Interactive" },
+  { value: "read", label: "Read" },
 ];
 
 /** Where the person was, so coming back to Learn opens the same place. */
@@ -63,42 +66,56 @@ function Practice({ track }: { track: LearnTrack }): ReactNode {
   const { bank } = useLearnPage();
   const [mode, setMode] = useState(remembered.mode);
   const [topic, setTopic] = useState(remembered.topics[track] ?? "all");
-  const all = questionsFor(bank, track);
+  const pictures = track === "terminology";
+  const all = questionsFor(bank, track).filter((question) => !pictures || inFeed(question));
   const topics = LEARN_TOPICS.filter((id) => all.some((question) => question.topic === id));
   const filter = topic !== "all" && topics.includes(topic) ? topic : "all";
+  // The feed also gets terms without a picture, so any of them can be opened from History.
   const questions = questionsFor(bank, track, filter);
   const place = `${track}-${filter}`;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
-        <SegmentedSwitch
-          ariaLabel="Way to learn"
-          options={MODE_OPTIONS}
-          value={mode}
-          onChange={(next) => {
-            remembered.mode = next;
-            setMode(next);
-          }}
-        />
-        <div className="min-w-0 flex-1">
-          {topics.length > 1 ? (
-            <FilterChips<LearnTopic | "all">
-              ariaLabel="Topic"
-              value={filter}
-              onChange={(next) => {
-                remembered.topics[track] = next;
-                setTopic(next);
-              }}
-              options={[
-                { id: "all", label: "All" },
-                ...topics.map((id) => ({ id, label: TOPIC_LABEL[id] })),
-              ]}
-            />
-          ) : null}
+        {pictures ? null : (
+          <SearchableSelect
+            label="Way to learn"
+            variant="pill"
+            searchable={false}
+            options={MODE_OPTIONS}
+            value={mode}
+            onChange={(value) => {
+              const next: LearnMode = value === "read" ? "read" : "interactive";
+              remembered.mode = next;
+              setMode(next);
+            }}
+          />
+        )}
+        {topics.length > 1 ? (
+          <SearchableSelect
+            label="Topic"
+            variant="pill"
+            searchable={false}
+            value={filter}
+            onChange={(value) => {
+              const next = topics.find((id) => id === value) ?? "all";
+              remembered.topics[track] = next;
+              setTopic(next);
+            }}
+            options={[{ value: "all", label: "All topics" }, ...topics.map((id) => ({ value: id, label: TOPIC_LABEL[id] }))]}
+          />
+        ) : null}
+        <div className="ml-auto">
+          <MakeMore key={track} track={track} />
         </div>
-        <MakeMore key={track} track={track} />
       </div>
-      {mode === "read" ? (
+      {pictures ? (
+        <TermFeed
+          key={place}
+          questions={questions}
+          startId={loadTermPlace(filter)}
+          onCurrent={(id) => saveTermPlace(filter, id)}
+        />
+      ) : mode === "read" ? (
         <ReadPane key={place} questions={questions} />
       ) : (
         <InteractivePane
@@ -207,7 +224,9 @@ export function LearnView({
     (id: string): void => {
       const question = bank.find((entry) => entry.id === id);
       if (!question) return;
-      remembered.mode = "interactive";
+      // Terminology has no modes: it opens at the term's card.
+      if (question.track === "terminology") saveTermPlace("all", id);
+      else remembered.mode = "interactive";
       remembered.topics[question.track] = "all";
       remembered.questions[`${question.track}-all`] = id;
       setStartKey((key) => key + 1);
@@ -262,7 +281,7 @@ export function LearnView({
             <AgentChoice />
           </div>
         </div>
-        <div ref={lock} className="min-h-0 flex-1 overflow-y-auto overscroll-none">
+        <div ref={lock} data-learn-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-none">
           <div className="mx-auto w-full max-w-[760px] px-4 pb-20 pt-6 sm:px-6">
             {status === "error" ? (
               <EmptyState title="Couldn't open your learning data">
