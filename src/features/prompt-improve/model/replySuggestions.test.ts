@@ -11,7 +11,6 @@ import {
   turnWorkSummary,
   parseReplySuggestions,
   replyExcerpt,
-  replyQuestions,
 } from "./replySuggestions";
 
 const DISCUSS = `**Your calls**
@@ -39,47 +38,9 @@ function block(
   return { id: `${role}-${text.slice(0, 8)}`, role, text, ...extra };
 }
 
-describe("replyQuestions (L-544)", () => {
-  it("reads numbered questions with lettered options and the recommended one", () => {
-    const questions = replyQuestions(DISCUSS);
-    expect(questions).toHaveLength(2);
-    expect(questions[0]).toMatchObject({
-      number: "1",
-      text: "How long should warm helpers stay alive?",
-    });
-    expect(questions[0]!.options).toEqual([
-      {
-        letter: "A",
-        text: "Warm while a reply streams, stop after 10 min idle",
-        recommended: true,
-      },
-      {
-        letter: "B",
-        text: "Always on — instant even for your first message",
-        recommended: false,
-      },
-    ]);
-    expect(questions[1]!.options.map((option) => option.letter)).toEqual([
-      "A",
-      "B",
-    ]);
-  });
-
-  it("ignores numbered lists without options", () => {
-    expect(
-      replyQuestions("1. Read the file\n2. Fix the bug\n3. Run tests"),
-    ).toEqual([]);
-  });
-});
-
 describe("instantSuggestions (L-544)", () => {
-  it("offers the questions and 'Go with your picks', not the 1A 2A example", () => {
-    const items = instantSuggestions(DISCUSS);
-    expect(items.filter((item) => item.kind === "question")).toHaveLength(2);
-    const messages = items.flatMap((item) =>
-      item.kind === "message" ? [item.text] : [],
-    );
-    expect(messages).toEqual(["Go with your picks"]);
+  it("offers 'Go with your picks' but no options: those are clicked in the reply (L-573)", () => {
+    expect(instantSuggestions(DISCUSS).map((item) => item.text)).toEqual(["Go with your picks"]);
   });
 
   it("offers yes / not yet for a closing question, even before a sign-off", () => {
@@ -97,7 +58,7 @@ describe("instantSuggestions (L-544)", () => {
       'Reply with "ship it" when ready.\n\n**Next:** build it now | write a spec',
     );
     expect(
-      items.map((item) => (item.kind === "message" ? item.text : "")),
+      items.map((item) => item.text),
     ).toEqual(["Ship it", "Go ahead: build it now", "Go ahead: write a spec"]);
   });
 
@@ -336,16 +297,8 @@ describe("helper prompt and reply", () => {
 });
 
 describe("picks", () => {
-  it("puts option picks on one line and messages after it", () => {
-    let picks = addPick([], "1A");
-    picks = addPick(picks, "Also add a test");
-    picks = addPick(picks, "2B");
-    expect(composePicks(picks)).toBe("1A 2B\nAlso add a test");
-  });
-
-  it("replaces an earlier option for the same question", () => {
-    expect(addPick(["1A", "2B"], "1B")).toEqual(["2B", "1B"]);
-    expect(composePicks(addPick(["1A", "2B"], "1B"))).toBe("1B 2B");
+  it("puts each message on its own line", () => {
+    expect(composePicks(addPick(["Yes"], "Also add a test"))).toBe("Yes\nAlso add a test");
   });
 
   it("adds a message only once", () => {

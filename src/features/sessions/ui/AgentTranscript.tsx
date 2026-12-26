@@ -57,6 +57,7 @@ import {
   ToolDetailSession,
   useToolDetail,
 } from "./useToolDetail";
+import { ReplyBlockId } from "./ReplyChoices";
 import { HistoryTurn } from "./HistoryTurn";
 import { streamMeasurement } from "../model/streamingPerformance";
 import { useReplyReflowAnchor } from "./useReplyReflowAnchor";
@@ -2884,16 +2885,19 @@ const TranscriptBlock = memo(function TranscriptBlock({
       data-chat-message-role="assistant"
       className={`min-w-0 pb-1 text-content ${embedded ? "" : "px-4"} ${underLine ? "pt-1" : "pt-3"}`}
     >
-      <AgentMarkdown
-        text={block.text}
-        measurement={streamMeasurement(block)}
-        streaming={block.streaming}
-        revealOnMount={revealOnMount}
-        cwd={cwd}
-        onOpenFile={onOpenFile}
-        localMedia={localMedia}
-        linkPreviews
-      />
+      <ReplyBlockId.Provider value={block.id}>
+        <AgentMarkdown
+          text={block.text}
+          measurement={streamMeasurement(block)}
+          streaming={block.streaming}
+          revealOnMount={revealOnMount}
+          cwd={cwd}
+          onOpenFile={onOpenFile}
+          localMedia={localMedia}
+          linkPreviews
+          replyMarks
+        />
+      </ReplyBlockId.Provider>
     </div>
   );
 });

@@ -250,6 +250,8 @@ function MonoScreen({ monoOnly, ownColour }: { monoOnly: boolean; ownColour: boo
               })
             }
             busy={conversation.busy}
+            // Fork (Hari, L-577): options tapped in the latest reply.
+            picksFor={conversation.busy || conversation.question ? undefined : conversationId}
             onStop={() => stop(conversationId)}
             reply={reply}
             onClearReply={() => setReply(null)}

@@ -2726,6 +2726,28 @@ input,
   padding-inline-start: 1.5rem;
 }
 
+/* Fork (L-573): a clickable option replaces its bullet and its "A." with a button. */
+.agent-markdown li:has(> .reply-option),
+.agent-markdown li.reply-reason {
+  list-style: none;
+  margin-inline-start: -1.5rem;
+}
+
+.agent-markdown .reply-option [data-option-letter] {
+  display: none;
+}
+
+.agent-markdown .reply-option-lines {
+  list-style: none;
+}
+
+/* Fork (L-574): a task list shows its box, not a bullet as well. */
+.agent-markdown li:has(> .reply-check),
+.agent-markdown li:has(> p > .reply-check) {
+  list-style: none;
+  margin-inline-start: -1.5rem;
+}
+
 .inbox-comment-md.agent-markdown blockquote {
   margin: 0.4em 0;
   padding: 0.15em 0;

@@ -22,10 +22,9 @@ import {
   finishedTurn,
   instantSuggestions,
   mergeSuggestions,
-  optionPick,
-  type ReplyQuestion,
-  type ReplySuggestion,
+  type ReplyMessage,
 } from "../model/replySuggestions";
+import { joinPicks, splitPicks } from "../../sessions/model/replyChoices";
 
 /** Folded to its title line (L-549); remembered on this device. */
 const COLLAPSED_KEY = "monocode.replySuggestionsCollapsed";
@@ -123,7 +122,7 @@ export type ReplySuggestions = {
   /** The card is showing. */
   visible: boolean;
   /** Rows to show, in order; picked messages are gone after they dissolve. */
-  items: ReplySuggestion[];
+  items: ReplyMessage[];
   /** Messages dissolving out right now. */
   leaving: ReadonlySet<string>;
   /** The AI is still writing its suggestions. */
@@ -132,9 +131,7 @@ export type ReplySuggestions = {
   collapsed: boolean;
   toggleCollapsed: () => void;
   active: number;
-  isPicked: (pick: string) => boolean;
   pickMessage: (text: string) => void;
-  pickOption: (question: ReplyQuestion, letter: string) => void;
   /**
    * Routes Tab, Escape, Alt+Up/Down and Ctrl+Z; true when it used the key.
    * Folded, Tab is left alone and Alt+Up/Down unfolds.
@@ -146,8 +143,9 @@ export type ReplySuggestions = {
  * Suggested replies for one composer (fork, L-544). Instant chips come from
  * the reply itself; AI chips come from one helper call made when a reply
  * finishes while this chat's composer is on screen. The card shows while the
- * box is empty, or holds only what was picked here; typing hides it, clearing
- * the box brings it back, and sending discards it.
+ * box is empty, or holds only what was picked here or clicked in the reply
+ * ("1A 2B", L-573); typing hides it, clearing the box brings it back, and
+ * sending discards it.
  */
 export function useReplySuggestions(options: {
   /** False for remote chats and composers where it can't run. */
@@ -210,7 +208,7 @@ export function useReplySuggestions(options: {
       const { cwd, harness } = latest.current;
       // The reply's own messages that will show beside the AI's (L-551).
       const offered = mergeSuggestions(instantSuggestions(turn.reply), [], true)
-        .flatMap((item) => (item.kind === "message" ? [item.text] : []));
+        .map((item) => item.text);
       startAi(sessionId, turn.replyId, (signal) =>
         suggestReplies({ turn, offered, cwd, harness, signal }),
       );
@@ -251,14 +249,13 @@ export function useReplySuggestions(options: {
       loading,
     );
     return merged.filter(
-      (item) =>
-        item.kind === "question" ||
-        !picks.includes(item.text) ||
-        leaving.has(item.text),
+      (item) => !picks.includes(item.text) || leaving.has(item.text),
     );
   }, [instant, aiForReply?.messages, loading, picks, leaving]);
 
-  const untouched = !text.trim() || (picks.length > 0 && text === composed);
+  const typed = splitPicks(text).rest.trim();
+  const untouched =
+    !typed || (picks.length > 0 && (typed === composed || text === composed));
   const visible =
     enabled &&
     !!turn &&
@@ -269,9 +266,15 @@ export function useReplySuggestions(options: {
     dismissedFor !== replyId &&
     (items.length > 0 || loading);
 
+  const latestPicks = useRef(picks);
+  latestPicks.current = picks;
   const applyPicks = useCallback((next: string[]): void => {
     setPicks(next);
-    latest.current.apply(composePicks(next));
+    // Options clicked in the reply stay on the first line.
+    const lead = splitPicks(latest.current.text);
+    const own = latest.current.text === composePicks(latestPicks.current);
+    latestPicks.current = next;
+    latest.current.apply(joinPicks(own ? [] : lead.picks, composePicks(next)));
   }, []);
 
   const pickMessage = useCallback(
@@ -289,33 +292,10 @@ export function useReplySuggestions(options: {
     [applyPicks, picks],
   );
 
-  const pickOption = useCallback(
-    (question: ReplyQuestion, letter: string): void => {
-      const option = question.options.find((item) => item.letter === letter);
-      if (!option) return;
-      const pick = optionPick(question, option);
-      // A second click on the chosen option takes it back.
-      applyPicks(
-        picks.includes(pick)
-          ? picks.filter((existing) => existing !== pick)
-          : addPick(picks, pick),
-      );
-    },
-    [applyPicks, picks],
-  );
-
   const accept = useCallback((): void => {
     const item = items[Math.min(active, items.length - 1)];
-    if (!item) return;
-    if (item.kind === "message") {
-      pickMessage(item.text);
-      return;
-    }
-    const option =
-      item.options.find((candidate) => candidate.recommended) ??
-      item.options[0];
-    if (option) pickOption(item, option.letter);
-  }, [active, items, pickMessage, pickOption]);
+    if (item) pickMessage(item.text);
+  }, [active, items, pickMessage]);
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>): boolean => {
@@ -372,11 +352,6 @@ export function useReplySuggestions(options: {
     [accept, applyPicks, collapsed, items.length, picks, replyId, visible],
   );
 
-  const isPicked = useCallback(
-    (pick: string): boolean => picks.includes(pick),
-    [picks],
-  );
-
   return {
     visible,
     items,
@@ -385,9 +360,7 @@ export function useReplySuggestions(options: {
     collapsed,
     toggleCollapsed,
     active: Math.min(active, Math.max(0, items.length - 1)),
-    isPicked,
     pickMessage,
-    pickOption,
     onKeyDown,
   };
 }

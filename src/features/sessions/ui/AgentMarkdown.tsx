@@ -26,7 +26,6 @@ import {
   defaultRemarkPlugins,
   useIsCodeFenceIncomplete,
   type BlockProps,
-  type Components,
 } from "streamdown";
 import type { Pluggable, PluggableList } from "unified";
 import {
@@ -88,6 +87,9 @@ import {
 } from "./documentImageSources";
 import { rehypeHardBreaks } from "./hardBreaks";
 import { rehypeSoleLinks } from "./soleLinks";
+import { rehypeReplyMarks } from "./replyMarks";
+import { ReplyCheck, ReplyOptionRow } from "./ReplyChoices";
+import { replyQuestions } from "../model/replyChoices";
 import {
   pacedRevealPreferred,
   rehypeWordFade,
@@ -851,7 +853,10 @@ const MARKDOWN_COMPONENTS = {
   table: MarkdownTable,
   blockquote: MarkdownQuote,
   source: MarkdownPictureSource,
-} satisfies Components;
+  // Fork (L-573, L-574): elements only `rehypeReplyMarks` writes.
+  "reply-option": ReplyOptionRow,
+  "reply-check": ReplyCheck,
+};
 
 /**
  * With dir="auto" Streamdown wraps each block in
@@ -895,6 +900,7 @@ export const AgentMarkdown = memo(function AgentMarkdown({
   allowRemoteMedia,
   localMedia,
   linkPreviews = localMedia,
+  replyMarks,
   hardBreaks,
   onSaveNote,
   documentPath,
@@ -912,6 +918,8 @@ export const AgentMarkdown = memo(function AgentMarkdown({
   localMedia?: boolean;
   /** Fork (L-212): chat text, whose web links follow Link previews. Defaults to `localMedia`. */
   linkPreviews?: boolean;
+  /** Fork (L-573, L-574): an agent's reply, whose options, labels and task lists we draw. */
+  replyMarks?: boolean;
   /** Show a newline inside a block as a line break, as a document does (#591). */
   hardBreaks?: boolean;
   onSaveNote?: (text: string) => void | Promise<void>;
@@ -1061,12 +1069,18 @@ export const AgentMarkdown = memo(function AgentMarkdown({
   // Hard breaks go last, so nothing after them undoes them, and after the word
   // fade, whose word spans would otherwise hide the newlines from them.
   // Sole links are marked after sanitizing, which would drop the mark (L-217).
-  const rehypePlugins = useMemo(
-    () =>
-      hardBreaks
-        ? [...baseRehypePlugins, rehypeSoleLinks, rehypeHardBreaks]
-        : [...baseRehypePlugins, rehypeSoleLinks],
-    [baseRehypePlugins, hardBreaks],
+  // Reply marks wait for the finished text: half an option is not a choice yet.
+  const markReply = !!replyMarks && !streaming && !paced.revealing && !fading;
+  const rehypePlugins = useMemo<PluggableList>(
+    () => [
+      ...baseRehypePlugins,
+      ...(markReply
+        ? [[rehypeReplyMarks, replyQuestions(text)] satisfies Pluggable]
+        : []),
+      rehypeSoleLinks,
+      ...(hardBreaks ? [rehypeHardBreaks] : []),
+    ],
+    [baseRehypePlugins, hardBreaks, markReply, text],
   );
 
   const onFileMenuPick = (id: string) => {

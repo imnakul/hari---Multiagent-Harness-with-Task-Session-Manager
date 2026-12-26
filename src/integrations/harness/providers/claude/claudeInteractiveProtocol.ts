@@ -339,15 +339,20 @@ export function interactiveTranscriptEvents(
   return events;
 }
 
-/** Native background completion, never composer text or a slash command. */
+/**
+ * The task a native background note is about, never composer text or a slash
+ * command. A Monitor event carries no status, so any note with an id counts.
+ */
 export function interactiveTaskNotification(text: unknown): string | undefined {
   if (
     typeof text !== "string" ||
     !text.trimStart().startsWith("<task-notification>")
   )
     return undefined;
-  const id = /<task-id>([a-zA-Z0-9_-]+)<\/task-id>/.exec(text)?.[1];
-  return id && /<status>(completed|failed|killed|stopped)<\/status>/.test(text)
-    ? id
-    : undefined;
+  return /<task-id>([a-zA-Z0-9_-]+)<\/task-id>/.exec(text)?.[1];
+}
+
+/** Whether a background note says its task is over, not only that it has news. */
+export function interactiveTaskEnded(text: string): boolean {
+  return /<status>(completed|failed|killed|stopped)<\/status>/.test(text);
 }

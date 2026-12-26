@@ -163,10 +163,9 @@ describe("useReplySuggestions (L-544)", () => {
     await act(async () => root.render(createElement(Probe)));
     await startAndFinishTurn();
 
-    const question = hook.items.find((item) => item.kind === "question");
-    if (question?.kind !== "question")
-      throw new Error("expected a question row");
-    await act(async () => hook.pickOption(question, "B"));
+    // Options are clicked in the reply (L-573); the card stays and keeps them.
+    await act(async () => setText("1B "));
+    expect(hook.visible).toBe(true);
     await act(async () => hook.pickMessage("Yes, go ahead"));
     expect(text).toBe("1B\nYes, go ahead");
     // The picked row dissolves, then leaves.
@@ -175,14 +174,14 @@ describe("useReplySuggestions (L-544)", () => {
     expect(rowTexts()).toEqual(["Not yet"]);
     expect(hook.visible).toBe(true);
 
-    // Another option on the same question replaces the first.
-    await act(async () => hook.pickOption(question, "A"));
-    expect(text).toBe("1A\nYes, go ahead");
+    // Another option clicked in the reply keeps the card's own pick.
+    await act(async () => setText("1A\nYes, go ahead"));
+    expect(hook.visible).toBe(true);
 
     const undo = key("z", { ctrlKey: true });
     await act(async () => void hook.onKeyDown(undo));
     expect(undo.preventDefault).toHaveBeenCalled();
-    expect(text).toBe("Yes, go ahead");
+    expect(text).toBe("1A ");
   });
 
   it("hides while you type, comes back when the box is cleared, and goes on send", async () => {

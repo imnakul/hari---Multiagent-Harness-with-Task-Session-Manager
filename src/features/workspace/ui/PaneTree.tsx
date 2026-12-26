@@ -79,7 +79,7 @@ type Shared = Pick<
   | "onEditDraft"
   // Fork (L-437/L-440): split panes need Tasks mode and Go on too.
   | "onTasksToggle"
-  | "onVisualToggle"
+  | "onVisualMode"
   | "onSendAsTask"
   | "goOnRuns"
   | "goOnCaps"
@@ -337,7 +337,7 @@ function PaneTreeComponent({
   onEditDraft,
   onOperatorDisable,
   onTasksToggle,
-  onVisualToggle,
+  onVisualMode,
   onSendAsTask,
   goOnRuns,
   goOnCaps,
@@ -933,7 +933,7 @@ function PaneTreeComponent({
                   onEditDraft={onEditDraft}
                   onOperatorDisable={onOperatorDisable}
                   onTasksToggle={onTasksToggle}
-                  onVisualToggle={onVisualToggle}
+                  onVisualMode={onVisualMode}
                   onSendAsTask={onSendAsTask}
                   goOnRuns={goOnRuns}
                   goOnCaps={goOnCaps}

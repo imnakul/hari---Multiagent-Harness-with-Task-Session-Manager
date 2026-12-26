@@ -26,6 +26,11 @@ import {
   type Inline,
   type MarkdownBlock,
 } from "./markdownParser";
+import { CheckRows, ReplyLabel, ReplyOptions } from "./ReplyRows";
+import { markReply } from "./replyMarks";
+import { isVisualLang } from "./shared/openui";
+import { replyQuestions } from "./shared/replyChoices";
+import { VisualBlock } from "./VisualBlock";
 import { closeOpenMarkers, useStreamedText, useWordFade, type WordClock } from "./wordReveal";
 
 const MONO = Platform.select({ ios: "Menlo", default: "monospace" });
@@ -63,6 +68,7 @@ export const Markdown = memo(function Markdown({
   streaming = false,
   animate = false,
   selectable = true,
+  marks = false,
 }: {
   text: string;
   /** As the desktop's `zen-fold-prose`: muted ink, headings as bold lines. */
@@ -72,13 +78,19 @@ export const Markdown = memo(function Markdown({
   animate?: boolean;
   /** Off where a tap or hold on the message does something else (Share). */
   selectable?: boolean;
+  /**
+   * Fork (Hari, L-577): once the text is finished, its lettered options,
+   * checklists and labels are drawn as such. For replies in a chat only.
+   */
+  marks?: boolean;
 }) {
   const styles = useStyles();
   const shown = useStreamedText(text, streaming);
   const { blocks, count, ranges } = useMemo(() => {
-    const blocks = parseMarkdown(streaming ? closeOpenMarkers(shown) : shown);
+    const parsed = parseMarkdown(streaming ? closeOpenMarkers(shown) : shown);
+    const blocks = marks && !streaming ? markReply(parsed, replyQuestions(shown)) : parsed;
     return { blocks, ...numberWords(blocks) };
-  }, [shown, streaming]);
+  }, [shown, streaming, marks]);
   const { clock, now, fadeMs } = useWordFade(count, animate || streaming);
   const from = clock.firstFading(now, fadeMs);
   const fade: Fade = { clock, now, ms: fadeMs, from };
@@ -161,7 +173,35 @@ const BlockView = memo(function BlockView({ block, fade }: { block: MarkdownBloc
         </Text>
       );
     case "code":
-      return <CodeBlock block={block} />;
+      return isVisualLang(block.lang) && !muted ? (
+        <VisualBlock code={block.text} lang={block.lang} renderCode={codeBlock} />
+      ) : (
+        <CodeBlock block={block} />
+      );
+    case "options":
+      return (
+        <ReplyOptions
+          block={block}
+          render={(blocks, tappable) => (
+            // Text that selects would take the row's tap on Android.
+            <Selectable value={selectable && !tappable}>
+              <Blocks blocks={blocks} fade={fade} />
+            </Selectable>
+          )}
+        />
+      );
+    case "checks":
+      return (
+        <CheckRows
+          id={block.key}
+          items={block.items.map((item) => ({
+            done: item.done,
+            label: item.label,
+            content: <Inlines nodes={item.inline} fade={fade} />,
+            under: item.blocks.length ? <Blocks blocks={item.blocks} fade={fade} /> : undefined,
+          }))}
+        />
+      );
     case "list":
       return (
         <View style={styles.list}>
@@ -251,6 +291,9 @@ function CodeBlock({ block }: { block: Extract<MarkdownBlock, { type: "code" }> 
     </View>
   );
 }
+
+/** A code block outside the reply's own blocks: a visual's code. */
+const codeBlock = (text: string, lang: string) => <CodeBlock block={{ type: "code", text, lang }} />;
 
 function Table({ rows, fade }: { rows: Inline[][][]; fade?: Fade }) {
   const styles = useStyles();
@@ -355,6 +398,8 @@ function inline(
         </Text>
       );
     }
+    case "label":
+      return <ReplyLabel tone={node.tone} text={node.text} />;
     case "strong":
       return (
         <Text style={styles.strong}>

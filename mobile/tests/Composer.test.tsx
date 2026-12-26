@@ -8,6 +8,7 @@ import {
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Composer } from "@/features/sessions/Composer";
+import { useReplyPicks } from "@/features/sessions/replyPicks";
 
 const runtime = vi.hoisted(() => ({
   os: "android",
@@ -551,4 +552,45 @@ it("keeps one copy when Send is pressed twice while the computer is away (L-512)
   });
   expect(queue).toHaveBeenCalledOnce();
   expect(queue).toHaveBeenCalledWith("Few things", runtime.draftAttachments);
+});
+
+// Fork (Hari, L-577): options tapped in the reply above.
+it("writes a tapped option into the field, swaps it, and takes it back", () => {
+  const seen: string[][] = [];
+  function Probe() {
+    const picks = useReplyPicks("chat");
+    seen.push([...(picks?.picks ?? ["none"])]);
+    return (
+      <>
+        {["A", "B"].map((letter) => (
+          <button key={letter} type="button" aria-label={`pick ${letter}`} onClick={() => picks?.toggle("1", letter)} />
+        ))}
+      </>
+    );
+  }
+  const show = (picksFor?: string) =>
+    act(() =>
+      root.render(
+        <>
+          <Composer context="Project" branch="main" model="GPT" onSend={send} picksFor={picksFor} />
+          <Probe />
+        </>,
+      ),
+    );
+  const words = () => container.querySelector("textarea")!.value;
+  show("chat");
+  type("and add tests");
+  act(() => button("pick A").click());
+  expect(words()).toMatch(/^1A\b[\s\S]*and add tests$/);
+  expect(seen.at(-1)).toEqual(["1A"]);
+  act(() => button("pick B").click());
+  expect(words()).toMatch(/^1B\b/);
+  expect(words()).not.toContain("1A");
+  act(() => button("pick B").click());
+  expect(words()).toBe("and add tests");
+  expect(seen.at(-1)).toEqual([]);
+  // While the agent works, nothing can be picked.
+  show(undefined);
+  expect(seen.at(-1)).toEqual(["none"]);
+  expect(send).not.toHaveBeenCalled();
 });

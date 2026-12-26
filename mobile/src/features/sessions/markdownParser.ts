@@ -2,6 +2,8 @@
 // The desktop renders the same text with remark; this keeps the phone free of
 // a parser dependency while reading headings, lists, code and emphasis alike.
 
+import type { LabelTone } from "./shared/replyChoices";
+
 export type Inline =
   /** `word`: the place of its first word in the reply, set by numberWords. */
   | { type: "text"; text: string; word?: number }
@@ -9,7 +11,15 @@ export type Inline =
   | { type: "strong"; children: Inline[] }
   | { type: "em"; children: Inline[] }
   | { type: "strike"; children: Inline[] }
-  | { type: "link"; href: string; children: Inline[] };
+  | { type: "link"; href: string; children: Inline[] }
+  /** Fork (Hari, L-577): a coloured tag; only `markReply` makes these. */
+  | { type: "label"; tone: LabelTone; text: string };
+
+/** One row of a checklist: its line, and what is nested under it. */
+export type CheckItem = { done: boolean; label: string; inline: Inline[]; blocks: MarkdownBlock[] };
+
+/** One lettered answer: its text, and that text without markdown. */
+export type OptionItem = { letter: string; label: string; blocks: MarkdownBlock[] };
 
 export type MarkdownBlock =
   | { type: "paragraph"; inline: Inline[] }
@@ -18,7 +28,10 @@ export type MarkdownBlock =
   | { type: "list"; ordered: boolean; start: number; items: MarkdownBlock[][] }
   | { type: "quote"; children: MarkdownBlock[] }
   | { type: "table"; rows: Inline[][][] }
-  | { type: "rule" };
+  | { type: "rule" }
+  /** Fork (Hari, L-577): made by `markReply` in a finished chat reply, never by the parser. */
+  | { type: "options"; number: string; options: OptionItem[] }
+  | { type: "checks"; key: string; items: CheckItem[] };
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+-]*)/;
 const HEADING = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
@@ -66,6 +79,15 @@ export function numberWords(blocks: MarkdownBlock[]): {
         break;
       case "table":
         node.rows.forEach((row) => row.forEach(inline));
+        break;
+      case "options":
+        node.options.forEach((option) => option.blocks.forEach(block));
+        break;
+      case "checks":
+        node.items.forEach((item) => {
+          inline(item.inline);
+          item.blocks.forEach(block);
+        });
         break;
     }
   };
@@ -362,6 +384,17 @@ export function blockCopyText(item: MarkdownBlock): string {
       return item.items
         .map((entry, index) => `${item.ordered ? `${item.start + index}.` : "-"} ${entry.map(blockCopyText).join(" ")}`)
         .join("\n");
+    case "options":
+      return item.options
+        .map((option) => `${option.letter}. ${option.blocks.map(blockCopyText).join(" ")}`)
+        .join("\n");
+    case "checks":
+      return item.items
+        .map((check) => {
+          const words = [inlinePlain(check.inline), ...check.blocks.map(blockCopyText)].join(" ");
+          return `- [${check.done ? "x" : " "}] ${words}`;
+        })
+        .join("\n");
     case "rule":
       return "";
   }
@@ -383,6 +416,9 @@ export function plainText(source: string): string {
         return item.children.map(block).join(" ");
       case "table":
         return item.rows.map((row) => row.map(inline).join(" ")).join(" ");
+      case "options":
+      case "checks":
+        return blockCopyText(item);
       case "rule":
         return "";
     }

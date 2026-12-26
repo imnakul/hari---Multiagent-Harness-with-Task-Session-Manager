@@ -2,9 +2,10 @@
  * Fork (L-478): Visual answers. The agent may add `openui` fenced blocks (OpenUI
  * Lang) to its reply, and the chat draws them as cards, tables and charts.
  *
- * This module is on the send path, so it stays dependency-free: the parser and
- * renderer (`visualLibrary.ts`, `VisualAnswer.tsx`) load only when a block shows up.
+ * This module is on the send path, so it stays light: the parser and renderer
+ * (`visualLibrary.ts`, `VisualAnswer.tsx`) load only when a block shows up.
  */
+import { storedChoice } from "../../../shared/lib/storedChoice";
 
 /** Fence languages the chat draws as a visual. */
 export const VISUAL_FENCE_LANGUAGES: ReadonlySet<string> = new Set([
@@ -21,7 +22,7 @@ export const VISUAL_COMPONENT_SIGNATURES: readonly string[] = [
   "Card(children: any[], title?: string)",
   "Heading(text: string)",
   'Text(text: string, tone?: "default" | "muted")',
-  "Stat(label: string, value: string, change?: string)",
+  "Stat(label: string, value: string | number, change?: string)",
   'Badge(text: string, tone?: "neutral" | "info" | "success" | "warning" | "danger")',
   'Callout(text: string, tone?: "info" | "success" | "warning" | "danger")',
   "List(items: string[], ordered?: boolean)",
@@ -40,15 +41,40 @@ export const VISUAL_COMPONENT_SIGNATURES: readonly string[] = [
   "Timeline(items: string[][])",
 ];
 
+/** How freely the agent may draw: it decides (auto), generously (on) or not at all. */
+export type VisualMode = "auto" | "on" | "off";
+
+export function isVisualMode(value: unknown): value is VisualMode {
+  return value === "auto" || value === "on" || value === "off";
+}
+
+const visualDefault = storedChoice<VisualMode>(
+  "monocode.visualDefault",
+  "monocode:visualdefaultchange",
+  ["auto", "on", "off"],
+  "auto",
+);
+
+/** What a new chat starts with (Settings > Chat); each chat keeps its own mode. */
+export const loadVisualDefault = visualDefault.load;
+export const saveVisualDefault = visualDefault.save;
+export const useVisualDefault = visualDefault.use;
+
+const HOW_OFTEN: Record<Exclude<VisualMode, "off">, string> = {
+  auto: "You decide when to use one. Most replies need none. Add one small block only when it replaces several lines of text and is clearly quicker to read (a comparison, key numbers, a flow, a status). Don't repeat in text what the block shows; say the takeaway in one line. Never for code changes or short answers.",
+  on: "Use visuals generously: whenever an answer has structure (comparisons, numbers, steps, status, options, tasks, API routes and schemas, file layouts, dates), add one or more blocks. Skip them for code changes, short answers or when text is enough. Keep the key facts in your text too.",
+};
+
 /**
  * The instructions a chat gets once per native session while Visual answers is
- * on. Kept short on purpose: it rides along with a user turn.
+ * on or automatic. Kept short on purpose: it rides along with a user turn.
  */
-export function visualModeContext(): string {
+export function visualModeContext(mode: Exclude<VisualMode, "off"> = "on"): string {
   return [
     "<monocode_visual_answers>",
-    "Visual answers are on in this chat. MonoCode draws fenced ```openui blocks as UI next to your text.",
-    "Use visuals generously: whenever an answer has structure (comparisons, numbers, steps, status, options, tasks, API routes and schemas, file layouts, dates), add one or more blocks. Skip them for code changes, short answers or when text is enough. Keep the key facts in your text too.",
+    "MonoCode draws fenced ```openui blocks in your reply as UI next to your text.",
+    HOW_OFTEN[mode],
+    "Questions with options for the user to pick stay in text, as numbered questions with lettered options: MonoCode makes those clickable.",
     "For diagrams with branches (sequence, ER, architecture), write a ```mermaid block instead.",
     "Syntax (OpenUI Lang): one statement per line, `name = Expression`. The first line is `root = Stack([...])`. Arguments are positional, never `key: value`; trailing optional ones may be left out. Strings use double quotes. Every name you define must be used under root.",
     "Components:",
@@ -64,25 +90,42 @@ export function visualModeContext(): string {
   ].join("\n");
 }
 
+/** The one-line change for an agent that already has the instructions in its context. */
+function visualModeChange(mode: VisualMode): string {
+  const line =
+    mode === "off"
+      ? "The user turned visual answers off. Don't add openui blocks until they turn them back on."
+      : `The user changed visual answers; the openui syntax you were given still applies. ${HOW_OFTEN[mode]}`;
+  return `<monocode_visual_answers>\n${line}\n</monocode_visual_answers>`;
+}
+
 const RECEIPTS_KEY = "monocode.visualContext";
 
 /** What a chat's native session was already told about Visual answers. */
 export type VisualContextReceipt = {
   /** The provider session it was given to; absent before the first reply. */
   provider?: string;
+  /** The mode it was last told; absent on receipts from before there were modes (on). */
+  mode?: VisualMode;
 };
 
 /**
- * Whether this turn must carry the instructions: no receipt (just switched on,
- * or the context was compacted) or a different native session than the one
- * that got them. Same rule as Tasks mode (L-437).
+ * What this turn must carry, or null. The full instructions go out when the
+ * native session never got them: no receipt (first turn, or the context was
+ * compacted) or a different native session, as in Tasks mode (L-437). A mode
+ * changed since then costs one line.
  */
 export function visualContextDue(
+  mode: VisualMode,
   receipt: VisualContextReceipt | undefined,
   providerSessionId: string | undefined,
-): boolean {
-  if (!receipt || !providerSessionId) return true;
-  return receipt.provider !== undefined && receipt.provider !== providerSessionId;
+): string | null {
+  const told =
+    !!receipt &&
+    !!providerSessionId &&
+    (receipt.provider === undefined || receipt.provider === providerSessionId);
+  if (!told) return mode === "off" ? null : visualModeContext(mode);
+  return (receipt.mode ?? "on") === mode ? null : visualModeChange(mode);
 }
 
 function readReceipts(): Record<string, VisualContextReceipt> {
@@ -91,11 +134,14 @@ function readReceipts(): Record<string, VisualContextReceipt> {
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
     const result: Record<string, VisualContextReceipt> = {};
     for (const [id, value] of Object.entries(parsed)) {
-      const provider: unknown =
-        value && typeof value === "object" && "provider" in value
-          ? value.provider
-          : undefined;
-      result[id] = typeof provider === "string" && provider ? { provider } : {};
+      const entry: { provider?: unknown; mode?: unknown } =
+        value && typeof value === "object" ? value : {};
+      result[id] = {
+        ...(typeof entry.provider === "string" && entry.provider
+          ? { provider: entry.provider }
+          : {}),
+        ...(isVisualMode(entry.mode) ? { mode: entry.mode } : {}),
+      };
     }
     return result;
   } catch {
@@ -116,14 +162,18 @@ export function visualContextReceipt(sessionId: string): VisualContextReceipt | 
 }
 
 /** Records that a turn the provider accepted carried the instructions. */
-export function recordVisualContext(sessionId: string, providerSessionId: string | undefined): void {
+export function recordVisualContext(
+  sessionId: string,
+  providerSessionId: string | undefined,
+  mode: VisualMode,
+): void {
   writeReceipts({
     ...readReceipts(),
-    [sessionId]: providerSessionId ? { provider: providerSessionId } : {},
+    [sessionId]: { ...(providerSessionId ? { provider: providerSessionId } : {}), mode },
   });
 }
 
-/** Makes the next turn carry the instructions: switched on, or context compacted. */
+/** Makes the next turn carry the full instructions again: the context was compacted. */
 export function forgetVisualContext(sessionId: string): void {
   const receipts = readReceipts();
   if (!(sessionId in receipts)) return;

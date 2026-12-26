@@ -53,7 +53,7 @@ const VISUAL_LIBRARY = createLibrary({
     }),
     component("Stat", "A big number with a label.", {
       label: z.string(),
-      value: z.string(),
+      value: z.union([z.string(), z.number()]),
       change: z.string().optional(),
     }),
     component("Badge", "A short status label.", {

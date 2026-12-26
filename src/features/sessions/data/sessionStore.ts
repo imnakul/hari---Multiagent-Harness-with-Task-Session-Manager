@@ -59,6 +59,7 @@ import {
   type ReviewIssue,
 } from "../../inbox/model/githubTasks";
 import { sanitizeProcessedUsage } from "../model/tokenAccounting";
+import { isVisualMode } from "../../visual/model/visualAnswers";
 
 export type SessionSummary = {
   sidebarHidden?: boolean;
@@ -1137,6 +1138,8 @@ function sanitizeBlock(
     next.tasksAccess = block.tasksAccess;
   if (block.role === "system" && typeof block.visualAccess === "boolean")
     next.visualAccess = block.visualAccess;
+  if ((block.role === "system" || block.role === "user") && isVisualMode(block.visuals))
+    next.visuals = block.visuals;
   if (
     typeof block.externalTurnId === "string" &&
     isPersistableId(block.externalTurnId)

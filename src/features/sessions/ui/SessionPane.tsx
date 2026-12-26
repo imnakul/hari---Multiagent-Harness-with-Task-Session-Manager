@@ -99,6 +99,8 @@ import {
   useCloudLaunch,
   type CloudLaunchOutcome,
 } from "../../provider-sessions/ui/useCloudLaunch";
+import { useVisualDefault, type VisualMode } from "../../visual/model/visualAnswers";
+import { visualModeInThread, visualThreadStarted } from "../model/operatorCommand";
 import { useNativeHistory } from "../../provider-sessions/ui/useNativeHistory";
 import { isHistoryBlock } from "../../provider-sessions/model/history";
 import { canHarnessRemoteControl } from "../../../integrations/harness/core/registry";
@@ -390,7 +392,7 @@ export type SessionPaneProps = {
   /** Fork (L-437): switches Tasks mode for a chat. */
   onTasksToggle?: (sessionId: string, enabled: boolean) => void;
   /** Fork (L-478): switches Visual answers for a chat. */
-  onVisualToggle?: (sessionId: string, enabled: boolean) => void;
+  onVisualMode?: (sessionId: string, mode: VisualMode) => void;
   /** Fork (L-439): saves a draft as a task of this chat; true when it was saved. */
   onSendAsTask?: (
     sessionId: string,
@@ -530,7 +532,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
   onRemoteControlChange,
   onOperatorDisable,
   onTasksToggle,
-  onVisualToggle,
+  onVisualMode,
   onSendAsTask,
   goOnRuns,
   goOnCaps,
@@ -655,6 +657,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
   // Renames, instructions and mascot picks re-render the agent's look.
   useSyncExternalStore(subscribeMonos, monosSnapshot);
   const mono = monoForSession(session.id);
+  const visualDefault = useVisualDefault();
   const agent = mono ? monoLook(mono) : undefined;
   const paneRow = useRef<HTMLDivElement>(null);
   // Session overview (L-191, L-192): docked right; not for Monos, inbox asks or remote chats.
@@ -1174,8 +1177,13 @@ const LocalSessionPane = memo(function LocalSessionPane({
       onTasksToggle={
         onTasksToggle ? (enabled) => onTasksToggle(session.id, enabled) : undefined
       }
-      onVisualToggle={
-        onVisualToggle ? (enabled) => onVisualToggle(session.id, enabled) : undefined
+      visualMode={visualModeInThread(
+        session,
+        mono || session.inboxAsk || session.sidechat ? "off" : visualDefault,
+      )}
+      visualChoosing={isEmpty && !mono && !session.sidechat && !visualThreadStarted(session)}
+      onVisualMode={
+        onVisualMode ? (mode) => onVisualMode(session.id, mode) : undefined
       }
       onSendAsTask={
         onSendAsTask ? (input) => onSendAsTask(session.id, input) : undefined

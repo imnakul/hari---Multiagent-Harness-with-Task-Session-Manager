@@ -650,6 +650,7 @@ type UserTurnExtra = {
   ciContext?: string;
   internal?: boolean;
   monocode?: boolean;
+  visuals?: Block["visuals"];
   intent?: Block["intent"];
   appRequestId?: string;
   monoSessionCompletion?: Block["monoSessionCompletion"];
@@ -662,6 +663,7 @@ function userTurnFields(extra?: UserTurnExtra) {
     ...(extra?.ciContext ? { ciContext: extra.ciContext } : {}),
     ...(extra?.internal ? { internal: true } : {}),
     ...(extra?.monocode ? { monocode: true } : {}),
+    ...(extra?.visuals ? { visuals: extra.visuals } : {}),
     ...(extra?.intent ? { intent: extra.intent } : {}),
     ...(extra?.appRequestId ? { appRequestId: extra.appRequestId } : {}),
     ...(extra?.monoSessionCompletion

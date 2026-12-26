@@ -49,6 +49,8 @@ import { TypingPostureFocus } from "./TypingPostureFocus";
 import { ComposerGlass } from "./ComposerGlass";
 import { ProviderLogo } from "./ProviderLogo";
 import { COMPOSER_INPUT_ID } from "./SessionScreen";
+import { publishReplyPicks } from "./replyPicks";
+import { splitPicks, togglePick } from "./shared/replyChoices";
 
 export const COMPOSER_PLACEHOLDER = "Plan, ask, build…";
 /** Mid-turn the desktop steers with the message or queues it, as its setting says. */
@@ -132,7 +134,14 @@ export function Composer({
   onClearReply,
   draftKey,
   foldContext = false,
+  picksFor,
 }: {
+  /**
+   * Fork (Hari, L-577): the conversation whose latest reply's options can be
+   * tapped into this field. Left out while the agent works or asks something
+   * itself.
+   */
+  picksFor?: string;
   /**
    * Fork (Hari, L-511): the context row folds away while the keyboard is up
    * even though it holds a `workspace` line (a session's, which only
@@ -192,6 +201,7 @@ export function Composer({
   const textRef = useRef(initialText);
   const [hasWords, setHasWords] = useState(initialText.length > 0);
   const [sendableWords, setSendableWords] = useState(initialText.trim().length > 0);
+  const [picks, setPicks] = useState(() => splitPicks(initialText).picks.join("\n"));
   // Code-set words (dictation, a failed send's restore) remount the field
   // with them; the native field has no plain "set text" call.
   const [field, setField] = useState({ key: 0, seed: initialText, focus: false });
@@ -216,6 +226,7 @@ export function Composer({
     setSendableWords(next.trim().length > 0);
     measureRef.current?.(next);
     heightRef.current?.(next);
+    setPicks(splitPicks(next).picks.join("\n"));
     keep(next, keptAttachments.current);
   };
   const setFieldText = (next: string) => {
@@ -230,6 +241,20 @@ export function Composer({
       focus: input.current?.isFocused() ?? false,
     }));
   };
+  // Fork (Hari, L-577): the latest reply shows what the words here pick, and a
+  // tap on an option there writes, swaps or takes back its "1A" here.
+  const applyPick = useRef<(number: string, letter: string) => void>(() => {});
+  useEffect(() => {
+    applyPick.current = (number, letter) => setFieldText(togglePick(textRef.current, number, letter));
+  });
+  const pickable = blocked ? undefined : picksFor;
+  useEffect(() => {
+    if (!pickable) return;
+    return publishReplyPicks(pickable, {
+      picks: picks ? picks.split("\n") : [],
+      toggle: (number, letter) => applyPick.current(number, letter),
+    });
+  }, [pickable, picks]);
   // Kept per chat as it changes; photos still being prepared aren't kept.
   useEffect(() => {
     keptAttachments.current = attachments;

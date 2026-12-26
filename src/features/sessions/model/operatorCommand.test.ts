@@ -8,6 +8,7 @@ import {
   OPERATOR_COMMAND,
   tasksEnabledInThread,
   TASKS_COMMAND,
+  visualModeInThread,
   WHITEBOARD_COMMAND,
 } from "./operatorCommand";
 
@@ -33,6 +34,31 @@ describe("Tasks mode switch (L-437)", () => {
   it("exposes a local slash command", () => {
     expect(TASKS_COMMAND.invocation).toBe("tasks");
     expect(TASKS_COMMAND.kind).toBe("builtin");
+  });
+});
+
+describe("Visual answers mode of a chat (L-575)", () => {
+  const user = { id: "u", role: "user" as const, text: "hi" };
+  const old = (on: boolean) => ({ id: "m", role: "system" as const, text: "", visualAccess: on });
+
+  it("follows the composer's choice, else the default, until the first message", () => {
+    expect(visualModeInThread({ blocks: [] }, "auto")).toBe("auto");
+    expect(visualModeInThread({ blocks: [], visualChoice: "off" }, "auto")).toBe("off");
+    expect(visualModeInThread({ blocks: [{ ...user, draft: true }] }, "on")).toBe("on");
+  });
+
+  it("keeps the mode the chat started with, whatever the default becomes", () => {
+    const first = { ...user, visuals: "auto" as const };
+    expect(visualModeInThread({ blocks: [first, { ...user, id: "u2" }] }, "off")).toBe("auto");
+    const later = { id: "s", role: "system" as const, text: "", visuals: "off" as const };
+    expect(visualModeInThread({ blocks: [first, later] }, "on")).toBe("off");
+  });
+
+  it("leaves chats that were already going as they were", () => {
+    expect(visualModeInThread({ blocks: [user] }, "auto")).toBe("off");
+    expect(visualModeInThread({ blocks: [], providerSessionId: "native" }, "auto")).toBe("off");
+    expect(visualModeInThread({ blocks: [user, old(true)] }, "auto")).toBe("on");
+    expect(visualModeInThread({ blocks: [user, old(true), old(false)] }, "auto")).toBe("off");
   });
 });
 

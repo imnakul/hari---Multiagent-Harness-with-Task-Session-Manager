@@ -19,6 +19,7 @@ import {
   resolveModel,
 } from "./models";
 import { type CodeReviewReport } from "../../inbox/model/githubTasks";
+import type { VisualMode } from "../../visual/model/visualAnswers";
 import { loadProjectProviderSettings } from "./projectProviders";
 
 export type HarnessId =
@@ -382,6 +383,11 @@ export type Block = {
   tasksAccess?: boolean;
   /** Ordered system marker: Visual answers switched on or off for this chat (L-478). */
   visualAccess?: boolean;
+  /**
+   * The chat's Visual answers mode from this block on (L-575): on the first
+   * user turn, or on the system marker of a later switch.
+   */
+  visuals?: VisualMode;
   /** Native phone-turn identity, also kept on its assistant/tool blocks. */
   externalTurnId?: string;
   /** Claude message UUID used to avoid replaying a saved phone prompt as history. */
@@ -596,6 +602,8 @@ export type Session = {
   worktreeCwd?: string;
   /** Blank-composer choice; consumed when the first turn starts. */
   workspaceMode?: WorkspaceMode;
+  /** Visual answers mode picked before the first message (L-575). In-memory only. */
+  visualChoice?: VisualMode;
   /** Base ref for a worktree that will be created on first send. */
   worktreeBase?: string;
   /** Internal guard while the first turn creates its selected worktree. */

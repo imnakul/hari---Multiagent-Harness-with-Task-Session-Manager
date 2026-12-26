@@ -1,4 +1,4 @@
-import { inlinePlain, parseMarkdown, type Inline, type MarkdownBlock } from "./markdownParser";
+import { blockCopyText, inlinePlain, parseMarkdown, type Inline, type MarkdownBlock } from "./markdownParser";
 
 /** A run of a reply's plain text; code shows in monospace. */
 export type TextRun = { text: string; code: boolean };
@@ -52,6 +52,10 @@ export function selectableRuns(source: string): TextRun[] {
           item.rows.map((row) => `${indent}${row.map((cell) => inlinePlain(cell).trim()).join("  |  ")}`).join("\n"),
           false,
         );
+        return;
+      case "options":
+      case "checks":
+        push(`${indent}${blockCopyText(item)}`, false);
         return;
       case "rule":
         push(`${indent}———`, false);

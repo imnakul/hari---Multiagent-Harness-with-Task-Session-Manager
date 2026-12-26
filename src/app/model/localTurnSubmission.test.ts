@@ -76,8 +76,10 @@ function productionDispatch(): (
       shellPath, sendBranchTurn, turnGen, gen, flushHarnessEvents, sessionsRef,
       getSession, setSessions, sendTurn, prepared, acceptEditedResend,
       monoRotation, mono, monoFirstTurn, monoForSession,
-      activityAsk = false, whiteboardSheet = null, tasksMode = false, visualMode = false } = bindings;
+      activityAsk = false, whiteboardSheet = null, tasksMode = false, visualMode = "off",
+      visualContextReceipt = () => null, visualContextDue = () => null } = bindings;
     let measureMonoBaseline = false;
+    let visualTurn = null;
     return (async () => { ${section} })();
   `,
     {

@@ -29,14 +29,7 @@ import {
   type VisualTone,
   type VisualTreeEntry,
 } from "../model/visualLibrary";
-
-const TONE_CLASSES: Record<VisualTone, string> = {
-  neutral: "bg-content/8 text-content/75",
-  info: "bg-sky-500/15 text-sky-700 dark:bg-sky-400/10 dark:text-sky-200/90",
-  success: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200/90",
-  warning: "bg-amber-500/15 text-amber-700 dark:bg-amber-400/10 dark:text-amber-200/90",
-  danger: "bg-red-500/15 text-red-700 dark:bg-red-400/10 dark:text-red-200/90",
-};
+import { TONE_CLASSES } from "./tones";
 
 /** Shown with a word, so the change is not read from color alone. */
 const CHANGE_DOWN = /^\s*[-−]/;
@@ -216,7 +209,14 @@ function Visual({ node }: { node: VisualNode }): ReactElement {
           {node.children.map((child, index) =>
             node.direction === "row" ? (
               // Badges keep their own width; everything else shares the row.
-              <div key={index} className={child.kind === "badge" ? "flex-none" : "min-w-[9rem] flex-1"}>
+              <div
+                key={index}
+                className={
+                  child.kind === "badge"
+                    ? "flex-none"
+                    : `min-w-[9rem] flex-1 ${child.kind === "stat" ? "self-stretch" : ""}`
+                }
+              >
                 <Visual node={child} />
               </div>
             ) : (
@@ -246,7 +246,7 @@ function Visual({ node }: { node: VisualNode }): ReactElement {
       );
     case "stat":
       return (
-        <div className="flex flex-col gap-0.5 rounded-xl border border-content/10 bg-content/5 px-3 py-2.5">
+        <div className="flex h-full flex-col gap-0.5 rounded-xl border border-content/10 bg-content/5 px-3 py-2.5">
           <span className="text-[0.8em] text-content/55">{node.label}</span>
           <span className="text-[1.5em] font-semibold leading-tight tabular-nums text-content">
             {node.value}

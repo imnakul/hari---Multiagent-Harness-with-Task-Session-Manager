@@ -37,6 +37,7 @@ import {
   canLaunchWithPrompt,
   composerShowsPaste,
   interactiveTranscriptEvents,
+  interactiveTaskEnded,
   interactiveTaskNotification,
   newTranscriptState,
   type TranscriptState,
@@ -136,6 +137,8 @@ type Live = {
   seenMessages: Set<string>;
   lastParkCheck: number;
   continuation?: string;
+  /** Fork (L-572): Claude answers a background note before our waiting prompt. */
+  noteFirst?: boolean;
   /** Fork (L-554): live rows of the next autonomous reply, until its turn opens. */
   held: Record<string, unknown>[];
   /**
@@ -822,14 +825,15 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
   if (!agent) noteContextWindow(live, row);
   if (event === "UserPromptSubmit") {
     const taskId = interactiveTaskNotification(row.prompt);
-    if (
-      taskId &&
-      row.prompt !== live.pending?.text &&
-      live.background.has(`task:${taskId}`)
-    ) {
+    // Fork (L-572): never asks whether the task is still in `background`. The
+    // Stop just before the note may already have left it out, and the note then
+    // locked the chat as "different input".
+    if (taskId && row.prompt !== live.pending?.text) {
       // Keep old-turn transcript lines attached to their turn. The native JSONL
       // user notification is the boundary for the next autonomous response.
       live.continuation = taskId;
+      // Our own prompt waits behind the note's reply.
+      live.noteFirst = !!live.pending && !live.pending.accepted;
       return;
     }
     // A new prompt means Claude finished whatever it was doing. End a turn
@@ -846,6 +850,8 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
     }
     live.stopping = 0;
     live.interrupted = undefined;
+    live.continuation = undefined;
+    live.noteFirst = false;
     live.held = [];
     live.transcript = newTranscriptState(live.transcript);
     live.stopText = undefined;
@@ -867,7 +873,10 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
         });
       }
     } else {
-      if (live.pending)
+      // Fork (L-572): our message was already accepted, so a new prompt only
+      // means that its turn is over. Nothing was lost; don't lock the chat.
+      if (live.pending?.accepted) complete(live);
+      else if (live.pending)
         fail(
           live,
           "The CLI accepted different input. Review the terminal before resending.",
@@ -999,7 +1008,10 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
   }
   // PostCompact ends only a /compact turn. An auto-compact fires it mid-turn,
   // and Claude keeps working after it (fork, L-121).
-  if (
+  if (event === "Stop" && live.noteFirst) {
+    // The reply to a background note ended; ours has not started yet.
+    live.noteFirst = false;
+  } else if (
     event === "Stop" ||
     (event === "PostCompact" && live.pending?.compact)
   ) {
@@ -1077,8 +1089,10 @@ async function poll(live: Live): Promise<void> {
               : "";
         if (interactiveTaskNotification(text) === live.continuation) {
           if (live.pending?.accepted) complete(live);
-          live.background.delete(`task:${live.continuation}`);
-          syncBackground(live);
+          if (interactiveTaskEnded(text)) {
+            live.background.delete(`task:${live.continuation}`);
+            syncBackground(live);
+          }
           live.continuation = undefined;
           live.transcript = newTranscriptState();
           releaseHeld(live);
@@ -1715,13 +1729,7 @@ export async function sendInteractiveClaude(
     } else if (outcome === "shown") {
       await submit("enter");
       if (!pending.accepted && live.pending === pending) {
-        pending.timer = setTimeout(() => {
-          if (live.pending === pending && !pending.accepted)
-            fail(
-              live,
-              "Prompt delivery is unconfirmed. Review the native terminal; this message will not be resent automatically.",
-            );
-        }, 15000);
+        watchDelivery(live, pending);
       }
     }
   } catch (error) {
@@ -1736,6 +1744,20 @@ export async function sendInteractiveClaude(
   if (outcome === "shown")
     await retryEnter(live, pending, text, paste, () => submit("enter"));
   await done;
+}
+
+/** Reports a submitted prompt that Claude never confirmed. */
+function watchDelivery(live: Live, pending: Pending): void {
+  pending.timer = setTimeout(() => {
+    if (live.pending !== pending || pending.accepted) return;
+    // Queued behind Claude's reply to a background note (L-572): wait on.
+    if (live.noteFirst) watchDelivery(live, pending);
+    else
+      fail(
+        live,
+        "Prompt delivery is unconfirmed. Review the native terminal; this message will not be resent automatically.",
+      );
+  }, 15000);
 }
 
 /**

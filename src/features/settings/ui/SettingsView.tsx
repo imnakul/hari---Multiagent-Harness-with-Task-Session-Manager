@@ -102,6 +102,9 @@ import {
 } from "../../../shared/ui/ColorPickerPopover";
 import { Popover } from "../../../shared/ui/Popover";
 import { SegmentedSwitch } from "../../../shared/ui/SegmentedSwitch";
+import { saveVisualDefault, useVisualDefault } from "../../visual/model/visualAnswers";
+import { VisualCost } from "../../visual/ui/VisualCost";
+import { VisualModeSwitch } from "../../visual/ui/VisualModeSwitch";
 import { glassMaskUrl } from "../../../app/shell/GlassField";
 import {
   GLASS_POINT_LABELS,
@@ -1834,6 +1837,7 @@ function ChatPage() {
   const pacedReveal = usePacedReveal();
   const codeWrap = useCodeWrap();
   const linkPreviewMode = useLinkPreviewMode();
+  const visualDefault = useVisualDefault();
   const linkCardStyle = useLinkCardStyle();
   const terminalLinkTarget = useTerminalLinkTarget();
   const [transcriptLayout, setTranscriptLayout] =
@@ -2013,6 +2017,21 @@ function ChatPage() {
           description="Wrap long lines in code blocks so they stay inside the block. Turn this off to scroll long lines sideways instead."
         >
           <Toggle label="Wrap code" on={codeWrap} onChange={saveCodeWrap} />
+        </Row>
+        {/* Fork (L-575, L-576). */}
+        <Row
+          id="visual-answers"
+          label="Visual answers"
+          description="What new chats start with. Auto lets the agent add a small card, table or chart when it is quicker to read than text; On asks for them more often. You can change it in each chat."
+        >
+          <VisualModeSwitch mode={visualDefault} onChange={saveVisualDefault} />
+        </Row>
+        <Row
+          id="visual-cost"
+          label="Visuals cost"
+          description="An estimate of what visuals added in chats where they are Auto or On, including the instructions each chat gets once. It doesn't subtract the text a visual replaced. On a subscription nothing is billed per reply; read it as usage."
+        >
+          <VisualCost />
         </Row>
         <Row
           id="link-previews"

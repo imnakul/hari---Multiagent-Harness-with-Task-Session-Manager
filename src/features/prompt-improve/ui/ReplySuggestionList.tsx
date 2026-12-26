@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { ListBullet, MessageSquare, Sparkles } from "../../../shared/ui/icons";
-import { optionPick, type ReplyQuestion } from "../model/replySuggestions";
+import { MessageSquare, Sparkles } from "../../../shared/ui/icons";
 import { ShortcutChip } from "./PromptModeMenu";
 import {
   SUGGESTION_ICON,
@@ -42,11 +41,6 @@ function GroupLabel({
   );
 }
 
-/** Which group a row belongs to: questions come from the reply. */
-function groupOf(item: ReplySuggestions["items"][number]): keyof typeof SOURCE_LABEL {
-  return item.kind === "question" ? "reply" : item.source;
-}
-
 /** The AI row icon: the shared size, in the accent colour. */
 const AI_ICON = "size-3.5 shrink-0 text-accent/75";
 
@@ -54,76 +48,10 @@ const AI_ICON = "size-3.5 shrink-0 text-accent/75";
 const DISSOLVE =
   "transition-[opacity,filter,transform] duration-200 ease-out motion-reduce:transition-none";
 
-function QuestionRow({
-  question,
-  highlighted,
-  state,
-}: {
-  question: ReplyQuestion;
-  highlighted: boolean;
-  state: ReplySuggestions;
-}): ReactNode {
-  return (
-    <div
-      role="group"
-      aria-label={`Question ${question.number}: ${question.text}`}
-      className={`flex min-w-0 flex-col gap-1 rounded-md px-2 py-1.5 transition-[background-color] duration-150 ${
-        highlighted ? "bg-content/10" : ""
-      }`}
-    >
-      <div className="flex min-w-0 items-center gap-2 text-[12px]">
-        <ListBullet aria-hidden className={SUGGESTION_ICON} strokeWidth={1.7} />
-        <span className="min-w-0 flex-1 truncate text-content/60">
-          <span className="font-medium tabular-nums text-content/80">
-            {question.number}.
-          </span>{" "}
-          {question.text}
-        </span>
-      </div>
-      <div className="flex flex-wrap gap-1 pl-5.5">
-        {question.options.map((option) => {
-          const pick = optionPick(question, option);
-          const picked = state.isPicked(pick);
-          const label = `${pick}: ${option.text}${option.recommended ? " (recommended)" : ""}`;
-          return (
-            <button
-              key={option.letter}
-              type="button"
-              tabIndex={-1}
-              data-shared-hover-item
-              aria-pressed={picked}
-              aria-label={label}
-              title={label}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => state.pickOption(question, option.letter)}
-              className={`flex h-6 max-w-56 min-w-0 items-center gap-1.5 rounded-md border px-1.5 text-[12px] transition-[background-color,border-color,color,transform] duration-150 active:scale-96 ${
-                picked
-                  ? "border-content/25 bg-content/15 text-content"
-                  : "border-content/10 text-content/65"
-              }`}
-            >
-              <span className="font-semibold tabular-nums">
-                {option.letter}
-              </span>
-              <span className="min-w-0 truncate">{option.text}</span>
-              {option.recommended ? (
-                <span
-                  aria-hidden
-                  className="size-1.5 shrink-0 rounded-full bg-content/40"
-                />
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 /**
  * Suggested replies (fork, L-544) in the same card as typing suggestions
- * (L-528). Clicking a message adds it to the composer and the row dissolves;
- * clicking an option pill adds "1A" (another pill on that question replaces it).
+ * (L-528). Clicking a message adds it to the composer and the row dissolves.
+ * Lettered options are clicked in the reply itself (L-573), not here.
  * Nothing is sent until Enter. L-551: at most 3 messages, best first, in two
  * labelled groups so reply lines and AI lines are easy to tell apart.
  */
@@ -145,23 +73,12 @@ export function ReplySuggestionList({
     >
       {state.items.map((item, index) => {
         const highlighted = index === state.active;
-        const group = groupOf(item);
-        const before = index > 0 ? groupOf(state.items[index - 1]!) : null;
+        const group = item.source;
+        const before = index > 0 ? state.items[index - 1]!.source : null;
         const label =
           group !== before ? (
             <GroupLabel source={group} divided={before !== null} />
           ) : null;
-        if (item.kind === "question")
-          return (
-            <Fragment key={`q-${item.number}`}>
-              {label}
-              <QuestionRow
-                question={item}
-                highlighted={highlighted}
-                state={state}
-              />
-            </Fragment>
-          );
         const leaving = state.leaving.has(item.text);
         const ai = item.source === "ai";
         const Icon = ai ? Sparkles : MessageSquare;
@@ -200,7 +117,7 @@ export function ReplySuggestionList({
           </Fragment>
         );
       })}
-      {state.loading && !state.items.some((item) => groupOf(item) === "ai") ? (
+      {state.loading && !state.items.some((item) => item.source === "ai") ? (
         <GroupLabel source="ai" divided={state.items.length > 0} />
       ) : null}
       {state.loading ? (

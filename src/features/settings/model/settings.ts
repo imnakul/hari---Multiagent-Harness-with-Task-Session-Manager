@@ -654,6 +654,18 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
       "url web page card image title description hover always off rich style compact wide large",
   },
   {
+    id: "visual-answers",
+    section: "chat",
+    label: "Visual answers",
+    keywords: "visuals cards tables charts openui auto on off new chats default",
+  },
+  {
+    id: "visual-cost",
+    section: "chat",
+    label: "Visuals cost",
+    keywords: "visual answers tokens price spend usage extra percent track over time",
+  },
+  {
     id: "terminal-links",
     section: "chat",
     label: "Web links",

@@ -4,6 +4,11 @@ import {
   toolCallState,
   toolCategory,
 } from "../../sessions/model/transcriptActivity";
+import {
+  cleanMarkdown as clean,
+  clip,
+  replyQuestions,
+} from "../../sessions/model/replyChoices";
 
 /**
  * Reply suggestions (fork, L-544): after an agent reply finishes, the
@@ -11,8 +16,9 @@ import {
  *
  * Two sources:
  * - **reply**: read straight from the reply, with no AI, so they show at once:
- *   the questions it asked with lettered options, "go with your picks", a
- *   quoted reply it asked for, a yes/no it asked for, and its offered next steps.
+ *   "go with your picks", a quoted reply it asked for, a yes/no it asked for,
+ *   and its offered next steps. Lettered options are clicked in the reply
+ *   itself (L-573), so they are not repeated here.
  * - **ai**: a short helper call writes 3 next messages, most likely first (a
  *   decision, a confirmation, a cross-question). They join a few seconds later.
  *
@@ -28,22 +34,6 @@ import {
  * Picking fills the composer; nothing is sent until you press Enter.
  */
 
-export type ReplyOption = {
-  /** "A", "B"… */
-  letter: string;
-  text: string;
-  recommended: boolean;
-};
-
-/** A question from the reply with lettered options; one pill per option. */
-export type ReplyQuestion = {
-  kind: "question";
-  /** "1", "2"… as numbered in the reply. */
-  number: string;
-  text: string;
-  options: ReplyOption[];
-};
-
 /** One message to put in the composer. */
 export type ReplyMessage = {
   kind: "message";
@@ -51,89 +41,14 @@ export type ReplyMessage = {
   source: "reply" | "ai";
 };
 
-export type ReplySuggestion = ReplyQuestion | ReplyMessage;
-
-/** Message rows in all (questions are separate pill rows). */
+/** Message rows in all. */
 export const MESSAGES_MAX = 3;
 /** Reply messages kept when AI messages fill the rest. */
 const REPLY_MESSAGES_WITH_AI = 2;
 /** Instant chips other than questions. */
 const INSTANT_MESSAGES_MAX = MESSAGES_MAX;
-const QUESTIONS_MAX = 6;
 const AI_MAX = MESSAGES_MAX;
 const MESSAGE_CHARS = 160;
-const OPTION_CHARS = 140;
-
-const QUESTION_LINE = /^\s{0,3}(\d{1,2})[.)]\s+(.+?)\s*$/;
-const OPTION_LINE = /^\s*(?:[-*•]\s+)?(?:\*\*)?\(?([A-F])[.)]\)?\s+(.+?)\s*$/;
-
-function clean(text: string): string {
-  return text
-    .replace(/\*\*|__|`/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function clip(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
-}
-
-/**
- * Numbered questions followed by lettered options, as the discuss format and
- * most agents write them:
- *
- *     1. Where should suggestions show?
- *        - **A. Above the composer** — recommended
- *        - B. Inside the composer
- */
-export function replyQuestions(reply: string): ReplyQuestion[] {
-  const lines = reply.split(/\r?\n/);
-  const questions: ReplyQuestion[] = [];
-  let current: ReplyQuestion | null = null;
-  const close = (): void => {
-    if (current && current.options.length >= 2) questions.push(current);
-    current = null;
-  };
-  for (const line of lines) {
-    const option = OPTION_LINE.exec(line);
-    if (current && option) {
-      const letter = option[1]!;
-      const expected = String.fromCharCode(65 + current.options.length);
-      if (letter !== expected) continue;
-      const raw = option[2]!;
-      current.options.push({
-        letter,
-        text: clip(
-          clean(raw.replace(/\s*[—–-]+\s*recommended\b.*$/i, "")),
-          OPTION_CHARS,
-        ),
-        recommended: /\brecommended\b/i.test(raw),
-      });
-      continue;
-    }
-    const question = QUESTION_LINE.exec(line);
-    if (question) {
-      close();
-      current = {
-        kind: "question",
-        number: question[1]!,
-        text: clip(clean(question[2]!), OPTION_CHARS),
-        options: [],
-      };
-      continue;
-    }
-    // A blank line or the option's own wrapped text keeps the question open.
-    if (
-      current &&
-      line.trim() &&
-      current.options.length > 0 &&
-      !/^\s/.test(line)
-    )
-      close();
-  }
-  close();
-  return questions.slice(0, QUESTIONS_MAX);
-}
 
 const CONFIRM_QUESTION =
   /(?:^|\n|[.!]\s)\s*(?:want me to|should i|shall i|do you want me to|would you like me to|ready for me to|okay to|ok to)\b[^?\n]*\?\s*$/i;
@@ -188,7 +103,7 @@ function capitalise(text: string): string {
 }
 
 /** Chips read from the reply itself, with no AI: ready the moment it ends. */
-export function instantSuggestions(reply: string): ReplySuggestion[] {
+export function instantSuggestions(reply: string): ReplyMessage[] {
   const text = reply.trim();
   if (!text) return [];
   const questions = replyQuestions(text);
@@ -209,16 +124,13 @@ export function instantSuggestions(reply: string): ReplySuggestion[] {
     messages.push("Yes, go ahead", "Not yet");
   for (const step of nextSteps(text).slice(0, 3))
     messages.push(`Go ahead: ${step.charAt(0).toLowerCase()}${step.slice(1)}`);
-  return [
-    ...questions,
-    ...dedupe(messages)
-      .slice(0, INSTANT_MESSAGES_MAX)
-      .map((message): ReplyMessage => ({
-        kind: "message",
-        text: clip(capitalise(message), MESSAGE_CHARS),
-        source: "reply",
-      })),
-  ];
+  return dedupe(messages)
+    .slice(0, INSTANT_MESSAGES_MAX)
+    .map((message): ReplyMessage => ({
+      kind: "message",
+      text: clip(capitalise(message), MESSAGE_CHARS),
+      source: "reply",
+    }));
 }
 
 export function messageKey(text: string): string {
@@ -274,32 +186,26 @@ export function sameSuggestion(a: string, b: string): boolean {
 }
 
 /**
- * The rows to show, best first: the reply's questions, then at most
- * `MESSAGES_MAX` messages: reply messages first (only
+ * The rows to show, best first, at most `MESSAGES_MAX`: reply messages first (only
  * `REPLY_MESSAGES_WITH_AI` while AI messages are coming or in), then AI
  * messages that don't repeat one already shown.
  */
 export function mergeSuggestions(
-  instant: readonly ReplySuggestion[],
+  instant: readonly ReplyMessage[],
   ai: readonly string[],
   aiPending = false,
-): ReplySuggestion[] {
-  const questions = instant.filter((item) => item.kind === "question");
-  const replyMessages = instant.filter(
-    (item): item is ReplyMessage => item.kind === "message",
-  );
+): ReplyMessage[] {
   const extra: ReplyMessage[] = [];
   for (const text of ai) {
-    const shown = [...replyMessages, ...extra];
+    const shown = [...instant, ...extra];
     if (!messageKey(text) || shown.some((item) => sameSuggestion(item.text, text)))
       continue;
     extra.push({ kind: "message", text, source: "ai" });
   }
   const replyRoom =
     aiPending || extra.length > 0 ? REPLY_MESSAGES_WITH_AI : MESSAGES_MAX;
-  const fromReply = replyMessages.slice(0, replyRoom);
+  const fromReply = instant.slice(0, replyRoom);
   return [
-    ...questions,
     ...fromReply,
     ...extra.slice(0, MESSAGES_MAX - fromReply.length),
   ];
@@ -494,37 +400,12 @@ export function parseReplySuggestions(raw: string): string[] | null {
   return unique.length > 0 ? unique : null;
 }
 
-/** A pick from a question row: "1A". */
-export function optionPick(
-  question: ReplyQuestion,
-  option: ReplyOption,
-): string {
-  return `${question.number}${option.letter}`;
-}
-
-const PICK_TOKEN = /^\d{1,2}[A-F]$/;
-
-/**
- * The composer text for the picks so far. Option picks share the first line
- * ("1A 2B"); messages go on their own lines after it.
- */
+/** The composer text for the messages picked so far, one per line. */
 export function composePicks(picks: readonly string[]): string {
-  const options = picks
-    .filter((pick) => PICK_TOKEN.test(pick))
-    .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10));
-  const messages = picks.filter((pick) => !PICK_TOKEN.test(pick));
-  return [options.join(" "), ...messages].filter(Boolean).join("\n");
+  return picks.join("\n");
 }
 
-/** Adds a pick; a second option for the same question replaces the first. */
+/** Adds a message once. */
 export function addPick(picks: readonly string[], pick: string): string[] {
-  if (PICK_TOKEN.test(pick)) {
-    const number = pick.slice(0, -1);
-    const kept = picks.filter(
-      (existing) =>
-        !(PICK_TOKEN.test(existing) && existing.slice(0, -1) === number),
-    );
-    return [...kept, pick];
-  }
   return picks.includes(pick) ? [...picks] : [...picks, pick];
 }

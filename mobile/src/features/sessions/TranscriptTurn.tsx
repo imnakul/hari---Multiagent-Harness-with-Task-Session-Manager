@@ -28,6 +28,7 @@ import {
 import { Markdown } from "./Markdown";
 import { MessageAttachments } from "./MessageAttachments";
 import { ProviderLogo } from "./ProviderLogo";
+import { ReplyId } from "./replyPicks";
 import { sessionErrorContent, type SessionErrorNotice } from "./sessionError";
 import {
   dayStamp,
@@ -112,7 +113,7 @@ export const TranscriptTurn = memo(function TranscriptTurn({
                     : null,
                 ]}
               >
-                <Reply text={item.text} streaming={!!item.streaming} />
+                <Reply id={item.id} text={item.text} streaming={!!item.streaming} />
               </View>
             );
           case "sessions":
@@ -361,12 +362,14 @@ function CopyButton({ text, label = "Copy response" }: { text: string; label?: s
  */
 export const TranscriptOpened = createContext(false);
 
-function Reply({ text, streaming }: { text: string; streaming: boolean }) {
+function Reply({ id, text, streaming }: { id: string; text: string; streaming: boolean }) {
   const opened = use(TranscriptOpened);
   const [animate] = useState(opened);
   return (
     <ReplyLinkCards streaming={streaming}>
-      <Markdown text={text} streaming={streaming} animate={animate} />
+      <ReplyId value={id}>
+        <Markdown text={text} streaming={streaming} animate={animate} marks />
+      </ReplyId>
     </ReplyLinkCards>
   );
 }

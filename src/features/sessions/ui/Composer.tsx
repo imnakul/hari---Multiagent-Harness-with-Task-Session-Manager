@@ -170,6 +170,7 @@ import { ComposerGhost } from "../../prompt-improve/ui/ComposerGhost";
 import { usePromptAutocomplete } from "../../prompt-improve/ui/usePromptAutocomplete";
 import { ReplySuggestionList } from "../../prompt-improve/ui/ReplySuggestionList";
 import { useReplySuggestions } from "../../prompt-improve/ui/useReplySuggestions";
+import { useReplyPicks } from "./useReplyPicks";
 import {
   promptModeShortcut,
   usePromptImprove,
@@ -202,6 +203,8 @@ import {
 import { resolveTabGroupLogo } from "../../workspace/model/tabGroups";
 import { useComposerSkills } from "./useComposerSkills";
 import { Popover } from "../../../shared/ui/Popover";
+import type { VisualMode } from "../../visual/model/visualAnswers";
+import { NewChatVisuals, VISUAL_MODE_HINTS, VisualModeSwitch } from "../../visual/ui/VisualModeSwitch";
 import { UsageLimitNotice } from "./UsageLimitNotice";
 import { UsageLimitAccountPicker } from "./UsageLimitAccountPicker";
 import { consumePlanCommand, PLAN_COMMAND } from "../model/plan";
@@ -211,7 +214,6 @@ import {
   OPERATOR_COMMAND,
   tasksEnabledInThread,
   TASKS_COMMAND,
-  visualEnabledInThread,
   VISUAL_COMMAND,
   WHITEBOARD_COMMAND,
   RESOURCES_COMMAND,
@@ -382,8 +384,11 @@ type Props = {
   onOperatorDisable?: () => void;
   /** Fork (L-437): switches Tasks mode on or off for this chat. */
   onTasksToggle?: (enabled: boolean) => void;
-  /** Fork (L-478): switches Visual answers on or off for this chat. */
-  onVisualToggle?: (enabled: boolean) => void;
+  /** Fork (L-478, L-575): the chat's Visual answers mode, and setting it. */
+  visualMode?: VisualMode;
+  onVisualMode?: (mode: VisualMode) => void;
+  /** A new chat: the composer shows the mode so it can be picked before sending. */
+  visualChoosing?: boolean;
   /**
    * Fork (L-439): saves the draft as a task instead of sending it. Resolves
    * true when it was saved, so the composer can clear; false keeps the draft.
@@ -592,7 +597,9 @@ export function Composer({
   trailing,
   onOperatorDisable,
   onTasksToggle,
-  onVisualToggle,
+  visualMode = "off",
+  onVisualMode,
+  visualChoosing = false,
   onSendAsTask,
   loadTaskChoices,
   goOnActive = false,
@@ -782,7 +789,7 @@ export function Composer({
             MCP_COMMAND,
             OPERATOR_COMMAND,
             ...(onTasksToggle ? [TASKS_COMMAND] : []),
-            ...(onVisualToggle ? [VISUAL_COMMAND] : []),
+            ...(onVisualMode ? [VISUAL_COMMAND] : []),
             WHITEBOARD_COMMAND,
             RESOURCES_COMMAND,
             ...(hideTopBar ? [] : [ORCHESTRATOR_COMMAND]),
@@ -899,7 +906,7 @@ export function Composer({
   // A leading mode command in the text shows the same pill as picking the mode.
   const operatorThreadEnabled = !remote && operatorEnabledInThread(blocks);
   const tasksThreadEnabled = !remote && tasksEnabledInThread(blocks);
-  const visualThreadEnabled = !remote && visualEnabledInThread(blocks);
+  const visualThreadEnabled = !remote && visualMode === "on";
   // Fork (L-466): why Tasks cannot be switched on here (App refuses the same
   // cases); shown on the menu row instead of a click that seems to do nothing.
   // Interactive Claude can use it too since L-467.
@@ -1406,6 +1413,14 @@ export function Composer({
     blocked: suggestionsBlocked,
     apply: (next) => applyInsertedText(next, next.length),
   });
+  // Fork (L-573): options in the latest reply are clicked into this box.
+  useReplyPicks({
+    ...(sessionId && !creatingSkill ? { sessionId } : {}),
+    blocks,
+    blocked: busy || !!question || !!form,
+    text: draft,
+    apply: (next) => applyInsertedText(next, next.length),
+  });
   // Fork (L-528): local ghost text and suggestions; pickers and rewrites win.
   const autocompleteFiles = useMemo(
     () => files.filter((file) => !file.isDir).map((file) => file.relative),
@@ -1519,9 +1534,9 @@ export function Composer({
         onTasksToggle(!tasksThreadEnabled);
         return;
       }
-      if (skill.kind === "builtin" && skill.name === VISUAL_COMMAND.name && onVisualToggle) {
+      if (skill.kind === "builtin" && skill.name === VISUAL_COMMAND.name && onVisualMode) {
         // Fork (L-478): an immediate switch, like Tasks.
-        const next = `${el.value.slice(0, token.start)}${el.value.slice(token.end).replace(/^s/, "")}`;
+        const next = `${el.value.slice(0, token.start)}${el.value.slice(token.end).replace(/^\s/, "")}`;
         el.value = next;
         resizeComposer(el);
         el.setSelectionRange(token.start, token.start);
@@ -1529,7 +1544,7 @@ export function Composer({
         onDraftChange?.(next);
         syncHasValue(next, attachmentsRef.current);
         setSlash(null);
-        onVisualToggle(!visualThreadEnabled);
+        onVisualMode(visualThreadEnabled ? "off" : "on");
         return;
       }
       if (skill.kind === "builtin" && skill.name === MCP_COMMAND.name) {
@@ -1587,7 +1602,7 @@ export function Composer({
       onDraftChange,
       onPlaceInFolder,
       onTasksToggle,
-      onVisualToggle,
+      onVisualMode,
       openMcpPicker,
       openSessionFolderPicker,
       syncHasValue,
@@ -2551,6 +2566,9 @@ export function Composer({
       {workIn}
       <div className="ml-auto flex shrink-0 items-center">
         {trailing}
+        {visualChoosing && !remote && onVisualMode ? (
+          <NewChatVisuals mode={visualMode} onChange={onVisualMode} />
+        ) : null}
         <ContextMeter
           sessionId={sessionId}
           usage={context}
@@ -2838,7 +2856,7 @@ export function Composer({
               Drop files to attach
             </div>
           ) : null}
-          {workspaceBarOutside ? null : workspaceBar}
+          {workspaceBarOutside ? null : <div className="@container/composer">{workspaceBar}</div>}
 
           {attachments.length > 0 || pendingPastes.length > 0 ? (
             <div className="flex flex-wrap gap-1.5 px-3 pt-2">
@@ -3157,33 +3175,22 @@ export function Composer({
                       ) : null}
                     </button>
                   ) : null}
-                  {!remote && onVisualToggle ? (
-                    <button
-                      type="button"
-                      aria-pressed={visualThreadEnabled}
-                      disabled={busy || externalTurnActive}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => {
-                        onVisualToggle(!visualThreadEnabled);
-                        setPlusOpen(false);
-                        ref.current?.focus();
-                      }}
-                      data-shared-hover-item
-                      className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-content hover:bg-content/10 disabled:opacity-50 disabled:hover:bg-transparent"
+                  {!remote && onVisualMode ? (
+                    <div
+                      inert={busy || externalTurnActive}
+                      className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left text-content inert:opacity-50"
                     >
                       <DashboardSquare className="mt-0.5 size-4 shrink-0 text-violet-300/80" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[13px]">Visual answers</span>
-                        <span className="block truncate whitespace-nowrap text-[11px] leading-4 text-content/45">
-                          {visualThreadEnabled
-                            ? "On for this chat"
-                            : "Cards, tables and charts alongside the text"}
-                        </span>
-                      </span>
-                      {visualThreadEnabled ? (
-                        <Check className="mt-0.5 size-3.5 shrink-0 text-violet-300/80" />
-                      ) : null}
-                    </button>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2 text-[13px]">
+                          Visuals
+                          <VisualModeSwitch mode={visualMode} onChange={onVisualMode} />
+                        </div>
+                        <p className="mt-0.5 text-[11px] leading-4 text-content/45">
+                          {VISUAL_MODE_HINTS[visualMode]}
+                        </p>
+                      </div>
+                    </div>
                   ) : null}
                   {!remote ? (
                     <button
@@ -3311,12 +3318,12 @@ export function Composer({
                 onClear={onTasksToggle ? () => onTasksToggle(false) : undefined}
               />
             ) : null}
-            {visualThreadEnabled ? (
+            {visualThreadEnabled && !visualChoosing ? (
               <ModeCommandPill
                 name={VISUAL_COMMAND.name}
                 disabled={busy || externalTurnActive}
                 title={busy || externalTurnActive ? "Turn Visual answers off after the current turn finishes" : "Turn Visual answers off"}
-                onClear={onVisualToggle ? () => onVisualToggle(false) : undefined}
+                onClear={onVisualMode ? () => onVisualMode("off") : undefined}
               />
             ) : null}
             {!compact && whiteboardActive ? (
@@ -3545,7 +3552,7 @@ export function Composer({
             </div>
           </div>
         </div>
-        {workspaceBarOutside ? workspaceBar : null}
+        {workspaceBarOutside ? <div className="@container/composer">{workspaceBar}</div> : null}
         {runnerLive && runnerEnabled && !remote ? (
           <ComposerRunner
             boxRef={boxRef}

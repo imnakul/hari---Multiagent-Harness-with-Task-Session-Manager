@@ -424,6 +424,8 @@ export function ProjectScreen({
             {...(sessionId
               ? {
                   busy: conversation.busy,
+                  // Fork (Hari, L-577): options tapped in the latest reply.
+                  picksFor: conversation.busy || conversation.question ? undefined : sessionId,
                   onStop: () => stop(sessionId),
                   onSend: (text: string, attachments: Attachment[]) => {
                     markStartedHere(sessionId);

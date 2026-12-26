@@ -809,7 +809,8 @@ import {
   consumeOperatorCommand,
   operatorEnabledInThread,
   tasksEnabledInThread,
-  visualEnabledInThread,
+  visualModeInThread,
+  visualThreadStarted,
 } from "../features/sessions/model/operatorCommand";
 import { linkTaskTurn, updateSessionPanel } from "../features/sessions/model/sessionPanel";
 import {
@@ -822,11 +823,13 @@ import {
 } from "../features/tasks/sessionTasks";
 import {
   forgetVisualContext,
+  loadVisualDefault,
   recordVisualContext,
   visualContextDue,
   visualContextReceipt,
-  visualModeContext,
+  type VisualMode,
 } from "../features/visual/model/visualAnswers";
+import { recordVisualCost, visualTurnCost } from "../features/visual/model/visualCost";
 import { planSendAsTask, sendAsTask } from "../features/tasks/sendAsTask";
 import {
   GO_ON_DEFAULT_CAP,
@@ -8163,30 +8166,37 @@ function Workspace({
     [enqueueHarnessEvent, flushHarnessEvents],
   );
 
-  /** Fork (L-478): switches Visual answers on or off for a chat; later messages see the new state. */
-  const onToggleVisual = useCallback((sessionId: string, enabled: boolean): void => {
+  /**
+   * Fork (L-478, L-575): sets a chat's Visual answers mode; later messages see
+   * it. Before the first message it is only a choice, so the chat stays blank.
+   */
+  const onVisualMode = useCallback((sessionId: string, mode: VisualMode): void => {
     const current = sessionsRef.current.find((session) => session.id === sessionId);
     if (
       !current ||
       current.busy ||
       current.externalTurnId ||
-      visualEnabledInThread(current.blocks) === enabled
+      visualModeInThread(current, isMonoSession(sessionId) ? "off" : loadVisualDefault()) === mode
     )
       return;
-    // Switching on makes the next turn carry the instructions.
-    if (enabled) forgetVisualContext(sessionId);
-    const block: Block = {
-      id: crypto.randomUUID(),
-      role: "system",
-      text: enabled
-        ? "Visual answers on. Replies can add cards, tables and charts."
-        : "Visual answers off.",
-      visualAccess: enabled,
-    };
+    const block: Block | null = visualThreadStarted(current)
+      ? {
+          id: crypto.randomUUID(),
+          role: "system",
+          text: {
+            auto: "Visual answers automatic. The agent adds one when it reads quicker.",
+            on: "Visual answers on. Replies can add cards, tables and charts.",
+            off: "Visual answers off.",
+          }[mode],
+          visuals: mode,
+        }
+      : null;
     const update = (sessions: Session[]): Session[] =>
       sessions.map((session) =>
         session.id === sessionId
-          ? { ...session, blocks: [...session.blocks, block] }
+          ? block
+            ? { ...session, blocks: [...session.blocks, block] }
+            : { ...session, visualChoice: mode }
           : session,
       );
     // A send arriving before React's next render must already see the switch.
@@ -10113,11 +10123,23 @@ function Workspace({
         !activityAsk &&
         whiteboardSheet === null &&
         tasksEnabledInThread(current.blocks);
-      // Fork (L-478): Visual answers only adds instructions; no app access.
-      const visualMode =
-        !activityAsk &&
-        whiteboardSheet === null &&
-        visualEnabledInThread(current.blocks);
+      // Fork (L-478, L-575): Visual answers only adds instructions; no app access.
+      // The default for new chats covers chats a person starts, not agents' own.
+      const visualMode: VisualMode =
+        activityAsk || whiteboardSheet !== null
+          ? "off"
+          : visualModeInThread(
+              current,
+              mono ||
+                current.inboxAsk ||
+                current.sidechat ||
+                current.ephemeral ||
+                current.orchestrationLeadId ||
+                options?.managed
+                ? "off"
+                : loadVisualDefault(),
+            );
+      const visualStart = visualMode !== "off" && !visualThreadStarted(current);
       const monoFirstTurn =
         mono &&
         !current.blocks.some((block) => block.role === "user" && !block.draft);
@@ -10574,6 +10596,8 @@ function Workspace({
         ...(rawCommand ? undefined : userTurnCards(noteCard, card)),
         ...(ciContext ? { ciContext } : {}),
         ...(operatorCommand.matched ? { monocode: true } : {}),
+        // Fork (L-575): the chat keeps the mode it started with.
+        ...(visualStart ? { visuals: visualMode } : {}),
         ...(intent === "plan" || intent === "orchestrate" ? { intent } : {}),
         ...(options?.appRequestId
           ? { appRequestId: options.appRequestId }
@@ -11065,6 +11089,7 @@ function Workspace({
           return;
         }
         let buildSucceeded = false;
+        let visualTurn: { sent: string | null; told: boolean } | null = null;
         let preserveProviderForAttention = false;
         try {
           const prepared = await prepareAttachments(attachments);
@@ -11377,14 +11402,12 @@ function Workspace({
             appContext.push(tasksModeContext(cli));
           }
           // Fork (L-478): the Visual answers instructions go out the same way.
-          const handVisual =
-            visualMode &&
-            !rawCommand &&
-            visualContextDue(
-              visualContextReceipt(sessionId),
-              current.providerSessionId,
-            );
-          if (handVisual) appContext.push(visualModeContext());
+          const visualReceipt = visualContextReceipt(sessionId);
+          const handVisual = rawCommand
+            ? null
+            : visualContextDue(visualMode, visualReceipt, current.providerSessionId);
+          if (handVisual) appContext.push(handVisual);
+          visualTurn = { sent: handVisual, told: !!visualReceipt };
           // A Mono reads who it is ahead of the message, so it never takes it
           // for something the user pasted. A command must stay first.
           if (mono && !rawCommand) sendText = monoTurn(sendText, appContext);
@@ -11442,6 +11465,7 @@ function Workspace({
               sessionId,
               sessionsRef.current.find((session) => session.id === sessionId)
                 ?.providerSessionId ?? current.providerSessionId,
+              visualMode,
             );
           }
           acceptEditedResend();
@@ -11573,6 +11597,14 @@ function Workspace({
             ...(providerFailureSeen ? { error: controlOutcome.error } : {}),
           };
           if (providerFailureSeen) finishGoOnRef.current(sessionId, "error");
+          // Fork (L-576): what visuals added to this turn, for the cost figures.
+          if (visualTurn && visualMode !== "off" && !providerFailureSeen) {
+            const settled = sessionsRef.current.find((session) => session.id === sessionId);
+            const cost = settled
+              ? visualTurnCost({ ...settled, ...visualTurn })
+              : null;
+            if (cost) recordVisualCost(cost);
+          }
           await flushSessionCheckpoint(sessionId);
           // A worktree removed outside the app fails every turn. Detach the
           // session as an in-app removal would, so it can pick a new checkout.
@@ -18348,7 +18380,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     onEditDraft: onEditOpenDraft,
     onOperatorDisable: onDisableOperator,
     onTasksToggle: onToggleTasks,
-    onVisualToggle: onToggleVisual,
+    onVisualMode,
     onSendAsTask,
     goOnRuns,
     goOnCaps,

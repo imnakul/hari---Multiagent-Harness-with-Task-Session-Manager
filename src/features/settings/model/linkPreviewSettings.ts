@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { storedChoice } from "../../../shared/lib/storedChoice";
 
 /**
  * How eagerly chat replies preview their web links (L-119). `hover` fetches a
@@ -20,65 +20,6 @@ export type LinkCardStyle = "compact" | "wide" | "large" | "large-side";
 
 export const LINK_CARD_STYLE_KEY = "monocode.linkCardStyle";
 export const LINK_CARD_STYLE_DEFAULT: LinkCardStyle = "compact";
-
-/** One choice kept in localStorage and shared live by every window. */
-function storedChoice<T extends string>(
-  key: string,
-  changeEvent: string,
-  values: readonly T[],
-  fallback: T,
-) {
-  const isValue = (value: unknown): value is T => values.includes(value as T);
-  // Holds a choice only while storage failed to keep it, so the control still
-  // changes for this window when localStorage is unavailable.
-  let unsaved: T | null = null;
-
-  function readStored(): T | null {
-    try {
-      const value = localStorage.getItem(key);
-      return isValue(value) ? value : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function load(): T {
-    return unsaved ?? readStored() ?? fallback;
-  }
-
-  function save(value: T): void {
-    try {
-      localStorage.setItem(key, value);
-    } catch {
-      /* unavailable storage */
-    }
-    unsaved = readStored() === value ? null : value;
-    if (typeof window === "undefined") return;
-    window.dispatchEvent(new CustomEvent<T>(changeEvent, { detail: value }));
-  }
-
-  function subscribe(onStoreChange: () => void): () => void {
-    if (typeof window === "undefined") return () => {};
-    // Other windows write the same localStorage; `storage` reports their saves.
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== key && event.key !== null) return;
-      unsaved = null;
-      onStoreChange();
-    };
-    window.addEventListener(changeEvent, onStoreChange);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.removeEventListener(changeEvent, onStoreChange);
-      window.removeEventListener("storage", onStorage);
-    };
-  }
-
-  function use(): T {
-    return useSyncExternalStore(subscribe, load, load);
-  }
-
-  return { load, save, use };
-}
 
 const mode = storedChoice<LinkPreviewMode>(
   LINK_PREVIEW_MODE_KEY,

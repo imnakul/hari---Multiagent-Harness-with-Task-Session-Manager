@@ -1636,6 +1636,91 @@ describe("interactive observation and parking", () => {
     expect(events.some((event) => event.type === "session.error")).toBe(false);
     expect(onAccepted).toHaveBeenCalledTimes(1);
   });
+  // Fork (L-572): the reply's own Stop may already leave the ended task out.
+  it.each([
+    ["an ended task", "<status>completed</status>"],
+    ["a Monitor event", "<event>build failed</event>"],
+  ])("keeps the chat open when %s reports as a reply ends", async (_name, body) => {
+    const turn = sendInteractiveClaude(input());
+    await waitFor(() => onAccepted.mock.calls.length === 1);
+    hook("Stop", { background_tasks: [], session_crons: [] });
+    const notification = `<task-notification>\n<task-id>shell1</task-id>\n${body}\n</task-notification>`;
+    hook("UserPromptSubmit", { prompt: notification });
+    mocks.lines.push(
+      JSON.stringify({
+        type: "assistant",
+        uuid: "first-final",
+        message: { content: [{ type: "text", text: "Initial reply" }] },
+      }),
+      JSON.stringify({
+        type: "user",
+        uuid: "notification",
+        message: { content: notification },
+      }),
+      JSON.stringify({
+        type: "assistant",
+        uuid: "automatic-final",
+        message: { content: [{ type: "text", text: "Background reply" }] },
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(1000);
+    await turn;
+    expect(events).toContainEqual({
+      type: "message.delta",
+      text: "Initial reply",
+    });
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "externalTurn.event",
+        event: { type: "message.delta", text: "Background reply" },
+      }),
+    );
+    expect(events.some((event) => event.type === "session.error")).toBe(false);
+  });
+  it("ends an accepted turn instead of locking when another prompt follows it (L-572)", async () => {
+    const turn = sendInteractiveClaude(input());
+    await waitFor(() => onAccepted.mock.calls.length === 1);
+    hook("UserPromptSubmit", { prompt: "Typed in the terminal" });
+    await vi.advanceTimersByTimeAsync(1000);
+    await turn;
+    expect(events.some((event) => event.type === "session.error")).toBe(false);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "externalTurn.started",
+        text: "Typed in the terminal",
+      }),
+    );
+  });
+  it("keeps waiting for our prompt while Claude answers a background note first (L-572)", async () => {
+    await idle();
+    const original = mocks.invoke.getMockImplementation()!;
+    const notification =
+      "<task-notification>\n<task-id>shell1</task-id>\n<status>completed</status>\n</task-notification>";
+    mocks.invoke.mockImplementation(
+      async (command: string, args: Record<string, unknown>) => {
+        if (command === "claude_interactive_send") {
+          hook("UserPromptSubmit", { prompt: notification });
+          mocks.silentSend = true;
+        }
+        return original(command, args);
+      },
+    );
+    const turn = sendInteractiveClaude(input({ text: "next" }));
+    await waitFor(() => mocks.sends.at(-1) === "next");
+    await vi.advanceTimersByTimeAsync(3000);
+    mocks.draft = ""; // Claude took the message and queued it.
+    await vi.advanceTimersByTimeAsync(40_000);
+    hook("Stop", { background_tasks: [], session_crons: [] });
+    await vi.advanceTimersByTimeAsync(1000);
+    hook("UserPromptSubmit", { prompt: "next" });
+    await vi.advanceTimersByTimeAsync(1000);
+    finish();
+    await vi.advanceTimersByTimeAsync(3000);
+    await turn;
+    mocks.silentSend = false;
+    expect(onAccepted).toHaveBeenCalledTimes(2);
+    expect(events.some((event) => event.type === "session.error")).toBe(false);
+  });
   it("explicit bulk idle Stop uses all safety gates without waiting for the auto-shutdown interval", async () => {
     await idle();
     mocks.parked = true;
