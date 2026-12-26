@@ -18,8 +18,12 @@ export type LearnView = {
   topics: Partial<Record<LearnTrack, LearnTopic | "all">>;
   /** The question last open, per subject and topic. */
   questions: Record<string, string>;
+  /** Terminology also shows the cards marked as read. */
+  includeRead: boolean;
   /** Goes up when a question is opened from another screen, so the page shows it. */
   opened: number;
+  /** That question: its card shows even when it is marked as read. */
+  openedId?: string;
 };
 
 const KEY = "hari.learn.view";
@@ -52,6 +56,7 @@ function read(): LearnView {
           Object.entries(saved.questions).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
         )
       : {},
+    includeRead: saved.includeRead === true,
     opened: 0,
   };
 }
@@ -64,8 +69,8 @@ export function getLearnView(): LearnView {
 export function setLearnView(patch: Partial<LearnView>): void {
   view = { ...getLearnView(), ...patch };
   for (const listener of listeners) listener();
-  const { track, mode, topics, questions } = view;
-  void Storage.setItem(KEY, JSON.stringify({ track, mode, topics, questions })).catch((reason: unknown) =>
+  const { track, mode, topics, questions, includeRead } = view;
+  void Storage.setItem(KEY, JSON.stringify({ track, mode, topics, questions, includeRead })).catch((reason: unknown) =>
     console.warn("Learn: could not keep the place", reason),
   );
 }
@@ -98,6 +103,7 @@ export function openQuestion(id: string): boolean {
     topics: { ...topics, [question.track]: "all" },
     questions: { ...questions, [placeKey(question.track, "all")]: id },
     opened: opened + 1,
+    openedId: id,
   });
   return true;
 }

@@ -31,13 +31,13 @@ export const MOTION_CARDS: Record<string, TermCard> = {
     },
   },
   stagger: {
-    rule: "Start each item a little after the one before, 30–80 ms apart.",
-    picture: { kind: "value", of: "stagger", values: [320, 50], labels: ["320 ms apart: a queue", "50 ms apart: one wave"] },
+    rule: "Start each item a little after the one before, 20–50 ms apart.",
+    picture: { kind: "value", of: "stagger", values: [320, 40], labels: ["320 ms apart: a queue", "40 ms apart: one wave"] },
     drag: {
       label: "Wait between rows",
       min: 0,
       max: 400,
-      right: [30, 80],
+      right: [20, 50],
       under: "Too close together to read as a wave.",
       over: "The last row makes you wait.",
       done: "The rows arrive as one wave.",

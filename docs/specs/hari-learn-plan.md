@@ -16,7 +16,7 @@ back every point with a fact or an example from real work.
 
 - Three tabs: **Design**, **Product**, **Terminology** (every technical term, with topic filters).
 - Two modes in Design and Product: **Interactive** (type an answer) and **Read** (flashcard, answer on click).
-  Terminology is a feed of picture cards since L-570: [learn-picture-cards.md](learn-picture-cards.md).
+  Terminology is picture cards since L-570, one at a time since L-571: [learn-picture-cards.md](learn-picture-cards.md).
 - Read cards end with **Knew it** or **Not yet**; missed cards come back sooner.
 - An answer is either **Saved for later** or sent with **Get feedback now**. Saved answers wait in
   one list and can be sent together.

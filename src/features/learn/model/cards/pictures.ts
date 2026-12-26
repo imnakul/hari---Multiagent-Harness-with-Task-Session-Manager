@@ -250,6 +250,9 @@ export function pictureSteps(picture: Picture): string[] {
 }
 
 /** The drawings for a card: one, or two side by side. */
+/** Under charts, so their numbers don't pass for measured ones. */
+const EXAMPLE = "Example numbers";
+
 export function picturePanels(picture: Picture, step = 0): Panel[] {
   switch (picture.kind) {
     case "value":
@@ -292,11 +295,11 @@ export function picturePanels(picture: Picture, step = 0): Panel[] {
     case "flow":
       return [{ label: "", scene: flowScene(picture.nodes, picture.steps, step) }];
     case "bars":
-      return [{ label: "", scene: barsScene(picture) }];
+      return [{ label: EXAMPLE, scene: barsScene(picture) }];
     case "lines":
-      return [{ label: "", scene: linesScene(picture) }];
+      return [{ label: EXAMPLE, scene: linesScene(picture) }];
     case "funnel":
-      return [{ label: "", scene: funnelScene(picture.steps) }];
+      return [{ label: EXAMPLE, scene: funnelScene(picture.steps) }];
   }
 }
 

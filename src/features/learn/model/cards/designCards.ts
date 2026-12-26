@@ -42,7 +42,7 @@ export const DESIGN_CARDS: Record<string, TermCard> = {
       label: "Button size",
       min: 14,
       max: 48,
-      right: [42, 48],
+      right: [44, 48],
       under: "A fingertip reaches the button next to it.",
       over: "",
       done: "Big enough for a fingertip.",
@@ -91,7 +91,7 @@ export const DESIGN_CARDS: Record<string, TermCard> = {
     rule: "Pick text sizes by one multiplier, so each step looks chosen.",
     picture: { kind: "value", of: "scale", values: [104, 125], labels: ["× 1.04: all look the same", "× 1.25: three clear steps"] },
     drag: {
-      label: "Multiplier, in hundredths",
+      label: "Multiplier × 100",
       min: 100,
       max: 150,
       right: [118, 134],

@@ -53,6 +53,7 @@ export function reviewCard(
     reviews: (card?.reviews ?? 0) + 1,
     lapses: (card?.lapses ?? 0) + (knew ? 0 : 1),
     reviewedAt: now,
+    ...(card?.readAt === undefined ? {} : { readAt: card.readAt }),
   };
 }
 

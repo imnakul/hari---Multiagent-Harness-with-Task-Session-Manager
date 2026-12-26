@@ -393,17 +393,19 @@ export function Chip({
   );
 }
 
-/** A segmented choice, for sorting. */
+/** A segmented choice, for sorting. `tall` is a full touch target, to sit beside other 44-high controls. */
 export function Segments<T extends string>({
   value,
   options,
   onChange,
   label,
+  tall = false,
 }: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
   label: string;
+  tall?: boolean;
 }) {
   const styles = useStyles();
   return (
@@ -416,8 +418,8 @@ export function Segments<T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            hitSlop={6}
-            style={[styles.segment, selected && styles.segmentOn]}
+            hitSlop={tall ? 0 : 6}
+            style={[styles.segment, tall && styles.segmentTall, selected && styles.segmentOn]}
           >
             <Text style={[styles.segmentLabel, selected && styles.segmentLabelOn]}>{option.label}</Text>
           </Pressable>
@@ -517,10 +519,11 @@ const useStyles = themedStyles((colors) => ({
   segments: {
     flexDirection: "row",
     padding: 2,
-    borderRadius: radii.pill,
+    borderRadius: radii.row,
     backgroundColor: colors.surface,
   },
-  segment: { minHeight: 32, justifyContent: "center", paddingHorizontal: 12, borderRadius: radii.pill },
+  segment: { minHeight: 32, justifyContent: "center", paddingHorizontal: 12, borderRadius: radii.row - 2 },
+  segmentTall: { minHeight: 40 },
   segmentOn: { backgroundColor: colors.surfaceRaised },
   segmentLabel: { color: colors.muted, fontSize: 13, fontWeight: "500" },
   segmentLabelOn: { color: colors.content },

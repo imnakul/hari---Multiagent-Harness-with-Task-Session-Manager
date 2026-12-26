@@ -113,6 +113,17 @@ export function saveDraft(questionId: string, text: string): void {
 
 const TERM_PLACE_KEY = "monocode.learn.termPlace";
 
+const INCLUDE_READ_KEY = "monocode.learn.includeRead";
+
+/** Whether Terminology also shows the cards marked as read. */
+export function loadIncludeRead(): boolean {
+  return readObject(INCLUDE_READ_KEY).on === true;
+}
+
+export function saveIncludeRead(on: boolean): void {
+  writeObject(INCLUDE_READ_KEY, { on });
+}
+
 /** The Terminology card last read, per topic, so the feed opens there after a restart. */
 export function loadTermPlace(topic: string): string | undefined {
   const id = readObject(TERM_PLACE_KEY)[topic];

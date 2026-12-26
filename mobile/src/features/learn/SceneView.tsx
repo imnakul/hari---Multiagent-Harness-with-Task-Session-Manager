@@ -12,6 +12,7 @@ import Svg, { Circle, Path, Rect, Text as SvgText } from "react-native-svg";
 
 import { useColors, type Palette } from "@/ui/theme";
 
+import { poseAt } from "./poseAt";
 import type { Mover, Scene, Shape, Tone } from "./shared/cards/scene";
 
 type Paint = (tone: Tone | undefined) => string;
@@ -121,21 +122,14 @@ function MoverLayer({
   const at = useSharedValue(0);
   const { frames, still, ms } = mover;
   useEffect(() => {
-    if (!moving) return;
+    if (!moving || frames.length < 2) return;
     at.set(0);
     at.set(withRepeat(withTiming(frames.length - 1, { duration: ms, easing: Easing.linear }), -1));
     return () => cancelAnimation(at);
   }, [at, frames, moving, ms]);
   const style = useAnimatedStyle(() => {
-    const index = Math.min(frames.length - 1, Math.floor(at.get()));
-    const from = moving ? frames[index] : still;
-    const to = moving ? frames[Math.min(frames.length - 1, index + 1)] : still;
-    const part = at.get() - index;
-    const between = (key: 0 | 1 | 2 | 3) => (moving ? from[key] + (to[key] - from[key]) * part : from[key]);
-    return {
-      opacity: between(3),
-      transform: [{ translateX: between(0) * scale }, { translateY: between(1) * scale }, { scale: between(2) }],
-    };
+    const [x, y, size, opacity] = moving ? poseAt(frames, still, at.get()) : still;
+    return { opacity, transform: [{ translateX: x * scale }, { translateY: y * scale }, { scale: size }] };
   }, [frames, moving, scale, still]);
   return (
     <Animated.View

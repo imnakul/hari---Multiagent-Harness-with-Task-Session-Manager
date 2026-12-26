@@ -1,59 +1,65 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { MessageSquare } from "../../../shared/ui/icons";
+import { Check, ChevronLeft, ChevronRight, MessageSquare } from "../../../shared/ui/icons";
 import { RevealHeight } from "../../../shared/ui/RevealHeight";
 import { SecondaryButton } from "../../../shared/ui/SecondaryButton";
 import { AgentMarkdown } from "../../sessions/ui/AgentMarkdown";
-import { termCard } from "../model/cards";
+import { inFeed, termCard } from "../model/cards";
+import { termFacts } from "../model/cards/facts";
 import { askPanels } from "../model/cards/pictures";
-import { getLearnState } from "../model/learnStore";
-import { seenCard, termFeed, withNewTerms, type FeedItem } from "../model/termFeed";
+import { getLearnState, useLearnState } from "../model/learnStore";
+import { markCard, seenCard, termFeed, withNewTerms, type FeedItem } from "../model/termFeed";
 import { TOPIC_LABEL, type LearnQuestion } from "../model/types";
 import { SaveTerm, Trust } from "./AnswerBlock";
 import { Discussion } from "./Discussion";
 import { useLearnPage } from "./learnPage";
 import { useOnScreen, useReducedMotion } from "./motion";
-import { ActionRow, EmptyState, FOCUS_RING } from "./parts";
+import { ActionRow, EmptyState, FOCUS_RING, IconAction } from "./parts";
 import { SceneView } from "./SceneView";
+import { TermFacts } from "./TermFacts";
 import { DragPicture, SideLabel, TermPicture } from "./TermPicture";
 
-const CARD = "flex flex-col gap-5 rounded-xl border border-content/10 bg-content/[0.03] p-5 backdrop-blur-sm";
-/** Only the middle of the page counts as reading. */
-const READING = "-45% 0px -45% 0px";
+const CARD = "flex flex-col gap-5 rounded-xl border p-5";
+/** A read card loses its fill and its bright title. */
+const NEW_CARD = "border-content/10 bg-content/[0.05] backdrop-blur-sm";
+const READ_CARD = "border-dashed border-content/15";
 const READ_MS = 1_200;
-const PAGE_SIZE = 8;
 
 /** Terms already counted as seen since the app started. */
 const noted = new Set<string>();
 
-function TermCardView({ question, onRead }: { question: LearnQuestion; onRead: (id: string) => void }): ReactNode {
+function TermCardView({ question, read }: { question: LearnQuestion; read: boolean }): ReactNode {
   const { active, save } = useLearnPage();
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const moving = useOnScreen(ref) && active && !reduced;
-  const reading = useOnScreen(ref, READING) && active;
   const [asking, setAsking] = useState(false);
   const card = useMemo(() => termCard(question), [question]);
+  const facts = termFacts(question.id);
   const { term, examples = [] } = question;
 
-  const read = useRef(onRead);
-  read.current = onRead;
   useEffect(() => {
-    if (!reading) return;
-    read.current(question.id);
-    if (noted.has(question.id)) return;
+    if (!active || noted.has(question.id)) return;
     const timer = window.setTimeout(() => {
       noted.add(question.id);
       const known = getLearnState().tables.card.get(question.id);
       void save({ kind: "card", value: seenCard(known, question.id, Date.now()) });
     }, READ_MS);
     return () => window.clearTimeout(timer);
-  }, [question.id, reading, save]);
+  }, [active, question.id, save]);
 
   return (
-    <article ref={ref} aria-label={term?.term ?? question.prompt} className={CARD}>
+    <article ref={ref} aria-label={term?.term ?? question.prompt} className={`${CARD} ${read ? READ_CARD : NEW_CARD}`}>
       <header className="flex flex-col gap-1">
-        <p className="text-[11px] text-content/45">{TOPIC_LABEL[question.topic]}</p>
-        <h2 className="text-balance text-[18px] font-medium leading-snug text-content">{term?.term ?? question.prompt}</h2>
+        <p className="flex justify-between text-[11px] text-content/45">
+          {TOPIC_LABEL[question.topic]}
+          {read ? (
+            <span className="inline-flex items-center gap-1">
+              <Check aria-hidden className="size-3" strokeWidth={2} />
+              Read
+            </span>
+          ) : null}
+        </p>
+        <h2 className={`text-balance text-[18px] font-medium leading-snug ${read ? "text-content/65" : "text-content"}`}>{term?.term ?? question.prompt}</h2>
         {card.rule ? <p className="text-pretty text-[14px] leading-relaxed text-content/75">{card.rule}</p> : null}
       </header>
       {card.drag && card.picture?.kind === "value" ? (
@@ -62,6 +68,7 @@ function TermCardView({ question, onRead }: { question: LearnQuestion; onRead: (
         <TermPicture picture={card.picture} moving={moving} />
       ) : null}
       <AgentMarkdown text={question.answer} className="text-[13px] leading-relaxed" />
+      <TermFacts facts={facts} />
       {term ? (
         <dl className="grid grid-cols-1 gap-3 border-t border-content/10 pt-4 text-[13px] leading-relaxed sm:grid-cols-2">
           <div>
@@ -83,7 +90,7 @@ function TermCardView({ question, onRead }: { question: LearnQuestion; onRead: (
         </dl>
       ) : null}
       <div>
-        <ActionRow left={<Trust question={question} />}>
+        <ActionRow left={facts.some((fact) => fact.source?.url === question.source?.url) ? null : <Trust question={question} />}>
           <SaveTerm question={question} />
           <SecondaryButton aria-expanded={asking} onClick={() => setAsking((open) => !open)}>
             <MessageSquare aria-hidden className="size-3.5" strokeWidth={1.75} />
@@ -116,7 +123,7 @@ function WhichCard({ item }: { item: Extract<FeedItem, { kind: "which" }> }): Re
     return rightFirst ? [...right, ...wrong] : [...wrong, ...right];
   }, [picture, rightFirst]);
   return (
-    <article ref={ref} aria-label="Which one is right?" className={CARD}>
+    <article ref={ref} aria-label="Which one is right?" className={`${CARD} ${NEW_CARD}`}>
       <header className="flex flex-col gap-1">
         <p className="text-[11px] text-content/45">{question.term?.term}</p>
         <h2 className="text-[18px] font-medium leading-snug text-content">Which one is right?</h2>
@@ -144,7 +151,7 @@ function WhichCard({ item }: { item: Extract<FeedItem, { kind: "which" }> }): Re
       </div>
       <p role="status" className="min-h-10 text-pretty text-center text-[13px] leading-relaxed text-content/75">
         {picked === null ? (
-          <span className="text-content/45">Tap one, or just scroll on.</span>
+          <span className="text-content/45">Pick one, or go on to the next.</span>
         ) : (
           `${panels[picked].good ? "Yes." : "Not this one."} ${rule}`
         )}
@@ -153,56 +160,137 @@ function WhichCard({ item }: { item: Extract<FeedItem, { kind: "which" }> }): Re
   );
 }
 
-/** Terminology as a scrolling column of picture cards (fork, L-570). */
+/** Keys belong to whatever is being typed in, dragged or picked from. */
+function usesArrows(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="radiogroup"], [role="tablist"], [role="listbox"], [role="menu"]') !== null
+  );
+}
+
+/** Terminology as picture cards, one at a time (fork, L-570, L-571). */
 export function TermFeed({
   questions,
   startId,
+  opened,
+  includeRead,
+  onIncludeRead,
   onCurrent,
 }: {
   questions: readonly LearnQuestion[];
   startId?: string;
+  /** `startId` was chosen in History or Saved, so it shows even when it is read. */
+  opened: boolean;
+  includeRead: boolean;
+  onIncludeRead: () => void;
   onCurrent: (id: string) => void;
 }): ReactNode {
+  const { active, save } = useLearnPage();
   const still = useReducedMotion();
-  // Built once, so nothing moves around while reading.
-  const [feed, setFeed] = useState(() => termFeed(questions, getLearnState().tables.card, { first: startId, still }));
-  const [shown, setShown] = useState(PAGE_SIZE);
-  const current = useRef(startId);
+  const seen = useLearnState().tables.card;
+  // Built once, so a card marked as read stays where it is.
+  const [feed, setFeed] = useState(() =>
+    termFeed(questions, getLearnState().tables.card, { first: startId, opened, includeRead, still }),
+  );
+  const [key, setKey] = useState(feed[0].key);
+  const [back, setBack] = useState(false);
+  const at = Math.max(0, feed.findIndex((item) => item.key === key));
+  const item = feed[at];
+  const latest = useRef(key);
+  latest.current = key;
   useEffect(() => {
-    setFeed((before) => withNewTerms(before, questions, current.current));
+    setFeed((before) => withNewTerms(before, questions, latest.current));
   }, [questions]);
 
-  const end = useRef<HTMLDivElement>(null);
-  const nearEnd = useOnScreen(end, "0px 0px 1200px 0px");
+  const place = useRef(onCurrent);
+  place.current = onCurrent;
   useEffect(() => {
-    if (nearEnd) setShown((count) => Math.min(feed.length, count + PAGE_SIZE));
-  }, [feed.length, nearEnd]);
+    if (item.kind === "term") place.current(item.question.id);
+  }, [item]);
 
-  if (!feed.length) return <EmptyState title="No cards here yet">Make some with “Make more”.</EmptyState>;
+  const row = useRef<HTMLDivElement>(null);
+  const go = (index: number): void => {
+    const next = feed[index];
+    if (!next) return;
+    setBack(index < at);
+    setKey(next.key);
+    row.current?.closest("[data-learn-scroll]")?.scrollTo?.({ top: 0 });
+  };
+  const step = useRef(go);
+  step.current = go;
+  const now = useRef(at);
+  now.current = at;
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (usesArrows(event.target)) return;
+      event.preventDefault();
+      step.current(now.current + (event.key === "ArrowRight" ? 1 : -1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active]);
+
+  const isRead = (question: LearnQuestion): boolean => seen.get(question.id)?.readAt !== undefined;
+  const cards = questions.filter((question) => inFeed(question));
+  const allRead = cards.length > 0 && cards.every(isRead);
+  const read = item.kind === "term" && isRead(item.question);
   return (
-    <div className="flex flex-col gap-6">
-      {feed.slice(0, shown).map((item) =>
-        item.kind === "term" ? (
-          <TermCardView
-            key={item.key}
-            question={item.question}
-            onRead={(id) => {
-              current.current = id;
-              onCurrent(id);
-            }}
-          />
-        ) : item.kind === "which" ? (
-          <WhichCard key={item.key} item={item} />
-        ) : (
-          <p key={item.key} className="py-4 text-center text-[12px] text-content/50">
-            You&apos;ve seen everything new. These are cards from before, oldest first.
-          </p>
-        ),
-      )}
-      <div ref={end} aria-hidden className="h-px" />
-      {shown >= feed.length ? (
-        <p className="pb-6 text-center text-[12px] text-content/50">That&apos;s all of them. “Make more” adds new cards.</p>
+    <div className="flex flex-col gap-3">
+      {feed.length > 1 ? (
+        <div ref={row} className="flex items-center gap-1">
+          <IconAction icon={ChevronLeft} label="Previous card (←)" disabled={at === 0} onClick={() => go(at - 1)} />
+          <IconAction icon={ChevronRight} label="Next card (→)" disabled={at === feed.length - 1} onClick={() => go(at + 1)} />
+          {item.kind === "term" ? (
+            <div className="ml-auto">
+              <SecondaryButton
+                aria-pressed={read}
+                onClick={() => {
+                  const { id } = item.question;
+                  void save({ kind: "card", value: markCard(getLearnState().tables.card.get(id), id, Date.now(), !read) });
+                }}
+              >
+                <Check aria-hidden className="size-3.5" strokeWidth={1.75} />
+                {read ? "Read" : "Mark as read"}
+              </SecondaryButton>
+            </div>
+          ) : null}
+        </div>
       ) : null}
+      <div
+        key={item.key}
+        className={`transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none starting:opacity-0 ${
+          back ? "starting:-translate-x-3" : "starting:translate-x-3"
+        }`}
+      >
+        {item.kind === "term" ? (
+          <TermCardView question={item.question} read={read} />
+        ) : item.kind === "which" ? (
+          <WhichCard item={item} />
+        ) : allRead && !includeRead ? (
+          <EmptyState title={`You've read all ${cards.length} cards`}>
+            Make more, or go through these again.
+            <SecondaryButton onClick={onIncludeRead}>Include read</SecondaryButton>
+          </EmptyState>
+        ) : feed.length > 1 ? (
+          <EmptyState title="That was the last card">
+            “Make more” adds new ones.
+            <SecondaryButton
+              onClick={() => {
+                const next = termFeed(questions, getLearnState().tables.card, { includeRead, still });
+                setFeed(next);
+                setKey(next[0].key);
+              }}
+            >
+              Start again
+            </SecondaryButton>
+          </EmptyState>
+        ) : (
+          <EmptyState title="No cards here yet">Make some with “Make more”.</EmptyState>
+        )}
+      </div>
     </div>
   );
 }

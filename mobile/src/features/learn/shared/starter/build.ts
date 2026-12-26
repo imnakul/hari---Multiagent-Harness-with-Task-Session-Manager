@@ -1,3 +1,4 @@
+import { termFacts } from "../cards/facts";
 import type { LearnQuestion, LearnSource, LearnTopic, LearnTrack } from "../types";
 
 type OpenQuestion = {
@@ -26,6 +27,7 @@ export function term(input: {
   examples?: readonly string[];
   source?: LearnSource;
 }): LearnQuestion {
+  const source = input.source ?? termFacts(input.id).find((fact) => fact.source)?.source;
   return {
     id: `term-${input.id}`,
     track: "terminology",
@@ -39,7 +41,7 @@ export function term(input: {
     ],
     term: { say: input.say, term: input.term, ask: input.ask },
     ...(input.examples ? { examples: input.examples } : {}),
-    ...(input.source ? { source: input.source } : {}),
+    ...(source ? { source } : {}),
     origin: "starter",
   };
 }

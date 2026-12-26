@@ -20,7 +20,7 @@ export const TERMINOLOGY_QUESTIONS: LearnQuestion[] = [
     say: "It moves too slowly. Make it take less time.",
     term: "Duration",
     ask: "“Shorten the panel's duration from 500 to 300 ms.”",
-    answer: "Duration is how long the motion lasts, from start to end. Handy values: press or hover 100–150 ms, dropdown 150–250 ms, side panel 250–400 ms. Bigger things that travel further need more.",
+    answer: "Duration is how long the motion lasts, from start to end. Handy values: press or hover 100–150 ms, dropdown 150–250 ms, side panel 250–400 ms. Bigger things that travel further need more. These are common starting points, not a rule.",
     source: { label: "NN/g: animation duration", url: "https://www.nngroup.com/articles/animation-duration/" },
   }),
   term({
@@ -73,7 +73,7 @@ export const TERMINOLOGY_QUESTIONS: LearnQuestion[] = [
     say: "List items should appear one after another, not all together.",
     term: "Stagger",
     ask: "“Stagger the rows by 40 ms, for the first six only.”",
-    answer: "Stagger gives each item a slightly later start. 30–80 ms between items feels like a wave; more feels slow. Never make people wait for it before they can click.",
+    answer: "Stagger gives each item a slightly later start. 20–50 ms between items feels like one wave; more feels slow. Never make people wait for it before they can click.",
   }),
   term({
     id: "interruptible",
@@ -322,7 +322,7 @@ export const TERMINOLOGY_QUESTIONS: LearnQuestion[] = [
     say: "The text runs across the whole wide screen and is tiring to read.",
     term: "Line length (measure)",
     ask: "“Limit the text to about 65 characters a line.”",
-    answer: "With very long lines, the eye loses its place going back to the start. Around 45–75 characters is the usual advice for reading. The strictest accessibility level (WCAG AAA) says no more than 80.",
+    answer: "With very long lines, the eye loses its place going back to the start. Around 50–75 characters is the usual advice for reading. The strictest accessibility level (WCAG AAA) says no more than 80.",
     source: { label: "W3C: visual presentation", url: "https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html" },
   }),
   term({

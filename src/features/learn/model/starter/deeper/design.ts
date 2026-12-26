@@ -753,8 +753,8 @@ export const DEEPER_DESIGN: LearnQuestion[] = [
     topic: "motion",
     prompt: "Items in a list appear one after another. How much delay is right, and when should you not do it?",
     answer:
-      "Small: about **30–80 ms** between items, and cap the total. Twenty items at 80 ms means the last one waits over a second and a half.\n\nIt works the first time, when it guides the eye through a small group. It hurts when:\n\n- people see that list many times a day,\n- it's a long list, or results of a search,\n- the items can't be pressed until they've landed.\n\nStagger only the first six or so, and bring the rest in together.",
-    checklist: ["30 to 80 ms", "Total is capped", "Not for frequent or long lists", "Never blocks pressing"],
+      "Small: about **20–50 ms** between items, and cap the total. Twenty items at 80 ms means the last one waits over a second and a half.\n\nIt works the first time, when it guides the eye through a small group. It hurts when:\n\n- people see that list many times a day,\n- it's a long list, or results of a search,\n- the items can't be pressed until they've landed.\n\nStagger only the first six or so, and bring the rest in together.",
+    checklist: ["20 to 50 ms", "Total is capped", "Not for frequent or long lists", "Never blocks pressing"],
     examples: [
       "**Good:** four pricing cards on a landing page.",
       "**Bad:** search results that dance in after each letter. The person is reading, not watching.",

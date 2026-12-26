@@ -6,7 +6,9 @@ import { springAt, type Scene, type Shape } from "./cards/scene";
 import { isScreenRow, rowsHeight } from "./cards/screens";
 import { cornerGap, greyContrast } from "./cards/valuePictures";
 import { parseQuestionsReply } from "./replies";
-import { seenCard, termFeed } from "./termFeed";
+import { FACT_TERMS, termFacts } from "./cards/facts";
+import { markCard, readCount, seenCard, termFeed, withNewTerms } from "./termFeed";
+import { reviewCard } from "./schedule";
 import type { LearnCard, LearnQuestion } from "./types";
 
 const terms = STARTER_QUESTIONS.filter((question) => question.track === "terminology");
@@ -73,11 +75,25 @@ describe("picture cards", () => {
   });
 });
 
+describe("facts", () => {
+  it("belong to terms in the bank", () => {
+    expect(FACT_TERMS.filter((id) => !terms.some((question) => question.id === id))).toEqual([]);
+  });
+
+  it.each(pictured.map((question) => [question.id, question] as const))("%s says where it comes from", (_, question) => {
+    expect(question.source?.url ?? "").toMatch(/^https:\/\//);
+    for (const fact of termFacts(question.id)) {
+      if (fact.kind !== "practice") expect(fact.source?.url).toMatch(/^https:\/\//);
+      expect(fact.text.length).toBeLessThan(180);
+    }
+  });
+});
+
 describe("the feed", () => {
   it("puts unseen cards first, then the ones seen longest ago", () => {
     const [a, b, ...fresh] = pictured.slice(0, 6);
     const feed = termFeed([a, b, ...fresh], new Map([seenAt(a.id, 200), seenAt(b.id, 100)]), { seed: 1 });
-    expect(feed.map((item) => item.key).slice(-3)).toEqual(["again", b.id, a.id]);
+    expect(feed.map((item) => item.key).slice(-3)).toEqual([b.id, a.id, "end"]);
     expect(new Set(feed.slice(0, 4).map((item) => item.key))).toEqual(new Set(fresh.map((question) => question.id)));
   });
 
@@ -97,6 +113,35 @@ describe("the feed", () => {
     const feed = termFeed(terms, new Map([seenAt(plain.id, 5)]), { first: plain.id });
     expect(feed[0].key).toBe(plain.id);
     expect(feed.filter((item) => item.kind === "term")).toHaveLength(pictured.length + 1);
+  });
+
+  it("leaves out cards marked as read, unless asked for or opened", () => {
+    const [a, b, c] = pictured;
+    const seen = new Map([[a.id, markCard(undefined, a.id, 100, true)]]);
+    const keys = (options: Parameters<typeof termFeed>[2]): string[] =>
+      termFeed([a, b, c], seen, { seed: 1, ...options }).map((item) => item.key);
+    expect(new Set(keys({}))).toEqual(new Set([b.id, c.id, "end"]));
+    expect(keys({ first: a.id })).not.toContain(a.id);
+    expect(keys({ includeRead: true }).slice(-2)).toEqual([a.id, "end"]);
+    expect(keys({ first: a.id, opened: true })[0]).toBe(a.id);
+    expect(readCount([a, b, c], seen)).toEqual({ read: 1, total: 3 });
+    expect(termFeed([a], seen).map((item) => item.key)).toEqual(["end"]);
+  });
+
+  it("puts a new term after the card being read, never after the end", () => {
+    const [a, b] = pictured;
+    const made = { ...b, id: "g1", origin: "generated" as const };
+    const feed = termFeed([a], new Map(), {});
+    expect(withNewTerms(feed, [a, made], a.id).map((item) => item.key)).toEqual([a.id, "g1", "end"]);
+    expect(withNewTerms(feed, [a, made], "end").map((item) => item.key)).toEqual([a.id, "g1", "end"]);
+  });
+
+  it("keeps the read mark through later looks and reviews, until it is taken away", () => {
+    const read = markCard(undefined, "x", 50, true);
+    expect(read.readAt).toBe(50);
+    expect(seenCard(read, "x", 60).readAt).toBe(50);
+    expect(reviewCard(read, "x", true, 70).readAt).toBe(50);
+    expect("readAt" in markCard(read, "x", 80, false)).toBe(false);
   });
 
   it("keeps a flashcard's schedule when its card is seen", () => {

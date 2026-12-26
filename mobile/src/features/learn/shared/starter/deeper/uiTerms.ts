@@ -400,7 +400,7 @@ export const DEEPER_UI_TERMS: LearnQuestion[] = [
     topic: "design",
     say: "The page behind the dialog goes darker.",
     term: "Scrim (overlay)",
-    ask: "“Add a 40% scrim behind the sheet, and close it when someone taps there.”",
+    ask: "“Add a 32% scrim behind the sheet, and close it when someone taps there.”",
     answer:
       "The half-transparent layer between a dialog and the page. It says: deal with this first. If people should be able to carry on behind it, such as with a side panel, leave it out.",
     examples: [

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { ScrollView, View, type ScrollViewProps } from "react-native";
+import { ScrollView, View, type ScrollViewProps, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { makeMutable } from "react-native-reanimated";
 
@@ -66,10 +66,12 @@ const sideMark = Gesture.Manual().onTouchesDown((event) => {
  * row's swipe to remove), so the side menu and Back take a swipe on it only
  * from the screen's edge.
  */
-export function SideSwipeArea({ children }: { children: ReactNode }) {
+export function SideSwipeArea({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return (
     <GestureDetector gesture={sideMark}>
-      <View collapsable={false}>{children}</View>
+      <View collapsable={false} style={style}>
+        {children}
+      </View>
     </GestureDetector>
   );
 }

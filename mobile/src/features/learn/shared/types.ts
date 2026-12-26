@@ -87,6 +87,8 @@ export type LearnCard = {
   reviews: number;
   lapses: number;
   reviewedAt: number;
+  /** When it was marked as read. Terminology leaves these out unless asked. */
+  readAt?: number;
 };
 
 export type LearnMessage = { role: "you" | "teacher"; text: string; at: number };

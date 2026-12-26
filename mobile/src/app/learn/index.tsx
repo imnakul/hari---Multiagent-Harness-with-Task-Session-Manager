@@ -8,6 +8,7 @@ import { placeKey, rememberQuestion, setLearnView, useLearnView } from "@/featur
 import { Practice } from "@/features/learn/Practice";
 import { questionsFor } from "@/features/learn/shared/bank";
 import { inFeed } from "@/features/learn/shared/cards";
+import { readCount } from "@/features/learn/shared/termFeed";
 import { waitingAttempts } from "@/features/learn/shared/stats";
 import {
   LEARN_TOPICS,
@@ -19,6 +20,7 @@ import {
 import { TermFeed } from "@/features/learn/TermFeed";
 import { Segments } from "@/features/pc/ComputerParts";
 import { usePlaceSwipes } from "@/features/workspace/PlaceHeader";
+import { AccentSwitch } from "@/ui/AccentSwitch";
 import { ChoiceMenu } from "@/ui/ChoiceMenu";
 import { Icon } from "@/ui/Icon";
 import { radii, themedStyles, useColors, withAlpha } from "@/ui/theme";
@@ -33,11 +35,14 @@ function Dropdown<T extends string>({
   title,
   value,
   options,
+  short,
   onChange,
 }: {
   title: string;
   value: T;
   options: { value: T; label: string }[];
+  /** Shown for the first option, where its full name doesn’t fit. */
+  short: string;
   onChange: (value: T) => void;
 }) {
   const styles = useStyles();
@@ -55,7 +60,7 @@ function Dropdown<T extends string>({
       }))}
     >
       <Text style={styles.dropdownLabel} numberOfLines={1}>
-        {picked}
+        {value === options[0].value ? short : picked}
       </Text>
       <Icon name="chevronDown" size={14} color={colors.muted} />
     </ChoiceMenu>
@@ -67,9 +72,9 @@ export default function LearnScreen() {
   const styles = useStyles();
   const colors = useColors();
   usePlaceSwipes();
-  const { track, mode, topics, questions: remembered, opened } = useLearnView();
-  const waiting = waitingAttempts([...useLearnState().tables.attempt.values()]).length;
-  const { error } = useLearnState();
+  const { track, mode, topics, questions: remembered, includeRead, opened, openedId } = useLearnView();
+  const { error, tables } = useLearnState();
+  const waiting = waitingAttempts([...tables.attempt.values()]).length;
   const pictures = track === "terminology";
   const inTrack = questionsFor(useBank(), track);
   const offered = LEARN_TOPICS.filter((candidate) => inTrack.some((question) => question.topic === candidate && (!pictures || inFeed(question))));
@@ -78,32 +83,46 @@ export default function LearnScreen() {
   const topic = picked !== "all" && offered.includes(picked) ? picked : "all";
   const questions = questionsFor(inTrack, track, topic);
   const place = placeKey(track, topic);
+  const count = readCount(questions, tables.card);
+  const showRead = (on: boolean) => setLearnView({ includeRead: on });
 
   const top = (
     <View style={styles.top}>
-      <Segments label="Subject" value={track} options={TRACKS} onChange={(next) => setLearnView({ track: next })} />
-      {pictures && offered.length < 2 ? null : (
+      <View style={styles.row}>
+        <Segments tall label="Subject" value={track} options={TRACKS} onChange={(next) => setLearnView({ track: next })} />
+        {offered.length > 1 ? (
+          <Dropdown
+            title="Topic"
+            value={topic}
+            short="All"
+            options={[
+              { value: "all", label: "All topics" },
+              ...offered.map((candidate) => ({ value: candidate, label: TOPIC_LABEL[candidate] })),
+            ]}
+            onChange={(next) => setLearnView({ topics: { ...topics, [track]: next } })}
+          />
+        ) : null}
+      </View>
+      {pictures ? (
         <View style={styles.row}>
-          {pictures ? null : (
-            <Dropdown
-              title="Way to learn"
-              value={mode}
-              options={MODES}
-              onChange={(next) => setLearnView({ mode: next })}
-            />
-          )}
-          {offered.length > 1 ? (
-            <Dropdown
-              title="Topic"
-              value={topic}
-              options={[
-                { value: "all", label: "All topics" },
-                ...offered.map((candidate) => ({ value: candidate, label: TOPIC_LABEL[candidate] })),
-              ]}
-              onChange={(next) => setLearnView({ topics: { ...topics, [track]: next } })}
-            />
-          ) : null}
+          <Text style={styles.count}>
+            {count.read} of {count.total} read
+          </Text>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityLabel="Include read"
+            accessibilityState={{ checked: includeRead }}
+            onPress={() => showRead(!includeRead)}
+            style={styles.toggle}
+          >
+            <Text style={styles.toggleLabel}>Include read</Text>
+            <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
+              <AccentSwitch value={includeRead} />
+            </View>
+          </Pressable>
         </View>
+      ) : (
+        <Segments tall label="Way to learn" value={mode} options={MODES} onChange={(next) => setLearnView({ mode: next })} />
       )}
       {waiting ? (
         <Pressable
@@ -123,9 +142,12 @@ export default function LearnScreen() {
   if (pictures && !error) {
     return (
       <TermFeed
-        key={`${place}:${opened}`}
+        key={`${place}:${opened}:${includeRead}`}
         questions={questions}
         startId={remembered[place]}
+        opened={openedId !== undefined && openedId === remembered[place]}
+        includeRead={includeRead}
+        onIncludeRead={() => showRead(true)}
         onCurrent={(id) => rememberQuestion(place, id)}
         controls={top}
       />
@@ -150,16 +172,20 @@ export default function LearnScreen() {
 
 const useStyles = themedStyles((colors) => ({
   top: { gap: 12, marginBottom: 16, alignItems: "flex-start" },
-  row: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "stretch" },
-  // The same pill as a task's menus, at the height of the switch above it.
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, alignSelf: "stretch" },
+  count: { color: colors.muted, fontSize: 14, fontVariant: ["tabular-nums"] },
+  toggle: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
+  toggleLabel: { color: colors.content, fontSize: 14 },
   dropdown: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: radii.pill,
-    backgroundColor: withAlpha(colors.content, 0.06),
+    minWidth: 64,
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    borderRadius: radii.row,
+    backgroundColor: colors.surface,
     flexShrink: 1,
   },
   dropdownLabel: { color: colors.content, fontSize: 14, fontWeight: "500", flexShrink: 1 },

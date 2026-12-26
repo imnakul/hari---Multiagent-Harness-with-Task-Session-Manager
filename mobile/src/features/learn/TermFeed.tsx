@@ -9,46 +9,50 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Markdown } from "@/features/sessions/Markdown";
 import { AnimationsPaused } from "@/ui/AnimationsPaused";
 import * as Haptics from "@/ui/haptics";
-import { radii, themedStyles, withAlpha } from "@/ui/theme";
+import { Icon } from "@/ui/Icon";
+import { SideSwipeArea } from "@/ui/SideScroll";
+import { radii, themedStyles, useColors, withAlpha } from "@/ui/theme";
 
 import { SaveTerm, Trust } from "./AnswerBlock";
 import { Discussion } from "./Discussion";
-import { feedStops } from "./feedStops";
 import { ActionRow, EmptyBox, keep, Label, TextButton } from "./LearnParts";
-import { getLearnState } from "./learnStore";
+import { getLearnState, useLearnState } from "./learnStore";
 import { SceneView } from "./SceneView";
-import { termCard } from "./shared/cards";
+import { inFeed, termCard } from "./shared/cards";
+import { termFacts } from "./shared/cards/facts";
 import { askPanels } from "./shared/cards/pictures";
-import { seenCard, termFeed, withNewTerms, type FeedItem } from "./shared/termFeed";
+import { markCard, seenCard, termFeed, withNewTerms, type FeedItem } from "./shared/termFeed";
 import { TOPIC_LABEL, type LearnQuestion } from "./shared/types";
+import { TermFacts } from "./TermFacts";
 import { DragPicture, PANEL_GAP, SideLabel, TermPicture } from "./TermPicture";
 
 const READ_MS = 1_200;
 const SIDE = 20;
 const PADDING = 16;
 const CHOICE_PADDING = 10;
-/** The gap under each card. */
 const GAP = 12;
 
 /** Terms already counted as seen since the app started. */
 const noted = new Set<string>();
 
-type Card = Exclude<FeedItem, { kind: "again" }>;
-
 const TermCardView = memo(function TermCardView({
   question,
   current,
+  read,
   moving,
   width,
 }: {
   question: LearnQuestion;
   current: boolean;
+  read: boolean;
   moving: boolean;
   width: number;
 }) {
   const styles = useStyles();
   const [asking, setAsking] = useState(false);
+  const colors = useColors();
   const card = useMemo(() => termCard(question), [question]);
+  const facts = termFacts(question.id);
   const { term, examples = [] } = question;
 
   useEffect(() => {
@@ -63,8 +67,16 @@ const TermCardView = memo(function TermCardView({
   return (
     <>
       <View style={styles.head}>
-        <Label>{TOPIC_LABEL[question.topic]}</Label>
-        <Text style={styles.title} accessibilityRole="header">
+        <View style={styles.meta}>
+          <Label>{TOPIC_LABEL[question.topic]}</Label>
+          {read ? (
+            <View style={styles.readTag}>
+              <Icon name="check" size={14} color={colors.muted} />
+              <Label>Read</Label>
+            </View>
+          ) : null}
+        </View>
+        <Text style={[styles.title, read && styles.titleRead]} accessibilityRole="header">
           {term?.term ?? question.prompt}
         </Text>
         {card.rule ? <Text style={styles.rule}>{card.rule}</Text> : null}
@@ -75,6 +87,7 @@ const TermCardView = memo(function TermCardView({
         <TermPicture picture={card.picture} moving={moving} width={width} />
       ) : null}
       <Markdown text={question.answer} />
+      <TermFacts facts={facts} />
       {term ? (
         <View style={styles.use}>
           <View style={styles.part}>
@@ -99,7 +112,7 @@ const TermCardView = memo(function TermCardView({
         <ActionRow
           left={
             <View style={styles.trust}>
-              <Trust question={question} />
+              {facts.some((fact) => fact.source?.url === question.source?.url) ? null : <Trust question={question} />}
             </View>
           }
         >
@@ -178,154 +191,235 @@ const WhichCard = memo(function WhichCard({
       </View>
       <Text style={[styles.text, styles.centered, picked === null && styles.hint]} accessibilityLiveRegion="polite">
         {picked === null
-          ? "Tap one, or just scroll on."
+          ? "Tap one, or go on to the next."
           : `${panels[picked].good ? "Yes." : "Not this one."} ${rule}`}
       </Text>
     </>
   );
 });
 
-/** The feed without its "seen before" line: that goes on top of the card after it. */
-function cardsOf(feed: readonly FeedItem[]): { cards: Card[]; againAt: string | undefined } {
-  const at = feed.findIndex((item) => item.kind === "again");
-  return {
-    cards: feed.filter((item): item is Card => item.kind !== "again"),
-    againAt: at < 0 ? undefined : feed[at + 1]?.key,
-  };
-}
+const VIEWABILITY = { itemVisiblePercentThreshold: 60 };
 
-const VIEWABILITY = { viewAreaCoveragePercentThreshold: 50 };
-
-/** Fork (Hari, L-570): Terminology as picture cards, one to a screen. Works without the computer. */
+/** Fork (Hari, L-570, L-571): Terminology as picture cards, one at a time: swipe for the next. Works without the computer. */
 export function TermFeed({
   questions,
   startId,
+  opened,
+  includeRead,
+  onIncludeRead,
   onCurrent,
   controls,
 }: {
   questions: readonly LearnQuestion[];
   startId?: string;
+  /** `startId` was chosen in History or Saved, so it shows even when it is read. */
+  opened: boolean;
+  includeRead: boolean;
+  onIncludeRead: () => void;
   onCurrent: (id: string) => void;
-  /** The page's pickers: they scroll away above the first card. */
+  /** The page's pickers, above the card. */
   controls: ReactElement;
 }) {
   const styles = useStyles();
+  const colors = useColors();
   const still = useReducedMotion();
   const paused = use(AnimationsPaused);
   const focused = useIsFocused();
   const headerHeight = useHeaderHeight();
   const { bottom } = useSafeAreaInsets();
+  const seen = useLearnState().tables.card;
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [top, setTop] = useState(0);
-  const [heights, setHeights] = useState<Readonly<Record<string, number>>>({});
   const [current, setCurrent] = useState<string>();
-  // Built once, so nothing moves around while reading.
-  const [feed, setFeed] = useState(() => termFeed(questions, getLearnState().tables.card, { first: startId, still }));
+  // Built once, so a card marked as read stays where it is.
+  const [feed, setFeed] = useState(() =>
+    termFeed(questions, getLearnState().tables.card, { first: startId, opened, includeRead, still }),
+  );
+  const list = useRef<FlatList<FeedItem>>(null);
   const reading = useRef(startId);
   useEffect(() => {
     setFeed((before) => withNewTerms(before, questions, reading.current));
   }, [questions]);
 
-  const { cards, againAt } = useMemo(() => cardsOf(feed), [feed]);
-  const page = size.height - headerHeight - bottom;
-  const stops = useMemo(
-    () => feedStops(top, cards.map((card) => heights[card.key] ?? page), page),
-    [cards, heights, page, top],
-  );
-
   const latest = useRef(onCurrent);
   useEffect(() => {
     latest.current = onCurrent;
   });
-  const onViewable = useCallback(({ viewableItems }: { viewableItems: ViewToken<Card>[] }) => {
+  const onViewable = useCallback(({ viewableItems }: { viewableItems: ViewToken<FeedItem>[] }) => {
     const card = viewableItems[0]?.item;
-    setCurrent(card?.key);
-    if (card?.kind !== "term") return;
+    // Between two cards none is in view enough: the last one stays the current one.
+    if (!card) return;
+    setCurrent(card.key);
     reading.current = card.key;
-    latest.current(card.question.id);
+    if (card.kind === "term") latest.current(card.question.id);
   }, []);
+
+  const at = Math.max(0, feed.findIndex((item) => item.key === current));
+  const item = feed[at];
+  const go = (index: number) => list.current?.scrollToOffset({ offset: index * size.width, animated: !still });
+  const isRead = (question: LearnQuestion) => seen.get(question.id)?.readAt !== undefined;
+  const mark = (question: LearnQuestion) => {
+    void Haptics.selectionAsync();
+    keep({
+      kind: "card",
+      value: markCard(getLearnState().tables.card.get(question.id), question.id, Date.now(), !isRead(question)),
+    });
+  };
 
   const width = size.width - 2 * (SIDE + PADDING);
   const active = focused && !paused;
+  const cards = questions.filter((question) => inFeed(question));
+  const allRead = cards.length > 0 && cards.every(isRead);
   return (
-    <View
-      style={styles.fill}
-      onLayout={({ nativeEvent: { layout } }) => setSize({ width: layout.width, height: layout.height })}
-    >
-      {page > 0 ? (
-        <FlatList
-          data={cards}
-          keyExtractor={(card) => card.key}
-          extraData={current}
-          renderScrollComponent={(props) => <KeyboardAwareScrollView {...props} bottomOffset={24} />}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={{ paddingTop: headerHeight, paddingBottom: bottom }}
-          snapToOffsets={stops}
-          snapToEnd={false}
-          decelerationRate="fast"
-          initialNumToRender={2}
-          maxToRenderPerBatch={2}
-          windowSize={5}
-          viewabilityConfig={VIEWABILITY}
-          onViewableItemsChanged={onViewable}
-          ListHeaderComponent={
-            <View style={styles.controls} onLayout={({ nativeEvent }) => setTop(nativeEvent.layout.height)}>
-              {controls}
-            </View>
-          }
-          ListEmptyComponent={
-            <EmptyBox title="No cards here yet" text="Make some from the menu at the top: Make more questions." />
-          }
-          ListFooterComponent={
-            cards.length ? <Text style={styles.end}>That’s all of them. Make more from the menu at the top.</Text> : null
-          }
-          renderItem={({ item, index }) => {
-            const on = active && item.key === current;
-            const moving = on && !still;
-            return (
-              <View
-                style={[styles.cell, { minHeight: index === 0 ? page - top : page }]}
-                onLayout={({ nativeEvent }) => {
-                  const height = nativeEvent.layout.height;
-                  setHeights((before) =>
-                    Math.abs((before[item.key] ?? page) - height) < 1 ? before : { ...before, [item.key]: height },
-                  );
-                }}
-              >
-                {item.key === againAt ? (
-                  <Text style={styles.again}>You’ve seen everything new. These are cards from before, oldest first.</Text>
-                ) : null}
-                <View style={styles.card}>
-                  {item.kind === "term" ? (
-                    <TermCardView question={item.question} current={on} moving={moving} width={width} />
-                  ) : (
-                    <WhichCard question={item.question} rightFirst={item.rightFirst} moving={moving} width={width} />
-                  )}
-                </View>
-              </View>
-            );
-          }}
-        />
+    <View style={[styles.fill, { paddingTop: headerHeight, paddingBottom: bottom }]}>
+      <View style={styles.controls}>{controls}</View>
+      <SideSwipeArea style={styles.fill}>
+        <View
+          style={styles.fill}
+          onLayout={({ nativeEvent: { layout } }) => setSize({ width: layout.width, height: layout.height })}
+        >
+          {size.width > 0 ? (
+            <FlatList
+              ref={list}
+              data={feed}
+              horizontal
+              pagingEnabled
+              keyExtractor={(entry) => entry.key}
+              extraData={[current, seen, active, allRead]}
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
+              getItemLayout={(_, index) => ({ length: size.width, offset: size.width * index, index })}
+              initialNumToRender={1}
+              maxToRenderPerBatch={1}
+              windowSize={5}
+              viewabilityConfig={VIEWABILITY}
+              onViewableItemsChanged={onViewable}
+              renderItem={({ item: entry }) => {
+                const on = active && entry.key === (current ?? feed[0].key);
+                const read = entry.kind === "term" && isRead(entry.question);
+                return (
+                  <View style={size}>
+                    <KeyboardAwareScrollView
+                      bottomOffset={24}
+                      keyboardShouldPersistTaps="handled"
+                      showsVerticalScrollIndicator={false}
+                      contentContainerStyle={styles.page}
+                    >
+                      <View style={[styles.card, read && styles.cardRead]}>
+                        {entry.kind === "term" ? (
+                          <TermCardView
+                            question={entry.question}
+                            current={on}
+                            read={read}
+                            moving={on && !still}
+                            width={width}
+                          />
+                        ) : entry.kind === "which" ? (
+                          <WhichCard
+                            question={entry.question}
+                            rightFirst={entry.rightFirst}
+                            moving={on && !still}
+                            width={width}
+                          />
+                        ) : allRead && !includeRead ? (
+                          <EmptyBox title={`You’ve read all ${cards.length} cards`} text="Make more from the menu at the top, or go through these again.">
+                            <TextButton label="Include read" onPress={onIncludeRead} />
+                          </EmptyBox>
+                        ) : feed.length > 1 ? (
+                          <EmptyBox title="That was the last card" text="Make more from the menu at the top, or start again.">
+                            <TextButton
+                              label="Start again"
+                              onPress={() => {
+                                setFeed(termFeed(questions, getLearnState().tables.card, { includeRead, still }));
+                                setCurrent(undefined);
+                                list.current?.scrollToOffset({ offset: 0, animated: false });
+                              }}
+                            />
+                          </EmptyBox>
+                        ) : (
+                          <EmptyBox title="No cards here yet" text="Make some from the menu at the top: Make more questions." />
+                        )}
+                      </View>
+                    </KeyboardAwareScrollView>
+                  </View>
+                );
+              }}
+            />
+          ) : null}
+        </View>
+      </SideSwipeArea>
+      {feed.length > 1 ? (
+        <View style={styles.bar}>
+          <Step label="Previous card" icon="arrowLeft" disabled={at === 0} onPress={() => go(at - 1)} />
+          {item?.kind === "term" ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Mark as read"
+              accessibilityState={{ selected: isRead(item.question) }}
+              onPress={() => mark(item.question)}
+              style={({ pressed }) => [styles.mark, isRead(item.question) && styles.marked, pressed && styles.pressed]}
+            >
+              <Icon name="check" size={18} color={isRead(item.question) ? colors.muted : colors.content} />
+              <Text style={[styles.markLabel, isRead(item.question) && styles.hint]}>
+                {isRead(item.question) ? "Read" : "Mark as read"}
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={styles.fill} />
+          )}
+          <Step label="Next card" icon="chevronRight" disabled={at >= feed.length - 1} onPress={() => go(at + 1)} />
+        </View>
       ) : null}
     </View>
+  );
+}
+
+function Step({
+  label,
+  icon,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  icon: "arrowLeft" | "chevronRight";
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const styles = useStyles();
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.step, disabled && styles.disabled, pressed && styles.pressed]}
+    >
+      <Icon name={icon} size={20} color={colors.content} />
+    </Pressable>
   );
 }
 
 const useStyles = themedStyles((colors) => ({
   fill: { flex: 1 },
   controls: { paddingHorizontal: SIDE, paddingTop: 12 },
-  cell: { paddingHorizontal: SIDE, paddingBottom: GAP },
+  page: { flexGrow: 1, paddingHorizontal: SIDE },
   card: {
     flexGrow: 1,
     gap: 16,
     padding: PADDING,
     borderRadius: radii.row,
+    borderWidth: 1,
+    borderColor: "transparent",
     backgroundColor: withAlpha(colors.content, 0.05),
   },
+  // Read: an outline instead of a fill, a quieter title and a tick.
+  cardRead: { borderColor: withAlpha(colors.content, 0.1), backgroundColor: "transparent" },
   head: { gap: 4 },
+  meta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  readTag: { flexDirection: "row", alignItems: "center", gap: 4 },
   title: { color: colors.content, fontSize: 20, lineHeight: 26, fontWeight: "600" },
+  titleRead: { color: colors.muted },
   rule: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   use: { gap: 10, paddingTop: 14, borderTopWidth: 1, borderTopColor: withAlpha(colors.content, 0.08) },
   part: { gap: 2 },
@@ -345,6 +439,26 @@ const useStyles = themedStyles((colors) => ({
   pressed: { transform: [{ scale: 0.97 }], opacity: 0.85 },
   centered: { textAlign: "center" },
   hint: { color: colors.muted },
-  again: { paddingVertical: 12, color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: "center" },
-  end: { paddingVertical: 16, paddingHorizontal: SIDE, color: colors.muted, fontSize: 13, textAlign: "center" },
+  bar: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: SIDE, paddingVertical: GAP },
+  step: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radii.row,
+    backgroundColor: withAlpha(colors.content, 0.06),
+  },
+  mark: {
+    flex: 1,
+    height: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: radii.row,
+    backgroundColor: withAlpha(colors.content, 0.12),
+  },
+  marked: { backgroundColor: withAlpha(colors.content, 0.04) },
+  markLabel: { color: colors.content, fontSize: 15, fontWeight: "600" },
+  disabled: { opacity: 0.35 },
 }));

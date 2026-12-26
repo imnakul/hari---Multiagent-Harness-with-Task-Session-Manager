@@ -7,10 +7,12 @@ import { BookOpen } from "../../../shared/ui/icons";
 import { SearchableSelect } from "../../../shared/ui/SearchableSelect";
 import { SecondaryButton } from "../../../shared/ui/SecondaryButton";
 import { SegmentedSwitch, type SegmentedOption } from "../../../shared/ui/SegmentedSwitch";
+import { Toggle } from "../../../shared/ui/Toggle";
 import { questionBank, questionsFor } from "../model/bank";
 import { loadLearn, removeLearn, saveLearn, useLearnState } from "../model/learnStore";
 import { inFeed } from "../model/cards";
-import { loadLearnAgent, loadTermPlace, saveLearnAgent, saveTermPlace, type LearnAgent } from "../model/prefs";
+import { loadIncludeRead, loadLearnAgent, loadTermPlace, saveIncludeRead, saveLearnAgent, saveTermPlace, type LearnAgent } from "../model/prefs";
+import { readCount } from "../model/termFeed";
 import { startLearnSync } from "../model/learnSync";
 import { waitingAttempts } from "../model/stats";
 import {
@@ -56,6 +58,8 @@ const remembered: {
   mode: LearnMode;
   topics: Partial<Record<LearnTrack, LearnTopic | "all">>;
   questions: Record<string, string>;
+  /** The term opened from History or Saved: it shows even when it is read. */
+  opened?: string;
 } = { section: "design", mode: "interactive", topics: {}, questions: {} };
 
 function trackOf(section: Section): LearnTrack | null {
@@ -73,6 +77,13 @@ function Practice({ track }: { track: LearnTrack }): ReactNode {
   // The feed also gets terms without a picture, so any of them can be opened from History.
   const questions = questionsFor(bank, track, filter);
   const place = `${track}-${filter}`;
+  const [includeRead, setIncludeRead] = useState(loadIncludeRead);
+  const showRead = (on: boolean): void => {
+    saveIncludeRead(on);
+    setIncludeRead(on);
+  };
+  const count = readCount(questions, useLearnState().tables.card);
+  const startId = pictures ? loadTermPlace(filter) : remembered.questions[place];
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -104,15 +115,29 @@ function Practice({ track }: { track: LearnTrack }): ReactNode {
             options={[{ value: "all", label: "All topics" }, ...topics.map((id) => ({ value: id, label: TOPIC_LABEL[id] }))]}
           />
         ) : null}
+        {pictures ? (
+          <>
+            <p className="text-[12px] tabular-nums text-content/50">
+              {count.read} of {count.total} read
+            </p>
+            <span className="flex items-center gap-2 text-[12px] text-content/70">
+              Include read
+              <Toggle label="Include read" on={includeRead} onChange={showRead} />
+            </span>
+          </>
+        ) : null}
         <div className="ml-auto">
           <MakeMore key={track} track={track} />
         </div>
       </div>
       {pictures ? (
         <TermFeed
-          key={place}
+          key={`${place}-${includeRead}`}
           questions={questions}
-          startId={loadTermPlace(filter)}
+          startId={startId}
+          opened={startId !== undefined && startId === remembered.opened}
+          includeRead={includeRead}
+          onIncludeRead={() => showRead(true)}
           onCurrent={(id) => saveTermPlace(filter, id)}
         />
       ) : mode === "read" ? (
@@ -121,7 +146,7 @@ function Practice({ track }: { track: LearnTrack }): ReactNode {
         <InteractivePane
           key={place}
           questions={questions}
-          startId={remembered.questions[place]}
+          startId={startId}
           onCurrent={(id) => {
             remembered.questions[place] = id;
           }}
@@ -225,7 +250,10 @@ export function LearnView({
       const question = bank.find((entry) => entry.id === id);
       if (!question) return;
       // Terminology has no modes: it opens at the term's card.
-      if (question.track === "terminology") saveTermPlace("all", id);
+      if (question.track === "terminology") {
+        saveTermPlace("all", id);
+        remembered.opened = id;
+      }
       else remembered.mode = "interactive";
       remembered.topics[question.track] = "all";
       remembered.questions[`${question.track}-all`] = id;
