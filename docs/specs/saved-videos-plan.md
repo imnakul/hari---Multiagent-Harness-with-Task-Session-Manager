@@ -1,6 +1,6 @@
 # Review — Saved links keep their video (L-581)
 
-- Branch: `feature/happy-euler-dpqbyg` · Base commit: bfbc61cf · Created: 2026-12-27 IST
+- Branch: `feature/happy-euler-dpqbyg` · Base commit: 028fd0b0 · Created: 2026-12-27 IST
 - Tier: Large · Status: Review (built and tested in code; needs a try-out in the app on Windows, with YouTube and X)
 
 ## Idea

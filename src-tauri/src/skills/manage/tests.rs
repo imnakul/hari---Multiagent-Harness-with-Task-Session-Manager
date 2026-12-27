@@ -620,7 +620,7 @@ fn sync_leaves_an_account_copy_edited_elsewhere_and_reports_it() {
         "Their own version",
     );
 
-    let report = sync_in_with(&home, false, true, &[account.clone()]).unwrap();
+    let report = sync_in_with(&home, false, true, std::slice::from_ref(&account)).unwrap();
 
     assert_eq!(report.edited_outside, vec!["pr"]);
     assert!(std::fs::read_to_string(account.join("pr/SKILL.md"))
@@ -642,7 +642,7 @@ fn sync_does_not_recreate_a_copy_that_was_turned_off() {
     assert!(!home.join(".claude/skills/pr").exists());
     let account = account_root(&data, "account-one");
 
-    sync_in_with(&home, false, true, &[account.clone()]).unwrap();
+    sync_in_with(&home, false, true, std::slice::from_ref(&account)).unwrap();
 
     assert!(!home.join(".claude/skills/pr").exists());
     assert!(account.join("pr/SKILL.md").is_file());
@@ -682,7 +682,7 @@ fn adopt_takes_in_a_skill_that_only_a_monocode_account_has() {
         "Talk it through",
     );
 
-    let report = sync_in_with(&home, true, true, &[account.clone()]).unwrap();
+    let report = sync_in_with(&home, true, true, std::slice::from_ref(&account)).unwrap();
 
     assert_eq!(report.adopted, vec!["discuss"]);
     assert!(home.join(".agents/skills/discuss/SKILL.md").is_file());

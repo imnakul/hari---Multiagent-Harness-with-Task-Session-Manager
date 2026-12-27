@@ -3776,8 +3776,8 @@ function SidebarComponent({
             />
             <div className="flex shrink-0 flex-col gap-px p-2 empty:hidden">
               <GithubStarPrompt />
-              {/* Without a project, the inset header has no Settings menu. */}
-              {(inset ? !inProject : !compactProjectRail) ? (
+              {/* The inset list of views always has its own Settings (L-148). */}
+              {!inset && !compactProjectRail ? (
                 <RailAction
                   label="Settings"
                   icon={Settings}

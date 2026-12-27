@@ -10,7 +10,10 @@ mod automations;
 mod azure_devops;
 mod background_work;
 mod browser_link;
+// Only Windows uses all of this module; the rest compiles it for its tests.
+#[cfg_attr(not(windows), allow(dead_code))]
 mod browser_servers;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod browser_view;
 mod chat_background;
 mod checkpoint;
@@ -118,6 +121,8 @@ mod tool_detail;
 mod trackpad_zoom;
 #[cfg(target_os = "windows")]
 mod tray;
+// Only Windows uses all of this module; the rest compiles it for its tests.
+#[cfg_attr(not(windows), allow(dead_code))]
 mod webview_recovery;
 mod window;
 mod window_transfer;

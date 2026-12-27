@@ -1484,7 +1484,7 @@ const PROMPT_ACK_TIMEOUT: Duration = Duration::from_secs(15);
 fn hand_back_to_chat(state: &mut LiveState) -> Result<(), String> {
     let quiet = state
         .activity
-        .map_or(true, |at| at.elapsed() >= PROMPT_ACK_TIMEOUT);
+        .is_none_or(|at| at.elapsed() >= PROMPT_ACK_TIMEOUT);
     let stuck = !state.writing
         && !state.replies.values().any(Option::is_none)
         && (state.phase == "unconfirmed" || (state.phase == "sending" && quiet));
@@ -1617,7 +1617,7 @@ mod tests {
         assert!(read[1].len() < MAX_BODY as usize);
         assert!(read[1].contains("what is this?") && read[1].contains("[omitted"));
         // A large record still being written is left for the next poll.
-        let (lines, consumed, more) = read_records(&big.as_bytes()[..]).unwrap();
+        let (lines, consumed, more) = read_records(big.as_bytes()).unwrap();
         assert_eq!((lines.len(), consumed, more), (0, 0, false));
     }
 

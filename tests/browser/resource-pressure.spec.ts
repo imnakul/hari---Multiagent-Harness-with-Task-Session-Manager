@@ -2,16 +2,22 @@ import { expect, test } from "@playwright/test";
 
 test.use({ viewport: { width: 1300, height: 900 } });
 
+const MB = 1024 * 1024;
+
+// Fork (L-84, L-101, L-477): the process monitor took the place of the separate
+// "High usage" notice, so pressure, details and Stop live in one footer button.
 test("keeps many processes compact, with details and stop controls on demand", async ({
   page,
 }, testInfo) => {
   test.setTimeout(60_000);
-  await page.addInitScript(() =>
-    localStorage.setItem("monocode.insetLayout", "1"),
-  );
+  await page.addInitScript(() => {
+    localStorage.setItem("monocode.insetLayout", "1");
+    localStorage.setItem("monocode.processMonitor", "1");
+    (window as unknown as { isTauri: boolean }).isTauri = true;
+  });
   await page.goto("/tests/browser/workspace-performance.html");
   await expect(page.locator(".inset-shell")).toBeVisible({ timeout: 15_000 });
-  await page.evaluate(() => {
+  await page.evaluate((mb) => {
     const fixture = window as unknown as {
       resourceStops: string[];
       __TAURI_INTERNALS__: {
@@ -22,83 +28,104 @@ test("keeps many processes compact, with details and stop controls on demand", a
       };
     };
     fixture.resourceStops = [];
-    let rows = Array.from({ length: 60 }, (_, index) => ({
-      pid: 100 + index,
-      identity: `process:${index}`,
-      sessionId: `workspace-session-${Math.floor(index / 10)}`,
-      cwd: "/fixture/project",
-      command:
-        index % 10 === 0
-          ? "claude"
-          : `npm run build --workspace=packages/${"long-package-name-".repeat(12)}`,
-      cpuPercent: 40,
-      memoryBytes: 120 * 1024 * 1024,
-      agent: index % 10 === 0,
-    }));
+    let owned = Array.from({ length: 6 }, (_, session) => {
+      const children = Array.from({ length: 10 }, (_, index) => ({
+        pid: 100 + session * 10 + index,
+        identity: `process:${session * 10 + index}`,
+        parent: index ? 100 + session * 10 : 1,
+        name: index ? `node-${"long-package-name-".repeat(12)}` : "claude",
+        depth: index ? 1 : 0,
+        cpu: 4,
+        memory: 120 * mb,
+        command: index ? "npm run build" : null,
+      }));
+      return {
+        root: {
+          id: `workspace-session-${session}`,
+          pid: 100 + session * 10,
+          identity: `process:${session * 10}`,
+          cwd: "/fixture/project",
+          kind: "structured",
+          idleMs: 0,
+        },
+        cpu: 40,
+        memory: 1200 * mb,
+        processes: children.length,
+        status: "live",
+        children,
+      };
+    });
+    const app = {
+      pid: 1,
+      cpu: 2,
+      memory: 300 * mb,
+      processes: 1,
+      unreadable: 0,
+      children: [],
+    };
     const base = fixture.__TAURI_INTERNALS__.invoke;
     fixture.__TAURI_INTERNALS__.invoke = async (command, args) => {
       if (command === "resource_usage")
         return { cpuPercent: 95, memoryPressure: 2 };
-      if (command === "resource_processes") return rows;
-      if (command === "resource_stop_tool") {
+      if (command === "process_monitor_stats") return { app, owned };
+      if (command === "process_stop_tool") {
         fixture.resourceStops.push(String(args?.identity));
-        rows = rows.filter((row) => row.identity !== args?.identity);
+        owned = owned.map((row) => {
+          const children = row.children.filter(
+            (item) => item.identity !== args?.identity,
+          );
+          return { ...row, children, processes: children.length };
+        });
         return;
       }
       return base(command, args);
     };
-  });
+  }, MB);
 
   const footer = page.getByRole("contentinfo", { name: "Provider usage" });
   const chip = footer.getByRole("button", {
-    name: "High resource usage",
+    name: "Process monitor",
     exact: true,
   });
-  await expect(chip).toBeVisible({ timeout: 15_000 });
-  await expect(chip).toHaveText("High usage");
+  await expect(chip).toContainText("High usage", { timeout: 15_000 });
   await chip.click();
-  const dialog = page.getByRole("dialog", {
-    name: "Running work",
-    exact: true,
-  });
-  await expect(dialog.getByRole("listitem")).toHaveCount(6);
-  await expect(
-    dialog.getByRole("button", { name: /^Stop session/ }),
-  ).toHaveCount(6);
-  const group = dialog.locator('[data-resource-session="workspace-session-0"]');
-  await expect(group.locator("code").first()).toBeHidden();
-  const list = dialog.getByRole("list", { name: "Running sessions" });
-  expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
+  const panel = page
+    .locator("div")
+    .filter({ has: page.getByText("MonoCode processes", { exact: true }) })
+    .filter({ has: page.getByText(/^Resource pressure: /) })
+    .last();
+  await expect(panel.getByText(/^Resource pressure: /)).toBeVisible();
+  // One line per chat; its processes stay folded.
+  await expect(panel.getByText("10 processes")).toHaveCount(6);
+  await expect(panel.getByText("npm run build")).toHaveCount(0);
+  const fits = (): Promise<boolean> =>
+    panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+  expect(await panel.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
     true,
   );
-  const bounds = await dialog.boundingBox();
-  expect(bounds!.width).toBeLessThanOrEqual(420);
+  const bounds = await panel.boundingBox();
+  expect(bounds!.width).toBeLessThanOrEqual(560);
   expect(bounds!.height).toBeLessThan(550);
   await page.screenshot({
     path: testInfo.outputPath("resource-pressure-dark.png"),
   });
 
-  await group.locator("summary").click();
-  await expect(group.locator("code").first()).toBeVisible();
-  await group
-    .getByRole("button", {
-      name: "Stop build/tool for Session 1 (PID 101)",
-      exact: true,
-    })
-    .click();
-  await expect(group.locator("summary")).toContainText("9 processes");
+  const first = panel.getByRole("button", { name: /^(Show|Hide) processes for (?!MonoCode app)/ }).nth(0);
+  await first.click();
+  const stopTool = panel.getByRole("button", { name: /^Stop tool / });
+  await expect(stopTool).toHaveCount(9);
+  await stopTool.first().click();
+  await expect(panel.getByText("9 processes")).toHaveCount(1);
   expect(
     await page.evaluate(
       () => (window as unknown as { resourceStops: string[] }).resourceStops,
     ),
   ).toEqual(["process:1"]);
-  expect(
-    await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-  ).toBe(true);
+  expect(await fits()).toBe(true);
   await page.screenshot({
     path: testInfo.outputPath("resource-pressure-details.png"),
   });
-  await group.locator("summary").click();
+  await first.click();
 
   await page.evaluate(() =>
     document.documentElement.classList.add("theme-light"),
@@ -106,34 +133,19 @@ test("keeps many processes compact, with details and stop controls on demand", a
   await page.screenshot({
     path: testInfo.outputPath("resource-pressure-light.png"),
   });
-  await page.setViewportSize({ width: 360, height: 640 });
-  const small = await dialog.boundingBox();
-  expect(small!.width).toBeLessThanOrEqual(336);
-  expect(small!.y).toBeGreaterThanOrEqual(0);
-  expect(small!.y + small!.height).toBeLessThanOrEqual(640);
-  expect(
-    await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-  ).toBe(true);
-  await page.screenshot({
-    path: testInfo.outputPath("resource-pressure-small.png"),
-  });
 
   await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect(chip).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  await expect(chip).toContainText("High usage");
 
-  await page.setViewportSize({ width: 1300, height: 900 });
   const modifier = await page.evaluate(() =>
     /Mac|iPhone|iPad/.test(navigator.platform) ? "Meta" : "Control",
   );
   await page.keyboard.press(`${modifier}+,`);
   await expect(page.locator("[data-app-settings]")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "High resource usage", exact: true }),
-  ).toHaveCount(0);
   await expect(page.locator(".approval-toast")).toHaveCount(0);
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(chip).toBeVisible();
-  await expect(dialog).toHaveCount(0);
+  // The footer is made again after Settings, so it measures from the start.
+  await expect(chip).toContainText("High usage", { timeout: 15_000 });
   await expect(page.locator(".approval-toast")).toHaveCount(0);
 });

@@ -2555,6 +2555,14 @@ describe("new layout views (L-148, L-149)", () => {
     expect(props.onOpenSettings).toHaveBeenCalledOnce();
   });
 
+  it("shows Settings once without a project", async () => {
+    props.inset = true;
+    props.cwd = "~";
+    props.onOpenSettings = vi.fn();
+    await act(async () => render());
+    expect(container.querySelectorAll('button[aria-label^="Settings"]')).toHaveLength(1);
+  });
+
   it("leaves Settings out of the project tab menu (L-155)", async () => {
     props.inset = true;
     props.onOpenSettings = vi.fn();

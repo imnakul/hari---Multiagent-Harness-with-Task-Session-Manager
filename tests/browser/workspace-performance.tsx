@@ -204,7 +204,9 @@ const fixtureInvoke = async (
   if (command === "git_branch") return "main";
   if (
     command === "autosave_set_enabled" ||
-    command === "keybindings_set_overrides"
+    command === "keybindings_set_overrides" ||
+    command === "mobile_notifications_publish" ||
+    command === "scheduled_prompts_ready"
   )
     return;
   if (command === "quick_composer_take") return null;

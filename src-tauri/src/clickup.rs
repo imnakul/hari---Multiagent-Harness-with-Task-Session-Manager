@@ -382,14 +382,12 @@ fn task_body(input: &Value) -> Result<Value, ClickupError> {
     Ok(Value::Object(body))
 }
 
-fn run_blocking<T: Send + 'static>(
+async fn run_blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, ClickupError> + Send + 'static,
-) -> impl std::future::Future<Output = Result<T, ClickupError>> {
-    async move {
-        tauri::async_runtime::spawn_blocking(work)
-            .await
-            .map_err(|_| ClickupError::Server)?
-    }
+) -> Result<T, ClickupError> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|_| ClickupError::Server)?
 }
 
 #[tauri::command]

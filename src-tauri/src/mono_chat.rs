@@ -461,7 +461,9 @@ fn owner(app: &AppHandle, mono_id: &str) -> Result<String, String> {
     drop(inner);
     let window = match windows.first() {
         Some(window) => window.clone(),
-        None => crate::window::open_session_window(app, false)?,
+        None => crate::window::open_session_window(app, false)?
+            .as_ref()
+            .window(),
     };
     let label = window.label().to_owned();
     state

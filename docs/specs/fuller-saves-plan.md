@@ -1,6 +1,6 @@
 # Review — Saved posts and blogs keep their full text (L-580)
 
-- Branch: `feature/happy-euler-dpqbyg` · Base commit: da1f52cf · Created: 2026-12-27 IST
+- Branch: `feature/happy-euler-dpqbyg` · Base commit: 0b19d709 · Created: 2026-12-27 IST
 - Tier: Large · Status: Review (built and tested in code; needs a try-out in the app, Chrome and on the phone)
 
 ## Idea

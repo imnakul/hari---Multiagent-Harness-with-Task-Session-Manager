@@ -1463,8 +1463,10 @@ mod native {
             (width as u32, height as u32, pixels)
         };
         let rgb: Vec<u8> = pixels
-            .chunks_exact(4)
-            .flat_map(|bgra| [bgra[2], bgra[1], bgra[0]])
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|&[blue, green, red, _]| [red, green, blue])
             .collect();
         let file = std::fs::File::create(path).map_err(|e| format!("Couldn't save it: {e}"))?;
         let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width, height);
@@ -1656,6 +1658,7 @@ mod native {
 }
 
 /// The broadcast address of `ip`'s network (`prefix` bits of network part).
+#[cfg_attr(not(windows), allow(dead_code))]
 fn broadcast_address(ip: [u8; 4], prefix: u8) -> Option<String> {
     if prefix > 32 {
         return None;
