@@ -8,6 +8,10 @@ const MAX_BLOB = 64 * 1024 * 1024;
 const BLOB_PART = 4 * 1024 * 1024;
 const MAX_ICON = 40 * 1024;
 const MAX_QUEUE = 50;
+const MAX_PAGE = 3 * 1024 * 1024;
+// chrome.storage.local holds 10 MB; saves that wait keep their page up to here.
+const MAX_WAITING = 6 * 1024 * 1024;
+const X_POST = /^https?:\/\/(www\.|mobile\.)?(x|twitter)\.com\/[^/]+(\/web)?\/status\/\d+/i;
 const RETRY_ALARM = "hari-retry";
 
 const MENUS = [
@@ -31,7 +35,17 @@ async function getQueue() {
 }
 
 async function setQueue(queue) {
-  await chrome.storage.local.set({ queue: queue.slice(-MAX_QUEUE) });
+  let room = MAX_WAITING;
+  // Newest first: when room runs out Hari fetches the older pages itself.
+  const kept = queue
+    .slice(-MAX_QUEUE)
+    .reverse()
+    .map((item) => {
+      room -= (item.html || "").length;
+      return room >= 0 ? item : { ...item, html: "" };
+    })
+    .reverse();
+  await chrome.storage.local.set({ queue: kept });
   await showQueue(queue.length);
   if (queue.length) await chrome.alarms.create(RETRY_ALARM, { periodInMinutes: 1 });
   else await chrome.alarms.clear(RETRY_ALARM);
@@ -134,6 +148,15 @@ async function pageDetails(tabId, frameId, srcUrl) {
     return (await run(tabId, frameId, (src) => globalThis.__hariDetails(src), [srcUrl || ""])) || {};
   } catch {
     return {};
+  }
+}
+
+/** The open page's own HTML, for its text; empty when it can't be read. */
+async function pageHtml(tabId, frameId) {
+  try {
+    return (await run(tabId, frameId, (max) => globalThis.__hariPage(max), [MAX_PAGE])) || "";
+  } catch {
+    return "";
   }
 }
 
@@ -277,6 +300,8 @@ async function save(kind, info, tab) {
       keywords: page.keywords || [],
     },
   };
+  // A link's page isn't open, but an X post can be read where it is shown.
+  if (kind === "page" || (kind === "link" && X_POST.test(info.linkUrl || ""))) meta.html = await pageHtml(tabId, frameId);
   // Selection text from the menu is one line; the page has the real breaks.
   if (kind === "selection") {
     const full = await run(tabId, frameId, () => String(getSelection() || ""), []).catch(() => "");
