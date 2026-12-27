@@ -2,6 +2,15 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-27 16:45 IST — Saved links keep their video (L-581)
+- Type: feature
+- Why: a saved YouTube link or X video was only a link: gone when the site removed it, and nothing said in it could be found.
+- What: with Settings → Resources → Videos turned on, saving a video link or an X post with a video keeps the file, its description and a transcript with times. Same marks, `Fetch N`, Try again and Stop as pages, in a queue of its own so a long video holds nothing up. At most 720p by default, and 1 GB. Turning it on downloads yt-dlp, Deno and ffmpeg once, each checked by checksum; yt-dlp then keeps itself current. When a video can't be had, the item says why and keeps what could be. The phone shows the transcript, the file and that reason.
+- Files: [resource_video.rs](src-tauri/src/resource_video.rs), [resourceVideo.ts](src/features/resources/model/resourceVideo.ts), [transcript.ts](src/features/resources/model/transcript.ts), [resourceFetch.ts](src/features/resources/model/resourceFetch.ts), [resourceModel.ts](src/features/resources/model/resourceModel.ts), [resourceSettings.ts](src/features/resources/model/resourceSettings.ts), [ResourceVideoRow.tsx](src/features/resources/ui/ResourceVideoRow.tsx), [ResourceVideoSettings.tsx](src/features/resources/ui/ResourceVideoSettings.tsx), [phone ResourcePage.tsx](mobile/src/features/resources/ResourcePage.tsx)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
+- Verified: tsc (desktop, phone), phone lint, vitest and Android bundle, cargo fmt, clippy and `cargo test` (1182 passed) on Linux; `cargo check` for Windows. Desktop vitest: 9354 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also failed before. With the real programs, a public test video was saved, a missing one explained and a running one stopped. Not tried: YouTube, X, Instagram and TikTok (not reachable from the cloud session), the desktop app, a phone, running on Windows. Checklist: [spec](docs/specs/saved-videos-plan.md)
+- Commit: see this entry's commit; not released
+
 ## 2026-12-27 16:10 IST — Saved posts and blogs keep their full text (L-580)
 - Type: feature
 - Why: a saved X post or blog kept only its title, description and a picture, so it couldn't be read later or found by its words.

@@ -48,7 +48,7 @@ Decision: [DECISIONS.md](../DECISIONS.md), 2026-12-27. Videos come next, not in 
 - [x] Extension sends the open page; phone shows the text
 - [x] Real X replies read correctly
 - [ ] Try-out below
-- [ ] Next: videos (yt-dlp), by the same queue
+- [x] Videos: [saved-videos-plan.md](saved-videos-plan.md) (L-581)
 
 **To check by hand**
 1. Save a blog link on the Resources page: spinner, then a tick; the item shows the article and pictures.

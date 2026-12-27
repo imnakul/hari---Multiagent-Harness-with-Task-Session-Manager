@@ -46,7 +46,8 @@ Small tasks have no spec (see the tier table in `docs/WORKING-AGREEMENT.md`).
 
 | Created (IST) | Spec | Notes |
 |---|---|---|
-| 2026-12-27 16:10 | [Review — Saved posts and blogs keep their full text (L-580)](fuller-saves-plan.md) | Built; needs the extension reloaded, a phone build and a try-out. Next: videos. |
+| 2026-12-27 16:45 | [Review — Saved links keep their video (L-581)](saved-videos-plan.md) | Off until turned on in Settings → Resources. Built; needs a try-out on Windows with YouTube, X, Instagram and TikTok. |
+| 2026-12-27 16:10 | [Review — Saved posts and blogs keep their full text (L-580)](fuller-saves-plan.md) | Built; needs the extension reloaded, a phone build and a try-out. |
 | 2026-12-27 13:45 | [Review — Resources on the phone, and files over 25 MB online (L-579)](phone-resources-plan.md) | Built; needs the same deploy as L-578, a new phone build and a try-out. Next: fuller saves of posts, blogs and videos. |
 | 2026-12-27 13:20 | [Review — One online connection that features plug into (L-578)](convex-connection-plan.md) | Learn and Resources sync through one Convex connection in Settings → Connections. Built; needs `npm run deploy` in `cloud/sync` and a try-out. Next: Resources on the phone (L-579), then fuller saves. |
 | 2026-12-26 13:40 | [Review — Replies you can click, Visuals Auto, and their cost (L-572 to L-577)](reply-choices-and-visuals.md) | Extends L-478. Built and tested; the phone part was looked at on an emulator. The desktop and phone checks in the spec are left. |
