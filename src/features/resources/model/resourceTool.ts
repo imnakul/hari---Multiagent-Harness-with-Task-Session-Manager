@@ -274,6 +274,16 @@ export function resourceDetails(resource: Resource): Record<string, unknown> {
     source: resource.source,
     savedAt: new Date(resource.createdAt).toISOString(),
     ...(resource.linked ? { readOnly: true } : {}),
+    // Last, so a cut to fit a prompt takes only from here.
+    ...(resource.content?.text
+      ? {
+          page: {
+            ...(resource.content.author ? { author: resource.content.author } : {}),
+            ...(resource.content.published ? { published: resource.content.published } : {}),
+            text: resource.content.text.slice(0, 40_000),
+          },
+        }
+      : {}),
   };
 }
 
@@ -303,7 +313,7 @@ export function resourceAnalysisPrompt(resource: Resource, cli: string): string 
     "```",
     "",
     "Steps:",
-    "1. If it has a link, open the page (web fetch or search) to see what it really is. For a picture, look at its file. For text, read it.",
+    "1. If it has \"page\", that is what its link says: read that. If it only has a link, open the page (web fetch or search) to see what it really is. For a picture, look at its file. For text, read it.",
     "2. Then save the analysis with exactly one call:",
     `   ${cli} resources.update --json '{"id":"${resource.id}","tags":["…"],"analysis":{…}}'`,
     "   analysis fields (leave out any that do not apply):",

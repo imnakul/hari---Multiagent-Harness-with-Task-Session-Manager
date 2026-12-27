@@ -759,6 +759,7 @@ pub fn run() {
             jira::jira_issue_thread,
             jira::jira_issue_comment,
             link_preview::fetch_link_preview,
+            link_preview::fetch_web_page,
             fs::git_branches,
             fs::git_checkout,
             fs::git_create_branch,

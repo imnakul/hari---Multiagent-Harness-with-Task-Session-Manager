@@ -14,7 +14,6 @@ import {
   parseResourceItem,
   toItem,
   type Resource,
-  type ResourceAnalysis,
   type ResourceItem,
   type ResourceMedia,
 } from "./resourceModel";
@@ -190,31 +189,39 @@ export function findResource(id: string): Resource | undefined {
   return state.own.find((item) => item.id === id);
 }
 
-/**
- * Writes an item (new or changed) and puts it first. The stored AI analysis
- * wins over the one in `resource` unless `setAnalysis` is true, so an
- * editor holding an older copy never wipes a result written meanwhile.
- * `keepPlace` (an AI analysis run) leaves the item where it is in the list.
- */
-export async function saveResource(
+type SaveMode = { setAnalysis?: boolean; setContent?: boolean; keepPlace?: boolean };
+
+/** Files the owner took off an item (`id/file`), so no save brings them back. */
+const removedFiles = new Set<string>();
+
+/** `incoming`, with the files a page brought that an older copy doesn't know. */
+function withFetchedFiles(incoming: Resource, stored: Resource): ResourceMedia[] {
+  const known = new Set(incoming.media.map((media) => media.file));
+  const fetched = new Set(stored.content?.files);
+  return [
+    ...incoming.media,
+    ...stored.media.filter(
+      ({ file }) =>
+        fetched.has(file) && !known.has(file) && !removedFiles.has(`${stored.id}/${file}`),
+    ),
+  ];
+}
+
+async function write(
   resource: Resource,
-  {
-    setAnalysis = false,
-    keepPlace = false,
-  }: { setAnalysis?: boolean; keepPlace?: boolean } = {},
+  { setAnalysis = false, setContent = false, keepPlace = false }: SaveMode,
 ): Promise<Resource> {
   if (resource.linked) throw new Error("Edit this in its own page.");
   const root = await rootOrLoad();
   const stored = findResource(resource.id);
-  const { analysis: incoming, ...rest } = resource;
-  const analysis: ResourceAnalysis | undefined = setAnalysis
-    ? incoming
-    : stored
-      ? stored.analysis
-      : incoming;
+  const { analysis: newAnalysis, content: newContent, ...rest } = resource;
+  const analysis = setAnalysis || !stored ? newAnalysis : stored.analysis;
+  const content = setContent || !stored ? newContent : stored.content;
   const next: Resource = {
     ...rest,
+    ...(stored && !setContent ? { media: withFetchedFiles(resource, stored) } : {}),
     ...(analysis ? { analysis } : {}),
+    ...(content ? { content } : {}),
     updatedAt: keepPlace && stored ? stored.updatedAt : Date.now(),
   };
   const dir = await invoke<string>("resources_write", {
@@ -231,6 +238,38 @@ export async function saveResource(
   });
   announce();
   return saved;
+}
+
+let turn: Promise<unknown> = Promise.resolve();
+
+/** One write after another, so each starts from what the last one stored. */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const next = turn.then(work, work);
+  turn = next.catch(() => undefined);
+  return next;
+}
+
+/**
+ * Writes an item (new or changed) and puts it first. The stored AI analysis
+ * wins over the one in `resource` unless `setAnalysis` is true, and the kept
+ * page unless `setContent` is, so an editor holding an older copy never wipes
+ * a result written meanwhile. `keepPlace` (a background run) leaves the item
+ * where it is in the list.
+ */
+export function saveResource(resource: Resource, mode: SaveMode = {}): Promise<Resource> {
+  return inTurn(() => write(resource, mode));
+}
+
+/** Changes the item as it is when its turn comes; null when it was deleted. */
+export function updateResource(
+  id: string,
+  change: (current: Resource) => Resource,
+  mode: SaveMode = {},
+): Promise<Resource | null> {
+  return inTurn(async () => {
+    const current = findResource(id);
+    return current ? write(change(current), mode) : null;
+  });
 }
 
 /** Moves an item to the library's `.trash`. */
@@ -284,6 +323,7 @@ export async function removeResourceFile(
   id: string,
   file: string,
 ): Promise<void> {
+  removedFiles.add(`${id}/${file}`);
   const root = await rootOrLoad();
   await invoke("resources_remove_file", { root, id, file });
 }

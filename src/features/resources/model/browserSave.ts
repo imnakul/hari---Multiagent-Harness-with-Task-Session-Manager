@@ -7,6 +7,7 @@ import {
   type Resource,
   type ResourceType,
 } from "./resourceModel";
+import { xPostId } from "./pageContent";
 import { saveImageUrl, saveLink } from "./resourceSave";
 import {
   downloadResourceImage,
@@ -43,6 +44,8 @@ export type BrowserSave = {
   linkUrl: string;
   srcUrl: string;
   selectionText: string;
+  /** The open page itself, for its text (L-580); empty when it wasn't sent. */
+  html: string;
   details: PageDetails;
 };
 
@@ -97,6 +100,7 @@ export function parseBrowserSave(raw: unknown): BrowserSave | null {
     linkUrl: webUrl(value.linkUrl),
     srcUrl: webUrl(value.srcUrl),
     selectionText: text(value.selectionText, 100_000),
+    html: text(value.html, 4_000_000),
     details: {
       title: text(details.title, 300),
       siteName: text(details.siteName, 120),
@@ -162,7 +166,7 @@ async function withPageDetails(
   save: BrowserSave,
   cover: string,
 ): Promise<Resource> {
-  let next = { ...resource };
+  let next = { ...(findResource(resource.id) ?? resource) };
   const { details } = save;
   if (!next.description && details.description)
     next.description = details.description;
@@ -206,6 +210,10 @@ async function savePage(
     tags,
     ...(type ? { type } : {}),
     ...(url === save.pageUrl && pageTitle(save) ? { title: pageTitle(save) } : {}),
+    // A link's own page isn't open, but an X post can be read off a timeline.
+    ...(save.html && (url === save.pageUrl || xPostId(url))
+      ? { open: { html: save.html, url: save.pageUrl } }
+      : {}),
   });
   if (duplicate) return reply(resource, true);
   const cover =

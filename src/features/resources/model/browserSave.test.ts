@@ -57,6 +57,7 @@ import {
   textFragmentUrl,
   updateFromExtension,
 } from "./browserSave";
+import { saveLink } from "./resourceSave";
 
 const details = {
   title: "A page",
@@ -153,6 +154,17 @@ describe("saveFromExtension", () => {
     expect(item.type).toBe("image");
     expect(item.cover).toBe("preview.jpg");
     expect(item.favicon).toBe(details.favicon);
+  });
+
+  it("hands over the open page's text, but not another page's (L-580)", async () => {
+    const page = { kind: "page", pageUrl: "https://a.b/p", html: "<p>Hi</p>", details };
+    const opened = (): unknown => vi.mocked(saveLink).mock.lastCall?.[1].open;
+    await saveFromExtension(page, null);
+    expect(opened()).toEqual({ html: "<p>Hi</p>", url: "https://a.b/p" });
+    await saveFromExtension({ ...page, kind: "link", linkUrl: "https://c.d/" }, null);
+    expect(opened()).toBeUndefined();
+    await saveFromExtension({ ...page, kind: "link", linkUrl: "https://x.com/a/status/12" }, null);
+    expect(opened()).toEqual({ html: "<p>Hi</p>", url: "https://a.b/p" });
   });
 
   it("rejects what it can't read", async () => {

@@ -17,7 +17,7 @@ use tauri::{AppHandle, Emitter, Manager, State, Window};
 
 const PORT: u16 = 4519;
 /// Page details and selected text; the file travels after them.
-const MAX_META: usize = 1024 * 1024;
+const MAX_META: usize = 16 * 1024 * 1024;
 const MAX_FILE: u64 = 512 * 1024 * 1024;
 const MAX_UPDATE: u64 = 64 * 1024;
 const MAX_IN_FLIGHT: usize = 6;

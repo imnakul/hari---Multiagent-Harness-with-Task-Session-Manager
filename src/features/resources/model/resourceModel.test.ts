@@ -5,6 +5,10 @@ import {
   isAnalysable,
   parseAnalysis,
   attachableImages,
+  canFetch,
+  contentExcerpt,
+  needsFetch,
+  sharedLink,
   cleanTags,
   findDuplicate,
   githubRepoOf,
@@ -335,5 +339,61 @@ describe("resourceCopyTarget (L-546)", () => {
     expect(
       resourceCopyTarget(resource({ type: "prompt", text: " Do it. " })),
     ).toEqual({ kind: "text", text: "Do it." });
+  });
+});
+
+describe("a link's kept page (L-580)", () => {
+  const url = "https://blog.example.com/plans";
+  const done = { status: "done", at: 5, kind: "article", text: "# Plans\n\n**One** [page](https://a.b) is enough.", author: "Asha" } as const;
+
+  it("knows which items have a page to fetch", () => {
+    expect(canFetch(resource({ url }))).toBe(true);
+    expect(canFetch(resource({ url: "https://x.com/asha/status/123" }))).toBe(true);
+    expect(canFetch(resource({ url: "https://github.com/a/b" }))).toBe(false);
+    expect(canFetch(resource({ url: "https://www.youtube.com/watch?v=1" }))).toBe(false);
+    expect(canFetch(resource({ url: "https://a.b/i.png" }))).toBe(false);
+    expect(canFetch(resource({ url, text: "A selection" }))).toBe(false);
+    expect(canFetch(resource({ url, dir: null }))).toBe(false);
+    expect(canFetch(resource({ type: "idea" }))).toBe(false);
+  });
+
+  it("finds what is missing, failed ones too", () => {
+    const items = [
+      resource({ id: "item-none", url }),
+      resource({ id: "item-fail", url, content: { status: "failed", at: 1, error: "x" } }),
+      resource({ id: "item-done", url, content: done }),
+    ];
+    expect(items.map(needsFetch)).toEqual([true, true, false]);
+    const filters = { ...NO_FILTERS, notFetched: true };
+    expect(searchResources(items, "", "all", filters)).toHaveLength(2);
+    expect(activeFilterCount(filters)).toBe(1);
+  });
+
+  it("is stored, searched and attached with the item", () => {
+    const item = resource({ url, content: { ...done, files: ["page-1.png"], partial: true } });
+    expect(parseResourceItem(JSON.parse(JSON.stringify(toItem(item))))?.content).toEqual(item.content);
+    expect(searchResources([item], "enough asha", "all")).toHaveLength(1);
+    expect(resourceAttachmentText(item)).toContain("Full page (Asha):\n# Plans");
+    expect(contentExcerpt(item.content)).toBe("Plans\nOne page is enough.");
+    expect(parseResourceItem({ ...toItem(item), content: { status: "done", at: 1 } })?.content).toBeUndefined();
+  });
+
+  it("sends a long article to a chat only in part, with few of its pictures", () => {
+    const files = Array.from({ length: 9 }, (_, index) => `page-${index}.png`);
+    const item = resource({
+      url,
+      media: ["mine.png", ...files].map((file) => ({ file, bytes: 1, localOnly: false })),
+      content: { status: "done", at: 1, text: "x".repeat(90_000), files },
+    });
+    expect(resourceAttachmentText(item).length).toBeLessThan(41_000);
+    expect(resourceAttachmentText(item)).toContain("item.json");
+    expect(attachableImages(item)).toHaveLength(5);
+  });
+
+  it("finds the link an app shared with its title", () => {
+    expect(sharedLink(`One page plans - ${url}`)).toEqual({ url, title: "One page plans" });
+    expect(sharedLink(`${url} and https://a.b`)).toBeNull();
+    expect(sharedLink("no link")).toBeNull();
+    expect(sharedLink(`${"long ".repeat(80)}${url}`)).toBeNull();
   });
 });
