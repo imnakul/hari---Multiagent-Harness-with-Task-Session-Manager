@@ -7,13 +7,14 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Why: every check on the pull request was red, mostly from before it, so a real problem could hide among them. And a new save could be analysed before its text had arrived.
 - What:
   - macOS: `mono_chat.rs` did not compile. AlmaLinux: the web build ran out of memory (Node 20 allows it 2 GB), so `npm run build` now allows 4 GB.
+  - macOS: one protected process made the whole process list fail, so the process monitor and parking idle chats could not work. It is left out now, and still counts as a running child.
   - Lint: suggestions applied; code only Windows uses is marked so on macOS and Linux. No behaviour change.
   - App: with no project open, the new layout showed Settings twice in the sidebar. Now once.
-  - Tests that expected upstream's behaviour follow this fork's: wrapped code (L-87), the process monitor for resource pressure (L-84), Command Code as desktop-only (L-255), the Windows-only Wallpaper settings (L-463).
+  - Tests that expected upstream's behaviour follow this fork's: wrapped code (L-87), the process monitor for resource pressure (L-84), Command Code as desktop-only (L-255), the Windows-only Wallpaper settings (L-463), and Windows' own folders instead of Homebrew's for git.
   - Resources: Analyse new items waits for the page or transcript.
 - Files: [mono_chat.rs](src-tauri/src/mono_chat.rs), [package.json](package.json), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [useResourceAnalysis.ts](src/app/hooks/useResourceAnalysis.ts), [resourceFetch.ts](src/features/resources/model/resourceFetch.ts), [resource-pressure.spec.ts](tests/browser/resource-pressure.spec.ts), [providers.test.ts](host/providers.test.ts)
 - Decision: none
-- Verified: lint with warnings as errors for Linux and Windows; 1182 Rust, 9360 desktop and 114 host tests; the whole browser suite in Chromium; the web build. Not run here: macOS, WebKit, AlmaLinux (GitHub runs them).
+- Verified: lint with warnings as errors for Linux and Windows; 1183 Rust, 9360 desktop and 114 host tests; the whole browser suite in Chromium; the web build. Not run here: macOS, WebKit, AlmaLinux (GitHub runs them).
 - Commit: see this entry's commit; not released
 
 ## 2026-12-27 16:45 IST — Saved links keep their video (L-581)

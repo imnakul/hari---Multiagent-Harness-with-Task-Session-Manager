@@ -331,7 +331,12 @@ pub(crate) fn snapshot() -> Result<Vec<Sample>, String> {
             ) != size
             {
                 let error = std::io::Error::last_os_error();
-                if matches!(error.raw_os_error(), Some(libc::ESRCH | libc::ENOENT)) {
+                // EPERM: macOS keeps a protected process to itself. One of those
+                // must not hide every other process; `has_child` still sees it.
+                if matches!(
+                    error.raw_os_error(),
+                    Some(libc::ESRCH | libc::ENOENT | libc::EPERM)
+                ) {
                     continue;
                 }
                 return Err(format!("Process tree enumeration unavailable: {error}"));
@@ -351,6 +356,29 @@ pub(crate) fn snapshot() -> Result<Vec<Sample>, String> {
         Ok(result)
     }
 }
+
+/// Whether `pid` has a child, protected ones that `snapshot` leaves out included.
+#[cfg(target_os = "macos")]
+pub(crate) fn has_child(pid: u32) -> Result<bool, String> {
+    // libproc.h PROC_PPID_ONLY is not exported by the existing libc version.
+    const PROC_PPID_ONLY: u32 = 6;
+    let mut pids = [0i32; 64];
+    unsafe {
+        *libc::__error() = 0;
+        let bytes = libc::proc_listpids(
+            PROC_PPID_ONLY,
+            pid,
+            pids.as_mut_ptr().cast(),
+            std::mem::size_of_val(&pids) as i32,
+        );
+        let error = std::io::Error::last_os_error();
+        if bytes <= 0 && error.raw_os_error() != Some(0) {
+            return Err(format!("Child process list unavailable: {error}"));
+        }
+    }
+    Ok(pids.iter().any(|child| *child > 0))
+}
+
 #[cfg(target_os = "macos")]
 fn read_metrics(sample: &mut Sample) {
     unsafe {

@@ -106,6 +106,10 @@ pub struct ActivityUsage {
 }
 
 pub(crate) fn has_descendants(pid: u32) -> Result<bool, String> {
+    #[cfg(target_os = "macos")]
+    if process_metrics::has_child(pid)? {
+        return Ok(true);
+    }
     let samples = process_metrics::snapshot()?;
     let trees = process_metrics::tree(&[pid], &samples);
     // Missing root is an uncertain exit, never permission to kill a reused PID.
@@ -354,6 +358,27 @@ mod tests {
             memory: readable.then_some(100),
             name: format!("p{pid}.exe"),
         }
+    }
+
+    /// Parking an idle chat relies on this: a tool still running keeps it.
+    #[cfg(unix)]
+    #[test]
+    fn has_descendants_sees_a_running_child() {
+        let spawn = |script: &str| {
+            std::process::Command::new("/bin/sh")
+                .args(["-c", script])
+                .spawn()
+                .unwrap()
+        };
+        let mut lone = spawn("exec sleep 20");
+        let mut parent = spawn("sleep 3 & wait");
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        let found = (has_descendants(lone.id()), has_descendants(parent.id()));
+        for child in [&mut lone, &mut parent] {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+        assert_eq!(found, (Ok(false), Ok(true)));
     }
 
     #[test]
