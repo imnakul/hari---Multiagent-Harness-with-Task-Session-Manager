@@ -1,12 +1,10 @@
-import { useHeaderHeight } from "expo-router/react-navigation";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { Alert, Platform, Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Alert, Pressable, Text, TextInput, View, type TextInputProps } from "react-native";
 
 import * as Haptics from "@/ui/haptics";
 import { Icon, type IconName } from "@/ui/Icon";
+import { KeyboardPage } from "@/ui/KeyboardPage";
 import { showNotice } from "@/ui/notices";
 import { radii, themedStyles, useColors, withAlpha } from "@/ui/theme";
 
@@ -52,25 +50,11 @@ export function useBank(): LearnQuestion[] {
   return questionBank([...question.values()]);
 }
 
-/** A page of Learn: under the header, and with the focused field above the keyboard. */
+/** A page of Learn, or why its records can’t be read. */
 export function LearnPage({ children }: { children: ReactNode }) {
-  const styles = useStyles();
-  const { bottom } = useSafeAreaInsets();
-  const headerHeight = useHeaderHeight();
   const { error } = useLearnState();
-  const android = Platform.OS === "android";
   return (
-    <KeyboardAwareScrollView
-      bottomOffset={24}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-      // As SettingsPage: Android has no automatic insets under a see-through header.
-      contentInsetAdjustmentBehavior={android ? "never" : "automatic"}
-      contentContainerStyle={[
-        styles.page,
-        { paddingTop: android ? headerHeight + 12 : 12, paddingBottom: bottom + 40 },
-      ]}
-    >
+    <KeyboardPage>
       {error ? (
         <EmptyBox title="Couldn’t open your learning data" text={error}>
           <TextButton label="Try again" onPress={reloadLearn} />
@@ -78,7 +62,7 @@ export function LearnPage({ children }: { children: ReactNode }) {
       ) : (
         children
       )}
-    </KeyboardAwareScrollView>
+    </KeyboardPage>
   );
 }
 
@@ -289,7 +273,6 @@ export function dayLabel(at: number): string {
 }
 
 const useStyles = themedStyles((colors) => ({
-  page: { paddingHorizontal: 20 },
   emptyBox: { alignItems: "center", gap: 6, marginTop: 40, paddingHorizontal: 24 },
   emptyTitle: { color: colors.content, fontSize: 17, fontWeight: "600", textAlign: "center" },
   empty: { color: colors.muted, fontSize: 15, lineHeight: 21, textAlign: "center" },

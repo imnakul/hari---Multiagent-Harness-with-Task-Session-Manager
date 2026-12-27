@@ -15,8 +15,8 @@ import {
 } from "@/features/connection/ConnectionProvider";
 import { WorkspaceGate } from "@/features/connection/WorkspaceGate";
 
+import { CloudSync } from "@/features/cloud/CloudSync";
 import { SessionNotifications } from "@/features/notifications/SessionNotifications";
-import { LearnCloudSync } from "@/features/learn/LearnCloudSync";
 import { LearnSync } from "@/features/learn/LearnSync";
 import { LinkStreamSync } from "@/features/link/LinkStreamSync";
 import { NotificationFeedSync } from "@/features/notifications/NotificationFeedSync";
@@ -228,7 +228,7 @@ function LinkedWorkspace() {
       <ToolsSync />
       {/* Fork (Hari, L-565): Learn, the same on the phone and the computer. */}
       <LearnSync />
-      <LearnCloudSync />
+      <CloudSync />
       <LiveUpdates />
       <HariUpdatePrompt />
       <SessionActivity />

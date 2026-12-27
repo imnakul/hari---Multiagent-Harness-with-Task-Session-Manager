@@ -36,6 +36,10 @@ export default function SettingsLayout() {
         options={{ title: "Computers", ...androidBackHeader("Computers") }}
       />
       <Stack.Screen
+        name="sync"
+        options={{ title: "Online sync", ...androidBackHeader("Online sync") }}
+      />
+      <Stack.Screen
         name="appearance"
         options={{ title: "Appearance", ...androidBackHeader("Appearance") }}
       />

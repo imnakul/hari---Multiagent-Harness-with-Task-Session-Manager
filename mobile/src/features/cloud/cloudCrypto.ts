@@ -4,14 +4,22 @@ import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
-import type { SyncRecord } from "./learnDb";
-
 /*
- * Fork (Hari, L-565): how Learn's records are locked before they go online,
+ * Fork (Hari, L-565, L-578): how records are locked before they go online,
  * with keys made from the recovery code. The computer does the same in
- * `src-tauri/src/learn_cloud.rs`; `src-tauri/testdata/learn_cloud.json` holds
- * both to one format.
+ * `src-tauri/src/cloud_sync/lock.rs`; `src-tauri/testdata/cloud_sync.json`
+ * holds both to one format. The names still say Learn, which came first:
+ * changing them would lock everyone out of their online copy.
  */
+
+/** A record as the phone, the computer and the online copy trade it. */
+export type SyncRecord = {
+  kind: string;
+  id: string;
+  json: string;
+  updatedAt: number;
+  deleted: boolean;
+};
 
 /** A record as Convex keeps it: it can tell the size and the time, nothing else. */
 export type LockedRecord = { key: string; data: string; updatedAt: number };

@@ -1,4 +1,5 @@
-import { applyReply, changesAfter, readCursor, type SyncRecord } from "./learnDb";
+import type { SyncRecord } from "@/features/cloud/cloudCrypto";
+import { applyReply, changesAfter, readCursor } from "./learnDb";
 import { showSynced } from "./learnStore";
 import type { LearnJob, LearnJobs } from "./shared/jobKeys";
 

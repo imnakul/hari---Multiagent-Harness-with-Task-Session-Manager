@@ -1,20 +1,13 @@
 import { openDatabaseSync, type SQLiteDatabase } from "expo-sqlite";
 
+import type { SyncRecord } from "@/features/cloud/cloudCrypto";
+
 /*
  * Fork (Hari, L-565): Learn's records on this phone, in a database of their
  * own, so questions, cards and answers work without the computer. `rev` counts
  * changes made here; per paired computer, `sync` keeps how far each side has
  * read the other's.
  */
-
-/** A record as the phone and the computer trade it (`learn.sync`). */
-export type SyncRecord = {
-  kind: string;
-  id: string;
-  json: string;
-  updatedAt: number;
-  deleted: boolean;
-};
 
 export type SyncCursor = { pulled: number | null; pushed: number };
 

@@ -1,7 +1,8 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyReply, changesAfter, closeLearnDb, readCursor, type SyncRecord } from "@/features/learn/learnDb";
+import type { SyncRecord } from "@/features/cloud/cloudCrypto";
+import { applyReply, changesAfter, closeLearnDb, readCursor } from "@/features/learn/learnDb";
 import { setLearnAgent } from "@/features/learn/learnAgent";
 import {
   getLearnJobs,

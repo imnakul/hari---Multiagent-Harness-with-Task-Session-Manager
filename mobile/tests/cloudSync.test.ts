@@ -3,24 +3,26 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { cloudKeys, readCode, type LockedRecord } from "@/features/learn/cloudCrypto";
+import { cloudKeys, readCode, type LockedRecord, type SyncRecord } from "@/features/cloud/cloudCrypto";
 import {
   cleanUrl,
-  connectLearnCloud,
-  disconnectLearnCloud,
-  getLearnCloud,
-  loadLearnCloud,
+  connectCloudSync,
+  disconnectCloudSync,
+  getCloudSync,
+  loadCloudSync,
   readCloudLink,
-  resetLearnCloud,
-  syncLearnCloud,
-} from "@/features/learn/learnCloud";
-import { closeLearnDb, type SyncRecord } from "@/features/learn/learnDb";
+  resetCloudSync,
+  spaceState,
+  syncCloudSpace,
+} from "@/features/cloud/cloudSync";
+import { CLOUD_SPACES, type CloudSpace } from "@/features/cloud/cloudSpaces";
+import { closeLearnDb } from "@/features/learn/learnDb";
 import { getLearnState, removeLearn, resetLearnStore, saveLearn } from "@/features/learn/learnStore";
 import { STARTER_QUESTIONS } from "@/features/learn/shared/bank";
 import type { LearnAttempt } from "@/features/learn/shared/types";
 
 // Fork (Hari, L-565): the phone's side of Learn's online copy. The database is a
-// real SQLite one in memory; Convex is a stand-in that follows cloud/learn.
+// real SQLite one in memory; Convex is a stand-in that follows cloud/sync.
 const phone = vi.hoisted(() => ({
   kv: new Map<string, string>(),
   secure: new Map<string, string>(),
@@ -63,7 +65,7 @@ vi.mock("expo-sqlite", () => ({
 }));
 
 const shared = JSON.parse(
-  readFileSync(new URL("../../src-tauri/testdata/learn_cloud.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../../src-tauri/testdata/cloud_sync.json", import.meta.url), "utf8"),
 ) as { code: string; token: string; records: { record: SyncRecord; locked: LockedRecord }[] };
 const URL_SITE = "https://happy-otter-123.convex.site";
 const keys = cloudKeys(readCode(shared.code)!);
@@ -73,6 +75,8 @@ class Cloud {
   rev = 0;
   copy: string | null = "copy-1";
   offline = false;
+  /** Has the address every feature after Learn uses. */
+  deployed = true;
   page = 100;
   calls: { path: string; body: Record<string, unknown> }[] = [];
   /** Runs while a request is away. */
@@ -89,12 +93,13 @@ class Cloud {
     await during?.();
     if (this.offline) throw new TypeError("Network request failed");
     const answer = (status: number, body: object) => ({ status, text: () => Promise.resolve(JSON.stringify(body)) });
-    const path = address.slice(`${URL_SITE}/learn/`.length);
+    const path = address.slice(`${URL_SITE}/`.length);
     const body = JSON.parse(init.body) as Record<string, unknown>;
     this.calls.push({ path, body });
     if (!this.copy) return answer(404, { error: "missing" });
     if (init.headers.authorization !== `Bearer ${shared.token}`) return answer(403, { error: "code" });
-    if (path === "open") return answer(200, { copy: this.copy });
+    if (path === "learn/open") return answer(200, { copy: this.copy });
+    if (path === "sync" && !this.deployed) return { status: 404, text: () => Promise.resolve("No matching routes found") };
     for (const record of body.records as LockedRecord[]) {
       const before = this.rows.get(record.key);
       if (!before || before.updatedAt < record.updatedAt) this.put(record);
@@ -129,8 +134,10 @@ const attempt = (id: string, change: Partial<LearnAttempt> = {}): LearnAttempt =
 });
 const locked = (value: LearnAttempt, updatedAt: number, deleted = false): LockedRecord =>
   keys.lock({ kind: "attempt", id: value.id, json: deleted ? "{}" : JSON.stringify(value), updatedAt, deleted });
+const learn = CLOUD_SPACES[0]!;
+const learnState = () => ({ on: getCloudSync().on, ...spaceState(getCloudSync(), "learn") });
 const attempts = () => getLearnState().tables.attempt;
-const connect = () => connectLearnCloud(URL_SITE, shared.code);
+const connect = () => connectCloudSync(URL_SITE, shared.code);
 
 let cloud: Cloud;
 
@@ -140,7 +147,7 @@ beforeEach(() => {
   phone.secure.clear();
   closeLearnDb();
   resetLearnStore();
-  resetLearnCloud();
+  resetCloudSync();
   cloud = new Cloud();
   vi.stubGlobal("fetch", cloud.fetch);
 });
@@ -172,7 +179,7 @@ describe("locking records", () => {
 });
 
 describe("linking", () => {
-  it("reads only the computer's Learn sync code", () => {
+  it("reads only the computer's online sync code", () => {
     expect(readCloudLink(`harilearn1 ${URL_SITE} ${shared.code}`)).toEqual({ url: URL_SITE, code: shared.code });
     expect(readCloudLink(`harilearn2 ${URL_SITE} ${shared.code}`)).toBeNull();
     expect(readCloudLink("https://example.com")).toBeNull();
@@ -189,19 +196,61 @@ describe("linking", () => {
 
   it("stays linked across a restart, with the code only in secure storage", async () => {
     await connect();
-    expect(getLearnCloud()).toMatchObject({ on: true, url: URL_SITE, syncing: false, error: "" });
+    expect(getCloudSync()).toMatchObject({ on: true, url: URL_SITE, error: "" });
     expect([...phone.kv.values()].join()).not.toContain(shared.code);
-    resetLearnCloud();
-    await loadLearnCloud();
-    expect(getLearnCloud().on).toBe(true);
-    expect(getLearnCloud().syncedAt).toBeGreaterThan(0);
+    resetCloudSync();
+    await loadCloudSync();
+    expect(getCloudSync().on).toBe(true);
+    expect(learnState().syncedAt).toBeGreaterThan(0);
   });
 
   it("links to nothing with a wrong code", async () => {
-    await expect(connectLearnCloud(URL_SITE, shared.code.replace("0W50", "1W50"))).rejects.toThrow("different recovery code");
-    await expect(connectLearnCloud(URL_SITE, "short")).rejects.toThrow("isn’t complete");
-    expect(getLearnCloud().on).toBe(false);
+    await expect(connectCloudSync(URL_SITE, shared.code.replace("0W50", "1W50"))).rejects.toThrow("different recovery code");
+    await expect(connectCloudSync(URL_SITE, "short")).rejects.toThrow("isn’t complete");
+    expect(getCloudSync().on).toBe(false);
     expect(phone.secure.size).toBe(0);
+  });
+});
+
+describe("another feature", () => {
+  const notes = (): CloudSpace & { shown: SyncRecord[]; at: Record<string, { pulled: number | null; pushed: number }> } => {
+    const at: Record<string, { pulled: number | null; pushed: number }> = {};
+    const shown: SyncRecord[] = [];
+    const mine: SyncRecord = { kind: "notes/item", id: "n1", json: '{"text":"Mine"}', updatedAt: 5, deleted: false };
+    return {
+      id: "notes",
+      label: "Notes",
+      at,
+      shown,
+      readCursor: (cursor) => at[cursor] ?? { pulled: null, pushed: 0 },
+      changesAfter: (pushed) => ({ records: pushed < 1 ? [mine] : [], last: 1 }),
+      applyReply: (cursor, sent, reply) => {
+        at[cursor] = { pulled: reply.rev, pushed: sent };
+        return { taken: [...reply.records], pending: false };
+      },
+      showSynced: (records) => void shown.push(...records),
+      onWrite: () => () => undefined,
+    };
+  };
+
+  it("plugs in with its own records, name and time", async () => {
+    await connect();
+    const space = notes();
+    await syncCloudSpace(space);
+    expect(cloud.calls.at(-1)).toMatchObject({ path: "sync", body: { space: "notes", since: 0 } });
+    expect(cloud.held("n1")?.json).toContain("Mine");
+    expect(space.shown.map(({ id }) => id)).toEqual(["n1"]);
+    expect(space.at["cloud:copy-1"]).toEqual({ pulled: cloud.rev, pushed: 1 });
+    expect(spaceState(getCloudSync(), "notes").syncedAt).toBeGreaterThan(0);
+  });
+
+  it("says when the project needs the newer functions, and leaves Learn working", async () => {
+    await connect();
+    cloud.deployed = false;
+    await expect(syncCloudSpace(notes())).rejects.toThrow("npm run deploy");
+    expect(spaceState(getCloudSync(), "notes").error).toContain("npm run deploy");
+    await syncCloudSpace(learn);
+    expect(learnState()).toMatchObject({ on: true, error: "" });
   });
 });
 
@@ -213,7 +262,7 @@ describe("syncing online", () => {
     expect([...attempts().keys()].sort()).toEqual(["mine", "theirs"]);
     expect(JSON.stringify(cloud.calls)).not.toContain("Answer mine");
     expect(cloud.held("mine")?.json).toContain("Answer mine");
-    await syncLearnCloud();
+    await syncCloudSpace(learn);
     expect(cloud.calls.at(-1)?.body).toEqual({ copy: "copy-1", since: cloud.rev, records: [] });
   });
 
@@ -228,7 +277,7 @@ describe("syncing online", () => {
     expect(attempts().get("a3")?.answer).toBe("Answer a3");
     removeLearn("attempt", "a1");
     cloud.put(locked(attempt("a2"), Date.now() + 10, true));
-    await syncLearnCloud();
+    await syncCloudSpace(learn);
     expect(cloud.held("a1")?.deleted).toBe(true);
     expect(cloud.held("a3")?.json).toContain("Answer a3");
     expect([...attempts().keys()]).toEqual(["a3"]);
@@ -241,7 +290,7 @@ describe("syncing online", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     await connect();
     expect(attempts().size).toBe(5);
-    expect(getLearnCloud().error).toBe("");
+    expect(learnState().error).toBe("");
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
   });
@@ -251,9 +300,9 @@ describe("syncing online", () => {
     let second: Promise<void> | undefined;
     cloud.during = () => {
       saveLearn({ kind: "attempt", value: attempt("late") });
-      second = syncLearnCloud();
+      second = syncCloudSpace(learn);
     };
-    await syncLearnCloud();
+    await syncCloudSpace(learn);
     await second;
     expect(cloud.held("late")).toBeDefined();
   });
@@ -262,12 +311,12 @@ describe("syncing online", () => {
     await connect();
     cloud.offline = true;
     saveLearn({ kind: "attempt", value: attempt("a1") });
-    await expect(syncLearnCloud()).rejects.toMatchObject({ kind: "later" });
-    expect(getLearnCloud()).toMatchObject({ on: true, syncing: false });
-    expect(getLearnCloud().error).toContain("reach Convex");
+    await expect(syncCloudSpace(learn)).rejects.toMatchObject({ kind: "later" });
+    expect(learnState()).toMatchObject({ on: true, syncing: false });
+    expect(learnState().error).toContain("reach Convex");
     cloud.offline = false;
-    await syncLearnCloud();
-    expect(getLearnCloud().error).toBe("");
+    await syncCloudSpace(learn);
+    expect(learnState().error).toBe("");
     expect(cloud.held("a1")).toBeDefined();
   });
 
@@ -275,9 +324,9 @@ describe("syncing online", () => {
     saveLearn({ kind: "attempt", value: attempt("a1") });
     await connect();
     cloud.copy = null;
-    await syncLearnCloud();
-    expect(getLearnCloud()).toMatchObject({ on: false, syncing: false });
-    expect(getLearnCloud().error).toContain("still on this phone");
+    await syncCloudSpace(learn);
+    expect(learnState()).toMatchObject({ on: false, syncing: false });
+    expect(getCloudSync().error).toContain("still on this phone");
     expect(phone.secure.size).toBe(0);
     expect(attempts().size).toBe(1);
   });
@@ -285,9 +334,9 @@ describe("syncing online", () => {
   it("takes nothing in after being turned off mid-sync", async () => {
     await connect();
     cloud.put(locked(attempt("late"), 5));
-    cloud.during = () => disconnectLearnCloud();
-    await syncLearnCloud();
-    expect(getLearnCloud()).toMatchObject({ on: false, syncing: false });
+    cloud.during = () => disconnectCloudSync();
+    await syncCloudSpace(learn);
+    expect(learnState()).toMatchObject({ on: false, syncing: false });
     expect(attempts().size).toBe(0);
   });
 });
