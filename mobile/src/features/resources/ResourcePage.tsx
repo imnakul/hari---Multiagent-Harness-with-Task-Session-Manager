@@ -5,7 +5,8 @@ import { dayLabel, Label } from "@/features/learn/LearnParts";
 import { Markdown } from "@/features/sessions/Markdown";
 import { Icon } from "@/ui/Icon";
 import { themedStyles, useColors } from "@/ui/theme";
-import { opensPage, type Resource } from "./shared/resourceModel";
+import { missingNote } from "./missingNote";
+import { clock, contentName, type Resource } from "./shared/resourceModel";
 
 /** Folded text shows its start, so a long article opens at once. */
 const PREVIEW = 1_600;
@@ -24,38 +25,42 @@ function startOf(text: string): string {
   return text.slice(0, edge > PREVIEW / 3 ? edge : PREVIEW);
 }
 
+function Note({ text }: { text: string }) {
+  const styles = useStyles();
+  const colors = useColors();
+  return (
+    <View style={styles.status}>
+      <Icon name="info" size={16} color={colors.muted} />
+      <Text style={styles.statusText}>{text}</Text>
+    </View>
+  );
+}
+
 /**
  * Fork (Hari, L-580): what a saved link says, kept by the computer, so it
  * reads without the web; or where that stands when it isn't kept yet.
  */
 export function ResourcePage({ resource }: { resource: Resource }) {
   const styles = useStyles();
-  const colors = useColors();
   const [open, setOpen] = useState(false);
   const { content } = resource;
   const text = useMemo(() => withoutPictures(content?.text ?? ""), [content?.text]);
 
-  if (!text) {
-    if (!opensPage(resource)) return null;
-    return (
-      <View style={styles.status}>
-        <Icon name="info" size={16} color={colors.muted} />
-        <Text style={styles.statusText}>
-          {content?.error
-            ? `Full text not saved. ${content.error}`
-            : "Full text not saved yet. Your computer fetches it while Hari is open there."}
-        </Text>
-      </View>
-    );
-  }
+  const note = missingNote(resource);
+
+  if (!text) return note ? <Note text={note} /> : null;
 
   const start = startOf(text);
   const at = Date.parse(content?.published ?? "");
-  const about = [content?.author, Number.isNaN(at) ? "" : dayLabel(at)].filter(Boolean).join("  ·  ");
-  const kind = content?.kind === "post" ? "post" : "article";
+  const seconds = content?.video?.seconds;
+  const about = [content?.author, Number.isNaN(at) ? "" : dayLabel(at), seconds ? clock(seconds) : ""]
+    .filter(Boolean)
+    .join("  ·  ");
+  const name = contentName(content);
   return (
     <View style={styles.page}>
-      <Label>{kind === "post" ? "Post" : "Article"}</Label>
+      <Label>{name === "post" ? "Post" : name === "video" ? "Video" : "Article"}</Label>
+      {note ? <Note text={note} /> : null}
       {about ? <Text style={styles.statusText}>{about}</Text> : null}
       <Markdown text={open ? text : start} />
       {start === text ? null : (
@@ -65,14 +70,14 @@ export function ResourcePage({ resource }: { resource: Resource }) {
           onPress={() => setOpen((value) => !value)}
           style={({ pressed }) => [styles.more, pressed && styles.pressed]}
         >
-          <Text style={styles.moreText}>{open ? "Show less" : `Read the whole ${kind}`}</Text>
+          <Text style={styles.moreText}>{open ? "Show less" : `Read the whole ${name === "video" ? "transcript" : name}`}</Text>
         </Pressable>
       )}
       {content?.partial ? (
         <Text style={styles.statusText}>
-          {kind === "post"
+          {name === "post"
             ? "X gives out only part of this post. Save it from Chrome on your computer for all of it."
-            : "This page is very long, so only its start is saved."}
+            : `This ${name === "video" ? "transcript" : "page"} is very long, so only its start is saved.`}
         </Text>
       ) : null}
     </View>

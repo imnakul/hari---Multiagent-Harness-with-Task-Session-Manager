@@ -3,6 +3,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SyncRecord } from "@/features/cloud/cloudCrypto";
+import { missingNote } from "@/features/resources/missingNote";
 import {
   coverMedia,
   getResourceFile,
@@ -358,6 +359,23 @@ describe("files", () => {
     await getResourceFile("item-1", gone);
     tidyResourceFiles();
     expect([...phone.files.keys()]).toEqual([uri]);
+  });
+
+  it("says why a link's text or video isn't here (L-580, L-581)", () => {
+    const note = (change: Parameters<typeof json>[0]) => {
+      resetResources();
+      resourceSource.applyReply("test", 0, { records: [record(Date.now(), json(change))], rev: 1 });
+      return missingNote(only());
+    };
+    const url = "https://youtu.be/abc";
+    const video = { status: "failed", at: 1, error: "It is private." };
+    expect(note({ type: "website", url: "https://a.b/post" })).toContain("Full text not saved yet");
+    expect(note({ type: "video", url })).toContain("Your computer saves it");
+    expect(note({ type: "video", url, content: { status: "failed", at: 1, kind: "video", video } })).toBe(
+      "Video not saved. It is private.",
+    );
+    const kept = { status: "done", at: 1, kind: "video", video: { status: "done", at: 1, file: "a.mp4" } };
+    expect(note({ type: "video", url, content: kept })).toBeNull();
   });
 
   function getItem(files: ReturnType<typeof media>[]) {
