@@ -57,6 +57,7 @@ import {
 } from "./ResourceAnalyseControls";
 import { quickComposerShortcutLabel } from "../../quick-composer/model/quickComposerShortcut";
 import { ResourceDetail } from "./ResourceDetail";
+import { FetchButton } from "./ResourceFetchButton";
 import { ResourceFilterMenu } from "./ResourceFilterMenu";
 import { ResourceGrid, ResourceGridSkeleton } from "./ResourceGrid";
 import { ResourceSyncButton } from "./ResourceSyncButton";
@@ -347,6 +348,7 @@ export function ResourcesView({
           />
         </div>
         <div className="flex items-center justify-end gap-2 lg:flex-1 lg:basis-0">
+          <FetchButton resources={state.own} />
           <AnalyseButton selecting={selecting} onSelect={startSelecting} />
           <SegmentedSwitch
             ariaLabel="Layout"

@@ -178,6 +178,16 @@ export function ResourceFilterMenu({
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[12px] text-content/70">
+              Not fetched yet
+            </span>
+            <Toggle
+              label="Only links whose page isn’t fetched yet"
+              on={filters.notFetched === true}
+              onChange={(notFetched) => onChange({ ...filters, notFetched })}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[12px] text-content/70">
               Hide glossary terms and bookmarks
             </span>
             <Toggle

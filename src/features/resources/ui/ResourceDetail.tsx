@@ -26,6 +26,7 @@ import {
 } from "../model/resourceStore";
 import { coverOf, mediaSrc } from "./ResourceCard";
 import { ResourceAnalysisSection } from "./ResourceAnalysisSection";
+import { ResourceContentSection } from "./ResourceContentSection";
 
 const FIELD =
   "w-full rounded-lg border border-content/10 bg-content/5 px-2.5 text-[13px] text-content outline-none placeholder:text-content/35 focus:border-content/25";
@@ -47,6 +48,7 @@ function sameContent(a: Resource, b: Resource): boolean {
         updatedAt: 0,
         dir: null,
         analysis: null,
+        content: null,
       }).sort(([one], [other]) => one.localeCompare(other)),
     );
   return content(a) === content(b);
@@ -308,6 +310,7 @@ export function ResourceDetail({
               {draft.description}
             </p>
           ) : null}
+          {readOnly ? null : <ResourceContentSection resource={draft} />}
           {readOnly ? null : <ResourceAnalysisSection resource={draft} />}
           {readOnly ? null : (
             <div className="flex items-end gap-2">

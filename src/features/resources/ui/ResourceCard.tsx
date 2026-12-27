@@ -20,6 +20,7 @@ import {
   WandSparkles,
 } from "../../../shared/ui/icons";
 import {
+  contentExcerpt,
   hostOf,
   mediaKind,
   TYPE_META,
@@ -30,6 +31,7 @@ import type { ResourceLayout } from "../model/resourceSettings";
 import { subscribeArrivals } from "../model/resourceStore";
 import { ResourceAnalysisMark } from "./ResourceAnalysisMark";
 import { ResourceCardActions } from "./ResourceCardActions";
+import { ResourceFetchMark } from "./ResourceFetchMark";
 
 /**
  * Cards for the Resources page and the composer's picker (fork, L-529):
@@ -173,7 +175,8 @@ function Meta({ resource }: { resource: Resource }): ReactNode {
           )}
         </span>
       ) : null}
-      <span className="ml-auto flex shrink-0 items-center">
+      <span className="ml-auto flex shrink-0 items-center gap-1.5">
+        <ResourceFetchMark resource={resource} />
         <ResourceAnalysisMark resource={resource} />
       </span>
     </div>
@@ -223,12 +226,15 @@ const TEXT_TYPES: readonly ResourceType[] = [
 ];
 
 function excerpt(resource: Resource): string {
+  const page = contentExcerpt(resource.content);
   return (
     resource.text ??
+    // A post says more than X's description of it.
+    (resource.content?.kind === "post" && page ? page : undefined) ??
     resource.description ??
     resource.repo?.description ??
     resource.notes.split("\n").find((line) => line.trim()) ??
-    ""
+    page
   ).trim();
 }
 
@@ -362,6 +368,7 @@ export function ResourceCard({
             ))}
           </span>
         ) : null}
+        <ResourceFetchMark resource={resource} />
         <ResourceAnalysisMark resource={resource} />
         {pick ? (
           <span

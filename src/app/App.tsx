@@ -17127,7 +17127,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   ]);
   // Fork (L-530, L-531): the clipboard shortcut and Resources git sync run
   // while this window is open; "Show" on a saved toast opens the tab.
-  useResourcesBackground(true);
+  useResourcesBackground(zenWindowLabel() === "main");
   useEffect(() => {
     const onOpen = (): void => sidebarPages.resources();
     window.addEventListener(OPEN_RESOURCES_EVENT, onOpen);
