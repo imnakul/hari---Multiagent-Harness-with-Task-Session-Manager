@@ -89,12 +89,14 @@ Motion: transform and opacity, under 300 ms; none for keyboard use of the cards.
 - `shared/`: copies of the desktop's `model/` files, because the phone doesn't import desktop
   code. `tests/mobile/learnShared.test.ts` fails when they differ.
 
-### Online copy — `cloud/learn/`, optional
+### Online copy — `cloud/sync/`, optional
 
-- `cloud/learn/convex`: one owner per project, by a hash of the access token; records are locked
+Since L-578 this is the shared connection: [convex-connection-plan.md](convex-connection-plan.md).
+
+- `cloud/sync/convex`: one owner per project, by a hash of the access token; records are locked
   text with a time and a counter. Its README has the set-up steps.
-- `learn_cloud.rs` on the computer, `cloudCrypto.ts` and `learnCloud.ts` on the phone. Both lock a
-  record to the same text; `src-tauri/testdata/learn_cloud.json` tests that.
+- `cloud_sync/` on the computer, `mobile/src/features/cloud/` on the phone. Both lock a
+  record to the same text; `src-tauri/testdata/cloud_sync.json` tests that.
 - Locked with Nakul: syncs by itself plus "Sync now"; the phone reaches Convex directly and is linked
   once by scanning a code; one recovery code, kept in each device's secure storage. Later: an easier
   set-up for other people's own Convex projects.

@@ -2,6 +2,15 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-27 13:20 IST — One online connection that Learn and Resources plug into (L-578)
+- Type: feature
+- Why: Learn had its own Convex sync, hidden in Settings → General. Resources needs the same, and a second set-up with a second recovery code would be worse.
+- What: the connection is now in Settings → Connections → Online sync, with a switch and status for each feature. An existing Learn link carries over and stays on. Resources can sync its items, notes, comments and files up to 25 MB, encrypted before they leave the computer; the folder stays the main copy, and only Delete in Hari deletes online. GitHub backup got a switch. On the phone the page is in Settings → Online sync, and still in Learn's menu. Resources needs the Convex functions deployed again (`npm run deploy` in `cloud/sync`); Learn works without that. The Resources list on the phone comes next.
+- Files: [cloud/sync/](cloud/sync/), [cloud_sync/](src-tauri/src/cloud_sync/), [resource_cloud.rs](src-tauri/src/resource_cloud.rs), [cloud-sync/](src/features/cloud-sync/), [ResourceSyncButton.tsx](src/features/resources/ui/ResourceSyncButton.tsx), [ResourcesSettings.tsx](src/features/resources/ui/ResourcesSettings.tsx), [phone cloud/](mobile/src/features/cloud/), [phone sync.tsx](mobile/src/app/settings/sync.tsx)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
+- Verified: tsc (desktop, phone, server), phone lint, cargo fmt, clippy (nothing in these files) and `cargo test` (1168 passed) on Linux. Phone vitest passes. Desktop vitest: 9294 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also fails without this change. The server functions passed the live check's steps in `convex-test`. Not tried: a real Convex project, the desktop app, Windows, a real phone. Checklist: [spec](docs/specs/convex-connection-plan.md).
+- Commit: see this entry's commit; not released
+
 ## 2026-12-27 — Decisions for Resources on the phone, fuller saves and Convex sync
 - What: recorded what was chosen for the next Resources work. No app code changed.
 - Files: `docs/DECISIONS.md`

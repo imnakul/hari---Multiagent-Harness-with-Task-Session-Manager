@@ -6,17 +6,20 @@ changelog (`Decision:` line) when a change follows from it.
 
 ## 2026-12-27 — Resources sync through Convex; git becomes an optional backup
 
-Not built yet. Replaces the sync half of "Resources live in plain files and sync with git"
+Built as L-578, except the list on the phone. Replaces the sync half of "Resources live in plain files and sync with git"
 (2026-12-15, L-529, L-531); the plain files stay.
 
 - Chose: Convex is the main sync between the computer and the phone, encrypted on the device with
-  Learn's recovery code, in tables of its own. The files on the computer stay the main copy. GitHub
+  the recovery code. Learn's connection became one shared connection in Settings → Connections that
+  features plug into, each with its own switch; there is no second sync. The files on the computer stay the main copy. GitHub
   stays as a backup that can be switched on.
 - Why: the phone needs Resources while the computer is off, and Learn already set Convex up. Git
   still gives version history, which Convex would not.
-- Rejected: Convex only (no history), and git only (the phone would need the computer on).
-- Trade-off: Convex's free file storage is small (about 1 GB by third-party figures, not confirmed),
-  so large files stay on the computer.
+- Rejected: Convex only (no history), git only (the phone would need the computer on), and a sync
+  of its own for Resources (two set-ups and two codes to keep).
+- Trade-off: Convex's Free plan has 1 GB of file storage and 1 GB of file bandwidth a month
+  ([limits](https://docs.convex.dev/production/state/limits)), so files over 25 MB stay on the
+  computer. Resources needs the Convex functions deployed once more.
 
 ## 2026-12-27 — A saved post, blog or video keeps its content, not only its link
 
@@ -48,7 +51,7 @@ Not built yet.
   - The computer passing changes on: the phone would still need it to be on.
   - A Convex sign-in: more to set up, and the data would be readable online.
   - A button only: easy to forget, so devices drift apart. "Sync now" is there as well.
-- Trade-off: a lost recovery code can't be reset, and each person deploys `cloud/learn` to a
+- Trade-off: a lost recovery code can't be reset, and each person deploys `cloud/sync` to a
   Convex project of their own. This updates "Rejected for now" in the entry below.
 
 ## 2026-12-25 — The phone keeps its own Learn data and syncs with the computer directly (L-565)
