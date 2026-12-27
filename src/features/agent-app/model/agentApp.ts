@@ -205,11 +205,6 @@ export type AgentAppHost = {
   /** Fork (L-535): search, read, save and update the Resources library. */
   resources?: ResourcesToolHost;
   /**
-   * Fork (L-534): the item a hidden AI analysis session works on, else null.
-   * Such a session may search, and read or update only that item.
-   */
-  resourceRunItem?(id: string): string | null;
-  /**
    * Fork (L-437): true for a chat with Tasks mode but not Operator access. Such a
    * chat may use `tasks.*` only, inside its own project, and may delete only
    * tasks linked to itself.
@@ -1351,17 +1346,6 @@ export async function handleAgentApp(
   if (tasksOnly && !action.startsWith("tasks.")) {
     throw new Error("This chat can only use the task list (tasks.*).");
   }
-  const runItem = host.resourceRunItem?.(source.id) ?? null;
-  if (
-    runItem &&
-    action !== "resources.search" &&
-    action !== "resources.read" &&
-    action !== "resources.update"
-  ) {
-    throw new Error(
-      "This analysis run can only use resources.search, resources.read and resources.update.",
-    );
-  }
   if (action.startsWith("artifacts."))
     return handleArtifacts(source, requestId, action, input, host);
   if (action.startsWith("soul."))
@@ -1994,8 +1978,6 @@ export async function handleAgentApp(
     case "resources.update": {
       if (!host.resources) throw new Error("Resources are unavailable in this app");
       const update = parseResourceUpdateInput(input);
-      if (runItem && update.id !== runItem)
-        throw new Error(`This analysis run may update only item ${runItem}.`);
       return host.resources.update(update);
     }
     case "tasks.read": {

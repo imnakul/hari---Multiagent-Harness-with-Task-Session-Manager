@@ -27,6 +27,7 @@ import {
   isAgentToolName,
   titleFromToolInput,
 } from "../../core/preview";
+import { RESEARCH_TOOLS } from "../../core/researchOnly";
 import { streamTextDelta } from "../../core/streamText";
 import { nativeModelId } from "../../../../features/sessions/model/models";
 import type {
@@ -180,6 +181,7 @@ export type ClaudeCliSettings = {
   fastMode?: boolean;
   ultracode?: boolean;
   disableAllHooks?: boolean;
+  permissions?: { ask: string[] };
   /** Fork (L-362): Claude's own servers left off in this folder. */
 };
 
@@ -485,6 +487,8 @@ export function buildClaudeSpawnArgs(input: {
   noTools?: boolean;
   /** Fork (L-527): the only built-in tools a helper may use; wins over `noTools`. */
   tools?: string[];
+  /** Fork (L-583): only `RESEARCH_TOOLS`, no MCP servers or hooks; every Read asks us first. */
+  researchOnly?: boolean;
 }): string[] {
   const args = [
     "--output-format",
@@ -507,7 +511,9 @@ export function buildClaudeSpawnArgs(input: {
   // whatever the caller decided so `~/.claude` hooks keep working.
   const settings: ClaudeCliSettings = {
     ...input.settings,
-    ...(input.isolated ? { disableAllHooks: true } : {}),
+    ...(input.isolated || input.researchOnly ? { disableAllHooks: true } : {}),
+    // An "ask" rule wins over a user's own "allow", so `researchToolAllowed` sees each path.
+    ...(input.researchOnly ? { permissions: { ask: ["Read"] } } : {}),
   };
   if (input.isolated) {
     args.push("--no-session-persistence");
@@ -515,10 +521,16 @@ export function buildClaudeSpawnArgs(input: {
     args.push("--mcp-config", JSON.stringify({ mcpServers: {} }));
     args.push("--settings", JSON.stringify(settings));
   } else {
-    args.push(`--setting-sources=${CLAUDE_SETTING_SOURCES}`);
+    // A research-only folder may hold files from strangers: skip its own settings.
+    args.push(
+      `--setting-sources=${input.researchOnly ? "user" : CLAUDE_SETTING_SOURCES}`,
+    );
     args.push("--settings", JSON.stringify(settings));
   }
-  if (input.tools?.length) {
+  if (input.researchOnly) {
+    args.push("--strict-mcp-config");
+    args.push("--tools", RESEARCH_TOOLS.join(","), "--disable-slash-commands");
+  } else if (input.tools?.length) {
     args.push("--tools", input.tools.join(","), "--disable-slash-commands");
   } else if (input.noTools) {
     args.push("--tools", "", "--disable-slash-commands");

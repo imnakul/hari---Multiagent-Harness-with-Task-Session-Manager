@@ -224,7 +224,18 @@ export function isOpenCodeNotFound(cause: unknown): boolean {
 
 export function buildOpenCodePermissionRules(
   runtimeMode: RuntimeMode,
+  researchOnly = false,
 ): OpenCodePermissionRule[] {
+  // Fork (L-583): the last match wins, so these beat the user's own rules.
+  // Reads outside the folder fall under "external_directory", which stays denied.
+  if (researchOnly) {
+    return [
+      { permission: "*", pattern: "*", action: "deny" },
+      { permission: "read", pattern: "*", action: "allow" },
+      { permission: "webfetch", pattern: "*", action: "allow" },
+      { permission: "websearch", pattern: "*", action: "allow" },
+    ];
+  }
   if (runtimeMode === "full-access") {
     return [{ permission: "*", pattern: "*", action: "allow" }];
   }

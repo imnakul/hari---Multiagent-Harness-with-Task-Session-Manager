@@ -228,6 +228,16 @@ describe("buildOpenCodePermissionRules", () => {
     ]);
   });
 
+  it("denies all but reading and the web to research only, whatever the mode (L-583)", () => {
+    const rules = buildOpenCodePermissionRules("full-access", true);
+    expect(rules[0]).toEqual({ permission: "*", pattern: "*", action: "deny" });
+    expect(rules.slice(1).map((rule) => [rule.permission, rule.action])).toEqual([
+      ["read", "allow"],
+      ["webfetch", "allow"],
+      ["websearch", "allow"],
+    ]);
+  });
+
   it("asks by default and allows edits in auto-accept-edits", () => {
     const rules = buildOpenCodePermissionRules("auto-accept-edits");
     expect(rules).toContainEqual({

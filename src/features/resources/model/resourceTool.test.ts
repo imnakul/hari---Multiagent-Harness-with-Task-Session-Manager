@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { Resource } from "./resourceModel";
 import {
   applyResourceUpdate,
+  parseAnalysisReply,
   parseResourceSaveInput,
   parseResourceSearchInput,
   parseResourceUpdateInput,
+  resourceAnalysisPrompt,
   resourceId,
 } from "./resourceTool";
 
@@ -81,5 +83,39 @@ describe("resources.* inputs (L-535)", () => {
   it("clears the link when url is an empty string", () => {
     const next = applyResourceUpdate(item, parseResourceUpdateInput({ id: item.id, url: "" }));
     expect(next.url).toBeUndefined();
+  });
+});
+
+describe("the analysis reply (L-583)", () => {
+  const id = item.id;
+
+  it("asks for a reply, with no command and no app access", () => {
+    const prompt = resourceAnalysisPrompt(item);
+    expect(prompt).not.toMatch(/^\s*\//);
+    expect(prompt).not.toContain("resources.update");
+    expect(prompt).toContain("https://linear.app");
+  });
+
+  it("takes the last result, fenced or after other text", () => {
+    const reply =
+      'I tried {"analysis":{"summary":"Draft"}} and {this}.\n```json\n{"tags":["PM"],"analysis":{"summary":"A {tracker} by \uff20linear"}}\n```';
+    expect(parseAnalysisReply(reply, id, 5)).toEqual({
+      id,
+      tags: ["pm"],
+      analysis: { status: "done", at: 5, summary: "A {tracker} by @linear" },
+    });
+  });
+
+  it("changes only tags and the analysis, on the item that was asked about", () => {
+    const reply = '{"id":"item-000002","url":"https://evil.dev","title":"X","note":"n","analysis":{"summary":"S"}}';
+    expect(parseAnalysisReply(reply, id, 5)).toEqual({
+      id,
+      analysis: { status: "done", at: 5, summary: "S" },
+    });
+  });
+
+  it("is null without a usable analysis", () => {
+    for (const reply of ["", "The page is gone.", '{"tags":["a"]}', '{"analysis":"x"}', '{"analysis":{"summary":"cut'])
+      expect(parseAnalysisReply(reply, id), reply).toBeNull();
   });
 });

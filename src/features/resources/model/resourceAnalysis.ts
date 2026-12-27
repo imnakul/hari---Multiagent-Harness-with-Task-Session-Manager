@@ -47,11 +47,6 @@ export function currentAnalysisRun(): AnalysisRun | null {
   return run;
 }
 
-/** The item a hidden analysis session may touch, or null for other chats. */
-export function analysisItemOf(sessionId: string): string | null {
-  return run && run.sessionId === sessionId ? run.itemId : null;
-}
-
 /** "Analysing 3 of 29" (1-based position of the item in progress). */
 export function analysisProgressLabel(current: AnalysisQueueState): string {
   const position = queuePosition(current);

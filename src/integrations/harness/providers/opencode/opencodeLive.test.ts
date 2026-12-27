@@ -176,6 +176,7 @@ function turn(
     cwd?: string;
     providerAccountId?: string;
     appAccess?: boolean;
+    researchOnly?: boolean;
   } = {},
 ) {
   return sendOpenCodeTurn({
@@ -187,6 +188,7 @@ function turn(
     intent: options.intent,
     model: "opencode:openrouter/anthropic/claude-sonnet-4.6",
     runtimeMode: options.runtimeMode ?? "supervised",
+    researchOnly: options.researchOnly,
     text: "delegate the investigation",
     attachments: [],
     onAccepted: options.onAccepted,
@@ -194,8 +196,11 @@ function turn(
   });
 }
 
-async function startTurn(events: HarnessEvent[]) {
-  const done = turn(events);
+async function startTurn(
+  events: HarnessEvent[],
+  options?: Parameters<typeof turn>[1],
+) {
+  const done = turn(events, options);
   await waitFor(
     () =>
       harnessHttp.mock.calls.some(([input]) =>
@@ -348,6 +353,24 @@ describe("OpenCode MCP server session approvals", () => {
       socraticode: { status: "connected" },
       other: { status: "connected" },
     };
+  });
+
+  it("turns down what a research-only session asks for, without showing it (L-583)", async () => {
+    const events: HarnessEvent[] = [];
+    const { done } = await startTurn(events, { researchOnly: true });
+    const created = harnessHttp.mock.calls
+      .map(([input]) => input)
+      .find((input) => new URL(input.url).pathname === "/session");
+    expect(JSON.stringify(created)).toContain("deny");
+    askPermission("session_1", "outside");
+    await waitReply("outside");
+    const answer = harnessHttp.mock.calls
+      .map(([input]) => input)
+      .find((input) => input.url.includes("/permission/outside/reply"));
+    expect(JSON.stringify(answer)).toContain("reject");
+    expect(approvals(events)).toEqual([]);
+    idle();
+    await done;
   });
 
   it("deduplicates requests while native server discovery is pending", async () => {

@@ -1,3 +1,4 @@
+import { canResearchOnly } from "./researchOnly";
 import type { NativeContextBreakdown } from "../../../features/sessions/model/contextBreakdown";
 import type {
   Attachment,
@@ -350,6 +351,8 @@ export function sendHarnessTurn(input: SendTurnInput & { harness: HarnessId }) {
     if (!adapter.live) {
       throw new Error(`${input.harness} is not connected yet`);
     }
+    if (input.researchOnly && !canResearchOnly(input.harness))
+      throw new Error(`${input.harness} can't be limited to reading and searching.`);
     cancelIdlePark(input.sessionId);
     const controlled = typeof isTauri === "function" && isTauri();
     if (controlled)

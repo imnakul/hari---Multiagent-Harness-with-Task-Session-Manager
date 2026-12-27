@@ -39,6 +39,7 @@ Inactive tab at the far right.
    text?, title?, type?, note?, tags?, files?, imageUrl?, sourceUrl?}`, `resources.update {id,
    title?, url?, description?, tags?, note?, analysis?}` through `host.resources`. A hidden analysis
    run (`host.resourceRunItem(id)`) may use `resources.*` only, on its own item.
+   (Replaced by L-583: the run has no app access, it replies and the app saves.)
 4. `/resources` composer command: grants app access like `/whiteboard` and adds a short
    resources context. The operator context mentions `resources.*`.
 5. Analysis queue (`resourceAnalysis.ts`): in-memory queue and state (`idle | running`, `done of

@@ -60,7 +60,6 @@ function Probe(): null {
     add: () => undefined,
     run: () => new Promise(() => undefined),
     remove: async () => undefined,
-    cli: () => new Promise(() => undefined),
     automatic: true,
   });
   return null;

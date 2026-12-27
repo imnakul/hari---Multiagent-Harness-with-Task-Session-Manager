@@ -2,6 +2,20 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-28 04:01 IST — Analyse can only read and search (L-583)
+- Type: security
+- Why: saved pages, posts and transcripts are written by strangers, and one could hide instructions for the AI. The hidden analysis chat had full access to the computer, with only its prompt to stop it.
+- What:
+  - The analysis can search the web, open pages and read files in the item's own folder. Commands, changes, MCP servers and questions are off, held by the provider and not by the prompt.
+  - It no longer runs the app's command to save. It replies with the result, and the app saves only the tags and the analysis, to the item it asked about.
+  - Text in an item can't pull in other files, notes or skills. Claude Code used to paste in the file behind any `@/path` in a prompt.
+  - Only Claude, Codex and OpenCode are offered, because the others can't be limited. If another one was chosen, Settings and a manual run say so, and automatic runs don't start.
+  - Codex can't open files without commands, so it gets the item's first 4 pictures attached.
+- Files: [researchOnly.ts](src/integrations/harness/core/researchOnly.ts), [claudeProtocol.ts](src/integrations/harness/providers/claude/claudeProtocol.ts), [codexProtocol.ts](src/integrations/harness/providers/codex/codexProtocol.ts), [opencodeProtocol.ts](src/integrations/harness/providers/opencode/opencodeProtocol.ts), [resourceTool.ts](src/features/resources/model/resourceTool.ts), [useResourceAnalysis.ts](src/app/hooks/useResourceAnalysis.ts), [ResourceAnalysisSettings.tsx](src/features/resources/ui/ResourceAnalysisSettings.tsx)
+- Decision: keep web search, page opening and file reading, so the write-up still has its details; drop the shell instead of filtering commands.
+- Verified: `tsc`, 9376 desktop tests, host tests and the web build. The current Claude, Codex and OpenCode programs were run with the app's own settings against a pretend AI that tried commands, file changes, an MCP tool and a file outside the folder, with user settings that allow everything: all blocked, the item's file and page opening still worked (Codex has web search only). Two tests timed out in the full run on a busy machine and pass on their own. Not tried: a real analysis with a real account, Windows, OpenCode 2.
+- Commit: see this entry's commit; not released
+
 ## 2026-12-28 01:25 IST — GitHub's checks pass again; Analyse waits for the content (L-582)
 - Type: fix
 - Why: every check on the pull request was red, mostly from before it, so a real problem could hide among them. And a new save could be analysed before its text had arrived.

@@ -181,6 +181,9 @@ async function startTurn(
     controlsAgents?: boolean;
     ephemeral?: boolean;
     codexStore?: "mono";
+    researchOnly?: boolean;
+    /** What `config/read` answers, for a research-only turn. */
+    config?: unknown;
   } = {},
 ) {
   const events: HarnessEvent[] = [];
@@ -203,6 +206,7 @@ async function startTurn(
     controlsAgents: options.controlsAgents,
     ephemeral: options.ephemeral,
     codexStore: options.codexStore,
+    researchOnly: options.researchOnly,
     intent: options.intent,
     text: "summarize the changelog",
     attachments: [],
@@ -215,6 +219,12 @@ async function startTurn(
     "initialize",
   );
   reply(parse().find((m) => m.method === "initialize")!.id as number, {});
+  if (options.researchOnly) {
+    await waitFor(() => parse().some((m) => m.method === "config/read"), "config/read");
+    reply(parse().find((m) => m.method === "config/read")!.id as number, {
+      config: options.config,
+    });
+  }
   const threadMethod =
     (options.expectResume ?? options.resume)
       ? "thread/resume"
@@ -485,6 +495,47 @@ describe("codex live turn sequence", () => {
       inputTokens: 3_000,
       outputTokens: 300,
     });
+  });
+
+  it("gives a research-only thread web search alone and asks the user nothing (L-583)", async () => {
+    const { events, turn } = await startTurn("codex-live", {
+      ephemeral: true,
+      researchOnly: true,
+      runtimeMode: "full-access",
+      config: { mcp_servers: { docs: { command: "node" } } },
+    });
+    const params = (method: string): unknown =>
+      parse().find((message) => message.method === method)?.params;
+    expect(params("thread/start")).toMatchObject({
+      approvalPolicy: "never",
+      sandbox: "read-only",
+      environments: [],
+      config: {
+        web_search: "live",
+        features: { shell_tool: false, unified_exec: false, apps: false, plugins: false },
+        mcp_servers: { docs: { enabled: false } },
+      },
+    });
+    expect(params("turn/start")).toMatchObject({
+      approvalPolicy: "never",
+      sandboxPolicy: { type: "readOnly" },
+    });
+    const ask = (id: string, method: string, extra: object): void =>
+      onLine!(JSON.stringify({ id, method, params: { threadId: "thr_1", ...extra } }));
+    ask("run", "item/commandExecution/requestApproval", { itemId: "c", command: "ls" });
+    ask("question", "item/tool/requestUserInput", {
+      questions: [{ id: "q", question: "Continue?", options: null }],
+    });
+    sendMcpToolRequest(900, "search");
+    const result = (id: string | number): unknown =>
+      parse().find((message) => message.id === id && !message.method)?.result;
+    await waitFor(() => ["run", "question", 900].every((id) => result(id)), "answers");
+    expect(result("run")).toMatchObject({ decision: "decline" });
+    expect(result("question")).toEqual({ answers: {} });
+    expect(result(900)).toMatchObject({ action: "cancel" });
+    expect(events.some((event) => /requested|asked/.test(event.type))).toBe(false);
+    notify("turn/completed", { turn: { id: "turn_1", status: "completed" } });
+    await turn;
   });
 
   it("keeps ephemeral helper threads out of saved Codex history", async () => {

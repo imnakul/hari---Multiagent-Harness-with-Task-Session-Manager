@@ -127,6 +127,8 @@ type Live = {
   ephemeral: boolean;
   codexStore?: "mono";
   runtimeMode: RuntimeMode;
+  /** Fork (L-583): requests from the server are turned down, never shown. */
+  researchOnly: boolean;
   planning: boolean;
   onEvent: (event: HarnessEvent) => void;
   approvals: Map<number, PendingApproval>;
@@ -933,6 +935,9 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
         controlsAgents: input.controlsAgents,
         model,
         serviceTier,
+        ...(input.researchOnly
+          ? { researchOnly: { mcpServers: await configuredMcpServers(rpc, input.cwd) } }
+          : {}),
       });
       const opened = await rpc.request<{ thread?: { id?: string } }>(
         "thread/start",
@@ -967,6 +972,7 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
       ephemeral,
       codexStore,
       runtimeMode: input.runtimeMode,
+      researchOnly: input.researchOnly === true,
       planning: input.intent === "plan",
       onEvent: input.onEvent,
       approvals: new Map(),
@@ -1018,6 +1024,23 @@ async function ensureLive(input: HarnessSessionInput): Promise<Live> {
   }
 }
 
+/**
+ * Fork (L-583): the user's MCP servers, by name, so a research-only thread can
+ * switch each off. Throws when Codex can't say: the thread must not start then.
+ */
+async function configuredMcpServers(
+  rpc: JsonRpcClient,
+  cwd: string,
+): Promise<string[]> {
+  const result = await rpc.request<{ config?: unknown }>("config/read", {
+    cwd,
+    includeLayers: false,
+  });
+  const config = asRecord(result.config);
+  if (!config) throw new Error("Codex did not share its settings.");
+  return Object.keys(asRecord(config.mcp_servers) ?? {});
+}
+
 async function runTurn(live: Live, input: SendTurnInput): Promise<void> {
   const model = nativeModelId(input.model);
   const effort = input.modelSettings?.reasoningEffort;
@@ -1033,6 +1056,7 @@ async function runTurn(live: Live, input: SendTurnInput): Promise<void> {
     effort,
     serviceTier,
     intent: input.intent,
+    researchOnly: input.researchOnly,
   });
 
   if (Array.isArray(params.input) && params.input.length === 0) {
@@ -1657,7 +1681,7 @@ async function handleServerRequest(
 ): Promise<void> {
   const threadId = stringField(asRecord(params), "threadId") ?? live.threadId;
   if (method === "item/tool/requestUserInput") {
-    if (live.cancelled || live.muteUpdates) {
+    if (live.researchOnly || live.cancelled || live.muteUpdates) {
       await live.rpc.respond(id, { answers: {} });
       return;
     }
@@ -1712,7 +1736,7 @@ async function handleServerRequest(
   }
 
   if (method === "mcpServer/elicitation/request") {
-    if (live.cancelled || live.muteUpdates) {
+    if (live.researchOnly || live.cancelled || live.muteUpdates) {
       await live.rpc.respond(id, {
         action: "cancel",
         content: null,
@@ -1926,7 +1950,12 @@ async function handleServerRequest(
     return;
   }
 
-  if (live.planning || live.cancelled || live.muteUpdates) {
+  if (
+    live.researchOnly ||
+    live.planning ||
+    live.cancelled ||
+    live.muteUpdates
+  ) {
     // Plan turns run in a non-escalating read-only sandbox. If an older
     // app-server still asks for broader access, deny it silently instead of
     // leaking a Supervised approval prompt into the user's selected mode.

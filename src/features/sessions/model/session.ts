@@ -577,6 +577,11 @@ export type Session = {
    * A Mono's habit runs are, and disappear when the run ends.
    */
   ephemeral?: boolean;
+  /**
+   * Fork (L-583): the agent may only search the web, open pages and read files
+   * in `cwd`: no commands, changes or MCP servers, and its prompt is sent as is.
+   */
+  researchOnly?: boolean;
   /** Provider-side conversation id (Cursor ACP session id). */
   providerSessionId?: string;
   /** Current local Claude Remote Control state; in-memory only. */
