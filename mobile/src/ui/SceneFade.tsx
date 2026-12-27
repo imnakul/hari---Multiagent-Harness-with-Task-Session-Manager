@@ -42,6 +42,7 @@ const PLACE_ROUTES = [
   "/notifications",
   "/schedules",
   "/learn",
+  "/resources",
   "/computer",
   "/share",
 ];

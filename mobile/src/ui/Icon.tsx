@@ -80,6 +80,16 @@ import UserGroupIcon from "@hugeicons/core-free-icons/UserGroupIcon";
 import UnfoldMoreIcon from "@hugeicons/core-free-icons/UnfoldMoreIcon";
 import ViewIcon from "@hugeicons/core-free-icons/ViewIcon";
 import Wrench01Icon from "@hugeicons/core-free-icons/Wrench01Icon";
+import BulbIcon from "@hugeicons/core-free-icons/BulbIcon";
+import GithubIcon from "@hugeicons/core-free-icons/GithubIcon";
+import GlobeIcon from "@hugeicons/core-free-icons/GlobeIcon";
+import LibraryIcon from "@hugeicons/core-free-icons/LibraryIcon";
+import MagicWand01Icon from "@hugeicons/core-free-icons/MagicWand01Icon";
+import PackageIcon from "@hugeicons/core-free-icons/PackageIcon";
+import Plug01Icon from "@hugeicons/core-free-icons/Plug01Icon";
+import QuoteDownIcon from "@hugeicons/core-free-icons/QuoteDownIcon";
+import TextFontIcon from "@hugeicons/core-free-icons/TextFontIcon";
+import Video01Icon from "@hugeicons/core-free-icons/Video01Icon";
 import Attachment01Icon from "@hugeicons/core-free-icons/Attachment01Icon";
 import ClipboardIcon from "@hugeicons/core-free-icons/ClipboardIcon";
 import ComputerPhoneSyncIcon from "@hugeicons/core-free-icons/ComputerPhoneSyncIcon";
@@ -196,6 +206,17 @@ const icons = {
   timer: Timer02Icon,
   // Fork (Hari, L-479): hide a project from Recent.
   hide: ViewOffSlashIcon,
+  // Fork (Hari, L-579): Resources and its item types, as on the desktop.
+  resources: LibraryIcon,
+  website: GlobeIcon,
+  product: PackageIcon,
+  repo: GithubIcon,
+  video: Video01Icon,
+  motion: MagicWand01Icon,
+  mcp: Plug01Icon,
+  idea: BulbIcon,
+  term: TextFontIcon,
+  quote: QuoteDownIcon,
 };
 
 export type IconName = keyof typeof icons;
