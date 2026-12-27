@@ -6,7 +6,7 @@ changelog (`Decision:` line) when a change follows from it.
 
 ## 2026-12-27 — Resources sync through Convex; git becomes an optional backup
 
-Built as L-578, except the list on the phone. Replaces the sync half of "Resources live in plain files and sync with git"
+Built as L-578, and the list on the phone as L-579. Replaces the sync half of "Resources live in plain files and sync with git"
 (2026-12-15, L-529, L-531); the plain files stay.
 
 - Chose: Convex is the main sync between the computer and the phone, encrypted on the device with
@@ -18,8 +18,10 @@ Built as L-578, except the list on the phone. Replaces the sync half of "Resourc
 - Rejected: Convex only (no history), git only (the phone would need the computer on), and a sync
   of its own for Resources (two set-ups and two codes to keep).
 - Trade-off: Convex's Free plan has 1 GB of file storage and 1 GB of file bandwidth a month
-  ([limits](https://docs.convex.dev/production/state/limits)), so files over 25 MB stay on the
-  computer. Resources needs the Convex functions deployed once more.
+  ([limits](https://docs.convex.dev/production/state/limits)), so files over 25 MB stayed on the
+  computer at first. Changed the same day (L-579), as referrals raised this project's limits: files up to
+  1 GB each go online, small ones first. When the storage is full, text keeps syncing.
+  Resources needs the Convex functions deployed once more.
 
 ## 2026-12-27 — A saved post, blog or video keeps its content, not only its link
 
@@ -35,7 +37,7 @@ Not built yet.
 
 ## 2026-12-27 — Resources on the phone opens from the More menu
 
-Not built yet.
+Built as L-579.
 
 - Chose: More, beside Notes, Tasks and Learn, as a list with previews.
 - Rejected: a bottom tab of its own (one tap less, but it crowds the bar on small phones).

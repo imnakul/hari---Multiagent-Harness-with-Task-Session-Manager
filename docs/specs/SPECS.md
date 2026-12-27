@@ -46,7 +46,8 @@ Small tasks have no spec (see the tier table in `docs/WORKING-AGREEMENT.md`).
 
 | Created (IST) | Spec | Notes |
 |---|---|---|
-| 2026-12-27 13:20 | [Review — One online connection that features plug into (L-578)](convex-connection-plan.md) | Learn and Resources sync through one Convex connection in Settings → Connections. Built; needs `npm run deploy` in `cloud/sync` and a try-out. Next: Resources on the phone, then fuller saves. |
+| 2026-12-27 13:45 | [Review — Resources on the phone, and files over 25 MB online (L-579)](phone-resources-plan.md) | Built; needs the same deploy as L-578, a new phone build and a try-out. Next: fuller saves of posts, blogs and videos. |
+| 2026-12-27 13:20 | [Review — One online connection that features plug into (L-578)](convex-connection-plan.md) | Learn and Resources sync through one Convex connection in Settings → Connections. Built; needs `npm run deploy` in `cloud/sync` and a try-out. Next: Resources on the phone (L-579), then fuller saves. |
 | 2026-12-26 13:40 | [Review — Replies you can click, Visuals Auto, and their cost (L-572 to L-577)](reply-choices-and-visuals.md) | Extends L-478. Built and tested; the phone part was looked at on an emulator. The desktop and phone checks in the spec are left. |
 | 2026-12-26 12:40 | [Review — Learn: Terminology as picture cards (L-570, L-571)](learn-picture-cards.md) | Extends L-565. Built and tested on desktop and phone; the try-out in the spec is left. |
 | 2026-12-26 04:20 | [Review — Monos: notes for tasks, a chosen effort, and Interactive chats (L-567 to L-569)](mono-task-notes-effort-mode.md) | L-567 to L-569. Built and tested; the desktop checks in the spec are left. |

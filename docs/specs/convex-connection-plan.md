@@ -9,7 +9,8 @@ Learn already syncs through the user's own Convex project (L-565). Take that con
 Learn, put it in Settings → Connections, and let any feature plug into it. Resources is the second
 one. GitHub stays as an optional backup. Decision: [DECISIONS.md](../DECISIONS.md), 2026-12-27.
 
-Next, not in this spec: the Resources list on the phone, then fuller saves (text, pictures, video).
+Next, not in this spec: the Resources list on the phone ([phone-resources-plan.md](phone-resources-plan.md)), then
+fuller saves (text, pictures, video).
 
 ## Research
 
@@ -45,8 +46,8 @@ Next, not in this spec: the Resources list on the phone, then fuller saves (text
 - Resources: the folder stays the main copy. For one item the newer edit wins and comments from
   both sides are kept. Only Delete in Hari deletes online; a folder that is missing (another drive,
   a moved library) deletes nothing.
-- Files up to 25 MB go online, encrypted, before the record that names them. Larger ones stay on
-  the computer.
+- Files go online encrypted, before the record that names them. The first version stopped at 25 MB;
+  since L-579 they go in parts, up to 1 GB each ([phone-resources-plan.md](phone-resources-plan.md)).
 - An open item takes in an edit from another device, unless one made here is still being saved.
 - GitHub backup has a switch, on by default as before. Off leaves the folder and history alone.
 

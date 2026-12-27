@@ -87,7 +87,7 @@ Motion: transform and opacity, under 300 ms; none for keyboard use of the cards.
   when the computer signals `learn.changed`. Newer `updatedAt` wins; the computer wins a tie.
 - `learnJobs.ts`: `learn.job` asks the computer for feedback, a reply or new questions.
 - `shared/`: copies of the desktop's `model/` files, because the phone doesn't import desktop
-  code. `tests/mobile/learnShared.test.ts` fails when they differ.
+  code. `tests/mobile/sharedCopies.test.ts` fails when they differ.
 
 ### Online copy — `cloud/sync/`, optional
 

@@ -2,6 +2,15 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-27 13:50 IST — Resources on the phone, and files over 25 MB online (L-579)
+- Type: feature
+- Why: what was saved on the computer couldn't be looked up on the phone, and large files such as videos stayed on one computer.
+- What: Hari → More → Resources lists the library with small pictures, search and filters. An item shows its picture, text, AI summary, notes, tags, comments and files; notes and tags can be edited, and the item copied, shared or deleted. It syncs online, or from the connected computer without Convex, and stays for offline. Files go online in parts of 4 MB, up to 1 GB each, small ones first, and a stopped transfer goes on where it was. Files over 25 MB still stay out of the GitHub backup. Learn and Resources share one phone database and sync loop. Needs the same `npm run deploy` in `cloud/sync` as L-578, and a new phone build.
+- Files: [resource_cloud.rs](src-tauri/src/resource_cloud.rs), [resource_phone.rs](src-tauri/src/resource_phone.rs), [resource_preview.rs](src-tauri/src/resource_preview.rs), [records.rs](src-tauri/src/cloud_sync/records.rs), [phone resources/](mobile/src/features/resources/), [phone screens](mobile/src/app/resources/), [phone cloud/](mobile/src/features/cloud/), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
+- Verified: tsc (desktop, phone, server), phone lint, cargo fmt, clippy (nothing in these files) and `cargo test` (1173 passed) on Linux; phone vitest and the Android bundle. Desktop vitest: 9294 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also failed before. Not tried: the screens on a phone or emulator, a real Convex project, the desktop app, Windows. Checklist: [spec](docs/specs/phone-resources-plan.md).
+- Commit: see this entry's commit; not released
+
 ## 2026-12-27 13:20 IST — One online connection that Learn and Resources plug into (L-578)
 - Type: feature
 - Why: Learn had its own Convex sync, hidden in Settings → General. Resources needs the same, and a second set-up with a second recovery code would be worse.
@@ -110,7 +119,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Type: feature
 - Why: Nakul wants to practise away from the computer, and the answer buttons sat in separate rows.
 - What: Learn is in the phone's More menu. Practice, flashcards, saving answers, history, saved items, own examples and About you work without the computer. Feedback, discussion and "Make more" run on the computer, with the same model as there or one picked on the phone. Both sides trade changes over the phone link: the newer copy wins, and deletions travel too. An older Hari on the computer gives an "Update Hari on your computer" message. On the desktop, "Model answer" is on the left and the feedback and rewrite buttons on the right of the same row.
-- Files: [app/learn/](mobile/src/app/learn/), [features/learn/](mobile/src/features/learn/) (`shared/` is a copy of [model/](src/features/learn/model/), kept equal by [learnShared.test.ts](tests/mobile/learnShared.test.ts)), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx), [_layout.tsx](mobile/src/app/_layout.tsx), [learn.rs](src-tauri/src/learn.rs), [mobile_access.rs](src-tauri/src/mobile_access.rs), [useMobileWorkspace.ts](src/features/mobile/hooks/useMobileWorkspace.ts), [learn/](src/features/learn/)
+- Files: [app/learn/](mobile/src/app/learn/), [features/learn/](mobile/src/features/learn/) (`shared/` is a copy of [model/](src/features/learn/model/), kept equal by [sharedCopies.test.ts](tests/mobile/sharedCopies.test.ts)), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx), [_layout.tsx](mobile/src/app/_layout.tsx), [learn.rs](src-tauri/src/learn.rs), [mobile_access.rs](src-tauri/src/mobile_access.rs), [useMobileWorkspace.ts](src/features/mobile/hooks/useMobileWorkspace.ts), [learn/](src/features/learn/)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-25
 - Verified: tsc (both), phone lint, cargo fmt, the vite build and the Android bundle pass. Phone tests pass. Desktop vitest: 9070 passed; `iconCatalog.test.ts` timed out under load and passes alone. cargo test --lib: only the 2 known macOS-path `fs::tests` fail. Clippy's errors are in files this change does not touch. Not tried on a phone or with real AI replies.
 - Commit: 1e111e5a, released as 0.16.1-local11
