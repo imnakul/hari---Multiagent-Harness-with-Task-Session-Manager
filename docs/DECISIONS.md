@@ -4,6 +4,39 @@ Real tradeoffs we discussed and settled, newest first. Obvious choices are not r
 Each entry names what was chosen, why, and what was rejected. Link an entry from the
 changelog (`Decision:` line) when a change follows from it.
 
+## 2026-12-27 — Resources sync through Convex; git becomes an optional backup
+
+Not built yet. Replaces the sync half of "Resources live in plain files and sync with git"
+(2026-12-15, L-529, L-531); the plain files stay.
+
+- Chose: Convex is the main sync between the computer and the phone, encrypted on the device with
+  Learn's recovery code, in tables of its own. The files on the computer stay the main copy. GitHub
+  stays as a backup that can be switched on.
+- Why: the phone needs Resources while the computer is off, and Learn already set Convex up. Git
+  still gives version history, which Convex would not.
+- Rejected: Convex only (no history), and git only (the phone would need the computer on).
+- Trade-off: Convex's free file storage is small (about 1 GB by third-party figures, not confirmed),
+  so large files stay on the computer.
+
+## 2026-12-27 — A saved post, blog or video keeps its content, not only its link
+
+Not built yet.
+
+- Chose: save the full text and pictures, and the video file where it can be downloaded. The Chrome
+  extension reads the open page; a link shared from the phone uses the site's official data.
+- Why: today only the title, description and a picture are kept, so a saved post can't be read
+  later or found by its words.
+- Rejected: text only; no video files; unofficial X services (they would see every saved link).
+- Trade-off: videos take much space, downloads break when sites change, and some sites restrict
+  them in their terms. When a download fails, the link, thumbnail and any transcript are kept.
+
+## 2026-12-27 — Resources on the phone opens from the More menu
+
+Not built yet.
+
+- Chose: More, beside Notes, Tasks and Learn, as a list with previews.
+- Rejected: a bottom tab of its own (one tap less, but it crowds the bar on small phones).
+
 ## 2026-12-25 — Learn also syncs through the user's own Convex project, encrypted (L-565)
 
 - Chose: each device talks to Convex directly and encrypts every record first, with keys made

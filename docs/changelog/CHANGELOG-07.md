@@ -2,6 +2,12 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-27 — Decisions for Resources on the phone, fuller saves and Convex sync
+- What: recorded what was chosen for the next Resources work. No app code changed.
+- Files: `docs/DECISIONS.md`
+- Verified: docs only
+- Commit: see this entry's commit; the landing site's catch-up is in hari-landing on `feature/happy-euler-dpqbyg`
+
 ## 2026-12-26 13:40 IST — Click an option to answer, coloured labels, Visuals Auto and what they cost, on the phone too (L-572 to L-577)
 - Type: feature and bug fix
 - Why: answering a reply's questions meant typing "1A 2B", and its key words did not stand out. Visuals had to be switched on in every chat, with no way to see what they cost. Interactive Claude chats also locked with "The CLI accepted different input" when a background task ended just as a reply did.
