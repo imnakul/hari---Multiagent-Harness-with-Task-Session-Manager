@@ -1,0 +1,9 @@
+hari-runner
+
+Parts of the Claude provider (src/providers/claude, and the program search in
+src/providers/process.ts) are adapted from MonoCode, Copyright (c) 2026 Nick,
+https://github.com/hardbeat920/monocode, under the MIT License.
+
+hari-runner is not affiliated with, endorsed by, or sponsored by Anthropic, OpenAI
+or Google. Claude, Codex, ChatGPT, Gemini and Antigravity are trademarks of their
+owners and are used only to say which tools hari-runner can run.

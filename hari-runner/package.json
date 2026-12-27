@@ -1,0 +1,58 @@
+{
+  "name": "hari-runner",
+  "version": "0.1.0",
+  "description": "Run scheduled AI writing jobs on your own Claude, Codex or Antigravity plan, from any app on your computer.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "hari-runner": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "acpx": "0.27.4",
+    "ajv": "^8.21.0",
+    "croner": "^11.2.1",
+    "cross-spawn": "^8.0.0",
+    "hono": "^5.0.6",
+    "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "@openai/codex": "0.180.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}
