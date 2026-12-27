@@ -4,16 +4,18 @@
 //!
 //! A paired phone keeps its own copy and trades changes with `learn.sync`: the
 //! newer `updated_at` wins, deletions travel as empty marker rows, and `rev`
-//! (this table's own counter) is how far a phone has read. `learn_cloud` does
+//! (this table's own counter) is how far a phone has read. `cloud_sync` does
 //! the same with the user's own online copy.
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex};
 
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::cloud_sync::records::{SyncRecord, Table};
+use crate::cloud_sync::Space;
 use crate::session_store::{now_millis, validate_id, SessionStore};
 
 const KINDS: [&str; 7] = [
@@ -24,10 +26,7 @@ const BATCH_MAX: usize = 1_000;
 const ID_MAX: usize = 120;
 /// One reply to a phone holds at most this much, far below the link's limit.
 const PAGE_BYTES: usize = 3_000_000;
-const PAGE_ROWS: usize = 500;
 const CHANGED_EVENT: &str = "monocode://learn-changed";
-/// The next value of the table's change counter.
-const NEXT_REV: &str = "(SELECT COALESCE(MAX(rev), 0) + 1 FROM learn_records)";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -46,54 +45,45 @@ pub struct LearnPut {
     pub json: String,
 }
 
-/// A record as the phone and the computer trade it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SyncRecord {
-    pub kind: String,
-    pub id: String,
-    pub json: String,
-    pub updated_at: i64,
-    #[serde(default)]
-    pub deleted: bool,
-}
-
 type Key = (String, String);
 
-impl SyncRecord {
-    fn key(&self) -> Key {
-        (self.kind.clone(), self.id.clone())
-    }
+fn key(record: &SyncRecord) -> Key {
+    (record.kind.clone(), record.id.clone())
 }
 
+static TABLE: Table = Table {
+    name: "learn_records",
+    accepts: |kind, id, json| check_record(kind, id, json).is_ok(),
+    join: None,
+};
+
+/// Learn's plug for the online copy.
+pub(crate) static SPACE: Space = Space {
+    id: "learn",
+    table: &TABLE,
+    collect: None,
+    arrived: |app| {
+        announce(app, None);
+        Ok(())
+    },
+    files: None,
+};
+
 pub fn ensure_table(conn: &Connection) -> rusqlite::Result<()> {
-    conn.execute_batch(
-        "CREATE TABLE IF NOT EXISTS learn_records (
-           kind TEXT NOT NULL,
-           id TEXT NOT NULL,
-           json TEXT NOT NULL,
-           updated_at INTEGER NOT NULL,
-           deleted INTEGER NOT NULL DEFAULT 0,
-           rev INTEGER NOT NULL DEFAULT 0,
-           PRIMARY KEY (kind, id)
-         );",
-    )?;
-    let has_rev: bool = conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('learn_records') WHERE name = 'rev')",
+    // Tables from before syncing lack the counter, which the index needs.
+    let columns: (bool, bool) = conn.query_row(
+        "SELECT COUNT(*) > 0, COUNT(*) FILTER (WHERE name = 'rev') > 0
+         FROM pragma_table_info('learn_records')",
         [],
-        |row| row.get(0),
+        |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
-    if !has_rev {
+    if columns == (true, false) {
         conn.execute(
             "ALTER TABLE learn_records ADD COLUMN rev INTEGER NOT NULL DEFAULT 0",
             [],
         )?;
     }
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS learn_records_rev_idx ON learn_records (rev)",
-        [],
-    )?;
-    crate::learn_cloud::ensure_table(conn)
+    TABLE.ensure(conn)
 }
 
 fn check_key(kind: &str, id: &str) -> Result<(), String> {
@@ -147,11 +137,12 @@ pub(crate) fn put_records(
         check_record(&put.kind, &put.id, &put.json)?;
     }
     let tx = conn.transaction().map_err(|e| e.to_string())?;
+    let next_rev = TABLE.next_rev();
     for put in puts {
         tx.execute(
             &format!(
                 "INSERT INTO learn_records (kind, id, json, updated_at, deleted, rev)
-                 VALUES (?1, ?2, ?3, ?4, 0, {NEXT_REV})
+                 VALUES (?1, ?2, ?3, ?4, 0, {next_rev})
                  ON CONFLICT(kind, id) DO UPDATE SET
                    json = excluded.json,
                    updated_at = MAX(excluded.updated_at, learn_records.updated_at + 1),
@@ -172,8 +163,9 @@ fn delete_record(conn: &Connection, kind: &str, id: &str, now: i64) -> Result<()
     conn.execute(
         &format!(
             "UPDATE learn_records
-             SET json = '{{}}', deleted = 1, updated_at = MAX(?3, updated_at + 1), rev = {NEXT_REV}
-             WHERE kind = ?1 AND id = ?2 AND deleted = 0"
+             SET json = '{{}}', deleted = 1, updated_at = MAX(?3, updated_at + 1), rev = {}
+             WHERE kind = ?1 AND id = ?2 AND deleted = 0",
+            TABLE.next_rev()
         ),
         params![kind, id, now],
     )
@@ -203,135 +195,21 @@ fn merge_records(conn: &mut Connection, incoming: &[SyncRecord]) -> Result<Merge
         if check_record(&record.kind, &record.id, json).is_err() {
             continue;
         }
-        let held = held_record(&tx, record).map_err(|e| e.to_string())?;
+        let held = TABLE
+            .held(&tx, &record.kind, &record.id)
+            .map_err(|e| e.to_string())?
+            .map(|(held, _)| held);
         if let Some(held) = held.filter(|held| held.updated_at >= record.updated_at) {
             if held.json != json || held.deleted != record.deleted {
                 merged.refused.push(held);
             }
             continue;
         }
-        store_record(&tx, record, json).map_err(|e| e.to_string())?;
-        merged.taken.insert(record.key());
+        TABLE.store(&tx, record).map_err(|e| e.to_string())?;
+        merged.taken.insert(key(record));
     }
     tx.commit().map_err(|e| e.to_string())?;
     Ok(merged)
-}
-
-fn held_record(conn: &Connection, record: &SyncRecord) -> rusqlite::Result<Option<SyncRecord>> {
-    conn.query_row(
-        "SELECT kind, id, json, updated_at, deleted FROM learn_records
-         WHERE kind = ?1 AND id = ?2",
-        params![record.kind, record.id],
-        sync_record,
-    )
-    .optional()
-}
-
-fn store_record(conn: &Connection, record: &SyncRecord, json: &str) -> rusqlite::Result<()> {
-    conn.execute(
-        &format!(
-            "INSERT INTO learn_records (kind, id, json, updated_at, deleted, rev)
-             VALUES (?1, ?2, ?3, ?4, ?5, {NEXT_REV})
-             ON CONFLICT(kind, id) DO UPDATE SET
-               json = excluded.json,
-               updated_at = excluded.updated_at,
-               deleted = excluded.deleted,
-               rev = excluded.rev"
-        ),
-        params![
-            record.kind,
-            record.id,
-            json,
-            record.updated_at,
-            record.deleted
-        ],
-    )
-    .map(|_| ())
-}
-
-/// Takes in what the online copy sent. The newer of each pair stays, and the
-/// online one on a tie, as it decided there. True when something changed.
-pub(crate) fn adopt(conn: &Connection, records: &[SyncRecord]) -> Result<bool, String> {
-    let mut changed = false;
-    for record in records {
-        let json = if record.deleted { "{}" } else { &record.json };
-        if check_record(&record.kind, &record.id, json).is_err() {
-            continue;
-        }
-        let held = held_record(conn, record).map_err(|e| e.to_string())?;
-        if held.is_some_and(|held| {
-            held.updated_at > record.updated_at
-                || (held.json == json && held.deleted == record.deleted)
-        }) {
-            continue;
-        }
-        store_record(conn, record, json).map_err(|e| e.to_string())?;
-        changed = true;
-    }
-    Ok(changed)
-}
-
-pub(crate) fn latest_rev(conn: &Connection) -> rusqlite::Result<i64> {
-    conn.query_row(
-        "SELECT COALESCE(MAX(rev), 0) FROM learn_records",
-        [],
-        |row| row.get(0),
-    )
-}
-
-fn sync_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<SyncRecord> {
-    Ok(SyncRecord {
-        kind: row.get(0)?,
-        id: row.get(1)?,
-        json: row.get(2)?,
-        updated_at: row.get(3)?,
-        deleted: row.get(4)?,
-    })
-}
-
-pub(crate) struct Page {
-    pub(crate) records: Vec<SyncRecord>,
-    pub(crate) rev: i64,
-    pub(crate) more: bool,
-}
-
-/// What changed after `since`, oldest change first, deletions included.
-pub(crate) fn changes_since(
-    conn: &Connection,
-    since: i64,
-    page_bytes: usize,
-) -> rusqlite::Result<Page> {
-    let latest = latest_rev(conn)?;
-    // A counter ahead of this table's was read from another one: start over.
-    let since = if since > latest { -1 } else { since };
-    let mut page = Page {
-        records: Vec::new(),
-        rev: latest,
-        more: false,
-    };
-    let mut bytes = 0;
-    let mut last = since;
-    let mut statement = conn.prepare(
-        "SELECT kind, id, json, updated_at, deleted, rev FROM learn_records
-         WHERE rev > ?1 ORDER BY rev, kind, id",
-    )?;
-    let mut rows = statement.query(params![since])?;
-    while let Some(row) = rows.next()? {
-        let record = sync_record(row)?;
-        let rev: i64 = row.get(5)?;
-        bytes += record.json.len();
-        // Rows from before the counter share one number, so a page never ends
-        // between two rows of the same one.
-        let full = page.records.len() >= PAGE_ROWS || bytes > page_bytes;
-        if full && rev != last && !page.records.is_empty() {
-            page.rev = last;
-            page.more = true;
-            break;
-        }
-        last = rev;
-        page.records.push(record);
-    }
-    Ok(page)
 }
 
 /// Learn's running and failed AI work, by window.
@@ -370,7 +248,7 @@ pub(crate) fn announce(app: &AppHandle, source: Option<&str>) {
 /// A change made here or by a paired phone, which the online copy lacks.
 fn changed(app: &AppHandle, source: Option<&str>) {
     announce(app, source);
-    crate::learn_cloud::changed(app);
+    crate::cloud_sync::changed(app, &SPACE);
 }
 
 pub(crate) fn handles(method: &str) -> bool {
@@ -390,7 +268,9 @@ pub(crate) async fn handle(app: &AppHandle, params: Value) -> Result<Value, Stri
         let store: State<'_, SessionStore> = app.state();
         let mut conn = store.lock_conn()?;
         let merged = merge_records(&mut conn, &incoming)?;
-        let page = changes_since(&conn, since, PAGE_BYTES).map_err(|e| e.to_string())?;
+        let page = TABLE
+            .changes_since(&conn, since, PAGE_BYTES)
+            .map_err(|e| e.to_string())?;
         Ok((merged, page))
     })
     .await?;
@@ -400,14 +280,14 @@ pub(crate) async fn handle(app: &AppHandle, params: Value) -> Result<Value, Stri
     let mut records: Vec<SyncRecord> = page
         .records
         .into_iter()
-        .filter(|record| !merged.taken.contains(&record.key()))
+        .filter(|record| !merged.taken.contains(&key(record)))
         .collect();
-    let listed: HashSet<Key> = records.iter().map(SyncRecord::key).collect();
+    let listed: HashSet<Key> = records.iter().map(key).collect();
     records.extend(
         merged
             .refused
             .into_iter()
-            .filter(|record| !listed.contains(&record.key())),
+            .filter(|record| !listed.contains(&key(record))),
     );
     Ok(json!({
         "records": records,
@@ -567,10 +447,10 @@ mod tests {
         ensure_table(&conn).unwrap();
         ensure_table(&conn).unwrap();
         // Even a full page keeps rows of the same number together.
-        let first = changes_since(&conn, -1, 1).unwrap();
+        let first = TABLE.changes_since(&conn, -1, 1).unwrap();
         assert_eq!((first.records.len(), first.rev, first.more), (2, 0, false));
         put_records(&mut conn, &[put("card", "new", "{}")], 10).unwrap();
-        let next = changes_since(&conn, first.rev, PAGE_BYTES).unwrap();
+        let next = TABLE.changes_since(&conn, first.rev, PAGE_BYTES).unwrap();
         assert_eq!(next.records, [row("card", "new", "{}", 10)]);
     }
 
@@ -619,10 +499,13 @@ mod tests {
             10,
         )
         .unwrap();
-        let read = changes_since(&conn, -1, PAGE_BYTES).unwrap().rev;
+        let read = TABLE.changes_since(&conn, -1, PAGE_BYTES).unwrap().rev;
         delete_record(&conn, "saved", "s", 20).unwrap();
         assert_eq!(
-            changes_since(&conn, read, PAGE_BYTES).unwrap().records,
+            TABLE
+                .changes_since(&conn, read, PAGE_BYTES)
+                .unwrap()
+                .records,
             [gone("saved", "s", 20)]
         );
         // An edit made before the deletion doesn't bring it back.
@@ -646,7 +529,7 @@ mod tests {
         let mut since = -1;
         let mut seen = Vec::new();
         loop {
-            let page = changes_since(&conn, since, 250).unwrap();
+            let page = TABLE.changes_since(&conn, since, 250).unwrap();
             seen.extend(page.records.iter().map(|record| record.id.clone()));
             since = page.rev;
             if !page.more {
@@ -656,7 +539,11 @@ mod tests {
         assert_eq!(seen, ["a0", "a1", "a2", "a3", "a4"]);
         // A phone that last read another computer's store starts over.
         assert_eq!(
-            changes_since(&conn, 999, PAGE_BYTES).unwrap().records.len(),
+            TABLE
+                .changes_since(&conn, 999, PAGE_BYTES)
+                .unwrap()
+                .records
+                .len(),
             5
         );
     }

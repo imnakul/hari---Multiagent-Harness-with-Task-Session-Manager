@@ -1056,6 +1056,7 @@ import { OPEN_PROVIDER_SETTINGS_EVENT } from "../features/providers/ui/ProviderC
 import { preloadNavigationWhenIdle } from "./model/preloadNavigation";
 import { requestTranscriptJump } from "../features/sessions/model/transcriptJump";
 import type { SettingsAnchor } from "../features/settings/ui/SettingsView";
+import { OPEN_CLOUD_SYNC_EVENT } from "../features/cloud-sync/model/cloudSync";
 import {
   OPEN_CONNECTIONS_EVENT,
   OPEN_REMOTE_PROJECT_EVENT,
@@ -17052,6 +17053,12 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     window.addEventListener(OPEN_CONNECTIONS_EVENT, openConnections);
     return () =>
       window.removeEventListener(OPEN_CONNECTIONS_EVENT, openConnections);
+  }, [openSettings]);
+  // Fork (L-578): a feature's own bar leads to the shared connection.
+  useEffect(() => {
+    const openCloud = () => openSettings("connections", "online-sync");
+    window.addEventListener(OPEN_CLOUD_SYNC_EVENT, openCloud);
+    return () => window.removeEventListener(OPEN_CLOUD_SYNC_EVENT, openCloud);
   }, [openSettings]);
   const [remoteProjectDialogOpen, setRemoteProjectDialogOpen] = useState(false);
   useEffect(() => {

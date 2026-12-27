@@ -40,6 +40,8 @@ export const DEFAULT_ANALYSIS_SETTINGS: AnalysisSettings = {
 export type ResourceSettings = {
   /** Empty: `~/.monocode/resources`. */
   root: string;
+  /** Keep a history in git and push it to GitHub. Optional since L-578. */
+  gitBackup: boolean;
   /** Commit after every change. */
   autoCommit: boolean;
   /** "HH:MM" local times to push, at most three. */
@@ -102,6 +104,7 @@ export function normalizeCaptureShortcut(value: string): string | null {
 
 export const DEFAULT_RESOURCE_SETTINGS: ResourceSettings = {
   root: "",
+  gitBackup: true,
   autoCommit: true,
   pushTimes: [...DEFAULT_PUSH_TIMES],
   captureEnabled: true,
@@ -165,6 +168,7 @@ export function parseResourceSettings(raw: unknown): ResourceSettings {
   const record = raw as Record<string, unknown>;
   return {
     root: typeof record.root === "string" ? record.root : "",
+    gitBackup: record.gitBackup !== false,
     autoCommit: record.autoCommit !== false,
     pushTimes: Array.isArray(record.pushTimes)
       ? cleanPushTimes(record.pushTimes)

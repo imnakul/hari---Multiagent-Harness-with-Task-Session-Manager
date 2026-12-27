@@ -1,4 +1,10 @@
 import { useRef, useState, type ReactNode } from "react";
+import {
+  runCloudSync,
+  useCloudLabel,
+  useCloudSpace,
+} from "../../cloud-sync/model/cloudSync";
+import { openCloudSync } from "../../cloud-sync/ui/CloudSyncButton";
 import { Popover } from "../../../shared/ui/Popover";
 import {
   CircleAlert,
@@ -22,32 +28,71 @@ const DAY_TIME = new Intl.DateTimeFormat(undefined, {
   timeStyle: "short",
 });
 
-/**
- * Sync status at the end of the Resources toolbar (fork, L-531): when it
- * last pushed, the next push time, what is waiting, and Sync now. A public
- * GitHub repo asks before the first push.
- */
-export function ResourceSyncButton({
+const HEADING =
+  "text-[10px] font-medium uppercase tracking-wide text-content/40";
+const LINK =
+  "text-content/55 underline-offset-2 hover:text-content hover:underline";
+const ACTION =
+  "ml-auto flex h-7 items-center gap-1.5 rounded-md bg-accent px-2.5 text-[12px] font-medium text-white transition-[transform,opacity] duration-150 active:scale-96 disabled:opacity-40";
+const ALERT = "rounded-md bg-red-500/10 px-2 py-1.5 text-red-300";
+
+/** The same library on the phone and other computers (fork, L-578). */
+function OnlineSection({ onLeave }: { onLeave: () => void }): ReactNode {
+  const space = useCloudSpace("resources", false);
+  const label = useCloudLabel(space);
+  return (
+    <section aria-label="Online sync" className="flex flex-col gap-2.5">
+      <h3 className={HEADING}>Online sync</h3>
+      <p role="status" className="text-content/70">
+        {space.on
+          ? label
+          : "Keep Resources the same on your phone and other computers, encrypted in your own Convex project."}
+      </p>
+      {space.on && space.error ? (
+        <p role="alert" className={ALERT}>
+          {space.error}
+        </p>
+      ) : null}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            onLeave();
+            openCloudSync();
+          }}
+          className={LINK}
+        >
+          {space.on ? "Settings" : "Set up"}
+        </button>
+        {space.on ? (
+          <button
+            type="button"
+            disabled={space.syncing}
+            onClick={() =>
+              void runCloudSync("resources").catch(() => undefined)
+            }
+            className={ACTION}
+          >
+            Sync now
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** A history of the library in the owner's GitHub repository (fork, L-531). */
+function GitSection({
   onOpenSettings,
 }: {
   onOpenSettings?: () => void;
 }): ReactNode {
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [publicRemote, setPublicRemote] = useState<string | null>(null);
-  const anchor = useRef<HTMLButtonElement>(null);
   const record = useSyncRecord();
   const settings = useResourceSettings();
-  const { status, refresh } = useGitStatus(open);
-  const failed = !!record.lastError;
+  const { status, refresh } = useGitStatus(settings.gitBackup);
   const next = nextPushTime(settings.pushTimes, Date.now());
-  const label = busy
-    ? "Syncing…"
-    : failed
-      ? "Sync issue"
-      : record.lastPushAt
-        ? `Synced ${TIME.format(record.lastPushAt)}`
-        : "Sync";
 
   const sync = async (allowPublic = false): Promise<void> => {
     setBusy(true);
@@ -63,44 +108,13 @@ export function ResourceSyncButton({
   };
 
   return (
-    <>
-      <button
-        ref={anchor}
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        title={record.lastError ?? undefined}
-        onClick={() => setOpen((value) => !value)}
-        className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-1 focus-visible:ring-accent active:scale-96 ${
-          failed
-            ? "border-red-400/40 bg-red-500/10 text-red-300"
-            : "border-content/10 bg-content/5 text-content/70 hover:text-content"
-        }`}
-      >
-        {busy ? (
-          <LoaderCircle
-            aria-hidden
-            className="size-3.5 motion-safe:animate-spin"
-          />
-        ) : failed ? (
-          <CircleAlert aria-hidden className="size-3.5" />
-        ) : (
-          <Cloud aria-hidden className="size-3.5" strokeWidth={1.75} />
-        )}
-        <span className="hidden tabular-nums lg:inline">{label}</span>
-      </button>
-      {open ? (
-        <Popover
-          anchor={anchor}
-          side="bottom"
-          align="end"
-          width={300}
-          onDismiss={() => setOpen(false)}
-          className="flex flex-col gap-2.5 p-3 text-[12px]"
-        >
-          <p className="text-[10px] font-medium uppercase tracking-wide text-content/40">
-            Backup to GitHub
-          </p>
+    <section
+      aria-label="Backup to GitHub"
+      className="flex flex-col gap-2.5 border-t border-content/10 pt-2.5"
+    >
+      <h3 className={HEADING}>Backup to GitHub</h3>
+      {settings.gitBackup ? (
+        <>
           {status && !status.installed ? (
             <p className="text-content/70">
               Git is not installed on this computer, so Resources stay local.
@@ -159,29 +173,109 @@ export function ResourceSyncButton({
               </button>
             </div>
           ) : null}
-          <div className="flex items-center gap-2 pt-1">
-            {onOpenSettings ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  onOpenSettings();
-                }}
-                className="text-content/55 underline-offset-2 hover:text-content hover:underline"
-              >
-                Settings
-              </button>
-            ) : null}
-            <button
-              type="button"
-              disabled={busy || !status?.remote}
-              onClick={() => void sync()}
-              className="ml-auto flex h-7 items-center gap-1.5 rounded-md bg-accent px-2.5 text-[12px] font-medium text-white transition-[transform,opacity] duration-150 active:scale-96 disabled:opacity-40"
-            >
-              <CloudUpload aria-hidden className="size-3.5" />
-              Sync now
-            </button>
-          </div>
+        </>
+      ) : (
+        <p className="text-content/70">Off. Your files stay as they are.</p>
+      )}
+      <div className="flex items-center gap-2">
+        {onOpenSettings ? (
+          <button type="button" onClick={onOpenSettings} className={LINK}>
+            Settings
+          </button>
+        ) : null}
+        {settings.gitBackup ? (
+          <button
+            type="button"
+            disabled={busy || !status?.remote}
+            onClick={() => void sync()}
+            className={ACTION}
+          >
+            <CloudUpload aria-hidden className="size-3.5" />
+            Push now
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Sync status at the end of the Resources toolbar: the online copy when it is
+ * on (L-578), else the last GitHub push (L-531). A click shows both.
+ */
+export function ResourceSyncButton({
+  active,
+  onOpenSettings,
+}: {
+  active: boolean;
+  onOpenSettings?: () => void;
+}): ReactNode {
+  const [open, setOpen] = useState(false);
+  const anchor = useRef<HTMLButtonElement>(null);
+  const record = useSyncRecord();
+  const { gitBackup } = useResourceSettings();
+  const space = useCloudSpace("resources", active);
+  const online = useCloudLabel(space);
+  const gitError = gitBackup ? record.lastError : undefined;
+  const problem = (space.on && space.error) || gitError;
+  const label = space.on
+    ? space.syncing || space.error || !gitError
+      ? online
+      : "Backup issue"
+    : gitError
+      ? "Backup issue"
+      : gitBackup && record.lastPushAt
+        ? `Backed up ${TIME.format(record.lastPushAt)}`
+        : "Sync";
+
+  return (
+    <>
+      <button
+        ref={anchor}
+        type="button"
+        aria-label={`Sync: ${label}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={problem || undefined}
+        onClick={() => setOpen((value) => !value)}
+        className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-[12px] outline-none transition-[background-color,border-color,color,transform] duration-150 focus-visible:ring-1 focus-visible:ring-accent active:scale-96 ${
+          problem
+            ? "border-red-400/40 bg-red-500/10 text-red-300"
+            : "border-content/10 bg-content/5 text-content/70 hover:text-content"
+        }`}
+      >
+        {space.syncing ? (
+          <LoaderCircle
+            aria-hidden
+            className="size-3.5 motion-safe:animate-spin"
+          />
+        ) : problem ? (
+          <CircleAlert aria-hidden className="size-3.5" />
+        ) : (
+          <Cloud aria-hidden className="size-3.5" strokeWidth={1.75} />
+        )}
+        <span className="hidden tabular-nums lg:inline">{label}</span>
+      </button>
+      {open ? (
+        <Popover
+          anchor={anchor}
+          side="bottom"
+          align="end"
+          width={300}
+          onDismiss={() => setOpen(false)}
+          className="flex flex-col gap-3 p-3 text-[12px]"
+        >
+          <OnlineSection onLeave={() => setOpen(false)} />
+          <GitSection
+            onOpenSettings={
+              onOpenSettings
+                ? () => {
+                    setOpen(false);
+                    onOpenSettings();
+                  }
+                : undefined
+            }
+          />
         </Popover>
       ) : null}
     </>

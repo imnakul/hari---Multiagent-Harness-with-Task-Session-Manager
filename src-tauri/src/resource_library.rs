@@ -19,15 +19,20 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
 /// Media bigger than this stays on this computer (GitHub refuses 100 MB files).
 pub const LOCAL_ONLY_BYTES: u64 = 25 * 1024 * 1024;
-const ITEMS: &str = "items";
+pub(crate) const ITEMS: &str = "items";
 const TRASH: &str = ".trash";
 const LOCAL: &str = "local";
 const ITEM_FILE: &str = "item.json";
 const NOTES_FILE: &str = "notes.md";
+
+/// Held while an item is written, deleted or compared with the online copy
+/// (L-578), so one never lands in the middle of another.
+pub(crate) static WRITES: Mutex<()> = Mutex::new(());
 
 const GITIGNORE: &str =
     "# Hari Resources: files that stay on this computer\nitems/*/local/\n.trash/\n*.tmp\n";
@@ -137,7 +142,7 @@ fn item_dir(root: &str, id: &str) -> Result<PathBuf, String> {
     Ok(root_path(root)?.join(ITEMS).join(id))
 }
 
-fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let tmp = path.with_extension(format!(
         "{}.tmp",
         path.extension().and_then(|e| e.to_str()).unwrap_or("")
@@ -169,6 +174,9 @@ pub fn ensure_root(root: &Path) -> Result<PathBuf, String> {
 pub fn resources_init(app: AppHandle, root: Option<String>) -> Result<ResourceRoot, String> {
     let root = root_path(root.as_deref().unwrap_or(""))?;
     let items = ensure_root(&root)?;
+    if let Err(error) = crate::resource_cloud::use_root(&app, &root) {
+        eprintln!("monocode: Resources online sync: {error}");
+    }
     app.asset_protocol_scope()
         .allow_directory(&items, true)
         .map_err(|e| e.to_string())?;
@@ -239,10 +247,22 @@ pub fn write_item(root: &Path, item: &Value, notes: &str) -> Result<PathBuf, Str
 }
 
 #[tauri::command]
-pub fn resources_write(root: String, item: Value, notes: String) -> Result<String, String> {
+pub async fn resources_write(
+    app: AppHandle,
+    root: String,
+    item: Value,
+    notes: String,
+) -> Result<String, String> {
     let root = root_path(&root)?;
-    ensure_root(&root)?;
-    write_item(&root, &item, &notes).map(|dir| crate::fs::path_to_js(&dir))
+    let dir = tauri::async_runtime::spawn_blocking(move || {
+        let _writes = WRITES.lock().map_err(|e| e.to_string())?;
+        ensure_root(&root)?;
+        write_item(&root, &item, &notes)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    crate::resource_cloud::changed(&app);
+    Ok(crate::fs::path_to_js(&dir))
 }
 
 /// Moves the item's folder to `.trash/<id>-<time>` (kept out of git).
@@ -264,8 +284,16 @@ pub fn trash_item(root: &Path, id: &str) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn resources_delete(root: String, id: String) -> Result<(), String> {
-    trash_item(&root_path(&root)?, &id)
+pub async fn resources_delete(app: AppHandle, root: String, id: String) -> Result<(), String> {
+    let root = root_path(&root)?;
+    crate::background_work::store(app.clone(), move |app| {
+        let _writes = WRITES.lock().map_err(|e| e.to_string())?;
+        trash_item(&root, &id)?;
+        crate::resource_cloud::deleted(app, &id)
+    })
+    .await?;
+    crate::resource_cloud::changed(&app);
+    Ok(())
 }
 
 /// Where a file of `bytes` goes inside the item folder: big ones in `local/`.

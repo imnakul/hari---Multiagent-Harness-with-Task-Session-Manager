@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useEffect, useSyncExternalStore } from "react";
 import {
   loadBookmarks,
@@ -32,6 +33,8 @@ import {
  */
 
 export const RESOURCES_CHANGED_EVENT = "monocode:resources-changed";
+/** Items or files came from another device through online sync (L-578). */
+const ARRIVED_EVENT = "monocode://resources-changed";
 
 type Record = { item: unknown; notes: string; dir: string };
 
@@ -305,6 +308,22 @@ export function draftResource(
   };
 }
 
+const arrivals = new Set<() => void>();
+
+/** Hears when files came from another device, to show a picture that was missing. */
+export function subscribeArrivals(listener: () => void): () => void {
+  arrivals.add(listener);
+  return () => arrivals.delete(listener);
+}
+
+async function takeArrivals(): Promise<void> {
+  // A load under way may have read the folder too early.
+  await loading;
+  await loadResources(true);
+  for (const listener of arrivals) listener();
+  announce();
+}
+
 let wired = false;
 
 function wire(): void {
@@ -312,6 +331,9 @@ function wire(): void {
   wired = true;
   subscribeBookmarks(refreshLinked);
   subscribePromptMemory(refreshLinked);
+  Promise.resolve()
+    .then(() => listen(ARRIVED_EVENT, () => void takeArrivals()))
+    .catch(() => undefined);
   let lastRoot = loadResourceSettings().root;
   subscribeResourceSettings(() => {
     const root = loadResourceSettings().root;

@@ -1,5 +1,5 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BookOpen,
   Bookmark,
@@ -27,6 +27,7 @@ import {
   type ResourceType,
 } from "../model/resourceModel";
 import type { ResourceLayout } from "../model/resourceSettings";
+import { subscribeArrivals } from "../model/resourceStore";
 import { ResourceAnalysisMark } from "./ResourceAnalysisMark";
 import { ResourceCardActions } from "./ResourceCardActions";
 
@@ -115,6 +116,11 @@ function Cover({
 }): ReactNode {
   const cover = coverOf(resource);
   const [broken, setBroken] = useState(false);
+  // The picture may still be on its way from another device (L-578).
+  useEffect(
+    () => (broken ? subscribeArrivals(() => setBroken(false)) : undefined),
+    [broken],
+  );
   if (!cover || broken) return null;
   const sizing = fixed
     ? "aspect-[16/10] w-full object-cover"

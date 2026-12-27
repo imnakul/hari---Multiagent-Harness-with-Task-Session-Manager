@@ -17,6 +17,7 @@ mod checkpoint;
 mod claude_folder_trust;
 mod claude_interactive;
 mod clickup;
+mod cloud_sync;
 mod codex_mono_store;
 mod command_code;
 mod command_code_usage;
@@ -38,7 +39,6 @@ mod jira;
 mod jsonc;
 // Fork (L-565): the Learn page's records.
 mod learn;
-mod learn_cloud;
 mod linear;
 mod link_preview;
 #[cfg(target_os = "macos")]
@@ -92,6 +92,7 @@ mod reminders;
 mod remote;
 mod remote_ssh;
 // Fork (L-529 to L-532): the Resources library (files, git sync, capture).
+mod resource_cloud;
 mod resource_library;
 mod resources;
 mod scheduled_prompts;
@@ -468,8 +469,8 @@ pub fn run() {
                 eprintln!("monocode: phone apps: {error}");
             }
             mobile_access::init(app.handle())?;
-            // Fork (Hari, L-565): Learn's own online copy, when it is on.
-            learn_cloud::init(app.handle());
+            // Fork (Hari, L-578): the user's own online copy, when it is on.
+            cloud_sync::init(app.handle());
             // Fork (L-468): after the phone link, so its signal reaches Hari.
             idle_hibernate::init(app.handle());
             // Fork (Hari, L-303): started by "Share with Hari" with the app
@@ -950,11 +951,12 @@ pub fn run() {
             learn::learn_delete,
             learn::learn_folder,
             learn::learn_jobs,
-            learn_cloud::learn_cloud_status,
-            learn_cloud::learn_cloud_connect,
-            learn_cloud::learn_cloud_code,
-            learn_cloud::learn_cloud_sync,
-            learn_cloud::learn_cloud_disconnect,
+            cloud_sync::cloud_sync_status,
+            cloud_sync::cloud_sync_connect,
+            cloud_sync::cloud_sync_set_space,
+            cloud_sync::cloud_sync_code,
+            cloud_sync::cloud_sync_run,
+            cloud_sync::cloud_sync_disconnect,
             notes::notes_list,
             notes::notes_get,
             notes::notes_upsert,

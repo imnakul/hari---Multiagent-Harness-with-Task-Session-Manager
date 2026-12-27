@@ -15,7 +15,7 @@ import {
 /**
  * Git sync for Resources (fork, L-531): every change is committed a moment
  * after it happens, pushes run at the owner's daily times (a missed one runs
- * at the next start), and Sync now does both at once. Git uses the
+ * at the next start), and Push now does both at once. Git uses the
  * computer's own sign-in; Hari stores no token.
  */
 
@@ -150,7 +150,8 @@ let commitTimer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
 
 function scheduleCommit(): void {
-  if (!loadResourceSettings().autoCommit) return;
+  const { gitBackup, autoCommit } = loadResourceSettings();
+  if (!gitBackup || !autoCommit) return;
   if (commitTimer) clearTimeout(commitTimer);
   commitTimer = setTimeout(() => {
     commitTimer = null;
@@ -163,8 +164,8 @@ function scheduleCommit(): void {
 }
 
 async function pushIfDue(now = Date.now()): Promise<void> {
-  const { pushTimes } = loadResourceSettings();
-  if (pushTimes.length === 0) return;
+  const { gitBackup, pushTimes } = loadResourceSettings();
+  if (!gitBackup || pushTimes.length === 0) return;
   if (duePushTime(pushTimes, loadSyncRecord().lastPushAt, now) === null) return;
   const status = await gitStatus().catch(() => null);
   if (!status?.installed || !status.remote) return;
@@ -172,7 +173,7 @@ async function pushIfDue(now = Date.now()): Promise<void> {
     if (error instanceof PublicRepoError)
       updateSyncRecord({
         lastError:
-          "Scheduled push paused: the repository is public. Sync now to confirm.",
+          "Scheduled push paused: the repository is public. Push now to confirm.",
       });
   });
 }

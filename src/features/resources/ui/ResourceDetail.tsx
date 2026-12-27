@@ -37,6 +37,20 @@ const TYPE_OPTIONS = RESOURCE_TYPES.map((type: ResourceType) => ({
   label: TYPE_META[type].label,
 }));
 
+/** Whether two versions of an item read the same; when they were saved aside. */
+function sameContent(a: Resource, b: Resource): boolean {
+  const content = (resource: Resource): string =>
+    JSON.stringify(
+      Object.entries({
+        ...resource,
+        updatedAt: 0,
+        dir: null,
+        analysis: null,
+      }).sort(([one], [other]) => one.localeCompare(other)),
+    );
+  return content(a) === content(b);
+}
+
 /** Fork (L-546): each picture's shape, so reopening it lays out at once. */
 const PORTRAIT = new Map<string, boolean>();
 
@@ -84,6 +98,7 @@ export function ResourceDetail({
     if (savedTimer.current) clearTimeout(savedTimer.current);
     setStatus("saving");
     const run = (): void => {
+      timer.current = null;
       void saveResource(latest.current)
         .then(() => {
           setStatus("saved");
@@ -106,6 +121,14 @@ export function ResourceDetail({
     },
     [readOnly],
   );
+
+  // Fork (L-578): an edit from another device shows here too, unless one made
+  // here is still being saved; otherwise the next save would undo it.
+  useEffect(() => {
+    if (timer.current || sameContent(latest.current, resource)) return;
+    setDraft(resource);
+    setTagText(resource.tags.join(", "));
+  }, [resource]);
 
   const cover = coverOf(draft);
   const files = draft.media;

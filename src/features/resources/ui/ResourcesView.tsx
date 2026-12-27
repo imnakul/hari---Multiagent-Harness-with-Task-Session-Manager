@@ -354,7 +354,7 @@ export function ResourcesView({
             value={settings.layout}
             onChange={(layout) => updateResourceSettings({ layout })}
           />
-          <ResourceSyncButton onOpenSettings={onOpenSettings} />
+          <ResourceSyncButton active={active} onOpenSettings={onOpenSettings} />
         </div>
       </div>
 

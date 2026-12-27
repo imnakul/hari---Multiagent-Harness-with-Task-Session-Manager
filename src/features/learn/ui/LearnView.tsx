@@ -29,7 +29,7 @@ import { AgentChoice } from "./AgentChoice";
 import { ExamplesPanel } from "./ExamplesPanel";
 import { HistoryPanel } from "./HistoryPanel";
 import { InteractivePane } from "./InteractivePane";
-import { LearnCloudButton } from "./LearnCloud";
+import { CloudSyncButton } from "../../cloud-sync/ui/CloudSyncButton";
 import { isTyping, LearnPageContext, useLearnPage, type LearnNotice, type LearnPage } from "./learnPage";
 import { MakeMore } from "./MakeMore";
 import { EmptyState } from "./parts";
@@ -305,7 +305,7 @@ export function LearnView({
           <SegmentedSwitch ariaLabel="Subject" options={TRACK_OPTIONS} value={section} onChange={setSection} />
           <SegmentedSwitch ariaLabel="Your work" options={panels} value={section} onChange={setSection} />
           <div className="ml-auto flex min-w-0 items-center gap-1">
-            <LearnCloudButton active={active} />
+            <CloudSyncButton space="learn" active={active} />
             <AgentChoice />
           </div>
         </div>

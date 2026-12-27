@@ -44,5 +44,13 @@
         "updatedAt": 1766640000002
       }
     }
+  ],
+  "files": [
+    {
+      "id": "resources/abc123-one/shot.png\n5",
+      "key": "1f5f6cc5df6e902f7383ccde5404cfbed191d15e30df1be190ac8fc638932dc1",
+      "content": "aGVsbG8=",
+      "data": "CfLpAvSNEXosk72pGPDyM7oDvO5Cbvqwf8YUYHxOI8oE"
+    }
   ]
 }
