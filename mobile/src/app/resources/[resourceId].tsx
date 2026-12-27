@@ -14,6 +14,7 @@ import {
 import { ResourceNotes, ResourceTags } from "@/features/resources/ResourceEdits";
 import { coverMedia } from "@/features/resources/resourceFiles";
 import { ResourceFileList, ResourcePicture } from "@/features/resources/ResourceFiles";
+import { ResourcePage } from "@/features/resources/ResourcePage";
 import { TYPE_ICON } from "@/features/resources/ResourceRow";
 import { useResources } from "@/features/resources/resourceStore";
 import {
@@ -144,6 +145,7 @@ export default function ResourceScreen() {
             </Text>
           ) : null}
           {text ? <Markdown text={text} /> : null}
+          <ResourcePage resource={resource} />
           {summary ? (
             <Section label="AI summary">
               <Markdown text={summary} />
