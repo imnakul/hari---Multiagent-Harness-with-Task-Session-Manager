@@ -2,6 +2,15 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-27 16:10 IST — Saved posts and blogs keep their full text (L-580)
+- Type: feature
+- Why: a saved X post or blog kept only its title, description and a picture, so it couldn't be read later or found by its words.
+- What: saving a link fetches the whole article or X post with its pictures at once, from the page, the browser, the extension, a chat or the phone. Cards show whether that worked; a failed one says why and can be tried again. `Fetch N` in the toolbar gets everything missing in the background, with progress and Stop, and waits while offline. New filter "Not fetched yet". The text is searchable, goes along when the item is attached to a chat, and shows on the phone. The Chrome extension (1.1.0) sends the open page, without scripts and form fields, to Hari on the same computer: that covers signed-in pages and whole X posts. Without it X gives out only the text, and cuts long posts; the item then says so. Videos come next.
+- Files: [pageContent.ts](src/features/resources/model/pageContent.ts), [resourceFetch.ts](src/features/resources/model/resourceFetch.ts), [resourceQueue.ts](src/features/resources/model/resourceQueue.ts), [resourceStore.ts](src/features/resources/model/resourceStore.ts), [ResourceContentSection.tsx](src/features/resources/ui/ResourceContentSection.tsx), [ResourceFetchButton.tsx](src/features/resources/ui/ResourceFetchButton.tsx), [link_preview.rs](src-tauri/src/link_preview.rs), [page.js](browser-extension/page.js), [phone ResourcePage.tsx](mobile/src/features/resources/ResourcePage.tsx)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
+- Verified: tsc (desktop, phone), phone lint, vitest and Android bundle, cargo fmt, clippy and `cargo test` (1174 passed; one process test failed in the first run and passed in three later ones) on Linux. Desktop vitest: 9329 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also failed before. Page reading was checked in real Chromium with four sites and three real X replies. Not tried: the desktop app, the extension in Chrome, a phone, Windows. Checklist: [spec](docs/specs/fuller-saves-plan.md).
+- Commit: see this entry's commit; not released
+
 ## 2026-12-27 13:50 IST — Resources on the phone, and files over 25 MB online (L-579)
 - Type: feature
 - Why: what was saved on the computer couldn't be looked up on the phone, and large files such as videos stayed on one computer.

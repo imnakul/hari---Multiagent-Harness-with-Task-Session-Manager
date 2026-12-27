@@ -25,7 +25,7 @@ Built as L-578, and the list on the phone as L-579. Replaces the sync half of "R
 
 ## 2026-12-27 — A saved post, blog or video keeps its content, not only its link
 
-Not built yet.
+Posts and blogs built as L-580. Videos not built yet.
 
 - Chose: save the full text and pictures, and the video file where it can be downloaded. The Chrome
   extension reads the open page; a link shared from the phone uses the site's official data.
