@@ -42,7 +42,7 @@ export type ResourceMedia = {
   /** Inside the item's folder, forward slashes (`shot.png`, `local/clip.mp4`). */
   file: string;
   bytes: number;
-  /** Over 25 MB: kept on this computer, not synced. */
+  /** Over 25 MB: kept out of git. Online sync takes files up to 1 GB. */
   localOnly: boolean;
 };
 
@@ -163,6 +163,9 @@ export const SOURCE_LABELS: Record<ResourceSource, string> = {
   agent: "AI agent",
   extension: "Chrome extension",
 };
+
+/** Online sync's limit for one file (`ONLINE_MAX_BYTES` in `resource_cloud.rs`). */
+export const ONLINE_MAX_BYTES = 1024 * 1024 * 1024;
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i;
 const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)$/i;

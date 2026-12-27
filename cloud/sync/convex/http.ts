@@ -7,7 +7,7 @@ const MAX_RECORDS = 1_000;
 const MAX_BODY = 8_000_000;
 /** A locked record of the largest size, with room to spare. Convex stores up to 1 MiB. */
 const MAX_DATA = 700_000;
-/** A file of 25 MB, plus what locking adds. */
+/** One part of a file, with room to spare (Hari sends 4 MB each), plus what locking adds. */
 const MAX_FILE = 25 * 1024 * 1024 + 64;
 const MAX_KEYS = 100;
 const SPACE = /^[a-z][a-z-]{0,31}$/;

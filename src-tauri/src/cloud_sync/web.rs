@@ -129,7 +129,7 @@ impl Site<'_> {
             .map_err(|fault| match fault {
                 // Sending a large file again and again wouldn't help.
                 Fault::Busy(_) => Fault::Said(
-                    "Convex didn’t keep a file. Its free storage of 1 GB may be full. Everything else still syncs.".into(),
+                    "Convex didn’t keep a file. Your project’s file storage may be full: see Usage in the Convex dashboard. Text still syncs.".into(),
                 ),
                 other => other,
             })

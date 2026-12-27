@@ -22,11 +22,11 @@ use std::process::Command;
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
-/// Media bigger than this stays on this computer (GitHub refuses 100 MB files).
+/// Media bigger than this is kept out of git (GitHub refuses 100 MB files).
 pub const LOCAL_ONLY_BYTES: u64 = 25 * 1024 * 1024;
 pub(crate) const ITEMS: &str = "items";
 const TRASH: &str = ".trash";
-const LOCAL: &str = "local";
+pub(crate) const LOCAL: &str = "local";
 const ITEM_FILE: &str = "item.json";
 const NOTES_FILE: &str = "notes.md";
 
@@ -35,8 +35,8 @@ const NOTES_FILE: &str = "notes.md";
 pub(crate) static WRITES: Mutex<()> = Mutex::new(());
 
 const GITIGNORE: &str =
-    "# Hari Resources: files that stay on this computer\nitems/*/local/\n.trash/\n*.tmp\n";
-const README: &str = "# Resources\n\nA library kept by Hari: one folder per item in `items/`, with `item.json`\n(title, link, type, tags, comments), `notes.md` and media files.\nMedia over 25 MB stays in `items/<id>/local/` and is not committed.\n";
+    "# Hari Resources: files that stay out of git\nitems/*/local/\n.trash/\n*.tmp\n";
+const README: &str = "# Resources\n\nA library kept by Hari: one folder per item in `items/`, with `item.json`\n(title, link, type, tags, comments), `notes.md` and media files.\nMedia over 25 MB is in `items/<id>/local/` and is not committed to git.\n";
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

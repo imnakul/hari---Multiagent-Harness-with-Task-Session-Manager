@@ -44,6 +44,8 @@ time = { version = "0.3", features = ["parsing"] }
 tauri-plugin-process = "2"
 arboard = { version = "3.6", features = ["wayland-data-control"] }
 png = "0.18"
+# Fork (Hari, L-579): small pictures of Resources for the phone. arboard uses the same crate.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 tiny_http = "0.12"
 
 [target.'cfg(unix)'.dependencies]

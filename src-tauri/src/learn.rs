@@ -6,7 +6,7 @@
 //! newer `updated_at` wins, deletions travel as empty marker rows, and `rev`
 //! (this table's own counter) is how far a phone has read. `cloud_sync` does
 //! the same with the user's own online copy.
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
 use rusqlite::{params, Connection};
@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use crate::cloud_sync::records::{SyncRecord, Table};
+use crate::cloud_sync::records::{from_phone, Table};
 use crate::cloud_sync::Space;
 use crate::session_store::{now_millis, validate_id, SessionStore};
 
@@ -24,8 +24,6 @@ const KINDS: [&str; 7] = [
 const JSON_MAX: usize = 400_000;
 const BATCH_MAX: usize = 1_000;
 const ID_MAX: usize = 120;
-/// One reply to a phone holds at most this much, far below the link's limit.
-const PAGE_BYTES: usize = 3_000_000;
 const CHANGED_EVENT: &str = "monocode://learn-changed";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -43,12 +41,6 @@ pub struct LearnPut {
     pub kind: String,
     pub id: String,
     pub json: String,
-}
-
-type Key = (String, String);
-
-fn key(record: &SyncRecord) -> Key {
-    (record.kind.clone(), record.id.clone())
 }
 
 static TABLE: Table = Table {
@@ -173,45 +165,6 @@ fn delete_record(conn: &Connection, kind: &str, id: &str, now: i64) -> Result<()
     .map_err(|e| e.to_string())
 }
 
-/// What became of the records a phone sent.
-#[derive(Debug, Default)]
-struct Merged {
-    /// Saved here; the phone has them already.
-    taken: HashSet<Key>,
-    /// Older than what is here; the phone needs this copy instead.
-    refused: Vec<SyncRecord>,
-}
-
-/// Keeps the newer of each pair. A record that can't be read is passed over,
-/// so one bad row never stops a phone from syncing the rest.
-fn merge_records(conn: &mut Connection, incoming: &[SyncRecord]) -> Result<Merged, String> {
-    if incoming.len() > BATCH_MAX {
-        return Err("Too many Learn records at once".into());
-    }
-    let tx = conn.transaction().map_err(|e| e.to_string())?;
-    let mut merged = Merged::default();
-    for record in incoming {
-        let json = if record.deleted { "{}" } else { &record.json };
-        if check_record(&record.kind, &record.id, json).is_err() {
-            continue;
-        }
-        let held = TABLE
-            .held(&tx, &record.kind, &record.id)
-            .map_err(|e| e.to_string())?
-            .map(|(held, _)| held);
-        if let Some(held) = held.filter(|held| held.updated_at >= record.updated_at) {
-            if held.json != json || held.deleted != record.deleted {
-                merged.refused.push(held);
-            }
-            continue;
-        }
-        TABLE.store(&tx, record).map_err(|e| e.to_string())?;
-        merged.taken.insert(key(record));
-    }
-    tx.commit().map_err(|e| e.to_string())?;
-    Ok(merged)
-}
-
 /// Learn's running and failed AI work, by window.
 static JOBS: LazyLock<Mutex<HashMap<String, Value>>> = LazyLock::new(Default::default);
 
@@ -258,43 +211,20 @@ pub(crate) fn handles(method: &str) -> bool {
 /// `learn.sync` from a paired phone: `{ since, records }` in; the changes it
 /// lacks, how far it has now read, and the AI work under way out.
 pub(crate) async fn handle(app: &AppHandle, params: Value) -> Result<Value, String> {
-    let since = params["since"].as_i64().unwrap_or(-1);
-    let incoming: Vec<SyncRecord> = match &params["records"] {
-        Value::Null => Vec::new(),
-        records => serde_json::from_value(records.clone())
-            .map_err(|_| "Learn records are not valid".to_string())?,
-    };
-    let (merged, page) = crate::background_work::store(app.clone(), move |app| {
+    let (since, incoming) = from_phone(&params)?;
+    let (took, mut reply) = crate::background_work::store(app.clone(), move |app| {
         let store: State<'_, SessionStore> = app.state();
         let mut conn = store.lock_conn()?;
-        let merged = merge_records(&mut conn, &incoming)?;
-        let page = TABLE
-            .changes_since(&conn, since, PAGE_BYTES)
-            .map_err(|e| e.to_string())?;
-        Ok((merged, page))
+        let merged = TABLE.merge(&mut conn, &incoming)?;
+        let took = !merged.taken.is_empty();
+        Ok((took, TABLE.reply(&conn, since, merged)?))
     })
     .await?;
-    if !merged.taken.is_empty() {
+    if took {
         changed(app, None);
     }
-    let mut records: Vec<SyncRecord> = page
-        .records
-        .into_iter()
-        .filter(|record| !merged.taken.contains(&key(record)))
-        .collect();
-    let listed: HashSet<Key> = records.iter().map(key).collect();
-    records.extend(
-        merged
-            .refused
-            .into_iter()
-            .filter(|record| !listed.contains(&key(record))),
-    );
-    Ok(json!({
-        "records": records,
-        "rev": page.rev,
-        "more": page.more,
-        "jobs": all_jobs(app),
-    }))
+    reply["jobs"] = all_jobs(app);
+    Ok(reply)
 }
 
 /// Keeps what this window's AI work is doing, and tells connected phones.
@@ -361,6 +291,9 @@ pub async fn learn_folder(app: tauri::AppHandle) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cloud_sync::records::SyncRecord;
+
+    const PAGE_BYTES: usize = 3_000_000;
 
     fn conn() -> Connection {
         let conn = Connection::open_in_memory().unwrap();
@@ -466,15 +399,16 @@ mod tests {
             100,
         )
         .unwrap();
-        let merged = merge_records(
-            &mut conn,
-            &[
-                row("card", "a", r#"{"n":2}"#, 101),
-                row("card", "b", r#"{"n":0}"#, 99),
-                row("card", "c", r#"{"n":3}"#, 50),
-            ],
-        )
-        .unwrap();
+        let merged = TABLE
+            .merge(
+                &mut conn,
+                &[
+                    row("card", "a", r#"{"n":2}"#, 101),
+                    row("card", "b", r#"{"n":0}"#, 99),
+                    row("card", "c", r#"{"n":3}"#, 50),
+                ],
+            )
+            .unwrap();
         assert_eq!(merged.refused, [row("card", "b", r#"{"n":1}"#, 100)]);
         assert_eq!(merged.taken.len(), 2);
         let kept: Vec<_> = list_records(&conn)
@@ -486,7 +420,9 @@ mod tests {
         assert!(kept.contains(&("b".into(), r#"{"n":1}"#.into())));
         assert!(kept.contains(&("c".into(), r#"{"n":3}"#.into())));
         // Sent again after a lost reply: nothing changes, nothing comes back.
-        let again = merge_records(&mut conn, &[row("card", "a", r#"{"n":2}"#, 101)]).unwrap();
+        let again = TABLE
+            .merge(&mut conn, &[row("card", "a", r#"{"n":2}"#, 101)])
+            .unwrap();
         assert!(again.taken.is_empty() && again.refused.is_empty());
     }
 
@@ -509,13 +445,16 @@ mod tests {
             [gone("saved", "s", 20)]
         );
         // An edit made before the deletion doesn't bring it back.
-        let merged = merge_records(&mut conn, &[row("saved", "s", r#"{"n":1}"#, 15)]).unwrap();
+        let merged = TABLE
+            .merge(&mut conn, &[row("saved", "s", r#"{"n":1}"#, 15)])
+            .unwrap();
         assert_eq!(merged.refused, [gone("saved", "s", 20)]);
-        merge_records(
-            &mut conn,
-            &[gone("saved", "t", 30), gone("saved", "unseen", 30)],
-        )
-        .unwrap();
+        TABLE
+            .merge(
+                &mut conn,
+                &[gone("saved", "t", 30), gone("saved", "unseen", 30)],
+            )
+            .unwrap();
         assert!(list_records(&conn).unwrap().is_empty());
     }
 
@@ -551,15 +490,16 @@ mod tests {
     #[test]
     fn a_bad_record_from_a_phone_is_passed_over() {
         let mut conn = conn();
-        let merged = merge_records(
-            &mut conn,
-            &[
-                row("other", "a", "{}", 1),
-                row("card", "a", "[1]", 1),
-                row("card", "ok", "{}", 1),
-            ],
-        )
-        .unwrap();
+        let merged = TABLE
+            .merge(
+                &mut conn,
+                &[
+                    row("other", "a", "{}", 1),
+                    row("card", "a", "[1]", 1),
+                    row("card", "ok", "{}", 1),
+                ],
+            )
+            .unwrap();
         assert_eq!(merged.taken.len(), 1);
         assert_eq!(list_records(&conn).unwrap().len(), 1);
     }

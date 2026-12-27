@@ -9,6 +9,7 @@ import { attachOrKeep } from "../../sessions/model/attachToChat";
 import {
   cleanTags,
   formatBytes,
+  ONLINE_MAX_BYTES,
   mediaKind,
   newResourceId,
   RESOURCE_TYPES,
@@ -491,7 +492,9 @@ export function ResourceDetail({
                     </span>
                     {media.localOnly ? (
                       <span className="shrink-0 rounded-md bg-content/5 px-1.5 py-0.5 text-[10px] text-content/55">
-                        This computer only
+                        {media.bytes > ONLINE_MAX_BYTES
+                          ? "This computer only"
+                          : "Not in GitHub backup"}
                       </span>
                     ) : null}
                     {readOnly ? null : (

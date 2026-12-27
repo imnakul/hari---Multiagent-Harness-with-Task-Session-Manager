@@ -24,7 +24,7 @@ export const CLOUD_SPACES: readonly CloudSpace[] = [
   {
     id: "resources",
     label: "Resources",
-    description: "Saved items with notes, comments and files up to 25 MB. Larger files stay on this computer.",
+    description: "Saved items with notes, comments and files up to 1 GB each.",
     // Tells the computer which folder the library is in.
     prepare: loadResources,
   },

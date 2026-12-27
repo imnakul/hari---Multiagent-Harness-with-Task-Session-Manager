@@ -41,7 +41,8 @@ Another computer, or another Hari app on the same one, joins with **I have a rec
 - `convex/http.ts`, each with the token as a Bearer header:
   - `/learn/open`, `/learn/sync`, `/learn/erase`: from the first version, still used.
   - `/sync`: the same trade as `/learn/sync`, for the feature named in `space`.
-  - `/file/put`, `/file/get`, `/file/drop`: whole files, up to 25 MB each.
+  - `/file/put`, `/file/get`, `/file/drop`: one file or part of a file, up to 25 MB. Hari sends
+    everything in parts of 4 MB, so a file can be larger than one request.
 - The newer copy of a record wins. A deletion is a record too, so it reaches the other devices.
 - `src-tauri/src/cloud_sync/lock.rs` and `mobile/src/features/cloud/cloudCrypto.ts` lock records in
   the same format; `src-tauri/testdata/cloud_sync.json` keeps them equal.

@@ -8,6 +8,7 @@
 //! Only Delete in Hari deletes on other devices. A folder that is just missing
 //! (a drive that isn't there, a tidy-up by hand) is left alone.
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::io::{Read, Seek, SeekFrom, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
@@ -20,21 +21,28 @@ use tauri::{AppHandle, Emitter};
 use crate::cloud_sync::records::{SyncRecord, Table};
 use crate::cloud_sync::{self, with_store, Fault, Files, Left, Space, SpaceFiles};
 use crate::resource_library::{
-    list_items, safe_file_name, trash_item, valid_id, write_atomic, write_item, ITEMS,
-    LOCAL_ONLY_BYTES, WRITES,
+    list_items, safe_file_name, trash_item, valid_id, write_item, ITEMS, LOCAL, WRITES,
 };
 use crate::session_store::now_millis;
 
-const KIND: &str = "resources/item";
+pub(crate) const KIND: &str = "resources/item";
 /// About 530,000 characters once locked, below the server's 700,000.
 const JSON_MAX: usize = 400_000;
 const CHANGED_EVENT: &str = "monocode://resources-changed";
 /// Files get this long in one round; then the other features have a turn.
 const ROUND: Duration = Duration::from_secs(40);
+/// A file goes online in parts of this size, so an interrupted one goes on where
+/// it stopped and no device ever holds a whole video in memory. The phone uses
+/// the same size (`resourceFiles.ts`).
+const PART_BYTES: u64 = 4 * 1024 * 1024;
+/// Larger files stay on their own computer, as Share refuses them too.
+const ONLINE_MAX_BYTES: u64 = 1024 * 1024 * 1024;
+/// Where files are put together while their parts arrive. Git ignores `*.tmp`.
+const INCOMING: &str = ".incoming";
 /// A file nobody has sent yet is asked for again after this.
 const ASK_AGAIN: Duration = Duration::from_secs(600);
 
-static TABLE: Table = Table {
+pub(crate) static TABLE: Table = Table {
     name: "resource_records",
     accepts: accepts_record,
     join: Some(join_comments),
@@ -330,14 +338,14 @@ fn read_root(conn: &Connection) -> rusqlite::Result<Option<PathBuf>> {
     .optional()
 }
 
-fn root_of(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn root_of(app: &AppHandle) -> Result<PathBuf, String> {
     with_store(app, |conn| read_root(conn).map_err(Fault::said))
         .ok()
         .flatten()
         .ok_or_else(|| "Open Resources once on this computer, then sync again.".into())
 }
 
-fn stored<T>(
+pub(crate) fn stored<T>(
     app: &AppHandle,
     work: impl FnOnce(&mut Connection) -> rusqlite::Result<T>,
 ) -> Result<T, String> {
@@ -348,7 +356,7 @@ fn stored<T>(
 }
 
 /// Brings the folder and the records together, in both directions.
-fn collect(app: &AppHandle) -> Result<(), String> {
+pub(crate) fn collect(app: &AppHandle) -> Result<(), String> {
     let root = root_of(app)?;
     let wrote = {
         let _writes = WRITES.lock().map_err(|e| e.to_string())?;
@@ -363,8 +371,14 @@ fn collect(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Tells every window and paired phone to look again.
 fn announce(app: &AppHandle) {
     let _ = app.emit(CHANGED_EVENT, ());
+    tell_phones();
+}
+
+fn tell_phones() {
+    crate::mobile_events::signal("resources.changed", json!({ "at": now_millis() }));
 }
 
 /// Leaves a marker for a deleted item, so it goes on the other devices too.
@@ -392,6 +406,7 @@ pub(crate) fn deleted(app: &AppHandle, id: &str) -> Result<(), String> {
 
 /// Something in the library changed.
 pub(crate) fn changed(app: &AppHandle) {
+    tell_phones();
     cloud_sync::changed(app, &SPACE);
 }
 
@@ -426,52 +441,109 @@ fn save_root(conn: &mut Connection, path: &str) -> rusqlite::Result<()> {
 
 /// A picture, video or other file of an item.
 #[derive(Debug, Clone, PartialEq)]
-struct Media {
+pub(crate) struct Media {
     item: String,
-    file: String,
+    pub(crate) file: String,
+    pub(crate) bytes: u64,
     /// Its name online. The size is part of it, so a replaced file is a new one.
     id: String,
+    /// The item's picture, which gets a small copy for lists.
+    cover: bool,
 }
 
 impl Media {
-    fn path(&self, root: &Path) -> PathBuf {
-        root.join(ITEMS).join(&self.item).join(&self.file)
+    fn folder(&self, root: &Path) -> PathBuf {
+        root.join(ITEMS).join(&self.item)
+    }
+
+    pub(crate) fn path(&self, root: &Path) -> PathBuf {
+        self.folder(root).join(&self.file)
+    }
+
+    fn parts(&self) -> u64 {
+        self.bytes.div_ceil(PART_BYTES).max(1)
+    }
+
+    /// The first part has the file's own name, so a small file is just that.
+    fn part_id(&self, part: u64) -> String {
+        match part {
+            0 => self.id.clone(),
+            part => format!("{}\n{part}", self.id),
+        }
+    }
+
+    fn preview_id(&self) -> Option<String> {
+        self.cover.then(|| format!("{}\npreview", self.id))
     }
 }
 
-/// The files that belong online. Larger ones stay on their own computer.
-fn media_of(row: &SyncRecord) -> Vec<Media> {
+/// Whether a name from another device stays inside the item's folder: a plain
+/// file, or one in `local/`, where large files are kept.
+fn plain_file(file: &str) -> bool {
+    let name = file.strip_prefix("local/").unwrap_or(file);
+    let own = ["item.json", "notes.md", LOCAL]
+        .iter()
+        .any(|own| file.eq_ignore_ascii_case(own));
+    !own && safe_file_name(name) == name
+}
+
+fn is_picture(file: &str) -> bool {
+    crate::resource_preview::can_draw(file)
+}
+
+/// The files of an item, whatever their size.
+pub(crate) fn media_of(row: &SyncRecord) -> Vec<Media> {
     let value: Value = serde_json::from_str(&row.json).unwrap_or_default();
-    let list = value["item"]["media"].as_array().cloned();
-    list.unwrap_or_default()
+    let list = value["item"]["media"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let mut found: Vec<Media> = list
         .iter()
         .filter_map(|media| {
-            let file = media["file"].as_str()?;
+            let file = media["file"].as_str().filter(|file| plain_file(file))?;
             let bytes = media["bytes"].as_u64()?;
-            // Another device wrote this name, so it has to be a plain one.
-            let own = ["item.json", "notes.md"]
-                .iter()
-                .any(|own| file.eq_ignore_ascii_case(own));
-            let plain = !own && safe_file_name(file) == file;
-            let small = bytes <= LOCAL_ONLY_BYTES && media["localOnly"] != json!(true);
-            (plain && small).then(|| Media {
+            Some(Media {
                 item: row.id.clone(),
                 file: file.to_owned(),
+                bytes,
                 id: format!("resources/{}/{file}\n{bytes}", row.id),
+                cover: false,
             })
         })
-        .collect()
+        .collect();
+    let chosen = value["item"]["cover"].as_str();
+    let cover = found
+        .iter()
+        .position(|media| chosen == Some(&media.file) && is_picture(&media.file))
+        .or_else(|| found.iter().position(|media| is_picture(&media.file)));
+    if let Some(cover) = cover {
+        found[cover].cover = true;
+    }
+    found
 }
 
+/// The files that belong online, in the order they go: small ones first, so a
+/// video never holds up the pictures, and the newest items before older ones.
 fn wanted(app: &AppHandle) -> Result<Vec<Media>, String> {
     let (rows, _) = stored(app, |conn| read_known(conn))?;
-    let mut rows: Vec<SyncRecord> = rows.into_values().filter(|row| !row.deleted).collect();
-    // The newest first: they are looked at first.
-    rows.sort_by_key(|row| std::cmp::Reverse(row.updated_at));
-    Ok(rows.iter().flat_map(media_of).collect())
+    Ok(in_order(
+        rows.into_values().filter(|row| !row.deleted).collect(),
+    ))
 }
 
-/// The files known to be in this online copy.
+fn in_order(mut rows: Vec<SyncRecord>) -> Vec<Media> {
+    rows.sort_by_key(|row| std::cmp::Reverse(row.updated_at));
+    let mut wanted: Vec<Media> = rows
+        .iter()
+        .flat_map(media_of)
+        .filter(|media| media.bytes <= ONLINE_MAX_BYTES)
+        .collect();
+    wanted.sort_by_key(|media| media.parts());
+    wanted
+}
+
+/// The parts known to be in this online copy.
 fn online(app: &AppHandle, copy: &str) -> Result<HashSet<String>, String> {
     stored(app, |conn| {
         conn.prepare("SELECT id FROM resource_files WHERE copy = ?1")?
@@ -490,28 +562,30 @@ fn note_online(app: &AppHandle, copy: &str, id: &str) -> Result<(), String> {
     })
 }
 
+/// One part of a file, or less at its end.
+pub(crate) fn read_part(path: &Path, offset: u64, bytes: u64) -> std::io::Result<Vec<u8>> {
+    let mut file = std::fs::File::open(path)?;
+    file.seek(SeekFrom::Start(offset))?;
+    let mut part = Vec::new();
+    file.take(bytes).read_to_end(&mut part)?;
+    Ok(part)
+}
+
 fn send_files(app: &AppHandle, files: &Files<'_>) -> Result<Left, Fault> {
     let started = Instant::now();
     let root = root_of(app)?;
     let wanted = wanted(app)?;
     let there = online(app, files.copy)?;
-    for media in wanted.iter().filter(|media| !there.contains(&media.id)) {
-        let path = media.path(&root);
-        // Replaced by hand with a large one, or not on this computer (yet).
-        if !std::fs::metadata(&path).is_ok_and(|meta| meta.len() <= LOCAL_ONLY_BYTES) {
-            continue;
-        }
-        if started.elapsed() > ROUND {
-            return Ok(Left::More);
-        }
-        let Ok(content) = std::fs::read(&path) else {
-            continue;
-        };
-        files.put(&media.id, content)?;
-        note_online(app, files.copy, &media.id)?;
-    }
-    let keep: HashSet<&String> = wanted.iter().map(|media| &media.id).collect();
-    let gone: Vec<String> = there.into_iter().filter(|id| !keep.contains(id)).collect();
+    // First, as deleting makes room.
+    let keep: HashSet<String> = wanted
+        .iter()
+        .flat_map(|media| {
+            (0..media.parts())
+                .map(|part| media.part_id(part))
+                .chain(media.preview_id())
+        })
+        .collect();
+    let gone: Vec<String> = there.difference(&keep).cloned().collect();
     if !gone.is_empty() {
         files.drop(&gone)?;
         stored(app, |conn| {
@@ -521,40 +595,164 @@ fn send_files(app: &AppHandle, files: &Files<'_>) -> Result<Left, Fault> {
             Ok(())
         })?;
     }
+    for media in &wanted {
+        let preview = media.preview_id().filter(|id| !there.contains(id));
+        let missing: Vec<u64> = (0..media.parts())
+            .filter(|part| !there.contains(&media.part_id(*part)))
+            .collect();
+        if preview.is_none() && missing.is_empty() {
+            continue;
+        }
+        let path = media.path(&root);
+        // Replaced by hand, or not on this computer (yet).
+        if !std::fs::metadata(&path).is_ok_and(|meta| meta.len() == media.bytes) {
+            continue;
+        }
+        if let Some(id) = preview {
+            // One that can't be drawn is noted too, so it isn't tried every time.
+            if let Some(small) = crate::resource_preview::draw(&path) {
+                files.put(&id, small)?;
+            }
+            note_online(app, files.copy, &id)?;
+        }
+        for part in missing {
+            if started.elapsed() > ROUND {
+                return Ok(Left::More);
+            }
+            let Ok(content) = read_part(&path, part * PART_BYTES, PART_BYTES) else {
+                break;
+            };
+            let id = media.part_id(part);
+            files.put(&id, content)?;
+            note_online(app, files.copy, &id)?;
+        }
+    }
     Ok(Left::Nothing)
 }
 
 /// Files asked for and not online, by when.
 static MISSED: LazyLock<Mutex<HashMap<String, Instant>>> = LazyLock::new(Default::default);
 
+/// A file being put together from its parts. What is there of it stays when
+/// Hari closes, and the next round goes on from the last whole part.
+struct Incoming {
+    path: PathBuf,
+    file: std::fs::File,
+    part: u64,
+}
+
+fn incoming_name(media: &Media) -> String {
+    format!("{:x}.tmp", Sha256::digest(media.id.as_bytes()))
+}
+
+impl Incoming {
+    fn open(root: &Path, media: &Media) -> std::io::Result<Self> {
+        let folder = root.join(INCOMING);
+        std::fs::create_dir_all(&folder)?;
+        let path = folder.join(incoming_name(media));
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(&path)?;
+        let part = (file.metadata()?.len() / PART_BYTES).min(media.parts() - 1);
+        file.set_len(part * PART_BYTES)?;
+        file.seek(SeekFrom::End(0))?;
+        Ok(Self { path, file, part })
+    }
+
+    fn add(&mut self, content: &[u8]) -> std::io::Result<()> {
+        self.file.write_all(content)?;
+        self.part += 1;
+        Ok(())
+    }
+
+    /// Puts the whole file in its place.
+    fn finish(self, to: &Path) -> std::io::Result<()> {
+        self.file.sync_all()?;
+        drop(self.file);
+        if let Some(folder) = to.parent() {
+            std::fs::create_dir_all(folder)?;
+        }
+        std::fs::rename(&self.path, to)
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Fetched {
+    Whole,
+    /// Another device is still sending it.
+    Missing,
+    /// This round's time is over.
+    Later,
+}
+
+fn fetch_file(
+    root: &Path,
+    media: &Media,
+    mut get: impl FnMut(&str) -> Result<Option<Vec<u8>>, Fault>,
+    late: impl Fn() -> bool,
+) -> Result<Fetched, Fault> {
+    let mut incoming = Incoming::open(root, media).map_err(Fault::said)?;
+    while incoming.part < media.parts() {
+        if late() {
+            return Ok(Fetched::Later);
+        }
+        let Some(content) = get(&media.part_id(incoming.part))? else {
+            return Ok(Fetched::Missing);
+        };
+        incoming.add(&content).map_err(Fault::said)?;
+    }
+    incoming.finish(&media.path(root)).map_err(Fault::said)?;
+    Ok(Fetched::Whole)
+}
+
+/// Removes what is left of files nobody wants any more.
+fn tidy_incoming(root: &Path, wanted: &[Media]) {
+    let keep: HashSet<String> = wanted.iter().map(incoming_name).collect();
+    let Ok(entries) = std::fs::read_dir(root.join(INCOMING)) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.ends_with(".tmp") && !keep.contains(&name) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 fn fetch_files(app: &AppHandle, files: &Files<'_>) -> Result<Left, Fault> {
     let started = Instant::now();
     let root = root_of(app)?;
+    let wanted = wanted(app)?;
+    tidy_incoming(&root, &wanted);
     let mut came = false;
     let mut done = Ok(Left::Nothing);
-    for media in wanted(app)? {
-        let path = media.path(&root);
+    for media in wanted {
         // An item whose folder was removed by hand gets no files either.
-        if path.exists() || !path.parent().is_some_and(Path::exists) {
+        if media.path(&root).exists() || !media.folder(&root).exists() {
             continue;
         }
         let asked = MISSED.lock().map_err(Fault::said)?.get(&media.id).copied();
         if asked.is_some_and(|at| at.elapsed() < ASK_AGAIN) {
             continue;
         }
-        if started.elapsed() > ROUND {
-            done = Ok(Left::More);
-            break;
-        }
-        match files.get(&media.id) {
-            Ok(Some(content)) => {
-                write_atomic(&path, &content)?;
-                note_online(app, files.copy, &media.id)?;
-                came = true;
+        let get = |id: &str| {
+            let content = files.get(id)?;
+            if content.is_some() {
+                note_online(app, files.copy, id)?;
             }
-            Ok(None) => {
+            Ok(content)
+        };
+        match fetch_file(&root, &media, get, || started.elapsed() > ROUND) {
+            Ok(Fetched::Whole) => came = true,
+            Ok(Fetched::Missing) => {
                 let mut missed = MISSED.lock().map_err(Fault::said)?;
                 missed.insert(media.id, Instant::now());
+            }
+            Ok(Fetched::Later) => {
+                done = Ok(Left::More);
+                break;
             }
             Err(fault) => {
                 done = Err(fault);
@@ -795,21 +993,121 @@ mod tests {
         assert!(!accepts_record(KIND, ID, r#"{"item":1}"#));
     }
 
+    fn with_media(media: Value, cover: Value) -> SyncRecord {
+        let json = json!({ "item": { "id": ID, "media": media, "cover": cover }, "notes": "" })
+            .to_string();
+        row(&json, 1)
+    }
+
+    fn media(file: &str, bytes: u64) -> Value {
+        json!({ "file": file, "bytes": bytes, "localOnly": file.starts_with("local/") })
+    }
+
     #[test]
-    fn only_plain_small_files_go_online() {
-        let media = |file: &str, bytes: u64, local: bool| json!({ "file": file, "bytes": bytes, "localOnly": local });
-        let json = json!({ "item": { "id": ID, "media": [
-            media("shot.png", 10, false),
-            media("local/clip.mp4", LOCAL_ONLY_BYTES + 1, true),
-            media("large.mp4", LOCAL_ONLY_BYTES + 1, false),
-            media("../../escape.png", 10, false),
-            media("..\\escape.png", 10, false),
-            media("ITEM.json", 10, false),
-            media(".hidden", 10, false),
-        ]}, "notes": "" });
-        let found = media_of(&row(&json.to_string(), 1));
-        assert_eq!(found.len(), 1);
-        assert_eq!(found[0].file, "shot.png");
+    fn only_files_inside_the_item_go_online() {
+        let found = media_of(&with_media(
+            json!([
+                media("shot.png", 10),
+                media("local/clip.mp4", 90_000_000),
+                media("../../escape.png", 10),
+                media("..\\escape.png", 10),
+                media("local/../item.json", 10),
+                media("local/local/a.png", 10),
+                media("other/a.png", 10),
+                media("ITEM.json", 10),
+                media("local", 10),
+                media(".hidden", 10),
+            ]),
+            Value::Null,
+        ));
+        let names: Vec<&str> = found.iter().map(|media| media.file.as_str()).collect();
+        assert_eq!(names, ["shot.png", "local/clip.mp4"]);
         assert_eq!(found[0].id, format!("resources/{ID}/shot.png\n10"));
+    }
+
+    #[test]
+    fn a_large_file_goes_in_parts_after_the_small_ones() {
+        let row = with_media(
+            json!([
+                media("local/clip.mp4", PART_BYTES * 2 + 1),
+                media("local/film.mp4", ONLINE_MAX_BYTES + 1),
+                media("exact.png", PART_BYTES),
+                media("empty.txt", 0),
+            ]),
+            Value::Null,
+        );
+        let found = in_order(vec![row]);
+        let parts: Vec<(&str, u64)> = found
+            .iter()
+            .map(|media| (media.file.as_str(), media.parts()))
+            .collect();
+        assert_eq!(
+            parts,
+            [("exact.png", 1), ("empty.txt", 1), ("local/clip.mp4", 3)]
+        );
+        assert_eq!(found[2].part_id(0), found[2].id);
+        assert_eq!(found[2].part_id(2), format!("{}\n2", found[2].id));
+    }
+
+    #[test]
+    fn the_picture_shown_in_lists_gets_a_small_copy() {
+        let list = json!([media("a.mp4", 1), media("b.png", 1), media("c.png", 1)]);
+        let cover = |chosen: Value| {
+            media_of(&with_media(list.clone(), chosen))
+                .into_iter()
+                .find(|media| media.cover)
+                .map(|media| media.file)
+        };
+        assert_eq!(cover(json!("c.png")).as_deref(), Some("c.png"));
+        assert_eq!(cover(Value::Null).as_deref(), Some("b.png"));
+        assert_eq!(cover(json!("a.mp4")).as_deref(), Some("b.png"));
+    }
+
+    #[test]
+    fn a_download_goes_on_where_it_stopped() {
+        let a = Computer::new();
+        let whole: Vec<u8> = (0..PART_BYTES * 2 + 5).map(|at| (at % 251) as u8).collect();
+        let source = a.root.join("source");
+        std::fs::write(&source, &whole).unwrap();
+        let row = with_media(
+            json!([media("local/clip.mp4", whole.len() as u64)]),
+            Value::Null,
+        );
+        let clip = media_of(&row).remove(0);
+        let part = |at: u64| read_part(&source, at * PART_BYTES, PART_BYTES).unwrap();
+
+        // The other device has sent one part so far.
+        let first = |id: &str| Ok((id == clip.id).then(|| part(0)));
+        assert_eq!(
+            fetch_file(&a.root, &clip, first, || false).unwrap(),
+            Fetched::Missing
+        );
+        assert!(!clip.path(&a.root).exists(), "never shown half");
+
+        // Cut off in the middle of a part, as when Hari closes.
+        let held = a.root.join(INCOMING).join(incoming_name(&clip));
+        let mut file = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&held)
+            .unwrap();
+        file.write_all(b"half a part").unwrap();
+        drop(file);
+
+        let mut asked = Vec::new();
+        let rest = |id: &str| {
+            let at = (0..3).find(|at| clip.part_id(*at) == id).unwrap();
+            asked.push(at);
+            Ok(Some(part(at)))
+        };
+        assert_eq!(
+            fetch_file(&a.root, &clip, rest, || false).unwrap(),
+            Fetched::Whole
+        );
+        assert_eq!(asked, [1, 2]);
+        assert_eq!(std::fs::read(clip.path(&a.root)).unwrap(), whole);
+
+        std::fs::write(&held, b"left over").unwrap();
+        tidy_incoming(&a.root, &[]);
+        assert!(!held.exists());
     }
 }

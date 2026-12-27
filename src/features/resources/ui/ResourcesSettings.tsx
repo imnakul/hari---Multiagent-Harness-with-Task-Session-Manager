@@ -107,7 +107,7 @@ export function ResourcesSettings(): ReactNode {
       <Group
         id="resources-folder"
         title="Library folder"
-        description="One folder per item, with item.json, notes.md and its files. Readable anywhere; files over 25 MB stay on this computer."
+        description="One folder per item, with item.json, notes.md and its files. Readable anywhere; files over 25 MB stay out of the GitHub backup."
       >
         <Row
           label="Folder"

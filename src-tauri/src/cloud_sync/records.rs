@@ -1,10 +1,17 @@
 //! The record table a feature trades through the online copy: JSON by kind and
 //! id, the newer `updated_at` wins, deletions stay as empty marker rows, and
 //! `rev` (the table's own counter) is how far another device has read.
+use std::collections::HashSet;
+
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 
 const PAGE_ROWS: usize = 500;
+/// One reply to a phone holds at most this much, far below the link's limit.
+const PHONE_BYTES: usize = 3_000_000;
+/// One request from a phone holds at most this many records.
+const PHONE_ROWS: usize = 1_000;
 
 /// A record as devices trade it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -31,6 +38,21 @@ pub(crate) struct Adopted {
     pub(crate) changed: bool,
     /// Two edits were joined, so the result still has to go online.
     pub(crate) joined: bool,
+}
+
+type Key = (String, String);
+
+fn key(record: &SyncRecord) -> Key {
+    (record.kind.clone(), record.id.clone())
+}
+
+/// What became of the records a phone sent.
+#[derive(Debug, Default)]
+pub(crate) struct Merged {
+    /// Saved here; the phone has them already.
+    pub(crate) taken: HashSet<Key>,
+    /// Older than what is here; the phone needs this copy instead.
+    pub(crate) refused: Vec<SyncRecord>,
 }
 
 /// One feature's table.
@@ -158,6 +180,66 @@ impl Table {
         Ok(adopted)
     }
 
+    /// Takes in what a paired phone sent and keeps the newer of each pair. A
+    /// record that can't be read is passed over, so one bad row never stops a
+    /// phone from syncing the rest.
+    pub(crate) fn merge(
+        &self,
+        conn: &mut Connection,
+        incoming: &[SyncRecord],
+    ) -> Result<Merged, String> {
+        if incoming.len() > PHONE_ROWS {
+            return Err("Too many records at once".into());
+        }
+        let tx = conn.transaction().map_err(|e| e.to_string())?;
+        let mut merged = Merged::default();
+        for record in incoming {
+            let json = if record.deleted { "{}" } else { &record.json };
+            if !(self.accepts)(&record.kind, &record.id, json) {
+                continue;
+            }
+            let held = self
+                .held(&tx, &record.kind, &record.id)
+                .map_err(|e| e.to_string())?
+                .map(|(held, _)| held);
+            if let Some(held) = held.filter(|held| held.updated_at >= record.updated_at) {
+                if held.json != json || held.deleted != record.deleted {
+                    merged.refused.push(held);
+                }
+                continue;
+            }
+            self.store(&tx, record).map_err(|e| e.to_string())?;
+            merged.taken.insert(key(record));
+        }
+        tx.commit().map_err(|e| e.to_string())?;
+        Ok(merged)
+    }
+
+    /// The answer to a phone: the changes it lacks and how far it has now read.
+    pub(crate) fn reply(
+        &self,
+        conn: &Connection,
+        since: i64,
+        merged: Merged,
+    ) -> Result<Value, String> {
+        let page = self
+            .changes_since(conn, since, PHONE_BYTES)
+            .map_err(|e| e.to_string())?;
+        let mut records: Vec<SyncRecord> = page
+            .records
+            .into_iter()
+            .filter(|record| !merged.taken.contains(&key(record)))
+            .collect();
+        let listed: HashSet<Key> = records.iter().map(key).collect();
+        records.extend(
+            merged
+                .refused
+                .into_iter()
+                .filter(|record| !listed.contains(&key(record))),
+        );
+        Ok(json!({ "records": records, "rev": page.rev, "more": page.more }))
+    }
+
     pub(crate) fn latest_rev(&self, conn: &Connection) -> rusqlite::Result<i64> {
         conn.query_row(
             &format!("SELECT COALESCE(MAX(rev), 0) FROM {}", self.name),
@@ -206,6 +288,16 @@ impl Table {
         }
         Ok(page)
     }
+}
+
+/// What a phone's sync request holds: how far it has read, and its changes.
+pub(crate) fn from_phone(params: &Value) -> Result<(i64, Vec<SyncRecord>), String> {
+    let records = match &params["records"] {
+        Value::Null => Vec::new(),
+        records => serde_json::from_value(records.clone())
+            .map_err(|_| "These records are not valid".to_string())?,
+    };
+    Ok((params["since"].as_i64().unwrap_or(-1), records))
 }
 
 fn read(row: &rusqlite::Row<'_>) -> rusqlite::Result<SyncRecord> {

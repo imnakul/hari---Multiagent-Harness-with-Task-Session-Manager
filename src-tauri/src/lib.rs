@@ -94,6 +94,8 @@ mod remote_ssh;
 // Fork (L-529 to L-532): the Resources library (files, git sync, capture).
 mod resource_cloud;
 mod resource_library;
+mod resource_phone;
+mod resource_preview;
 mod resources;
 mod scheduled_prompts;
 mod screen_dim;
