@@ -256,6 +256,13 @@ export function saveVideo(id: string): void {
 
 const wantsVideoNow = (resource: Resource): boolean => videosOn() && wantsVideo(resource);
 
+/** Whether an item's page or video is still on its way, or not tried yet. */
+export function awaitsContent(resource: Resource): boolean {
+  const { id, content } = resource;
+  if (fetchQueue.statusOf(id) || videoQueue.statusOf(id)) return true;
+  return (needsPage(resource) && !content) || (wantsVideoNow(resource) && content?.video?.status !== "failed");
+}
+
 /** What the button fetches; videos only once saving them is on. */
 export function countMissing(resources: readonly Resource[]): number {
   return resources.filter((resource) => needsPage(resource) || wantsVideoNow(resource)).length;

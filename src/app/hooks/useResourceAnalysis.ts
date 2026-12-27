@@ -14,6 +14,11 @@ import {
   takeNextAnalysis,
 } from "../../features/resources/model/resourceAnalysis";
 import {
+  awaitsContent,
+  fetchQueue,
+} from "../../features/resources/model/resourceFetch";
+import { videoQueue } from "../../features/resources/model/resourceVideo";
+import {
   isAnalysable,
   type Resource,
 } from "../../features/resources/model/resourceModel";
@@ -38,6 +43,9 @@ const TICK_MS = 60_000;
 const POLL_MS = 2_000;
 /** Working time one item may take before it counts as failed. */
 export const ANALYSIS_TIMEOUT_MS = 6 * 60_000;
+
+/** How long a new save may wait for its page to start (offline, fetching off). */
+export const CONTENT_WAIT_MS = 2 * 60_000;
 
 /** Only the newest runner in a window works the queue (hot reload). */
 const OWNER = "__resourceAnalysisRunner";
@@ -104,6 +112,8 @@ export function useResourceAnalysis(host: ResourceAnalysisHost, enabled = true) 
     let stopRequested = false;
     let lastBusyAt = Date.now();
     let known: Set<string> | null = null;
+    /** New saves waiting for their page or transcript: id to when they came. */
+    const waiting = new Map<string, number>();
     const mine = () => !stopped && (window as OwnedWindow)[OWNER] === owner;
 
     const analyse = async (id: string): Promise<void> => {
@@ -252,6 +262,7 @@ export function useResourceAnalysis(host: ResourceAnalysisHost, enabled = true) 
 
     const tick = async () => {
       if (!mine()) return;
+      analyseReady();
       const now = Date.now();
       const run = currentAnalysisRun();
       if (
@@ -281,7 +292,23 @@ export function useResourceAnalysis(host: ResourceAnalysisHost, enabled = true) 
       const settings = loadResourceSettings().analysis;
       if (!settings.autoNew || !fresh.length) return;
       const picked = automaticCandidates(fresh, settings);
-      if (picked.length) enqueueAnalysis(picked);
+      for (const id of picked) waiting.set(id, Date.now());
+      analyseReady();
+    };
+
+    // A save is analysed once what its link says is there (L-582).
+    const analyseReady = () => {
+      if (!waiting.size || !mine()) return;
+      const ready: string[] = [];
+      for (const [id, since] of waiting) {
+        const resource = findResource(id);
+        const fetching = fetchQueue.statusOf(id) || videoQueue.statusOf(id);
+        const tooLong = !fetching && Date.now() - since > CONTENT_WAIT_MS;
+        if (resource && awaitsContent(resource) && !tooLong) continue;
+        waiting.delete(id);
+        if (resource) ready.push(id);
+      }
+      if (ready.length) enqueueAnalysis(ready);
     };
 
     const stopQueue = subscribeAnalysisQueue(() => void drain());
@@ -290,7 +317,11 @@ export function useResourceAnalysis(host: ResourceAnalysisHost, enabled = true) 
       const run = currentAnalysisRun();
       if (run) void hostRef.current.remove(run.sessionId).catch(() => undefined);
     });
-    const stopResources = subscribeResources(watchNew);
+    const stopResources = subscribeResources(() => {
+      watchNew();
+      analyseReady();
+    });
+    const stopFetches = [fetchQueue, videoQueue].map((queue) => queue.subscribe(analyseReady));
     watchNew();
     void drain();
     const timer = window.setInterval(() => void tick(), TICK_MS);
@@ -300,6 +331,7 @@ export function useResourceAnalysis(host: ResourceAnalysisHost, enabled = true) 
       stopQueue();
       stopStop();
       stopResources();
+      for (const stop of stopFetches) stop();
       if ((window as OwnedWindow)[OWNER] === owner)
         delete (window as OwnedWindow)[OWNER];
     };
