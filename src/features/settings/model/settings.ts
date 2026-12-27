@@ -777,6 +777,12 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     keywords: "resources chrome browser extension save to hari right click pair code load unpacked",
   },
   {
+    id: "resources-videos",
+    section: "resources",
+    label: "Save videos",
+    keywords: "resources video download youtube vimeo instagram tiktok yt-dlp ffmpeg quality transcript offline",
+  },
+  {
     id: "resources-analysis",
     section: "resources",
     label: "AI analysis",

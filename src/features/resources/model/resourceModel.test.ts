@@ -6,6 +6,9 @@ import {
   parseAnalysis,
   attachableImages,
   canFetch,
+  clock,
+  isVideoLink,
+  wantsVideo,
   contentExcerpt,
   needsFetch,
   sharedLink,
@@ -395,5 +398,68 @@ describe("a link's kept page (L-580)", () => {
     expect(sharedLink(`${url} and https://a.b`)).toBeNull();
     expect(sharedLink("no link")).toBeNull();
     expect(sharedLink(`${"long ".repeat(80)}${url}`)).toBeNull();
+  });
+});
+
+describe("a link's kept video (L-581)", () => {
+  const url = "https://www.youtube.com/watch?v=abc";
+  const media = [{ file: "local/Springs.mp4", bytes: 10, localOnly: true }];
+
+  it("knows links to one video from channels, lists and other pages", () => {
+    const links = [
+      url,
+      "https://youtu.be/abc",
+      "https://m.youtube.com/shorts/abc",
+      "https://vimeo.com/123",
+      "https://www.tiktok.com/@asha/video/12",
+      "https://vm.tiktok.com/ZM1/",
+      "https://www.instagram.com/reel/C1/",
+      "https://www.loom.com/share/1",
+      "https://a.b/clip.mp4",
+    ];
+    for (const link of links) {
+      expect([link, isVideoLink(resource({ url: link }))]).toEqual([link, true]);
+      expect([link, canFetch(resource({ url: link }))]).toEqual([link, false]);
+    }
+    for (const link of [
+      "https://www.youtube.com/@asha",
+      "https://www.youtube.com/playlist?list=1",
+      "https://vimeo.com/asha",
+      "https://www.instagram.com/asha/",
+      "https://x.com/asha/status/12",
+      "https://a.b/post",
+    ])
+      expect([link, isVideoLink(resource({ url: link }))]).toEqual([link, false]);
+    expect(isVideoLink(resource({ url: "https://www.youtube.com/@asha", type: "video" }))).toBe(false);
+    expect(isVideoLink(resource({ url: "https://a.b/talk", type: "video" }))).toBe(true);
+    expect(canFetch(resource({ url: "https://x.com/asha/status/12", type: "video" }))).toBe(true);
+  });
+
+  it("wants a video until it is kept, and not one the owner removed", () => {
+    const video = { status: "failed", at: 1, error: "x" } as const;
+    expect(wantsVideo(resource({ url }))).toBe(true);
+    expect(wantsVideo(resource({ url, media }))).toBe(false);
+    expect(wantsVideo(resource({ url, dir: null }))).toBe(false);
+    expect(wantsVideo(resource({ url, content: { status: "done", at: 1, text: "x", video } }))).toBe(true);
+    expect(wantsVideo(resource({ url, content: { status: "done", at: 1, kind: "video", video: { status: "done", at: 1 } } }))).toBe(false);
+    const post = { url: "https://x.com/asha/status/12", content: { status: "done", at: 1, kind: "post", text: "Hi" } } as const;
+    expect(wantsVideo(resource(post))).toBe(false);
+    expect(wantsVideo(resource({ ...post, content: { ...post.content, video: { status: "waiting", at: 1 } } }))).toBe(true);
+  });
+
+  it("is stored with the item, also without any words", () => {
+    const content = {
+      status: "done",
+      at: 5,
+      kind: "video",
+      video: { status: "done", at: 5, file: "local/Springs.mp4", seconds: 62 },
+    } as const;
+    expect(parseResourceItem(JSON.parse(JSON.stringify(toItem(resource({ url, media, content })))))?.content).toEqual(content);
+    const words = resource({ url, content: { ...content, text: "**0:03** Springs settle." } });
+    expect(resourceAttachmentText(words)).toContain("Video description and transcript:\n**0:03** Springs settle.");
+  });
+
+  it("writes times as a clock", () => {
+    expect([clock(5), clock(65.9), clock(3725)]).toEqual(["0:05", "1:05", "1:02:05"]);
   });
 });

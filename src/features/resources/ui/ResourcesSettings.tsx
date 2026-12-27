@@ -27,6 +27,7 @@ import {
 import { applyCaptureShortcut } from "./useResourceCapture";
 import { getResourceState, useResources } from "../model/resourceStore";
 import { ResourceAnalysisSettings } from "./ResourceAnalysisSettings";
+import { ResourceVideoSettings } from "./ResourceVideoSettings";
 import { BrowserExtensionSettings } from "./BrowserExtensionSettings";
 
 const BUTTON =
@@ -337,6 +338,8 @@ export function ResourcesSettings(): ReactNode {
       </Group>
 
       <BrowserExtensionSettings />
+
+      <ResourceVideoSettings />
 
       <ResourceAnalysisSettings />
     </div>

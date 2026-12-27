@@ -18,6 +18,8 @@ export type PageContent = {
   author?: string;
   published?: string;
   partial?: boolean;
+  /** Whether an X post has a video; from X's own data it is only known that it has media. */
+  video?: "yes" | "maybe";
   /** Addresses of the pictures in `text`, in order. */
   pictures: string[];
 };
@@ -139,6 +141,7 @@ function contentOf(kind: PageContent["kind"], reading: Reading, base: string): P
     ...(reading.author ? { author: reading.author } : {}),
     ...(reading.published ? { published: reading.published } : {}),
     ...(reading.partial || cut ? { partial: true } : {}),
+    ...(reading.video ? { video: reading.video } : {}),
   };
 }
 
@@ -177,10 +180,12 @@ export async function readPage(html: string, url: string, openedAt = url): Promi
   const page = new DOMParser().parseFromString(html, "text/html");
   const postId = xPostId(url);
   let partial = false;
+  let video = false;
   if (postId) {
     const post = keepPost(page, postId, xPostId(openedAt) !== postId);
     if (!post) return null;
     partial = post.querySelector('[data-testid="tweet-text-show-more-link"]') !== null;
+    video = post.querySelector("video, [data-testid='videoPlayer'], [data-testid='videoComponent']") !== null;
   }
   const { default: Defuddle } = await reader();
   const found = new Defuddle(page, {
@@ -202,6 +207,7 @@ export async function readPage(html: string, url: string, openedAt = url): Promi
       author: clean(found.author, 200),
       published: postId ? xPostDate(postId) : clean(found.published, 100),
       partial,
+      ...(video ? { video: "yes" as const } : {}),
     },
     url,
   );
@@ -228,10 +234,12 @@ export async function readXPost(json: string, url: string): Promise<PageContent 
   const body = page.querySelector("blockquote p");
   if (!body) return null;
   let partial = false;
+  let media = false;
   for (const link of body.querySelectorAll("a")) {
     const label = link.textContent ?? "";
     if (/^pic\.(?:x|twitter)\.com\//.test(label)) {
       partial = true;
+      media = true;
       link.remove();
     } else if (/^[@#$]/.test(label)) link.replaceWith(label);
   }
@@ -250,6 +258,7 @@ export async function readXPost(json: string, url: string): Promise<PageContent 
       author: [name, handle ? `(@${handle})` : ""].filter(Boolean).join(" ") || undefined,
       published: id ? xPostDate(id) : undefined,
       partial,
+      ...(media ? { video: "maybe" as const } : {}),
     },
     url,
   );

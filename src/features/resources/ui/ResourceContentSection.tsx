@@ -2,12 +2,13 @@ import { useMemo, useState, type ReactNode } from "react";
 import { CheckCircle, CircleDashed, Download, Loader } from "../../../shared/ui/icons";
 import { AgentMarkdown } from "../../sessions/ui/AgentMarkdown";
 import { dontFetch, fetchAgain, fetchQueue, stopFetching } from "../model/resourceFetch";
-import { canFetch, type Resource, type ResourceContent } from "../model/resourceModel";
+import { canFetch, contentName, isVideoLink, type Resource, type ResourceContent } from "../model/resourceModel";
 import { useResources } from "../model/resourceStore";
 import { SECTION_BUTTON } from "./ResourceAnalysisSection";
 import { useOnline } from "./ResourceFetchButton";
-import { useFetchMark } from "./ResourceFetchMark";
+import { ResourceVideoRow } from "./ResourceVideoRow";
 
+const SECTION = "flex flex-col gap-2 rounded-lg border border-content/10 bg-content/5 px-3 py-2.5";
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 /** Folded text shows its start; a whole book is only laid out when asked for. */
 const PREVIEW = 1_600;
@@ -53,14 +54,14 @@ function SavedText({ content, dir }: { content: ResourceContent; dir: string | n
           onClick={() => setOpen((value) => !value)}
           className="self-start rounded text-[12px] text-content/55 underline-offset-2 outline-none hover:text-content hover:underline focus-visible:ring-1 focus-visible:ring-accent"
         >
-          {open ? "Show less" : `Show the whole ${content.kind === "post" ? "post" : "article"}`}
+          {open ? "Show less" : content.kind === "video" ? "Show the whole transcript" : `Show the whole ${contentName(content)}`}
         </button>
       ) : null}
       {content.partial ? (
         <p className="text-[12px] text-content/50">
           {content.kind === "post"
             ? "X gives out only part of this post. Open it in Chrome and save it with Save to Hari for the whole post and its pictures."
-            : "This page is very long, so only its start is saved."}
+            : `This ${content.kind === "video" ? "transcript" : "page"} is very long, so only its start is saved.`}
         </p>
       ) : null}
     </>
@@ -69,20 +70,29 @@ function SavedText({ content, dir }: { content: ResourceContent; dir: string | n
 
 /**
  * What the saved link says (L-580): the post or article, who wrote it and
- * when, with Fetch, Try again and Fetch again. Reads the live item, so it
- * fills in while the detail is open.
+ * when, with Fetch, Try again and Fetch again; and its video (L-581). Reads
+ * the live item, so it fills in while the detail is open.
  */
 export function ResourceContentSection({ resource }: { resource: Resource }): ReactNode {
   const store = useResources(false);
   const live = store.own.find((item) => item.id === resource.id) ?? resource;
-  const state = useFetchMark(live);
-  const waiting = fetchQueue.use().total > 0;
+  const queue = fetchQueue.use();
   const online = useOnline();
   const { content } = live;
   const kept = content?.status === "done" ? content : null;
+  const about = [content?.author, publishedOn(content?.published)].filter(Boolean).join(" · ");
+  if (isVideoLink(live) || content?.kind === "video") {
+    return (
+      <section aria-label="Video" className={SECTION}>
+        <ResourceVideoRow resource={live} />
+        {about ? <p className="truncate text-[12px] text-content/55">{about}</p> : null}
+        {kept?.text ? <SavedText key={kept.at} content={kept} dir={live.dir} /> : null}
+      </section>
+    );
+  }
   if (!kept && !canFetch(live)) return null;
 
-  const about = [content?.author, publishedOn(content?.published)].filter(Boolean).join(" · ");
+  const state = fetchQueue.statusOf(live.id, queue) ?? content?.status;
   const status =
     state === "running"
       ? "Fetching the full text…"
@@ -98,10 +108,7 @@ export function ResourceContentSection({ resource }: { resource: Resource }): Re
   const working = state === "running" || state === "queued";
 
   return (
-    <section
-      aria-label="Full text"
-      className="flex flex-col gap-2 rounded-lg border border-content/10 bg-content/5 px-3 py-2.5"
-    >
+    <section aria-label="Full text" className={SECTION}>
       <div className="flex items-center gap-2">
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] text-content/55">
           {state === "running" ? (
@@ -132,7 +139,7 @@ export function ResourceContentSection({ resource }: { resource: Resource }): Re
             className={SECTION_BUTTON}
           >
             <Download aria-hidden className="size-3.5" strokeWidth={1.7} />
-            {kept ? "Fetch again" : state === "failed" ? "Try again" : waiting ? "Fetch next" : "Fetch"}
+            {kept ? "Fetch again" : state === "failed" ? "Try again" : "Fetch"}
           </button>
         ) : null}
       </div>
@@ -140,6 +147,7 @@ export function ResourceContentSection({ resource }: { resource: Resource }): Re
         <p className="text-[12px] text-amber-400/80 [text-wrap:pretty]">{content.error}</p>
       ) : null}
       {kept ? <SavedText key={kept.at} content={kept} dir={live.dir} /> : null}
+      {content?.video ? <ResourceVideoRow resource={live} /> : null}
     </section>
   );
 }

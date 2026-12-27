@@ -133,7 +133,9 @@ export function ResourceDetail({
     setTagText(resource.tags.join(", "));
   }, [resource]);
 
-  const cover = coverOf(draft);
+  // Fork (L-581): a kept video plays here, in place of its preview picture.
+  const videoSrc = mediaSrc(draft, draft.content?.video?.file);
+  const cover = videoSrc ? { src: videoSrc, kind: "video" as const } : coverOf(draft);
   const files = draft.media;
   // Fork (L-546): a tall picture or video sits on the left, the fields on the
   // right; a wide one stays on top. A tall picture fills the left side's width

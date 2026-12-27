@@ -11,14 +11,16 @@ import {
 } from "./pageContent";
 import {
   canFetch,
-  needsFetch,
+  isVideoLink,
+  needsPage,
   titleFromText,
   type Resource,
   type ResourceContent,
   type ResourceMedia,
+  wantsVideo,
 } from "./resourceModel";
 import { showResourceNotice } from "./resourceNotice";
-import { createItemQueue, queuePosition, type ItemOutcome, type ItemQueueState } from "./resourceQueue";
+import { createItemQueue, queuePosition, type ItemOutcome, type ItemQueue, type ItemQueueState } from "./resourceQueue";
 import {
   downloadResourceImage,
   findResource,
@@ -27,12 +29,14 @@ import {
   removeResourceFile,
   updateResource,
 } from "./resourceStore";
+import { fetchVideo, followVideoProgress, stopVideo, videoQueue, videosOn } from "./resourceVideo";
 
 /**
  * Keeps what saved links say (fork, L-580): right after a save, from a page the
  * Chrome extension had open, or for everything that is missing at the press of
- * a button. One item at a time, in the background, like AI analysis; the
- * result is `ResourceItem.content`.
+ * a button. In the background, like AI analysis; the result is
+ * `ResourceItem.content`. Two queues work side by side, one item each: pages
+ * here, and videos (L-581) in `resourceVideo`.
  */
 
 /** A page the extension had open; it can show what the site hides from Hari. */
@@ -56,8 +60,8 @@ export const fetchQueue = createItemQueue();
 const openPages = new Map<string, OpenPage>();
 /** Taken off the queue by Stop: not started again by itself. */
 const stopped = new Set<string>();
-/** Whether the batch was asked for with the button, which gets a message at the end. */
-let asked = false;
+/** Batches asked for with the button, which get a message at the end. */
+const asked = new Set<ItemQueue>();
 
 function online(): boolean {
   return typeof navigator === "undefined" || navigator.onLine !== false;
@@ -150,6 +154,7 @@ function withPage(current: Resource, page: PageContent, pictures: ReadonlyMap<st
   const cover = current.cover && !old.has(current.cover) ? current.cover : added[0]?.file;
   const files = added.length ? added.map(({ file }) => file) : current.content?.files;
   const { cover: _cover, ...rest } = current;
+  const video = current.content?.video ?? (page.video === "yes" ? { status: "waiting" as const, at } : undefined);
   const names = new Map([...pictures].map(([url, { file }]) => [url, file]));
   return {
     ...rest,
@@ -167,6 +172,7 @@ function withPage(current: Resource, page: PageContent, pictures: ReadonlyMap<st
       ...(page.published ? { published: page.published } : {}),
       ...(files?.length ? { files } : {}),
       ...(page.partial ? { partial: true } : {}),
+      ...(video ? { video } : {}),
     },
   };
 }
@@ -177,7 +183,15 @@ function withFailure(current: Resource, failure: Pick<ResourceContent, "error" |
   const kept = current.content?.status === "done" ? current.content : null;
   return {
     ...current,
-    content: kept ? { ...kept, error } : { status: "failed", at, error, ...(retry ? { retry } : {}) },
+    content: kept
+      ? { ...kept, error }
+      : {
+          status: "failed",
+          at,
+          error,
+          ...(retry ? { retry } : {}),
+          ...(current.content?.video ? { video: current.content.video } : {}),
+        },
   };
 }
 
@@ -203,6 +217,8 @@ export async function fetchItem(
     const inUse = new Set(saved?.media.map(({ file }) => file));
     for (const file of before)
       if (saved && !inUse.has(file)) await removeResourceFile(id, file).catch(() => undefined);
+    if (saved && videosOn() && (wantsVideo(saved) || (page.video && !saved.content?.video)))
+      videoQueue.enqueue([id]);
     return "done";
   } catch (reason) {
     if (isStopped()) return "stopped";
@@ -215,38 +231,62 @@ export async function fetchItem(
 
 /** Fetches a link that was just saved, ahead of anything else waiting. */
 export function fetchSaved(resource: Resource, open?: OpenPage): void {
+  if (isVideoLink(resource)) {
+    if (videosOn() && wantsVideo(resource)) saveVideo(resource.id);
+    return;
+  }
   if (!canFetch(resource)) return;
   // A page the owner had open is worth more than what was kept without it.
   if (open) openPages.set(resource.id, open);
-  else if (!needsFetch(resource)) return;
-  stopped.delete(resource.id);
-  fetchQueue.enqueue([resource.id], true);
+  else if (!needsPage(resource)) return;
+  fetchAgain(resource.id);
 }
 
-/** Fetches one item again, or for the first time. */
+/** Fetches one item's page again, or for the first time. */
 export function fetchAgain(id: string): void {
   stopped.delete(id);
   fetchQueue.enqueue([id], true);
 }
 
-/** Fetches every link whose page isn't kept yet, failed ones too. */
-export function fetchMissing(resources: readonly Resource[]): void {
-  const ids = resources.filter(needsFetch).map(({ id }) => id);
-  for (const id of ids) stopped.delete(id);
-  if (fetchQueue.enqueue(ids)) asked = true;
+/** Saves one item's video again, or for the first time. */
+export function saveVideo(id: string): void {
+  stopped.delete(id);
+  videoQueue.enqueue([id], true);
 }
 
-/** Takes one waiting item off the queue. */
+const wantsVideoNow = (resource: Resource): boolean => videosOn() && wantsVideo(resource);
+
+/** What the button fetches; videos only once saving them is on. */
+export function countMissing(resources: readonly Resource[]): number {
+  return resources.filter((resource) => needsPage(resource) || wantsVideoNow(resource)).length;
+}
+
+/** Fetches every page and video that isn't kept yet, failed ones too. */
+export function fetchMissing(resources: readonly Resource[]): void {
+  for (const [queue, wanted] of [
+    [fetchQueue, needsPage],
+    [videoQueue, wantsVideoNow],
+  ] as const) {
+    const ids = resources.filter(wanted).map(({ id }) => id);
+    for (const id of ids) stopped.delete(id);
+    if (queue.enqueue(ids)) asked.add(queue);
+  }
+}
+
+/** Takes one waiting item off the queues. */
 export function dontFetch(id: string): void {
   stopped.add(id);
   fetchQueue.drop(id);
+  videoQueue.drop(id);
 }
 
 export function stopFetching(): void {
-  const { queue, currentId } = fetchQueue.get();
-  for (const id of [...queue, ...(currentId ? [currentId] : [])]) stopped.add(id);
-  asked = false;
-  fetchQueue.stop();
+  asked.clear();
+  for (const queue of [fetchQueue, videoQueue]) {
+    const { queue: waiting, currentId } = queue.get();
+    for (const id of [...waiting, ...(currentId ? [currentId] : [])]) stopped.add(id);
+    queue.stop();
+  }
 }
 
 /** "Fetching 3 of 29"; one alone needs no count. */
@@ -256,29 +296,120 @@ export function fetchProgressLabel(state: ItemQueueState, isOnline = true): stri
   return isOnline ? `Fetching${count}` : "Waiting for the internet";
 }
 
-/** What starts by itself: recent links nobody fetched, and failures that may have passed. */
-export function dueByItself(resources: readonly Resource[], now: number): string[] {
+/** The same with videos beside it: "Fetching 3 of 29 · video 1 of 4, 42%". */
+export function fetchBothLabel(
+  pages: ItemQueueState,
+  videos: ItemQueueState,
+  percent: number | undefined,
+  isOnline: boolean,
+): string {
+  if (!videos.total || !isOnline) return fetchProgressLabel(pages.total ? pages : videos, isOnline);
+  const video = [videos.total > 1 ? queuePosition(videos) : "", percent ? `${percent}%` : ""].filter(Boolean).join(", ");
+  if (pages.total) return `${fetchProgressLabel(pages)} · video ${video}`.trimEnd();
+  return `Saving video ${video}`.trimEnd() + (video ? "" : "…");
+}
+
+/** Recent items that start by themselves: nobody fetched them, or the failure may have passed. */
+function due(
+  resources: readonly Resource[],
+  now: number,
+  wanted: (resource: Resource) => boolean,
+  last: (resource: Resource) => Pick<ResourceContent, "at" | "retry"> | undefined,
+): string[] {
   return resources
     .filter((resource) => {
-      if (!needsFetch(resource) || stopped.has(resource.id)) return false;
-      if (now - resource.createdAt > AUTOMATIC_FOR_MS) return false;
-      const { content } = resource;
-      if (!content) return now - resource.createdAt > GRACE_MS;
-      return content.retry === true && now - content.at > RETRY_MS;
+      if (stopped.has(resource.id) || now - resource.createdAt > AUTOMATIC_FOR_MS || !wanted(resource)) return false;
+      const tried = last(resource);
+      if (!tried) return now - resource.createdAt > GRACE_MS;
+      return tried.retry === true && now - tried.at > RETRY_MS;
     })
     .map(({ id }) => id);
 }
 
-function sayResult(finished: number, failed: number): void {
-  const pages = `${finished} ${finished === 1 ? "page" : "pages"}`;
+/** Pages that start by themselves. */
+export function dueByItself(resources: readonly Resource[], now: number): string[] {
+  return due(resources, now, needsPage, ({ content }) => content);
+}
+
+/** Videos that start by themselves. */
+export function videosDueByItself(resources: readonly Resource[], now: number): string[] {
+  return due(resources, now, wantsVideoNow, ({ content }) =>
+    content?.video?.status === "waiting" ? undefined : content?.video,
+  );
+}
+
+function sayResult(verb: string, noun: string, finished: number, failed: number): void {
+  const count = `${finished} ${noun}${finished === 1 ? "" : "s"}`;
   showResourceNotice(
     failed
       ? {
           ok: false,
-          message: `Fetched ${finished - failed} of ${pages}. Filter by “Not fetched yet” to see why the others couldn’t be.`,
+          message: `${verb} ${finished - failed} of ${count}. Filter by “Not fetched yet” to see why the others couldn’t be.`,
         }
-      : { ok: true, message: `Fetched ${pages}.` },
+      : { ok: true, message: `${verb} ${count}.` },
   );
+}
+
+type Lane = {
+  queue: ItemQueue;
+  work: (id: string, isStopped: () => boolean) => Promise<ItemOutcome | "offline">;
+  due: (resources: readonly Resource[], now: number) => string[];
+  verb: string;
+  noun: string;
+  /** Ends the work outside this window, too. */
+  onStop?: () => void;
+};
+
+const LANES: readonly Lane[] = [
+  { queue: fetchQueue, work: fetchItem, due: dueByItself, verb: "Fetched", noun: "page" },
+  { queue: videoQueue, work: fetchVideo, due: videosDueByItself, verb: "Saved", noun: "video", onStop: stopVideo },
+];
+
+/** Works one queue, an item at a time; returns what ends it. */
+function runLane({ queue, work, verb, noun, onStop }: Lane): () => void {
+  let draining = false;
+  let stopRequested = false;
+
+  const drain = async (): Promise<void> => {
+    if (draining) return;
+    draining = true;
+    try {
+      while (running && online()) {
+        const id = queue.takeNext();
+        if (!id) return;
+        stopRequested = false;
+        const outcome = await work(id, () => stopRequested).catch((error: unknown) => {
+          console.warn("Could not keep a saved link", error);
+          return "failed" as const;
+        });
+        // It goes on when the connection is back.
+        if (outcome === "offline") {
+          queue.putBack();
+          return;
+        }
+        const state = queue.get();
+        if (!state.queue.length && outcome !== "stopped" && asked.delete(queue))
+          sayResult(verb, noun, state.finished + 1, state.failed + (outcome === "failed" ? 1 : 0));
+        queue.finish(id, outcome);
+      }
+    } finally {
+      draining = false;
+    }
+  };
+
+  const wake = (): void => void drain();
+  const stopQueue = queue.subscribe(wake);
+  const stopStop = queue.onStop(() => {
+    stopRequested = true;
+    onStop?.();
+  });
+  window.addEventListener("online", wake);
+  wake();
+  return () => {
+    window.removeEventListener("online", wake);
+    stopQueue();
+    stopStop();
+  };
 }
 
 let running = false;
@@ -291,59 +422,24 @@ let running = false;
 export function startResourceFetch(automatic: boolean): () => void {
   if (running || typeof window === "undefined") return () => {};
   running = true;
-  let draining = false;
-  let stopRequested = false;
-
-  const drain = async (): Promise<void> => {
-    if (draining) return;
-    draining = true;
-    try {
-      while (running && online()) {
-        const id = fetchQueue.takeNext();
-        if (!id) return;
-        stopRequested = false;
-        const outcome = await fetchItem(id, () => stopRequested).catch((error: unknown) => {
-          console.warn("Could not keep a saved page", error);
-          return "failed" as const;
-        });
-        // It goes on when the connection is back.
-        if (outcome === "offline") {
-          fetchQueue.putBack();
-          return;
-        }
-        const { finished, failed, queue } = fetchQueue.get();
-        if (!queue.length && asked && outcome !== "stopped") {
-          asked = false;
-          sayResult(finished + 1, failed + (outcome === "failed" ? 1 : 0));
-        }
-        fetchQueue.finish(id, outcome);
-      }
-    } finally {
-      draining = false;
-    }
-  };
+  const lanes = LANES.map(runLane);
+  const stopProgress = followVideoProgress();
 
   const tick = async (): Promise<void> => {
-    if (!automatic || !online() || fetchQueue.get().total) return;
-    const due = (): string[] => dueByItself(getResourceState().own, Date.now());
+    const idle = LANES.filter(({ queue }) => !queue.get().total);
+    if (!automatic || !online() || !idle.length) return;
     if (getResourceState().status !== "ready") await loadResources();
-    if (!due().length) return;
+    const dueIn = (lane: Lane): string[] => lane.due(getResourceState().own, Date.now());
+    if (!idle.some((lane) => dueIn(lane).length)) return;
     // Another window may have fetched them since this one read the folder.
     await loadResources(true);
-    fetchQueue.enqueue(due());
+    for (const lane of idle) lane.queue.enqueue(dueIn(lane));
   };
-
-  const wake = (): void => void drain();
-  const stopQueue = fetchQueue.subscribe(wake);
-  const stopStop = fetchQueue.onStop(() => (stopRequested = true));
-  window.addEventListener("online", wake);
   const timer = window.setInterval(() => void tick(), TICK_MS);
-  wake();
   return () => {
     running = false;
     window.clearInterval(timer);
-    window.removeEventListener("online", wake);
-    stopQueue();
-    stopStop();
+    for (const stop of lanes) stop();
+    stopProgress();
   };
 }

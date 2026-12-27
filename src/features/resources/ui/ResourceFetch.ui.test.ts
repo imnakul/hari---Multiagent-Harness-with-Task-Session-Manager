@@ -10,6 +10,8 @@ vi.mock("../../sessions/ui/AgentMarkdown", () => ({
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => undefined) }));
 
 import { fetchQueue, stopFetching } from "../model/resourceFetch";
+import { updateVideoSettings } from "../model/resourceSettings";
+import { videoQueue } from "../model/resourceVideo";
 import { ResourceContentSection } from "./ResourceContentSection";
 import { FetchButton } from "./ResourceFetchButton";
 import { ResourceFetchMark } from "./ResourceFetchMark";
@@ -52,6 +54,8 @@ afterEach(() => {
     root.unmount();
     stopFetching();
     fetchQueue.reset();
+    videoQueue.reset();
+    updateVideoSettings({ save: false });
   });
   host.remove();
 });
@@ -63,7 +67,7 @@ describe("fetching from the Resources page (L-580)", () => {
   it("counts what is missing, then shows progress and Stop", () => {
     const items = [link("item-1"), link("item-2", { content: failed }), link("item-3", { content: done })];
     show(createElement(FetchButton, { resources: items }));
-    act(() => button("Fetch 2 links whose pages aren’t saved yet").click());
+    act(() => button("Fetch 2 links that aren’t saved in full yet").click());
     expect(host.textContent).toContain("Fetching 1 of 2");
     act(() => button("Stop fetching").click());
     expect(fetchQueue.get().total).toBe(0);
@@ -81,7 +85,7 @@ describe("fetching from the Resources page (L-580)", () => {
     };
     expect(mark(link("item-1"))).toBe("");
     expect(mark(link("item-1", { content: done }))).toBe("Full text saved");
-    expect(mark(link("item-1", { content: failed }))).toBe("Its page couldn’t be fetched");
+    expect(mark(link("item-1", { content: failed }))).toBe("Couldn’t be fetched");
     act(() => void fetchQueue.enqueue(["item-1"]));
     expect(mark(link("item-1", { content: failed }))).toBe("Waiting to be fetched");
   });
@@ -104,5 +108,59 @@ describe("fetching from the Resources page (L-580)", () => {
     expect(host.textContent).not.toContain("The end");
     act(() => button("Show the whole article").click());
     expect(host.textContent).toContain("The end");
+  });
+
+  describe("videos (L-581)", () => {
+    const url = "https://youtu.be/abc";
+    const media = [{ file: "Springs.mp4", bytes: 9, localOnly: false }];
+    const saved = {
+      status: "done",
+      at: 1,
+      kind: "video",
+      text: "**0:03** Springs settle.",
+      author: "Asha",
+      video: { status: "done", at: 1, file: "Springs.mp4", seconds: 62 },
+    } as const;
+
+    it("counts videos only once saving them is on", () => {
+      const items = [link("item-1"), link("item-2", { url })];
+      show(createElement(FetchButton, { resources: items }));
+      expect(host.textContent).toBe("Fetch1");
+      act(() => updateVideoSettings({ save: true }));
+      expect(host.textContent).toBe("Fetch2");
+      act(() => button("Fetch 2 links that aren’t saved in full yet").click());
+      expect(host.textContent).toContain("Fetching… · video");
+      act(() => button("Stop fetching").click());
+      expect([fetchQueue.get().total, videoQueue.get().total]).toEqual([0, 0]);
+    });
+
+    it("offers to turn saving videos on, then to save this one", () => {
+      show(createElement(ResourceContentSection, { resource: link("item-2", { url }) }));
+      expect(button("Turn on saving videos").disabled).toBe(false);
+      expect(host.textContent).toContain("three free programs");
+      act(() => updateVideoSettings({ save: true }));
+      expect(host.textContent).not.toContain("three free programs");
+      act(() => button("Save video").click());
+      expect(videoQueue.get().queue).toEqual(["item-2"]);
+      expect(host.textContent).toContain("Video waiting to be saved");
+    });
+
+    it("shows a kept video's length and transcript, and one that was removed", () => {
+      show(createElement(ResourceContentSection, { resource: link("item-2", { url, media, content: saved }) }));
+      expect(host.textContent).toContain("Video saved · 1:02");
+      expect(host.textContent).toContain("Springs settle.");
+      show(createElement(ResourceContentSection, { resource: link("item-2", { url, content: saved }) }));
+      expect(host.textContent).toContain("Video removed");
+    });
+
+    it("says why a post's video failed, beside its text", () => {
+      const content = { ...done, kind: "post", video: { status: "failed", at: 1, error: "It is private." } } as const;
+      const resource = link("item-3", { url: "https://x.com/asha/status/12", content });
+      show(createElement(ResourceContentSection, { resource }));
+      expect(host.textContent).toContain("Full text · Asha");
+      expect(host.textContent).toContain("It is private.");
+      show(createElement(ResourceFetchMark, { resource }));
+      expect(host.textContent).toBe("Couldn’t be fetched");
+    });
   });
 });

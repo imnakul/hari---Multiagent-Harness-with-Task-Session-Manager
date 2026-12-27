@@ -197,7 +197,8 @@ const removedFiles = new Set<string>();
 /** `incoming`, with the files a page brought that an older copy doesn't know. */
 function withFetchedFiles(incoming: Resource, stored: Resource): ResourceMedia[] {
   const known = new Set(incoming.media.map((media) => media.file));
-  const fetched = new Set(stored.content?.files);
+  const { files = [], video } = stored.content ?? {};
+  const fetched = new Set([...files, ...(video?.file ? [video.file] : [])]);
   return [
     ...incoming.media,
     ...stored.media.filter(
@@ -317,6 +318,29 @@ export async function downloadResourceImage(
     url,
     name,
   });
+}
+
+/** What came with a video, from the app's `resources_video_save` (L-581). */
+export type SavedVideo = {
+  details: {
+    title: string | null;
+    author: string | null;
+    published: string | null;
+    seconds: number | null;
+    description: string | null;
+    thumbnail: string | null;
+  };
+  /** `data` is WebVTT. */
+  subtitles: { language: string; automatic: boolean; data: string } | null;
+  video: ResourceMedia | null;
+  /** Why there is no video, when the rest could be had. */
+  error: string | null;
+};
+
+/** Saves a link's video into an item's folder, at most `height` lines high. */
+export async function saveResourceVideo(id: string, url: string, height: number): Promise<SavedVideo> {
+  const root = await rootOrLoad();
+  return invoke<SavedVideo>("resources_video_save", { root, id, url, height });
 }
 
 export async function removeResourceFile(

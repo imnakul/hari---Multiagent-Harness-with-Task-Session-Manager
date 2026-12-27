@@ -37,6 +37,15 @@ export const DEFAULT_ANALYSIS_SETTINGS: AnalysisSettings = {
   autoNew: false,
 };
 
+/** The most lines a saved video has. */
+export const VIDEO_QUALITIES = [480, 720, 1080] as const;
+export type VideoQuality = (typeof VIDEO_QUALITIES)[number];
+
+/** Keeping the videos of saved links (L-581); off until its programs are here. */
+export type VideoSettings = { save: boolean; quality: VideoQuality };
+
+export const DEFAULT_VIDEO_SETTINGS: VideoSettings = { save: false, quality: 720 };
+
 export type ResourceSettings = {
   /** Empty: `~/.monocode/resources`. */
   root: string;
@@ -52,6 +61,7 @@ export type ResourceSettings = {
   captureShortcut: string;
   layout: ResourceLayout;
   analysis: AnalysisSettings;
+  videos: VideoSettings;
 };
 
 export const DEFAULT_PUSH_TIMES = ["11:00", "16:00", "21:00"] as const;
@@ -111,6 +121,7 @@ export const DEFAULT_RESOURCE_SETTINGS: ResourceSettings = {
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
   layout: "masonry",
   analysis: DEFAULT_ANALYSIS_SETTINGS,
+  videos: DEFAULT_VIDEO_SETTINGS,
 };
 
 const SETTINGS_KEY = "monocode.resources.settings";
@@ -163,6 +174,15 @@ export function parseAnalysisSettings(raw: unknown): AnalysisSettings {
   };
 }
 
+function parseVideoSettings(raw: unknown): VideoSettings {
+  if (typeof raw !== "object" || raw === null) return DEFAULT_VIDEO_SETTINGS;
+  const record = raw as Record<string, unknown>;
+  return {
+    save: record.save === true,
+    quality: VIDEO_QUALITIES.find((quality) => quality === record.quality) ?? DEFAULT_VIDEO_SETTINGS.quality,
+  };
+}
+
 export function parseResourceSettings(raw: unknown): ResourceSettings {
   if (typeof raw !== "object" || raw === null) return DEFAULT_RESOURCE_SETTINGS;
   const record = raw as Record<string, unknown>;
@@ -183,6 +203,7 @@ export function parseResourceSettings(raw: unknown): ResourceSettings {
         ? record.layout
         : "masonry",
     analysis: parseAnalysisSettings(record.analysis),
+    videos: parseVideoSettings(record.videos),
   };
 }
 
@@ -260,6 +281,11 @@ export function updateAnalysisSettings(patch: Partial<AnalysisSettings>): void {
     ...current,
     analysis: { ...current.analysis, ...patch },
   });
+}
+
+export function updateVideoSettings(patch: Partial<VideoSettings>): void {
+  const current = loadResourceSettings();
+  saveResourceSettings({ ...current, videos: { ...current.videos, ...patch } });
 }
 
 export function subscribeResourceSettings(listener: () => void): () => void {

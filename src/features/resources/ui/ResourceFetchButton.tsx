@@ -1,12 +1,15 @@
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { Download } from "../../../shared/ui/icons";
 import {
+  countMissing,
+  fetchBothLabel,
   fetchMissing,
-  fetchProgressLabel,
   fetchQueue,
   stopFetching,
 } from "../model/resourceFetch";
-import { needsFetch, type Resource } from "../model/resourceModel";
+import type { Resource } from "../model/resourceModel";
+import { useResourceSettings } from "../model/resourceSettings";
+import { useVideoProgress, videoQueue } from "../model/resourceVideo";
 import { QueueProgress } from "./QueueProgress";
 import { TOOL } from "./ResourceAnalyseControls";
 
@@ -26,24 +29,29 @@ export function useOnline(): boolean {
 
 /**
  * The toolbar's Fetch control (L-580): "Fetch 12" gets the page of every link
- * that has none yet, old, offline and failed ones too; while it runs it shows
- * "Fetching 3 of 12" with Stop. Hidden when nothing is missing.
+ * that has none yet, old, offline and failed ones too, and videos once saving
+ * them is on (L-581); while it runs it shows "Fetching 3 of 12" with Stop.
+ * Hidden when nothing is missing.
  */
 export function FetchButton({ resources }: { resources: readonly Resource[] }): ReactNode {
-  const queue = fetchQueue.use();
+  const pages = fetchQueue.use();
+  const videos = videoQueue.use();
+  const percent = useVideoProgress()?.percent;
   const online = useOnline();
-  const missing = useMemo(() => resources.filter(needsFetch).length, [resources]);
-  if (queue.total) {
+  const { save } = useResourceSettings().videos;
+  // `save` decides whether videos count.
+  const missing = useMemo(() => countMissing(resources), [resources, save]);
+  if (pages.total || videos.total) {
     return (
       <QueueProgress
-        label={fetchProgressLabel(queue, online)}
+        label={fetchBothLabel(pages, videos, percent, online)}
         stopLabel="Stop fetching"
         onStop={stopFetching}
       />
     );
   }
   if (!missing) return null;
-  const what = missing === 1 ? "1 link whose page isn’t saved yet" : `${missing} links whose pages aren’t saved yet`;
+  const what = missing === 1 ? "1 link that isn’t saved in full yet" : `${missing} links that aren’t saved in full yet`;
   return (
     <button
       type="button"

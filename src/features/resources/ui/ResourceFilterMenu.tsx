@@ -181,7 +181,7 @@ export function ResourceFilterMenu({
               Not fetched yet
             </span>
             <Toggle
-              label="Only links whose page isn’t fetched yet"
+              label="Only links whose page or video isn’t saved yet"
               on={filters.notFetched === true}
               onChange={(notFetched) => onChange({ ...filters, notFetched })}
             />
