@@ -9,7 +9,7 @@
  */
 
 import type * as http from "../http.js";
-import type * as learn from "../learn.js";
+import type * as sync from "../sync.js";
 
 import type {
   ApiFromModules,
@@ -19,7 +19,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   http: typeof http;
-  learn: typeof learn;
+  sync: typeof sync;
 }>;
 
 /**

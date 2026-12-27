@@ -14,7 +14,7 @@ const key = (name: string) => createHash("sha256").update(name).digest("hex");
 type Reply = { status: number; body: any };
 
 async function post(path: string, body: unknown, bearer: string | null = token): Promise<Reply> {
-  const response = await fetch(`${url}/learn/${path}`, {
+  const response = await fetch(`${url}/${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) },
     body: JSON.stringify(body),
@@ -23,14 +23,14 @@ async function post(path: string, body: unknown, bearer: string | null = token):
   return { status: response.status, body: await response.json() };
 }
 
-assert.equal((await post("open", { create: false })).status, 404, "There is an online copy already");
-const { status, body: opened } = await post("open", { create: true });
+assert.equal((await post("learn/open", { create: false })).status, 404, "There is an online copy already");
+const { status, body: opened } = await post("learn/open", { create: true });
 assert.equal(status, 200);
 const copy: string = opened.copy;
 
 try {
-  assert.equal((await post("open", { create: true })).body.copy, copy, "Opening twice gives the same copy");
-  const sync = (since: number, records: unknown[] = []) => post("sync", { copy, since, records });
+  assert.equal((await post("learn/open", { create: true })).body.copy, copy, "Opening twice gives the same copy");
+  const sync = (since: number, records: unknown[] = []) => post("learn/sync", { copy, since, records });
   const row = (name: string, data: string, updatedAt: number) => ({ key: key(name), data, updatedAt });
 
   // The computer sends two; it doesn't get them back.
@@ -62,18 +62,39 @@ try {
   assert.equal(seen.size, 10);
   assert(pages > 1);
 
+  // Another feature's records and Learn's don't meet, though they share a counter.
+  const notes = (from: number, records: unknown[] = []) => post("sync", { copy, space: "check", since: from, records });
+  assert.deepEqual((await notes(0, [row("note", "n1", 40)])).body.records, []);
+  assert.deepEqual((await notes(0)).body.records, [row("note", "n1", 40)]);
+  assert.deepEqual((await sync(since)).body.records, []);
+  assert.equal((await post("sync", { copy, since: 0, records: [] })).status, 400);
+
+  // A file comes back as it went, until it is dropped.
+  const sent = randomBytes(50_000);
+  const file = (path: string, body: BodyInit, bearer = token): Promise<Response> =>
+    fetch(`${url}/file/${path}`, { method: "POST", headers: { authorization: `Bearer ${bearer}` }, body });
+  const ask = JSON.stringify({ key: key("file") });
+  assert.equal((await file("get", ask)).status, 404);
+  for (let time = 0; time < 2; time += 1) assert.equal((await file(`put?key=${key("file")}`, sent)).status, 200);
+  assert.deepEqual(Buffer.from(await (await file("get", ask)).arrayBuffer()), sent);
+  assert.equal((await file(`put?key=${key("other")}`, sent, randomBytes(32).toString("hex"))).status, 403);
+  assert.equal((await post("file/drop", { keys: [key("file")] })).status, 200);
+  assert.equal((await file("get", ask)).status, 404);
+  // Left for the erase below to take.
+  assert.equal((await file(`put?key=${key("last")}`, sent)).status, 200);
+
   // Nobody else gets in, and bad requests change nothing.
   const other = randomBytes(32).toString("hex");
-  for (const path of ["open", "sync", "erase"]) {
-    assert.equal((await post(path, { create: true, copy, since: 0, records: [] }, other)).status, 403);
+  for (const path of ["learn/open", "learn/sync", "learn/erase", "sync", "file/get", "file/drop"]) {
+    assert.equal((await post(path, { create: true, copy, space: "check", since: 0, records: [], key: key("last"), keys: [] }, other)).status, 403);
     assert.equal((await post(path, {}, null)).status, 401);
   }
-  assert.equal((await post("sync", { copy, since: 0, records: [{ key: "x", data: "x", updatedAt: 1 }] })).status, 400);
-  assert.equal((await post("sync", { copy: "gone", since: 0, records: [] })).status, 404);
+  assert.equal((await post("learn/sync", { copy, since: 0, records: [{ key: "x", data: "x", updatedAt: 1 }] })).status, 400);
+  assert.equal((await post("learn/sync", { copy: "gone", since: 0, records: [] })).status, 404);
   console.log(`Works: ${pages} pages, ${seen.size} records.`);
 } finally {
-  assert.deepEqual((await post("erase", {})).body, { done: true });
+  assert.deepEqual((await post("learn/erase", {})).body, { done: true });
 }
-assert.equal((await post("sync", { copy, since: 0, records: [] })).status, 404);
-assert.equal((await post("open", { create: false })).status, 404);
+assert.equal((await post("learn/sync", { copy, since: 0, records: [] })).status, 404);
+assert.equal((await post("learn/open", { create: false })).status, 404);
 console.log("Erased: the project is empty again.");
