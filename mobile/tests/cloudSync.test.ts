@@ -10,6 +10,7 @@ import {
   disconnectCloudSync,
   getCloudSync,
   loadCloudSync,
+  readCloudFile,
   readCloudLink,
   resetCloudSync,
   spaceState,
@@ -20,13 +21,14 @@ import { closeLearnDb } from "@/features/learn/learnDb";
 import { getLearnState, removeLearn, resetLearnStore, saveLearn } from "@/features/learn/learnStore";
 import { STARTER_QUESTIONS } from "@/features/learn/shared/bank";
 import type { LearnAttempt } from "@/features/learn/shared/types";
+import { resetResources } from "@/features/resources/resourceStore";
 
 // Fork (Hari, L-565): the phone's side of Learn's online copy. The database is a
 // real SQLite one in memory; Convex is a stand-in that follows cloud/sync.
 const phone = vi.hoisted(() => ({
   kv: new Map<string, string>(),
   secure: new Map<string, string>(),
-  db: null as unknown,
+  dbs: new Map<string, unknown>(),
 }));
 
 vi.mock("expo-secure-store", () => ({
@@ -43,8 +45,9 @@ vi.mock("expo-sqlite/kv-store", () => ({
   },
 }));
 vi.mock("expo-sqlite", () => ({
-  openDatabaseSync: () => {
-    const db = phone.db as DatabaseSync;
+  openDatabaseSync: (name: string) => {
+    const db = (phone.dbs.get(name) ?? new DatabaseSync(":memory:")) as DatabaseSync;
+    phone.dbs.set(name, db);
     return {
       execSync: (sql: string) => db.exec(sql),
       runSync: (sql: string, values: SQLInputValue[]) => db.prepare(sql).run(...values),
@@ -66,12 +69,18 @@ vi.mock("expo-sqlite", () => ({
 
 const shared = JSON.parse(
   readFileSync(new URL("../../src-tauri/testdata/cloud_sync.json", import.meta.url), "utf8"),
-) as { code: string; token: string; records: { record: SyncRecord; locked: LockedRecord }[] };
+) as {
+  code: string;
+  token: string;
+  records: { record: SyncRecord; locked: LockedRecord }[];
+  files: { id: string; key: string; content: string; data: string }[];
+};
 const URL_SITE = "https://happy-otter-123.convex.site";
 const keys = cloudKeys(readCode(shared.code)!);
 
 class Cloud {
-  rows = new Map<string, LockedRecord & { rev: number }>();
+  rows = new Map<string, LockedRecord & { rev: number; space: string }>();
+  files = new Map<string, Uint8Array>();
   rev = 0;
   copy: string | null = "copy-1";
   offline = false;
@@ -82,9 +91,9 @@ class Cloud {
   /** Runs while a request is away. */
   during: (() => void | Promise<void>) | null = null;
 
-  put(record: LockedRecord) {
+  put(record: LockedRecord, space = "learn") {
     this.rev += 1;
-    this.rows.set(record.key, { ...record, rev: this.rev });
+    this.rows.set(record.key, { ...record, rev: this.rev, space });
   }
 
   fetch = async (address: string, init: { headers: Record<string, string>; body: string }) => {
@@ -92,25 +101,34 @@ class Cloud {
     this.during = null;
     await during?.();
     if (this.offline) throw new TypeError("Network request failed");
-    const answer = (status: number, body: object) => ({ status, text: () => Promise.resolve(JSON.stringify(body)) });
+    const plain = (status: number, data: string | Uint8Array) => ({
+      status,
+      arrayBuffer: () => Promise.resolve(new Uint8Array(typeof data === "string" ? Buffer.from(data) : data).buffer),
+    });
+    const answer = (status: number, body: object) => plain(status, JSON.stringify(body));
     const path = address.slice(`${URL_SITE}/`.length);
     const body = JSON.parse(init.body) as Record<string, unknown>;
     this.calls.push({ path, body });
     if (!this.copy) return answer(404, { error: "missing" });
     if (init.headers.authorization !== `Bearer ${shared.token}`) return answer(403, { error: "code" });
     if (path === "learn/open") return answer(200, { copy: this.copy });
-    if (path === "sync" && !this.deployed) return { status: 404, text: () => Promise.resolve("No matching routes found") };
+    if (path !== "learn/sync" && !this.deployed) return plain(404, "No matching routes found");
+    if (path === "file/get") {
+      const file = this.files.get(body.key as string);
+      return file ? plain(200, file) : answer(404, { error: "file" });
+    }
+    const space = (body.space as string | undefined) ?? "learn";
     for (const record of body.records as LockedRecord[]) {
       const before = this.rows.get(record.key);
-      if (!before || before.updatedAt < record.updatedAt) this.put(record);
+      if (!before || before.updatedAt < record.updatedAt) this.put(record, space);
     }
     const found = [...this.rows.values()]
-      .filter(({ rev }) => rev > (body.since as number))
+      .filter((row) => row.space === space && row.rev > (body.since as number))
       .sort((a, b) => a.rev - b.rev);
     const slice = found.slice(0, this.page);
     const more = found.length > slice.length;
     return answer(200, {
-      records: slice.map(({ rev: _rev, ...record }) => record),
+      records: slice.map(({ rev: _rev, space: _space, ...record }) => record),
       rev: more ? slice.at(-1)!.rev : this.rev,
       more,
     });
@@ -142,11 +160,12 @@ const connect = () => connectCloudSync(URL_SITE, shared.code);
 let cloud: Cloud;
 
 beforeEach(() => {
-  phone.db = new DatabaseSync(":memory:");
+  phone.dbs.clear();
   phone.kv.clear();
   phone.secure.clear();
   closeLearnDb();
   resetLearnStore();
+  resetResources();
   resetCloudSync();
   cloud = new Cloud();
   vi.stubGlobal("fetch", cloud.fetch);
@@ -251,6 +270,68 @@ describe("another feature", () => {
     expect(spaceState(getCloudSync(), "notes").error).toContain("npm run deploy");
     await syncCloudSpace(learn);
     expect(learnState()).toMatchObject({ on: true, error: "" });
+  });
+});
+
+describe("files online", () => {
+  const { id, key, content, data } = shared.files[0]!;
+  const bytes = (text: string) => new Uint8Array(Buffer.from(text, "base64"));
+
+  it("opens the computer's files, and only in their own place", async () => {
+    expect(keys.fileKey(id)).toBe(key);
+    expect(keys.unlockFile(key, bytes(data))).toEqual(bytes(content));
+    expect(keys.unlockFile(keys.fileKey("resources/other/shot.png\n5"), bytes(data))).toBeNull();
+    expect(await readCloudFile(id)).toBeNull();
+    await connect();
+    expect(await readCloudFile(id)).toBeNull();
+    cloud.files.set(key, bytes(data));
+    expect(await readCloudFile(id)).toEqual(bytes(content));
+  });
+
+  it("says why a file couldn't come", async () => {
+    await connect();
+    cloud.deployed = false;
+    await expect(readCloudFile(id)).rejects.toThrow("npm run deploy");
+    cloud.offline = true;
+    await expect(readCloudFile(id)).rejects.toMatchObject({ kind: "later" });
+  });
+});
+
+describe("a feature the computer turns on", () => {
+  const space = (sent: SyncRecord[]): CloudSpace => {
+    let at: { pulled: number | null; pushed: number } = { pulled: null, pushed: 0 };
+    const mine: SyncRecord = { kind: "x/item", id: "x1", json: "{}", updatedAt: 5, deleted: false };
+    return {
+      id: "x",
+      label: "X",
+      readsFirst: true,
+      waitsForOthers: true,
+      readCursor: () => at,
+      changesAfter: (pushed) => {
+        if (pushed < 1) sent.push(mine);
+        return { records: pushed < 1 ? [mine] : [], last: 1 };
+      },
+      applyReply: (_place, last, reply) => {
+        at = { pulled: reply.rev, pushed: last };
+        return { taken: [], pending: last < 1 };
+      },
+      showSynced: () => undefined,
+      onWrite: () => () => undefined,
+    };
+  };
+
+  it("sends nothing until something is online, then reads before it sends", async () => {
+    await connect();
+    cloud.calls = [];
+    const sent: SyncRecord[] = [];
+    const x = space(sent);
+    await syncCloudSpace(x);
+    expect(sent).toEqual([]);
+    expect(cloud.held("x1")).toBeUndefined();
+    cloud.put(keys.lock({ kind: "x/item", id: "x2", json: "{}", updatedAt: 1, deleted: false }), "x");
+    await syncCloudSpace(x);
+    expect(cloud.calls.map(({ body }) => (body.records as unknown[]).length)).toEqual([0, 0, 1]);
+    expect(cloud.held("x1")).toBeDefined();
   });
 });
 

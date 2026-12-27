@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import { cloudKeys, readCode, type CloudKeys, type LockedRecord } from "./cloudCrypto";
 import { CLOUD_SPACES, type CloudSpace } from "./cloudSpaces";
+import { oneAtATime, tradeRecords } from "./trade";
 
 /*
  * Fork (Hari, L-565, L-578): the phone's one connection to the user's own
@@ -18,6 +19,8 @@ const LINK = "hari.learn-cloud";
 const syncedKey = (space: string): string =>
   space === "learn" ? "hari.learn-cloud.synced" : `hari.cloud.synced.${space}`;
 const TIMEOUT_MS = 60_000;
+/** One part of a file on a slow line. */
+const FILE_TIMEOUT_MS = 180_000;
 /** The server refuses more than this in one record. */
 const DATA_MAX = 700_000;
 
@@ -55,8 +58,8 @@ const IDLE: CloudSpaceState = { syncedAt: null, syncing: false, error: "" };
 let state = OFF;
 let link: OpenLink | null = null;
 let loading: Promise<void> | null = null;
-/** Per feature: the sync under way, and the one waiting for it. */
-const turns = new Map<string, { running: Promise<void>; again: Promise<void> | null }>();
+/** Per feature: its sync, one at a time. */
+const turns = new Map<string, () => Promise<void>>();
 const listeners = new Set<() => void>();
 
 function set(next: Partial<CloudSyncState>): void {
@@ -123,11 +126,11 @@ export function cleanUrl(text: string): string | null {
   return name ? `https://${name}.convex.site` : null;
 }
 
-async function post(url: string, path: string, token: string, body: object): Promise<Record<string, unknown>> {
+type Answer = { status: number; data: Uint8Array };
+
+async function send(url: string, path: string, token: string, body: object, timeout: number): Promise<Answer> {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
-  let status: number;
-  let text: string;
+  const timer = setTimeout(() => abort.abort(), timeout);
   try {
     const response = await fetch(`${url}/${path}`, {
       method: "POST",
@@ -135,64 +138,89 @@ async function post(url: string, path: string, token: string, body: object): Pro
       body: JSON.stringify(body),
       signal: abort.signal,
     });
-    status = response.status;
-    text = await response.text();
+    return { status: response.status, data: new Uint8Array(await response.arrayBuffer()) };
   } catch {
     throw new CloudFault("later", "Couldn’t reach Convex. Hari tries again when you’re online.");
   } finally {
     clearTimeout(timer);
   }
-  let reply: unknown = null;
+}
+
+function readAnswer({ data }: Answer): Record<string, unknown> | null {
   try {
-    reply = JSON.parse(text);
+    const reply: unknown = JSON.parse(new TextDecoder().decode(data));
+    return typeof reply === "object" && reply !== null ? (reply as Record<string, unknown>) : null;
   } catch {
     // Not from Hari's own functions; the status says enough.
+    return null;
   }
-  const read = typeof reply === "object" && reply !== null ? (reply as Record<string, unknown>) : null;
-  if (status === 200 && read) return read;
-  if (status === 404 && read?.error === "missing") {
-    throw new CloudFault("missing", "There’s no online copy with this recovery code.");
+}
+
+/** Why Convex didn't do what was asked. */
+function readFault({ status }: Answer, error: unknown): CloudFault {
+  if (status === 404 && error === "missing") {
+    return new CloudFault("missing", "There’s no online copy with this recovery code.");
   }
-  if ((status === 401 || status === 403) && read?.error === "code") {
-    throw new CloudFault("code", "This online copy opens with a different recovery code.");
+  if ((status === 401 || status === 403) && error === "code") {
+    return new CloudFault("code", "This online copy opens with a different recovery code.");
   }
   if (status === 404) {
-    throw new CloudFault(
+    return new CloudFault(
       "other",
       "Your Convex project doesn’t have Hari’s newest functions yet. On your computer, run npm run deploy in cloud/sync.",
     );
   }
   if (status === 429 || status >= 500) {
-    throw new CloudFault("later", `Convex couldn’t answer just now (${status}). Hari tries again by itself.`);
+    return new CloudFault("later", `Convex couldn’t answer just now (${status}). Hari tries again by itself.`);
   }
-  throw new CloudFault("other", `Convex refused the request (${status}).`);
+  return new CloudFault("other", `Convex refused the request (${status}).`);
+}
+
+async function post(url: string, path: string, token: string, body: object): Promise<Record<string, unknown>> {
+  const answer = await send(url, path, token, body, TIMEOUT_MS);
+  const read = readAnswer(answer);
+  if (answer.status === 200 && read) return read;
+  throw readFault(answer, read?.error);
+}
+
+/** One file, or one part of a large one, from the online copy. Null when it isn't there or sync is off. */
+export async function readCloudFile(id: string): Promise<Uint8Array | null> {
+  await loadCloudSync();
+  if (!link) return null;
+  const { url, keys } = link;
+  const key = keys.fileKey(id);
+  const answer = await send(url, "file/get", keys.token, { key }, FILE_TIMEOUT_MS);
+  if (answer.status === 200) return keys.unlockFile(key, answer.data);
+  const error = readAnswer(answer)?.error;
+  if (answer.status === 404 && error === "file") return null;
+  throw readFault(answer, error);
 }
 
 async function run(target: OpenLink, space: CloudSpace): Promise<void> {
   // Learn keeps its first address, which every project set up for it has.
   const [path, extra] = space.id === "learn" ? ["learn/sync", {}] : ["sync", { space: space.id }];
-  const cursorName = `cloud:${target.copy}`;
-  for (;;) {
-    const cursor = space.readCursor(cursorName);
-    const { records, last } = space.changesAfter(cursor.pushed);
-    // The features' own limits are lower; one odd record mustn't stop the rest.
-    const locked = records.map(target.keys.lock).filter(({ data }) => data.length <= DATA_MAX);
-    const reply = (await post(target.url, path, target.keys.token, {
-      ...extra,
-      copy: target.copy,
-      since: cursor.pulled ?? 0,
-      records: locked,
-    })) as { records: LockedRecord[]; rev: number; more: boolean };
-    // Turned off while the request was away.
-    if (link !== target) return;
-    const opened = reply.records.flatMap((record) => target.keys.unlock(record) ?? []);
-    if (opened.length < reply.records.length) {
-      console.warn(`Online sync (${space.id}): skipped records it couldn't unlock`);
-    }
-    const { taken, pending } = space.applyReply(cursorName, last, { records: opened, rev: reply.rev });
-    space.showSynced(taken);
-    if (!reply.more && !pending) return;
-  }
+  await tradeRecords(
+    space,
+    `cloud:${target.copy}`,
+    async (since, records) => {
+      // The features' own limits are lower; one odd record mustn't stop the rest.
+      const locked = records.map(target.keys.lock).filter(({ data }) => data.length <= DATA_MAX);
+      const reply = (await post(target.url, path, target.keys.token, {
+        ...extra,
+        copy: target.copy,
+        since: since ?? 0,
+        records: locked,
+      })) as { records: LockedRecord[]; rev: number; more: boolean };
+      // Turned off while the request was away.
+      if (link !== target) return null;
+      const opened = reply.records.flatMap((record) => target.keys.unlock(record) ?? []);
+      if (opened.length < reply.records.length) {
+        console.warn(`Online sync (${space.id}): skipped records it couldn't unlock`);
+      }
+      return { records: opened, rev: reply.rev, more: reply.more };
+    },
+    space.waitsForOthers,
+  );
 }
 
 async function forgetLink(): Promise<void> {
@@ -231,14 +259,9 @@ async function attempt(space: CloudSpace): Promise<void> {
  * saved until now.
  */
 export function syncCloudSpace(space: CloudSpace): Promise<void> {
-  const turn = turns.get(space.id);
-  if (!turn) {
-    const running = attempt(space).finally(() => turns.delete(space.id));
-    turns.set(space.id, { running, again: null });
-    return running;
-  }
-  turn.again ??= turn.running.catch(() => undefined).then(() => syncCloudSpace(space));
-  return turn.again;
+  const turn = turns.get(space.id) ?? oneAtATime(() => attempt(space));
+  turns.set(space.id, turn);
+  return turn();
 }
 
 /** Syncs every feature. How each went shows in its state; one that fails doesn't stop the rest. */

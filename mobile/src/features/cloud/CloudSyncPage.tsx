@@ -74,7 +74,8 @@ function Linked({ cloud }: { cloud: CloudSyncState }) {
         );
       })}
       <Text style={styles.note}>
-        Hari syncs by itself when you open it and shortly after each change, also while your computer is off.
+        Hari syncs by itself when you open it and shortly after each change, also while your computer is off. Choose
+        what syncs on your computer, in Settings → Connections → Online sync.
       </Text>
       <ActionRow left={<TextButton label="Turn off" onPress={turnOff} />}>
         <PrimaryButton
@@ -129,7 +130,7 @@ function LinkPhone({ stopped }: { stopped: string }) {
   return (
     <View style={styles.section}>
       <Text style={styles.note}>
-        Keep Learn the same on this phone and your computer, even when the computer is off. Everything is
+        Keep Learn and Resources the same on this phone and your computer, even when the computer is off. Everything is
         encrypted on the phone before it goes to your own Convex project.
       </Text>
       <Text style={styles.note}>

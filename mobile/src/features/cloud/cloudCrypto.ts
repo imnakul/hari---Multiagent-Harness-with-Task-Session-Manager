@@ -29,6 +29,10 @@ export type CloudKeys = {
   lock: (record: SyncRecord) => LockedRecord;
   /** Null when it was changed on the way, or locked with another code. */
   unlock: (locked: LockedRecord) => SyncRecord | null;
+  /** Where a file is kept online. `id` names it among all of them. */
+  fileKey: (id: string) => string;
+  /** Null when it was changed on the way, or locked with another code. */
+  unlockFile: (key: string, data: Uint8Array) => Uint8Array | null;
 };
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -109,6 +113,15 @@ export function cloudKeys(code: Uint8Array): CloudKeys {
         const head = JSON.parse(text.slice(0, end)) as Omit<SyncRecord, "json">;
         if (head.updatedAt !== updatedAt || keyOf(head.kind, head.id) !== key) return null;
         return { kind: head.kind, id: head.id, json: text.slice(end + 1), updatedAt, deleted: head.deleted };
+      } catch {
+        return null;
+      }
+    },
+    fileKey: (id) => keyOf("file", id),
+    unlockFile(key, data) {
+      try {
+        const place = utf8ToBytes(`hari-file|1|${key}`);
+        return chacha20poly1305(sealKey, data.subarray(0, NONCE_BYTES), place).decrypt(data.subarray(NONCE_BYTES));
       } catch {
         return null;
       }
