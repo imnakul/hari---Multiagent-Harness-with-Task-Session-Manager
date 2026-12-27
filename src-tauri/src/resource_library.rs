@@ -135,7 +135,7 @@ fn root_path(root: &str) -> Result<PathBuf, String> {
     Ok(expanded)
 }
 
-fn item_dir(root: &str, id: &str) -> Result<PathBuf, String> {
+pub(crate) fn item_dir(root: &str, id: &str) -> Result<PathBuf, String> {
     if !valid_id(id) {
         return Err("Not a resource id".into());
     }
@@ -274,6 +274,7 @@ pub fn trash_item(root: &Path, id: &str) -> Result<(), String> {
     if !dir.exists() {
         return Ok(());
     }
+    crate::resource_video::stop(id);
     let trash = root.join(TRASH);
     fs::create_dir_all(&trash).map_err(|e| e.to_string())?;
     let stamp = std::time::SystemTime::now()

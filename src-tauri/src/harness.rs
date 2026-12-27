@@ -1964,7 +1964,7 @@ const SPAWN_CANCELLED: &str = "Harness start was cancelled";
 /// marker a later launch reads to recognise what this run left behind. Every
 /// harness spawn goes through here, probes included: a `--help` probe that
 /// hangs is a `node` process too, and an unmarked one is unreapable.
-fn isolate_child(cmd: &mut Command) {
+pub(crate) fn isolate_child(cmd: &mut Command) {
     crate::background_work::configure_child(cmd);
     cmd.env(HARNESS_PARENT_ENV, std::process::id().to_string());
     #[cfg(unix)]
@@ -2642,6 +2642,11 @@ enum TreeSignal {
     #[cfg(not(windows))]
     Term,
     Kill,
+}
+
+/// Ends a process started with `isolate_child`, and everything it started.
+pub(crate) fn kill_tree(pid: u32) {
+    signal_tree(pid, TreeSignal::Kill);
 }
 
 fn signal_tree(pid: u32, signal: TreeSignal) {

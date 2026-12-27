@@ -96,6 +96,7 @@ mod resource_cloud;
 mod resource_library;
 mod resource_phone;
 mod resource_preview;
+mod resource_video;
 mod resources;
 mod scheduled_prompts;
 mod screen_dim;
@@ -1039,6 +1040,11 @@ pub fn run() {
             resource_library::resources_write_file,
             resource_library::resources_remove_file,
             resource_library::resources_download_image,
+            resource_video::resources_video_tools,
+            resource_video::resources_video_set_up,
+            resource_video::resources_video_remove_tools,
+            resource_video::resources_video_save,
+            resource_video::resources_video_stop,
             resource_library::clipboard_text,
             resource_library::resources_git_status,
             resource_library::resources_git_set_remote,
@@ -1201,6 +1207,7 @@ pub fn run() {
 }
 
 fn reap_harness_children(handle: &tauri::AppHandle) {
+    resource_video::stop_all();
     if let Some(host) = handle.try_state::<harness::HarnessHost>() {
         host.kill_all();
     }

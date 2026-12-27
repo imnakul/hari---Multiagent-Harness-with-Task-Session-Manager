@@ -257,6 +257,11 @@ fn parse_public_url(raw: &str) -> Result<Url, String> {
     Ok(url)
 }
 
+/// Whether a link is on the public web, before another program opens it (L-581).
+pub(crate) fn check_public_url(raw: &str) -> Result<(), String> {
+    parse_public_url(raw).map(|_| ())
+}
+
 fn is_http_url(url: &Url) -> bool {
     url.scheme() == "https" || url.scheme() == "http"
 }
