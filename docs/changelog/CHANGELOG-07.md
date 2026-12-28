@@ -2,6 +2,15 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-28 11:57 IST — Resources: the type tabs are a dropdown (L-529)
+- Type: change
+- Why: asked for by Nakul. The six tabs also ran under Fetch and Analyse in windows narrower than about 1650 px, and squeezed the search box.
+- What: one dropdown beside search, "All types 10", with the count of each type in its list. The buttons on the right move to a second row when there is no room, instead of overlapping.
+- Files: [ResourcesView.tsx](src/features/resources/ui/ResourcesView.tsx), [SearchableSelect.tsx](src/shared/ui/SearchableSelect.tsx) (new `toolbar` look)
+- Decision: the phone's list and the composer's picker keep their tabs.
+- Verified: `tsc`, 9377 desktop tests and the web build. The page was opened in Chromium with sample items at seven widths from 760 to 1920 px: nothing overlaps, and picking a type works. Not opened in the installed app.
+- Commit: see this entry's commit; not released
+
 ## 2026-12-28 04:01 IST — Analyse can only read and search (L-583)
 - Type: security
 - Why: saved pages, posts and transcripts are written by strangers, and one could hide instructions for the AI. The hidden analysis chat had full access to the computer, with only its prompt to stop it.

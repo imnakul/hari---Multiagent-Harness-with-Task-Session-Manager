@@ -15,6 +15,10 @@ import {
   type SegmentedOption,
 } from "../../../shared/ui/SegmentedSwitch";
 import {
+  SearchableSelect,
+  type SearchableSelectOption,
+} from "../../../shared/ui/SearchableSelect";
+import {
   LayoutGrid,
   LayoutList,
   LayoutMasonry,
@@ -78,9 +82,8 @@ function typing(target: EventTarget | null): boolean {
 }
 
 /**
- * The Resources tab (fork, L-529): New resource, search and Filter on the
- * left, the type groups in the centre, the layout and sync on the right, and
- * the library below. Drop or paste anything on the page to save it.
+ * The Resources tab (fork, L-529): New resource, search, the kind of item and
+ * Filter on the left, the layout and sync on the right, and the library below. Drop or paste anything on the page to save it.
  */
 export function ResourcesView({
   active = true,
@@ -121,15 +124,19 @@ export function ResourcesView({
     [all, query, group, filters],
   );
   const tags = useMemo(() => tagCounts(all), [all]);
-  const groupOptions = useMemo<SegmentedOption<ResourceGroup>[]>(
+  const groupOptions = useMemo<SearchableSelectOption[]>(
     () =>
       RESOURCE_GROUPS.map(({ id, label }) => ({
-        id,
-        label,
+        value: id,
+        label: id === "all" ? "All types" : label,
         count: all.filter((resource) => inGroup(resource, id)).length,
       })),
     [all],
   );
+  const pickGroup = (value: string): void => {
+    const next = RESOURCE_GROUPS.find(({ id }) => id === value);
+    if (next) setGroup(next.id);
+  };
   const opened = openId
     ? (all.find((resource) => resource.id === openId) ?? null)
     : null;
@@ -296,8 +303,8 @@ export function ResourcesView({
         </div>
       )}
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-stroke px-3 py-2 lg:flex-nowrap">
-        <div className="flex min-w-0 flex-1 items-center gap-2 lg:basis-0">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-stroke px-3 py-2">
+        <div className="flex min-w-0 grow basis-md items-center gap-2">
           <button
             type="button"
             onClick={() => setCreating(true)}
@@ -332,6 +339,14 @@ export function ResourcesView({
               </button>
             ) : null}
           </label>
+          <SearchableSelect
+            label="Type"
+            value={group}
+            options={groupOptions}
+            onChange={pickGroup}
+            variant="toolbar"
+            searchable={false}
+          />
           <ResourceFilterMenu
             filters={filters}
             onChange={setFilters}
@@ -339,15 +354,7 @@ export function ResourcesView({
             tags={tags}
           />
         </div>
-        <div className="order-last flex w-full justify-center overflow-x-auto lg:order-none lg:w-auto">
-          <SegmentedSwitch
-            ariaLabel="Resource groups"
-            options={groupOptions}
-            value={group}
-            onChange={setGroup}
-          />
-        </div>
-        <div className="flex items-center justify-end gap-2 lg:flex-1 lg:basis-0">
+        <div className="ml-auto flex items-center justify-end gap-2">
           <FetchButton resources={state.own} />
           <AnalyseButton selecting={selecting} onSelect={startSelecting} />
           <SegmentedSwitch
