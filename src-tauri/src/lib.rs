@@ -10,13 +10,17 @@ mod automations;
 mod azure_devops;
 mod background_work;
 mod browser_link;
+// Only Windows uses all of this module; the rest compiles it for its tests.
+#[cfg_attr(not(windows), allow(dead_code))]
 mod browser_servers;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod browser_view;
 mod chat_background;
 mod checkpoint;
 mod claude_folder_trust;
 mod claude_interactive;
 mod clickup;
+mod cloud_sync;
 mod codex_mono_store;
 mod command_code;
 mod command_code_usage;
@@ -38,7 +42,6 @@ mod jira;
 mod jsonc;
 // Fork (L-565): the Learn page's records.
 mod learn;
-mod learn_cloud;
 mod linear;
 mod link_preview;
 #[cfg(target_os = "macos")]
@@ -92,7 +95,11 @@ mod reminders;
 mod remote;
 mod remote_ssh;
 // Fork (L-529 to L-532): the Resources library (files, git sync, capture).
+mod resource_cloud;
 mod resource_library;
+mod resource_phone;
+mod resource_preview;
+mod resource_video;
 mod resources;
 mod scheduled_prompts;
 mod screen_dim;
@@ -114,6 +121,8 @@ mod tool_detail;
 mod trackpad_zoom;
 #[cfg(target_os = "windows")]
 mod tray;
+// Only Windows uses all of this module; the rest compiles it for its tests.
+#[cfg_attr(not(windows), allow(dead_code))]
 mod webview_recovery;
 mod window;
 mod window_transfer;
@@ -468,8 +477,8 @@ pub fn run() {
                 eprintln!("monocode: phone apps: {error}");
             }
             mobile_access::init(app.handle())?;
-            // Fork (Hari, L-565): Learn's own online copy, when it is on.
-            learn_cloud::init(app.handle());
+            // Fork (Hari, L-578): the user's own online copy, when it is on.
+            cloud_sync::init(app.handle());
             // Fork (L-468): after the phone link, so its signal reaches Hari.
             idle_hibernate::init(app.handle());
             // Fork (Hari, L-303): started by "Share with Hari" with the app
@@ -756,6 +765,7 @@ pub fn run() {
             jira::jira_issue_thread,
             jira::jira_issue_comment,
             link_preview::fetch_link_preview,
+            link_preview::fetch_web_page,
             fs::git_branches,
             fs::git_checkout,
             fs::git_create_branch,
@@ -950,11 +960,12 @@ pub fn run() {
             learn::learn_delete,
             learn::learn_folder,
             learn::learn_jobs,
-            learn_cloud::learn_cloud_status,
-            learn_cloud::learn_cloud_connect,
-            learn_cloud::learn_cloud_code,
-            learn_cloud::learn_cloud_sync,
-            learn_cloud::learn_cloud_disconnect,
+            cloud_sync::cloud_sync_status,
+            cloud_sync::cloud_sync_connect,
+            cloud_sync::cloud_sync_set_space,
+            cloud_sync::cloud_sync_code,
+            cloud_sync::cloud_sync_run,
+            cloud_sync::cloud_sync_disconnect,
             notes::notes_list,
             notes::notes_get,
             notes::notes_upsert,
@@ -1034,6 +1045,11 @@ pub fn run() {
             resource_library::resources_write_file,
             resource_library::resources_remove_file,
             resource_library::resources_download_image,
+            resource_video::resources_video_tools,
+            resource_video::resources_video_set_up,
+            resource_video::resources_video_remove_tools,
+            resource_video::resources_video_save,
+            resource_video::resources_video_stop,
             resource_library::clipboard_text,
             resource_library::resources_git_status,
             resource_library::resources_git_set_remote,
@@ -1196,6 +1212,7 @@ pub fn run() {
 }
 
 fn reap_harness_children(handle: &tauri::AppHandle) {
+    resource_video::stop_all();
     if let Some(host) = handle.try_state::<harness::HarnessHost>() {
         host.kill_all();
     }

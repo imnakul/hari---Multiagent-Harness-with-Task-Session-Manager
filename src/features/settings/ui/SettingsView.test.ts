@@ -871,6 +871,10 @@ describe("settings pages", () => {
               "windows-wallpaper",
               "wallpaper-opacity",
               "wallpaper-effect",
+              // Fork (L-448, L-463): the Wallpaper group is Windows-only.
+              "wallpaper-mode",
+              "fx-wallpaperDrift",
+              "fx-wallpaperAccent",
             ].includes(entry.id),
         )
         .map((entry) => entry.id);

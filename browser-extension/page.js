@@ -48,6 +48,22 @@
     };
   };
 
+  // The page as it is on screen, for its text (L-580): only when it is saved,
+  // and only to Hari on this computer. Scripts, styles and form fields stay out.
+  const NOT_TEXT =
+    "script:not([type='application/ld+json']), style, link:not([rel='canonical']), noscript, template, svg, canvas, iframe, object, embed, input, textarea, select, option";
+
+  globalThis.__hariPage = (max) => {
+    // A copied document runs and loads nothing.
+    const copy = document.cloneNode(true);
+    for (const node of copy.querySelectorAll(NOT_TEXT)) node.remove();
+    for (const node of copy.querySelectorAll("[style]")) {
+      if (!/display:\s*none|visibility:\s*hidden/i.test(node.getAttribute("style") || "")) node.removeAttribute("style");
+    }
+    const html = copy.documentElement?.outerHTML ?? "";
+    return html.length <= max ? html : "";
+  };
+
   // A blob: picture or video lives only in the page: read it here, in parts.
   globalThis.__hariBlob = async (srcUrl, offset, size) => {
     if (offset === 0 || globalThis.__hariBlobUrl !== srcUrl) {

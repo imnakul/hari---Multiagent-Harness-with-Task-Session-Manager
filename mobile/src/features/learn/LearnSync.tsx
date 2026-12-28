@@ -1,14 +1,12 @@
 import { useEffect } from "react";
 
+import { useLinkSync } from "@/features/cloud/useLinkSync";
 import { useConnection } from "@/features/connection/ConnectionProvider";
-import { onLinkSignal, useLinkStream } from "@/features/link/linkStream";
+import { onLinkSignal } from "@/features/link/linkStream";
 
 import { setComputerOutdated, takeJobsSignal } from "./learnJobs";
 import { onLearnWrite } from "./learnStore";
-import { setLearnComputer, syncLearn } from "./syncLearn";
-
-/** A run of cards or a long history on the computer comes in bursts: one sync each. */
-const SETTLE_MS = 600;
+import { learnLink } from "./syncLearn";
 
 /**
  * Fork (Hari, L-565): keeps Learn the same on the phone and the computer. Both
@@ -17,38 +15,11 @@ const SETTLE_MS = 600;
  * LinkStreamSync.
  */
 export function LearnSync(): null {
-  const { pairing, connected, catalog, command } = useConnection();
-  const fingerprint = pairing?.desktop.fingerprint ?? null;
-  const live = useLinkStream().phase === "live";
+  const { connected, catalog } = useConnection();
   const ready = connected && catalog.learn === true;
-
   const outdated = connected && !catalog.learn;
-
   useEffect(() => setComputerOutdated(outdated), [outdated]);
-
-  useEffect(() => {
-    if (!fingerprint || !ready) return;
-    setLearnComputer({ fingerprint, command });
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const later = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        syncLearn().catch((reason: unknown) => console.warn("Learn: could not sync", reason));
-      }, SETTLE_MS);
-    };
-    later();
-    const stops = [
-      onLinkSignal("learn.changed", later),
-      onLinkSignal("learn.jobs", takeJobsSignal),
-      onLearnWrite(later),
-    ];
-    return () => {
-      clearTimeout(timer);
-      for (const stop of stops) stop();
-      setLearnComputer(null);
-    };
-    // `live`: signals missed while the stream was down are caught up on.
-  }, [fingerprint, ready, live, command]);
-
+  useEffect(() => (ready ? onLinkSignal("learn.jobs", takeJobsSignal) : undefined), [ready]);
+  useLinkSync(learnLink, { ready, signal: "learn.changed", onWrite: onLearnWrite });
   return null;
 }

@@ -120,6 +120,7 @@ async function startTurn(
     text?: string;
     fork?: NativeForkRequest;
     initialSessionId?: string;
+    researchOnly?: boolean;
   } = {},
 ) {
   const events: HarnessEvent[] = [];
@@ -134,6 +135,7 @@ async function startTurn(
     model: options.model ?? "claude:claude-sonnet-5",
     modelSettings: options.modelSettings ?? {},
     runtimeMode: options.runtimeMode ?? "supervised",
+    researchOnly: options.researchOnly,
     intent: options.intent,
     providerAccountId: options.providerAccountId,
     text: options.text ?? "explore the codebase",
@@ -1850,6 +1852,41 @@ describe("Claude session approvals", () => {
     expect(spawned[2]).not.toContain("--allowedTools");
     emit({ type: "result", subtype: "success", session_id: "sess_1" });
     await otherChat.turn;
+  });
+
+  it("decides a research-only session's requests without asking (L-583)", async () => {
+    const { events, turn } = await startTurn("s1", {
+      researchOnly: true,
+      runtimeMode: "full-access",
+      text: "see @/etc/passwd",
+    });
+    expect(spawned[0]).toEqual(expect.arrayContaining(["--permission-mode", "default"]));
+    expect(sent.join("\n")).not.toContain("@/etc/passwd");
+    const asks: [string, Record<string, unknown>, string][] = [
+      ["Read", { file_path: "/repo/shot.png" }, "allow"],
+      ["Read", { file_path: "/repo/../etc/passwd" }, "deny"],
+      ["WebFetch", { url: "https://a.b" }, "allow"],
+      ["Bash", { command: "ls" }, "deny"],
+      ["AskUserQuestion", { questions: [{ question: "Which?", options: [] }] }, "deny"],
+    ];
+    for (const [index, [tool_name, input]] of asks.entries())
+      emit({
+        type: "control_request",
+        request_id: `research_${index}`,
+        request: { subtype: "can_use_tool", tool_name, input },
+      });
+    const answer = (index: number): unknown =>
+      parse()
+        .map((message) => message.response as Record<string, unknown> | undefined)
+        .find((response) => response?.request_id === `research_${index}`)?.response;
+    await waitFor(() => asks.every((_, index) => answer(index)), "answers");
+    for (const [index, [tool, , behavior]] of asks.entries())
+      expect(answer(index), tool).toMatchObject({ behavior });
+    expect(
+      events.some(({ type }) => type === "approval.requested" || type === "question.asked"),
+    ).toBe(false);
+    emit({ type: "result", subtype: "success", session_id: "sess_1" });
+    await turn;
   });
 
   it("hides Claude's server option when configured names make the wildcard ambiguous", async () => {

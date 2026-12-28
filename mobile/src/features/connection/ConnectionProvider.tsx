@@ -63,6 +63,8 @@ export type Catalog = {
   schedules?: boolean;
   /** Fork (Hari, L-565): the desktop syncs Learn and answers for it (`learn.*`). */
   learn?: boolean;
+  /** Fork (Hari, L-579): Resources syncs with this computer. */
+  resources?: boolean;
   /** Its Link previews setting and card style, which the phone follows. */
   linkPreviews?: LinkPreviewSettings;
 };

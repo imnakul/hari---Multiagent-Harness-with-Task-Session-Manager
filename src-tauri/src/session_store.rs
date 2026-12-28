@@ -1359,6 +1359,7 @@ fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     crate::session_board::ensure_session_board_table(conn)?;
     crate::reminders::ensure_table(conn)?;
     crate::learn::ensure_table(conn)?;
+    crate::cloud_sync::ensure_tables(conn)?;
     crate::scheduled_prompts::ensure_table(conn)?;
     crate::automations::ensure_tables(conn)?;
     crate::prompts::ensure_table(conn)?;

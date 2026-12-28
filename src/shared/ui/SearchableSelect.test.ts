@@ -126,3 +126,31 @@ it("shows an option count beside the label and includes it in the accessible nam
   // Options without a count keep their plain text exactly as before.
   expect(options[2].textContent?.trim()).toBe("No count");
 });
+
+it("shows the picked option's count on a toolbar trigger and picks another", async () => {
+  const onChange = vi.fn();
+  await act(async () => {
+    root.render(
+      createElement(SearchableSelect, {
+        label: "Type",
+        value: "all",
+        variant: "toolbar",
+        searchable: false,
+        options: [
+          { value: "all", label: "All types", count: 10 },
+          { value: "links", label: "Links", count: 6 },
+        ],
+        onChange,
+      }),
+    );
+  });
+
+  const trigger = container.querySelector<HTMLButtonElement>("button")!;
+  expect(trigger.getAttribute("aria-label")).toBe("Type: All types");
+  expect(trigger.textContent).toBe("All types10");
+  await act(async () => trigger.click());
+  const links = document.body.querySelector<HTMLButtonElement>('[aria-label="Links, 6"]')!;
+  await act(async () => links.click());
+  expect(onChange).toHaveBeenCalledWith("links");
+  expect(document.body.querySelector('[aria-label="Type options"]')).toBeNull();
+});

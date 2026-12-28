@@ -127,6 +127,24 @@ describe("harness registry", () => {
     await sending;
   });
 
+  it("refuses a research-only turn for a provider that can't be limited (L-583)", async () => {
+    const sendTurn = vi.fn(async () => undefined);
+    registerHarness(stub("cursor", { sendTurn }));
+    await expect(
+      sendHarnessTurn({
+        harness: "cursor",
+        sessionId: "research",
+        cwd: "/tmp",
+        model: "cursor:auto",
+        runtimeMode: "supervised",
+        researchOnly: true,
+        text: "Hello",
+        onEvent: vi.fn(),
+      }),
+    ).rejects.toThrow(/can't be limited/);
+    expect(sendTurn).not.toHaveBeenCalled();
+  });
+
   it("advertises isolated text prompt support by harness", () => {
     registerBuiltinHarnesses();
     const ids: HarnessId[] = [

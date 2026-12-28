@@ -73,9 +73,9 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     group: "app",
     label: "Connections",
     description:
-      "Run agents on your other machines, and pair your phone with this desktop.",
+      "Run agents on your other machines, pair your phone with this desktop, and keep both the same online.",
     keywords:
-      "ssh remote host machine server environment always on mobile phone iphone qr pair router",
+      "ssh remote host machine server environment always on mobile phone iphone qr pair router convex sync cloud",
   },
   {
     id: "appearance",
@@ -240,6 +240,13 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     keywords: "mobile phone iphone qr pair code router device",
   },
   {
+    id: "online-sync",
+    section: "connections",
+    label: "Online sync",
+    keywords:
+      "convex cloud online copy backup encrypted recovery code phone qr learn resources sync",
+  },
+  {
     id: "aside-link",
     section: "connections",
     label: "Aside browser",
@@ -318,12 +325,6 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     section: "general",
     label: "Learn",
     keywords: "practice flashcards interview questions design product terminology terms feedback training",
-  },
-  {
-    id: "learn-sync",
-    section: "general",
-    label: "Learn sync",
-    keywords: "convex cloud online copy backup encrypted recovery code phone qr",
   },
   {
     id: "activity-tracker",
@@ -774,6 +775,12 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
     section: "resources",
     label: "Chrome extension",
     keywords: "resources chrome browser extension save to hari right click pair code load unpacked",
+  },
+  {
+    id: "resources-videos",
+    section: "resources",
+    label: "Save videos",
+    keywords: "resources video download youtube vimeo instagram tiktok yt-dlp ffmpeg quality transcript offline",
   },
   {
     id: "resources-analysis",

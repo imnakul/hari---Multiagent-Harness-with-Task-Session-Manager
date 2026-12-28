@@ -259,6 +259,8 @@ export type HarnessSessionInput = {
   modelSettings?: Record<string, string>;
   providerAccountId?: string;
   runtimeMode: RuntimeMode;
+  /** Fork (L-583): see `core/researchOnly.ts`; wins over `runtimeMode`. */
+  researchOnly?: boolean;
   /** Keep provider context in memory; MonoCode owns the saved transcript. */
   ephemeral?: boolean;
   /** Persist Codex context in MonoCode's private Mono store. */

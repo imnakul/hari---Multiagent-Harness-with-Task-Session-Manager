@@ -16,7 +16,8 @@ in plain files, so it can grow into a product later.
 - **A new app tab, Resources**, beside Notes and Activity (records views). Top row: New
   resource, search and Filter on the left; tabs **All · Links · Visuals · Prompts · Skills &
   MCP · Ideas & terms** in the centre; Masonry / Grid / List on the right. Exact types are
-  chips in Filter.
+  chips in Filter. (2026-12-28: the tabs became a dropdown beside search, as they ran under
+  the buttons on the right in windows under about 1650 px.)
 - **Storage: plain files** in a folder the owner chooses (default `~/.monocode/resources`):
   `items/<id>/item.json` (metadata and comments), `notes.md` (Markdown notes) and media
   files beside them. Files over 25 MB go in `items/<id>/local/`, which git ignores.

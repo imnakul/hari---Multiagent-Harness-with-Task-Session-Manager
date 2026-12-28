@@ -12,8 +12,9 @@ import type { Resource, ResourceAnalysis } from "../model/resourceModel";
 import { useResources } from "../model/resourceStore";
 import { useAnalysisMark } from "./ResourceAnalysisMark";
 
-const BUTTON =
-  "flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-content/15 px-2.5 text-[12px] text-content/80 outline-none transition-[background-color,transform] duration-150 hover:bg-content/10 hover:text-content focus-visible:ring-1 focus-visible:ring-accent active:scale-96";
+/** The button in the corner of an item's section. */
+export const SECTION_BUTTON =
+  "flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-content/15 px-2.5 text-[12px] text-content/80 outline-none transition-[background-color,transform] duration-150 hover:bg-content/10 hover:text-content focus-visible:ring-1 focus-visible:ring-accent active:scale-96 disabled:opacity-40";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -57,14 +58,14 @@ export function ResourceAnalysisSection({
 
   const action =
     state === "running" ? (
-      <button type="button" onClick={stopAnalysis} className={BUTTON}>
+      <button type="button" onClick={stopAnalysis} className={SECTION_BUTTON}>
         Stop
       </button>
     ) : state === "queued" ? (
       <button
         type="button"
         onClick={() => dropFromAnalysis(live.id)}
-        className={BUTTON}
+        className={SECTION_BUTTON}
       >
         Remove from queue
       </button>
@@ -72,7 +73,7 @@ export function ResourceAnalysisSection({
       <button
         type="button"
         onClick={() => enqueueAnalysis([live.id])}
-        className={BUTTON}
+        className={SECTION_BUTTON}
       >
         <Sparkles aria-hidden className="size-3.5" strokeWidth={1.7} />
         {state === "done" ? "Analyse again" : state === "failed" ? "Try again" : "Analyse"}

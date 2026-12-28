@@ -1705,18 +1705,11 @@ fn exec_args_allowed(binary_provider: Option<&str>, args: &[String]) -> bool {
 /// user's spelling (`agy.EXE`) while the resolver returns its probed
 /// spelling (`agy.exe`), and both address the same file.
 fn resolved_binary_matches(resolved: &Path, command: &Path) -> bool {
-    if resolved == command {
-        return true;
-    }
-    #[cfg(windows)]
-    {
+    let same_but_for_case = || {
         resolved.to_string_lossy().to_ascii_lowercase()
             == command.to_string_lossy().to_ascii_lowercase()
-    }
-    #[cfg(not(windows))]
-    {
-        false
-    }
+    };
+    resolved == command || (cfg!(windows) && same_but_for_case())
 }
 
 pub(crate) fn is_resolved_harness_binary(
@@ -1964,7 +1957,7 @@ const SPAWN_CANCELLED: &str = "Harness start was cancelled";
 /// marker a later launch reads to recognise what this run left behind. Every
 /// harness spawn goes through here, probes included: a `--help` probe that
 /// hangs is a `node` process too, and an unmarked one is unreapable.
-fn isolate_child(cmd: &mut Command) {
+pub(crate) fn isolate_child(cmd: &mut Command) {
     crate::background_work::configure_child(cmd);
     cmd.env(HARNESS_PARENT_ENV, std::process::id().to_string());
     #[cfg(unix)]
@@ -2642,6 +2635,11 @@ enum TreeSignal {
     #[cfg(not(windows))]
     Term,
     Kill,
+}
+
+/// Ends a process started with `isolate_child`, and everything it started.
+pub(crate) fn kill_tree(pid: u32) {
+    signal_tree(pid, TreeSignal::Kill);
 }
 
 fn signal_tree(pid: u32, signal: TreeSignal) {
@@ -3585,6 +3583,7 @@ fn resolve_antigravity_cli() -> Option<PathBuf> {
 
 #[cfg(test)]
 mod opencode_probe_tests {
+    #[cfg(unix)]
     use super::*;
 
     #[cfg(unix)]
@@ -4409,7 +4408,7 @@ fn windows_gui_search_path() -> String {
 pub(crate) fn cached_gui_search_path() -> String {
     #[cfg(windows)]
     {
-        return windows_gui_search_path();
+        windows_gui_search_path()
     }
     #[cfg(not(windows))]
     gui_search_path_from(
@@ -4579,6 +4578,7 @@ fn login_shell_path() -> Option<String> {
 
 /// `try_lock`, not `lock`: the read holds the lock while the shell runs, so
 /// waiting for it would block just like resolving it.
+#[cfg(not(windows))]
 fn peek_login_shell_path(cache: &Mutex<Option<HashMap<String, String>>>) -> Option<String> {
     let cache = cache.try_lock().ok()?;
     cache

@@ -8,22 +8,26 @@ import {
 import { hostProviders } from "./providers";
 import { HARNESSES } from "../src/features/sessions/model/session";
 
-it("exposes supported harnesses through the host and rejects desktop-only Antigravity CLI", () => {
+/** They need the desktop app's own bridge; ACP agents remain remotely supported. */
+const DESKTOP_ONLY = ["antigravity-cli", "command-code"];
+
+it("exposes supported harnesses through the host and rejects desktop-only ones", () => {
   expect(Object.keys(hostProviders).sort()).toEqual(
     [...REMOTE_PROVIDERS].sort(),
   );
-  // The CLI path needs its local native bridge; ACP remains remotely supported.
   expect([...REMOTE_PROVIDERS].sort()).toEqual(
-    HARNESSES.filter((provider) => provider !== "antigravity-cli").sort(),
+    HARNESSES.filter((provider) => !DESKTOP_ONLY.includes(provider)).sort(),
   );
-  expect(isRemoteProvider("antigravity-cli")).toBe(false);
-  expect(() => requireHostDescriptor({
-    protocolVersion: 1,
-    environmentId: "host",
-    name: "fixture",
-    providers: ["antigravity-cli" as RemoteProvider],
-    capabilities: [],
-  })).toThrow("incompatible MonoCode Host");
+  for (const provider of DESKTOP_ONLY) {
+    expect(isRemoteProvider(provider)).toBe(false);
+    expect(() => requireHostDescriptor({
+      protocolVersion: 1,
+      environmentId: "host",
+      name: "fixture",
+      providers: [provider as RemoteProvider],
+      capabilities: [],
+    })).toThrow("incompatible MonoCode Host");
+  }
   for (const provider of REMOTE_PROVIDERS) {
     expect(isRemoteProvider(provider)).toBe(true);
     expect(hostProviders[provider].send).toBeTypeOf("function");

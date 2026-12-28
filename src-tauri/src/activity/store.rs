@@ -584,14 +584,17 @@ pub fn phone_rows(
     rows.collect()
 }
 
+/// App labels with their time in milliseconds.
+pub type AppTotals = Vec<(String, i64)>;
+
 /// Clips intervals to [start, end), sums time per app label (busiest first)
 /// and merges the intervals into non-overlapping spans.
 pub fn phone_summary(
     rows: &[(String, i64, i64)],
     start: i64,
     end: i64,
-) -> (Vec<(String, i64)>, Vec<(i64, i64)>) {
-    let mut totals: Vec<(String, i64)> = Vec::new();
+) -> (AppTotals, Vec<(i64, i64)>) {
+    let mut totals: AppTotals = Vec::new();
     let mut clipped: Vec<(i64, i64)> = Vec::new();
     for (label, from, to) in rows {
         let from = (*from).max(start);

@@ -37,9 +37,20 @@ export const DEFAULT_ANALYSIS_SETTINGS: AnalysisSettings = {
   autoNew: false,
 };
 
+/** The most lines a saved video has. */
+export const VIDEO_QUALITIES = [480, 720, 1080] as const;
+export type VideoQuality = (typeof VIDEO_QUALITIES)[number];
+
+/** Keeping the videos of saved links (L-581); off until its programs are here. */
+export type VideoSettings = { save: boolean; quality: VideoQuality };
+
+export const DEFAULT_VIDEO_SETTINGS: VideoSettings = { save: false, quality: 720 };
+
 export type ResourceSettings = {
   /** Empty: `~/.monocode/resources`. */
   root: string;
+  /** Keep a history in git and push it to GitHub. Optional since L-578. */
+  gitBackup: boolean;
   /** Commit after every change. */
   autoCommit: boolean;
   /** "HH:MM" local times to push, at most three. */
@@ -50,6 +61,7 @@ export type ResourceSettings = {
   captureShortcut: string;
   layout: ResourceLayout;
   analysis: AnalysisSettings;
+  videos: VideoSettings;
 };
 
 export const DEFAULT_PUSH_TIMES = ["11:00", "16:00", "21:00"] as const;
@@ -102,12 +114,14 @@ export function normalizeCaptureShortcut(value: string): string | null {
 
 export const DEFAULT_RESOURCE_SETTINGS: ResourceSettings = {
   root: "",
+  gitBackup: true,
   autoCommit: true,
   pushTimes: [...DEFAULT_PUSH_TIMES],
   captureEnabled: true,
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
   layout: "masonry",
   analysis: DEFAULT_ANALYSIS_SETTINGS,
+  videos: DEFAULT_VIDEO_SETTINGS,
 };
 
 const SETTINGS_KEY = "monocode.resources.settings";
@@ -160,11 +174,21 @@ export function parseAnalysisSettings(raw: unknown): AnalysisSettings {
   };
 }
 
+function parseVideoSettings(raw: unknown): VideoSettings {
+  if (typeof raw !== "object" || raw === null) return DEFAULT_VIDEO_SETTINGS;
+  const record = raw as Record<string, unknown>;
+  return {
+    save: record.save === true,
+    quality: VIDEO_QUALITIES.find((quality) => quality === record.quality) ?? DEFAULT_VIDEO_SETTINGS.quality,
+  };
+}
+
 export function parseResourceSettings(raw: unknown): ResourceSettings {
   if (typeof raw !== "object" || raw === null) return DEFAULT_RESOURCE_SETTINGS;
   const record = raw as Record<string, unknown>;
   return {
     root: typeof record.root === "string" ? record.root : "",
+    gitBackup: record.gitBackup !== false,
     autoCommit: record.autoCommit !== false,
     pushTimes: Array.isArray(record.pushTimes)
       ? cleanPushTimes(record.pushTimes)
@@ -179,6 +203,7 @@ export function parseResourceSettings(raw: unknown): ResourceSettings {
         ? record.layout
         : "masonry",
     analysis: parseAnalysisSettings(record.analysis),
+    videos: parseVideoSettings(record.videos),
   };
 }
 
@@ -256,6 +281,11 @@ export function updateAnalysisSettings(patch: Partial<AnalysisSettings>): void {
     ...current,
     analysis: { ...current.analysis, ...patch },
   });
+}
+
+export function updateVideoSettings(patch: Partial<VideoSettings>): void {
+  const current = loadResourceSettings();
+  saveResourceSettings({ ...current, videos: { ...current.videos, ...patch } });
 }
 
 export function subscribeResourceSettings(listener: () => void): () => void {

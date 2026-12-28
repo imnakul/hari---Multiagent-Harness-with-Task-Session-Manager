@@ -174,7 +174,8 @@ impl State {
             self.earlier.retain(|old| old.key != notice.key);
             self.earlier.insert(0, notice);
         }
-        self.earlier.sort_by(|a, b| b.posted_at.cmp(&a.posted_at));
+        self.earlier
+            .sort_by_key(|notice| std::cmp::Reverse(notice.posted_at));
         self.on_phone = items;
         self.prune(now);
     }

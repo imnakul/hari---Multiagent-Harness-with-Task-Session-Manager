@@ -27,6 +27,7 @@ import {
 import { applyCaptureShortcut } from "./useResourceCapture";
 import { getResourceState, useResources } from "../model/resourceStore";
 import { ResourceAnalysisSettings } from "./ResourceAnalysisSettings";
+import { ResourceVideoSettings } from "./ResourceVideoSettings";
 import { BrowserExtensionSettings } from "./BrowserExtensionSettings";
 
 const BUTTON =
@@ -107,7 +108,7 @@ export function ResourcesSettings(): ReactNode {
       <Group
         id="resources-folder"
         title="Library folder"
-        description="One folder per item, with item.json, notes.md and its files. Readable anywhere; files over 25 MB stay on this computer."
+        description="One folder per item, with item.json, notes.md and its files. Readable anywhere; files over 25 MB stay out of the GitHub backup."
       >
         <Row
           label="Folder"
@@ -145,140 +146,166 @@ export function ResourcesSettings(): ReactNode {
       <Group
         id="resources-sync"
         title="Backup to GitHub"
-        description="Every change is committed; pushes run at the times below and with Sync now. Use an empty private repository. Hari uses this computer's git sign-in and stores no token."
+        description="Optional: a history of every change in an empty private repository. Hari uses this computer's git sign-in and stores no token. To use Resources on your phone, turn on Online sync in Settings → Connections."
       >
-        {status && !status.installed ? (
-          <Row
-            label="Git"
-            description="Git is not installed, so Resources stay on this computer. Install Git, then come back."
-          />
-        ) : null}
         <Row
-          id="resources-repo"
-          label="Repository"
-          description="https://github.com/you/resources.git"
-        >
-          <input
-            aria-label="Repository address"
-            value={remote}
-            onChange={(event) => setRemoteText(event.target.value)}
-            placeholder="https://github.com/…"
-            className={`${INPUT} w-60`}
-          />
-          <button
-            type="button"
-            disabled={busy !== null || remote.trim() === (status?.remote ?? "")}
-            className={BUTTON}
-            onClick={() => void saveRemote()}
-          >
-            {busy === "remote" ? (
-              <LoaderCircle
-                aria-hidden
-                className="size-3.5 motion-safe:animate-spin"
-              />
-            ) : null}
-            Save
-          </button>
-        </Row>
-        <Row
-          label="Commit every change"
-          description="A moment after each save, so history is never lost."
+          label="Back up to GitHub"
+          description="Off leaves the folder and its history as they are."
         >
           <Toggle
-            label="Commit every change"
-            on={settings.autoCommit}
-            onChange={(autoCommit) => updateResourceSettings({ autoCommit })}
+            label="Back up to GitHub"
+            on={settings.gitBackup}
+            onChange={(gitBackup) => updateResourceSettings({ gitBackup })}
           />
         </Row>
-        <Row
-          id="resources-push-times"
-          label="Push times"
-          description={`Up to ${MAX_PUSH_TIMES} a day. A time missed while the computer was off pushes at the next start.`}
-        >
-          {settings.pushTimes.map((time, index) => (
-            <span
-              key={`${time}-${index}`}
-              className="flex items-center gap-0.5"
+        {settings.gitBackup ? (
+          <>
+            {status && !status.installed ? (
+              <Row
+                label="Git"
+                description="Git is not installed, so Resources stay on this computer. Install Git, then come back."
+              />
+            ) : null}
+            <Row
+              id="resources-repo"
+              label="Repository"
+              description="https://github.com/you/resources.git"
             >
               <input
-                type="time"
-                aria-label={`Push time ${index + 1}`}
-                value={time}
-                onChange={(event) => setTime(index, event.target.value)}
-                className={`${INPUT} w-[92px] tabular-nums`}
+                aria-label="Repository address"
+                value={remote}
+                onChange={(event) => setRemoteText(event.target.value)}
+                placeholder="https://github.com/…"
+                className={`${INPUT} w-60`}
               />
               <button
                 type="button"
-                aria-label={`Remove ${time}`}
-                className="grid size-6 place-items-center rounded-md text-content/45 hover:bg-content/10 hover:text-content"
-                onClick={() =>
-                  updateResourceSettings({
-                    pushTimes: settings.pushTimes.filter((_, i) => i !== index),
-                  })
+                disabled={
+                  busy !== null || remote.trim() === (status?.remote ?? "")
                 }
+                className={BUTTON}
+                onClick={() => void saveRemote()}
               >
-                <X aria-hidden className="size-3" />
+                {busy === "remote" ? (
+                  <LoaderCircle
+                    aria-hidden
+                    className="size-3.5 motion-safe:animate-spin"
+                  />
+                ) : null}
+                Save
               </button>
-            </span>
-          ))}
-          {settings.pushTimes.length < MAX_PUSH_TIMES ? (
-            <button
-              type="button"
-              aria-label="Add a push time"
-              className={BUTTON}
-              onClick={() =>
-                updateResourceSettings({
-                  pushTimes: cleanPushTimes([...settings.pushTimes, "12:00"]),
-                })
+            </Row>
+            <Row
+              label="Commit every change"
+              description="A moment after each save, so history is never lost."
+            >
+              <Toggle
+                label="Commit every change"
+                on={settings.autoCommit}
+                onChange={(autoCommit) =>
+                  updateResourceSettings({ autoCommit })
+                }
+              />
+            </Row>
+            <Row
+              id="resources-push-times"
+              label="Push times"
+              description={`Up to ${MAX_PUSH_TIMES} a day. A time missed while the computer was off pushes at the next start.`}
+            >
+              {settings.pushTimes.map((time, index) => (
+                <span
+                  key={`${time}-${index}`}
+                  className="flex items-center gap-0.5"
+                >
+                  <input
+                    type="time"
+                    aria-label={`Push time ${index + 1}`}
+                    value={time}
+                    onChange={(event) => setTime(index, event.target.value)}
+                    className={`${INPUT} tabular-nums`}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Remove ${time}`}
+                    className="grid size-6 place-items-center rounded-md text-content/45 hover:bg-content/10 hover:text-content"
+                    onClick={() =>
+                      updateResourceSettings({
+                        pushTimes: settings.pushTimes.filter(
+                          (_, i) => i !== index,
+                        ),
+                      })
+                    }
+                  >
+                    <X aria-hidden className="size-3" />
+                  </button>
+                </span>
+              ))}
+              {settings.pushTimes.length < MAX_PUSH_TIMES ? (
+                <button
+                  type="button"
+                  aria-label="Add a push time"
+                  className={BUTTON}
+                  onClick={() =>
+                    updateResourceSettings({
+                      pushTimes: cleanPushTimes([
+                        ...settings.pushTimes,
+                        "12:00",
+                      ]),
+                    })
+                  }
+                >
+                  <Plus aria-hidden className="size-3.5" />
+                </button>
+              ) : null}
+            </Row>
+            <Row
+              label="Push now"
+              description={
+                record.lastPushAt
+                  ? `Last pushed ${DAY_TIME.format(record.lastPushAt)}${status ? ` · ${status.changed} changed, ${status.ahead} commits waiting` : ""}`
+                  : "Never pushed yet."
               }
             >
-              <Plus aria-hidden className="size-3.5" />
-            </button>
-          ) : null}
-        </Row>
-        <Row
-          label="Sync now"
-          description={
-            record.lastPushAt
-              ? `Last pushed ${DAY_TIME.format(record.lastPushAt)}${status ? ` · ${status.changed} changed, ${status.ahead} commits waiting` : ""}`
-              : "Never pushed yet."
-          }
-        >
-          <button
-            type="button"
-            disabled={busy !== null || !status?.remote}
-            className={BUTTON}
-            onClick={() => void sync()}
-          >
-            {busy === "push" ? (
-              <LoaderCircle
-                aria-hidden
-                className="size-3.5 motion-safe:animate-spin"
-              />
-            ) : (
-              <CloudUpload aria-hidden className="size-3.5" />
-            )}
-            Sync now
-          </button>
-        </Row>
-        {publicRemote ? (
-          <Row
-            label="This repository is public"
-            description="Anyone could read your Resources, notes and comments."
-          >
-            <button
-              type="button"
-              className={BUTTON}
-              onClick={() => void sync(true)}
-            >
-              Push anyway
-            </button>
-          </Row>
-        ) : null}
-        {message || record.lastError ? (
-          <p role="status" className="px-4 pb-3 text-[12px] text-content/60">
-            {message ?? record.lastError}
-          </p>
+              <button
+                type="button"
+                disabled={busy !== null || !status?.remote}
+                className={BUTTON}
+                onClick={() => void sync()}
+              >
+                {busy === "push" ? (
+                  <LoaderCircle
+                    aria-hidden
+                    className="size-3.5 motion-safe:animate-spin"
+                  />
+                ) : (
+                  <CloudUpload aria-hidden className="size-3.5" />
+                )}
+                Push now
+              </button>
+            </Row>
+            {publicRemote ? (
+              <Row
+                label="This repository is public"
+                description="Anyone could read your Resources, notes and comments."
+              >
+                <button
+                  type="button"
+                  className={BUTTON}
+                  onClick={() => void sync(true)}
+                >
+                  Push anyway
+                </button>
+              </Row>
+            ) : null}
+            {message || record.lastError ? (
+              <p
+                role="status"
+                className="px-4 pb-3 text-[12px] text-content/60"
+              >
+                {message ?? record.lastError}
+              </p>
+            ) : null}
+          </>
         ) : null}
       </Group>
 
@@ -311,6 +338,8 @@ export function ResourcesSettings(): ReactNode {
       </Group>
 
       <BrowserExtensionSettings />
+
+      <ResourceVideoSettings />
 
       <ResourceAnalysisSettings />
     </div>

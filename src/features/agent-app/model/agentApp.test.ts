@@ -1721,32 +1721,6 @@ describe("Mono-started Claude sessions run Interactive (L-382)", () => {
     expect(update).toHaveBeenCalledWith({ id: "item-000001", tags: ["ui"] });
   });
 
-  it("keeps a hidden analysis run on its own item (L-534)", async () => {
-    const { source, host } = fixture();
-    const update = vi.fn(async () => ({ ok: true }));
-    const save = vi.fn();
-    host.resources = { search: vi.fn(), read: vi.fn(), save, update };
-    host.resourceRunItem = (id) => (id === source.id ? "item-000001" : null);
-    await expect(handleAgentApp(source, "g1", "notes.list", {}, host)).rejects.toThrow(
-      /analysis run can only use/,
-    );
-    await expect(
-      handleAgentApp(source, "g2", "resources.save", { url: "https://a.dev" }, host),
-    ).rejects.toThrow(/analysis run can only use/);
-    expect(save).not.toHaveBeenCalled();
-    await expect(
-      handleAgentApp(source, "g3", "resources.update", { id: "item-000002", tags: ["x"] }, host),
-    ).rejects.toThrow("This analysis run may update only item item-000001.");
-    await handleAgentApp(
-      source,
-      "g4",
-      "resources.update",
-      { id: "item-000001", analysis: { summary: "A tracker" } },
-      host,
-    );
-    expect(update).toHaveBeenCalledTimes(1);
-  });
-
   it("keeps a Whiteboard sheet chat on whiteboard.* and on its own sheet (L-403)", async () => {
     const { source, host } = fixture();
     const draw = vi.fn(async () => ({ sheetId: "s1", name: "Flow", created: false, note: "Drew 1" }));

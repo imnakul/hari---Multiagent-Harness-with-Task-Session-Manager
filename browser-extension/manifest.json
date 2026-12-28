@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Save to Hari",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Right-click a picture, video, selected text, link or page to save it to Resources in Hari.",
   "minimum_chrome_version": "116",
   "permissions": ["contextMenus", "scripting", "storage", "alarms"],

@@ -202,7 +202,6 @@ import { ResourceSavedToast } from "../features/resources/ui/ResourceSavedToast"
 import { useResourcesBackground } from "../features/resources/ui/useResourceCapture";
 import { resourcesToolContext } from "../features/resources/model/resourceTool";
 import { resourcesToolHost } from "../features/resources/model/resourceToolHost";
-import { analysisItemOf } from "../features/resources/model/resourceAnalysis";
 import { useResourceAnalysis } from "./hooks/useResourceAnalysis";
 import { OPEN_RESOURCES_EVENT } from "../features/resources/model/resourceNotice";
 import {
@@ -1056,6 +1055,7 @@ import { OPEN_PROVIDER_SETTINGS_EVENT } from "../features/providers/ui/ProviderC
 import { preloadNavigationWhenIdle } from "./model/preloadNavigation";
 import { requestTranscriptJump } from "../features/sessions/model/transcriptJump";
 import type { SettingsAnchor } from "../features/settings/ui/SettingsView";
+import { OPEN_CLOUD_SYNC_EVENT } from "../features/cloud-sync/model/cloudSync";
 import {
   OPEN_CONNECTIONS_EVENT,
   OPEN_REMOTE_PROJECT_EVENT,
@@ -11096,15 +11096,18 @@ function Workspace({
           const prompt =
             intent === "build" && approvedPlan
               ? buildPlanPrompt(approvedPlan.text)
-              : await preparePrompt(
-                  harnessText,
-                  {
-                    harness: current.harness,
-                    sessionId,
-                    cwd: sessionWorkCwd(current),
-                  },
-                  { claudeLoadsSkills: isInteractiveClaudeSession(current) },
-                );
+              : current.researchOnly
+                ? // Fork (L-583): a stranger's text must not pull in files, notes or skills.
+                  harnessText
+                : await preparePrompt(
+                    harnessText,
+                    {
+                      harness: current.harness,
+                      sessionId,
+                      cwd: sessionWorkCwd(current),
+                    },
+                    { claudeLoadsSkills: isInteractiveClaudeSession(current) },
+                  );
           const turnPrompt = proposalDraft
             ? options?.orchestrationRetry?.response
               ? orchestrationRepairPrompt({
@@ -11210,6 +11213,7 @@ function Workspace({
                 modelSettings: current.modelSettings,
                 providerAccountId,
                 runtimeMode: current.runtimeMode,
+                researchOnly: current.researchOnly,
                 ephemeral: current.ephemeral === true,
                 codexStore: mono ? "mono" : undefined,
                 intent: intent === "orchestrate" ? "plan" : intent,
@@ -11866,14 +11870,16 @@ function Workspace({
       sessionsRef.current = [...sessionsRef.current, session];
       setSessions(sessionsRef.current);
     },
-    run: (id, prompt) =>
-      new Promise((resolve) => {
+    run: async (id, prompt, pictures) => {
+      const attachments = await attachmentsFromPaths(pictures);
+      return new Promise((resolve) => {
         void submitWithSettlement({
-          submit: (onSettled) => submitSession(id, prompt, [], { onSettled }),
+          submit: (onSettled) => submitSession(id, prompt, attachments, { onSettled }),
           onSettled: resolve,
           rejectionMessage: "The analysis run could not start.",
         });
-      }),
+      });
+    },
     remove: async (id) => {
       const open = await stopSessionForRemoval(id);
       if (open)
@@ -11888,7 +11894,6 @@ function Workspace({
       );
       setSessions(sessionsRef.current);
     },
-    cli: async () => `${shellPath(await invoke<string>("app_cli_path"))} app`,
     automatic: zenWindowLabel() === "main",
   });
 
@@ -15569,7 +15574,6 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
             },
             whiteboardSheetOf: (id) => whiteboardChatSheet(id),
             resources: resourcesToolHost,
-            resourceRunItem: analysisItemOf,
             clickup: {
               linkedProject: () => loadClickupConfig().projectPath,
               run: (action, input) =>
@@ -17053,6 +17057,12 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     return () =>
       window.removeEventListener(OPEN_CONNECTIONS_EVENT, openConnections);
   }, [openSettings]);
+  // Fork (L-578): a feature's own bar leads to the shared connection.
+  useEffect(() => {
+    const openCloud = () => openSettings("connections", "online-sync");
+    window.addEventListener(OPEN_CLOUD_SYNC_EVENT, openCloud);
+    return () => window.removeEventListener(OPEN_CLOUD_SYNC_EVENT, openCloud);
+  }, [openSettings]);
   const [remoteProjectDialogOpen, setRemoteProjectDialogOpen] = useState(false);
   useEffect(() => {
     const open = () => setRemoteProjectDialogOpen(true);
@@ -17120,7 +17130,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
   ]);
   // Fork (L-530, L-531): the clipboard shortcut and Resources git sync run
   // while this window is open; "Show" on a saved toast opens the tab.
-  useResourcesBackground(true);
+  useResourcesBackground(zenWindowLabel() === "main");
   useEffect(() => {
     const onOpen = (): void => sidebarPages.resources();
     window.addEventListener(OPEN_RESOURCES_EVENT, onOpen);

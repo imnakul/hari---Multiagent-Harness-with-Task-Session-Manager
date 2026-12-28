@@ -102,6 +102,7 @@ import {
   type ClaudeSessionRule,
 } from "./claudeProtocol";
 import { isAgentToolName } from "../../core/preview";
+import { plainAtSigns, researchToolAllowed } from "../../core/researchOnly";
 import { joinStreamText, snapshotRemainder } from "../../core/streamText";
 import {
   questionPromptTitle,
@@ -193,6 +194,8 @@ type Live = {
   initializeRequestId?: string;
   providerAccountId?: string;
   runtimeMode: RuntimeMode;
+  /** Fork (L-583): every request is decided by `researchToolAllowed`, never shown. */
+  researchOnly: boolean;
   planning: boolean;
   settingsKey: string;
   liveKey: ClaudeLiveKey;
@@ -937,6 +940,7 @@ async function ensureLiveUncoalesced(
     ...(nativeResumeSessionId ? { nativeResumeSessionId } : {}),
     providerAccountId: input.providerAccountId,
     runtimeMode: input.runtimeMode,
+    researchOnly: input.researchOnly === true,
     planning,
     settingsKey,
     liveKey,
@@ -1123,7 +1127,7 @@ async function runTurn(live: Live, input: SendTurnInput): Promise<void> {
   if (live.exited) throw new Error("Claude Code exited");
   const effort = input.modelSettings?.effort;
   const message = buildClaudeUserMessage({
-    text: input.text,
+    text: input.researchOnly ? plainAtSigns(input.text) : input.text,
     attachments: input.attachments,
     effort,
     humanAuthored: input.humanAuthored,
@@ -1893,6 +1897,18 @@ async function handleControlRequest(
         toClaudePermissionResult("deny", input),
       ),
     ).catch(() => undefined);
+    return;
+  }
+
+  if (live.researchOnly) {
+    const allowed = researchToolAllowed(toolName, input, live.cwd);
+    await writeJson(
+      sessionId,
+      buildControlResponse(
+        control.requestId,
+        toClaudePermissionResult(allowed ? "allow" : "deny", input),
+      ),
+    );
     return;
   }
 
@@ -3019,6 +3035,7 @@ function launchOptions(
   sessionId?: string;
   settings?: ClaudeCliSettings;
   allowedTools?: string[];
+  researchOnly?: boolean;
 } {
   const native = nativeModelId(input.model);
   const effortRaw = input.modelSettings?.effort;
@@ -3039,14 +3056,17 @@ function launchOptions(
   return {
     model: resolveClaudeApiModelId(native, context),
     effort: normalizeClaudeCliEffort(effortRaw, native),
-    permissionMode:
-      input.intent === "plan"
+    permissionMode: input.researchOnly
+      ? "default"
+      : input.intent === "plan"
         ? "plan"
         : runtimeModeToPermission(input.runtimeMode),
     resume,
     sessionId: resume ? undefined : sessionId,
     settings: Object.keys(settings).length > 0 ? settings : undefined,
-    allowedTools: claudeAllowedTools(input),
+    ...(input.researchOnly
+      ? { researchOnly: true, allowedTools: ["WebSearch", "WebFetch"] }
+      : { allowedTools: claudeAllowedTools(input) }),
   };
 }
 

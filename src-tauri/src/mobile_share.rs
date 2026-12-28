@@ -942,6 +942,7 @@ fn send_files(app: &AppHandle, paths: Vec<String>, caption: Option<String>) -> R
 /// Send to). Each file can arrive in its own launch, so paths are gathered for
 /// half a second and go as one group. Nothing is shown or focused; what can't
 /// go (folders, over 1 GB, no phone) is told in a Windows notification.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) fn share_from_explorer(app: &AppHandle, paths: Vec<String>) {
     static GATHERED: Mutex<(Vec<String>, bool)> = Mutex::new((Vec::new(), false));
     let Ok(mut gathered) = GATHERED.lock() else {
@@ -967,6 +968,7 @@ pub(crate) fn share_from_explorer(app: &AppHandle, paths: Vec<String>) {
     });
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 fn send_from_explorer(app: &AppHandle, paths: Vec<String>) {
     let mut seen = std::collections::HashSet::new();
     let mut files = Vec::new();

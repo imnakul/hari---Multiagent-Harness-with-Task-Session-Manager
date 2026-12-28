@@ -4,6 +4,45 @@ Real tradeoffs we discussed and settled, newest first. Obvious choices are not r
 Each entry names what was chosen, why, and what was rejected. Link an entry from the
 changelog (`Decision:` line) when a change follows from it.
 
+## 2026-12-27 — Resources sync through Convex; git becomes an optional backup
+
+Built as L-578, and the list on the phone as L-579. Replaces the sync half of "Resources live in plain files and sync with git"
+(2026-12-15, L-529, L-531); the plain files stay.
+
+- Chose: Convex is the main sync between the computer and the phone, encrypted on the device with
+  the recovery code. Learn's connection became one shared connection in Settings → Connections that
+  features plug into, each with its own switch; there is no second sync. The files on the computer stay the main copy. GitHub
+  stays as a backup that can be switched on.
+- Why: the phone needs Resources while the computer is off, and Learn already set Convex up. Git
+  still gives version history, which Convex would not.
+- Rejected: Convex only (no history), git only (the phone would need the computer on), and a sync
+  of its own for Resources (two set-ups and two codes to keep).
+- Trade-off: Convex's Free plan has 1 GB of file storage and 1 GB of file bandwidth a month
+  ([limits](https://docs.convex.dev/production/state/limits)), so files over 25 MB stayed on the
+  computer at first. Changed the same day (L-579), as referrals raised this project's limits: files up to
+  1 GB each go online, small ones first. When the storage is full, text keeps syncing.
+  Resources needs the Convex functions deployed once more.
+
+## 2026-12-27 — A saved post, blog or video keeps its content, not only its link
+
+Posts and blogs built as L-580, videos as L-581 (off until the owner turns them on, since it downloads
+three programs and uses much space).
+
+- Chose: save the full text and pictures, and the video file where it can be downloaded. The Chrome
+  extension reads the open page; a link shared from the phone uses the site's official data.
+- Why: today only the title, description and a picture are kept, so a saved post can't be read
+  later or found by its words.
+- Rejected: text only; no video files; unofficial X services (they would see every saved link).
+- Trade-off: videos take much space, downloads break when sites change, and some sites restrict
+  them in their terms. When a download fails, the link, thumbnail and any transcript are kept.
+
+## 2026-12-27 — Resources on the phone opens from the More menu
+
+Built as L-579.
+
+- Chose: More, beside Notes, Tasks and Learn, as a list with previews.
+- Rejected: a bottom tab of its own (one tap less, but it crowds the bar on small phones).
+
 ## 2026-12-25 — Learn also syncs through the user's own Convex project, encrypted (L-565)
 
 - Chose: each device talks to Convex directly and encrypts every record first, with keys made
@@ -15,7 +54,7 @@ changelog (`Decision:` line) when a change follows from it.
   - The computer passing changes on: the phone would still need it to be on.
   - A Convex sign-in: more to set up, and the data would be readable online.
   - A button only: easy to forget, so devices drift apart. "Sync now" is there as well.
-- Trade-off: a lost recovery code can't be reset, and each person deploys `cloud/learn` to a
+- Trade-off: a lost recovery code can't be reset, and each person deploys `cloud/sync` to a
   Convex project of their own. This updates "Rejected for now" in the entry below.
 
 ## 2026-12-25 — The phone keeps its own Learn data and syncs with the computer directly (L-565)

@@ -10520,15 +10520,40 @@ mod tests {
         std::env::split_paths(path).collect()
     }
 
-    /// git-lfs and other filters live in Homebrew dirs a Finder launch lacks.
+    /// Dirs git gets on top of the inherited PATH: Homebrew's, or npm's on Windows.
+    fn fixed_git_dirs() -> Vec<PathBuf> {
+        if cfg!(windows) {
+            let app_data = std::env::var("APPDATA").expect("Windows sets APPDATA");
+            return vec![PathBuf::from(format!(r"{app_data}\npm"))];
+        }
+        vec!["/opt/homebrew/bin".into(), "/usr/local/bin".into()]
+    }
+
+    /// Windows lists a dir once, whatever its case, slashes or trailing slash.
+    fn has_dir(path: &[PathBuf], dir: &Path) -> bool {
+        let same = |dir: &Path| {
+            if !cfg!(windows) {
+                return dir.to_path_buf();
+            }
+            let text = dir.to_string_lossy().trim().replace('/', "\\");
+            PathBuf::from(text.trim_end_matches('\\').to_ascii_lowercase())
+        };
+        path.iter().any(|item| same(item) == same(dir))
+    }
+
+    /// git-lfs and other filters live in dirs a Finder or Start menu launch lacks.
     #[test]
     fn read_only_git_cmd_path_adds_fixed_dirs_to_inherited_path() {
         let path = git_cmd_path(&git_cmd());
-        assert!(path.contains(&PathBuf::from("/opt/homebrew/bin")));
-        assert!(path.contains(&PathBuf::from("/usr/local/bin")));
+        for dir in fixed_git_dirs() {
+            assert!(has_dir(&path, &dir), "missing fixed {dir:?}");
+        }
         if let Some(inherited) = std::env::var_os("PATH") {
             for dir in std::env::split_paths(&inherited) {
-                assert!(path.contains(&dir), "missing inherited {dir:?}");
+                if cfg!(windows) && dir.as_os_str().is_empty() {
+                    continue;
+                }
+                assert!(has_dir(&path, &dir), "missing inherited {dir:?}");
             }
         }
     }
@@ -10539,7 +10564,10 @@ mod tests {
             let cmd = git_cmd_for_args_with_path(&[action], || {
                 panic!("local git must not resolve the login-shell PATH")
             });
-            assert!(git_cmd_path(&cmd).contains(&PathBuf::from("/opt/homebrew/bin")));
+            let path = git_cmd_path(&cmd);
+            for dir in fixed_git_dirs() {
+                assert!(has_dir(&path, &dir), "missing fixed {dir:?}");
+            }
         }
     }
 

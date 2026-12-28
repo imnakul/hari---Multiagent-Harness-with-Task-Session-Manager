@@ -288,14 +288,14 @@ fn scan(roots: &Roots, rows: Vec<SessionRow>) -> AttachmentStorageScan {
             });
         }
     }
-    files.sort_by(|a, b| b.modified_ms.cmp(&a.modified_ms));
+    files.sort_by_key(|file| std::cmp::Reverse(file.modified_ms));
 
     let linked: HashSet<&String> = files.iter().flat_map(|f| &f.session_ids).collect();
     let mut sessions: Vec<StorageSession> = sessions
         .into_values()
         .filter(|session| linked.contains(&session.id))
         .collect();
-    sessions.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+    sessions.sort_by_key(|session| std::cmp::Reverse(session.updated_at));
 
     AttachmentStorageScan {
         pasted_root: roots.pasted.to_string_lossy().into_owned(),

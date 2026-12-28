@@ -247,6 +247,13 @@ export default function SettingsScreen() {
             router.push({ pathname: "/settings/permissions", params })
           }
         />
+        <View style={styles.divider} />
+        {/* Fork (Hari, L-578): the one online connection features sync through. */}
+        <SettingsRow
+          icon="refresh"
+          label="Online sync"
+          onPress={() => router.push("/settings/sync")}
+        />
       </View>
 
       <Text style={styles.heading}>New sessions</Text>

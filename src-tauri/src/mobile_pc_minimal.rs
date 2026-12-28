@@ -379,6 +379,7 @@ pub fn mobile_pc_minimal_remove(window: Window, exe: String) -> Result<Value, St
 /// A GUID's four fields, as Windows lays them out.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[repr(C)]
+#[cfg_attr(not(windows), allow(dead_code))]
 struct Guid {
     data1: u32,
     data2: u16,
@@ -386,6 +387,7 @@ struct Guid {
     data4: [u8; 8],
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 fn parse_guid(text: &str) -> Option<Guid> {
     let parts: Vec<&str> = text.trim().trim_matches(['{', '}']).split('-').collect();
     let [a, b, c, d, e] = parts.as_slice() else {
@@ -407,6 +409,7 @@ fn parse_guid(text: &str) -> Option<Guid> {
     })
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 fn format_guid(guid: &Guid) -> String {
     let d = guid.data4;
     format!(

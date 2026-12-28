@@ -1407,6 +1407,19 @@ describe("Claude helper spawn arguments", () => {
     expect(normalArgs).not.toContain("--tools");
     expect(normalArgs).not.toContain("--disable-slash-commands");
   });
+  it("leaves a research-only session three tools, no MCP servers or hooks (L-583)", () => {
+    const args = buildClaudeSpawnArgs({ researchOnly: true, permissionMode: "default" });
+    const after = (flag: string): string | undefined => args[args.indexOf(flag) + 1];
+    expect(after("--tools")).toBe("Read,WebSearch,WebFetch");
+    expect(args).toContain("--strict-mcp-config");
+    expect(args).not.toContain("--mcp-config");
+    expect(args).toContain("--setting-sources=user");
+    expect(args).not.toContain("--allow-dangerously-skip-permissions");
+    expect(JSON.parse(after("--settings") ?? "")).toEqual({
+      disableAllHooks: true,
+      permissions: { ask: ["Read"] },
+    });
+  });
   it("limits a web helper to the listed tools (L-527)", () => {
     const args = buildClaudeSpawnArgs({
       isolated: true,

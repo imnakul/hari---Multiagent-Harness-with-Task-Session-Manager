@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { captureClipboard, saveFiles, saveText } from "../model/resourceSave";
 import { showResourceNotice } from "../model/resourceNotice";
 import { loadResourceSettings } from "../model/resourceSettings";
+import { startResourceFetch } from "../model/resourceFetch";
 import { startResourceSync } from "../model/resourceSync";
 import { saveFromExtension, updateFromExtension } from "../model/browserSave";
 
@@ -103,9 +104,10 @@ export async function saveFromPhone(payload: PhonePayload): Promise<void> {
 
 /**
  * Resources work that runs while a workspace window is open (L-530, L-531):
- * the clipboard shortcut and git sync (auto commit, daily pushes).
+ * the clipboard shortcut, git sync (auto commit, daily pushes) and fetching
+ * saved links' pages (L-580), which `automatic` (one window) also starts by itself.
  */
-export function useResourcesBackground(enabled = true): void {
+export function useResourcesBackground(automatic: boolean, enabled = true): void {
   useEffect(() => {
     if (!enabled) return;
     const settings = loadResourceSettings();
@@ -114,6 +116,7 @@ export function useResourcesBackground(enabled = true): void {
       settings.captureShortcut,
     );
     const stopSync = startResourceSync();
+    const stopFetch = startResourceFetch(automatic);
     let disposed = false;
     const stops: (() => void)[] = [];
     const keep = (stop: unknown): void => {
@@ -167,8 +170,9 @@ export function useResourcesBackground(enabled = true): void {
       disposed = true;
       for (const stop of stops) stop();
       stopSync();
+      stopFetch();
       window.removeEventListener("focus", attach);
       void invoke("browser_link_detach").catch(() => undefined);
     };
-  }, [enabled]);
+  }, [automatic, enabled]);
 }

@@ -11,6 +11,9 @@ const MAX_REDIRECTS: usize = 5;
 const MAX_PAGE_BYTES: usize = 512 * 1024;
 const MAX_ICON_BYTES: usize = 256 * 1024;
 const MAX_IMAGE_BYTES: usize = 1024 * 1024;
+/// Fork (L-580): a whole page, to keep its text.
+const PAGE_TIMEOUT: Duration = Duration::from_secs(20);
+const MAX_WHOLE_PAGE_BYTES: usize = 4 * 1024 * 1024;
 const USER_AGENT: &str = "Mozilla/5.0 (compatible; MonoCode-LinkPreview/1.0)";
 
 #[derive(Serialize, Default)]
@@ -111,6 +114,40 @@ pub(crate) fn fetch_public_image(
     Ok((image.bytes, extension))
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FetchedPage {
+    /// Where the redirects ended.
+    url: String,
+    content_type: String,
+    /// Base64: the webview knows every charset, so it does the decoding.
+    data: String,
+}
+
+/// Fork (L-580): a whole public web page, or a site's JSON about one post, for
+/// keeping what a saved link says. Same checks as previews.
+#[tauri::command]
+pub async fn fetch_web_page(url: String) -> Result<FetchedPage, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let page = fetch_within(
+            parse_public_url(&url)?,
+            "text/html,application/xhtml+xml,application/json;q=0.9",
+            MAX_WHOLE_PAGE_BYTES,
+            PAGE_TIMEOUT,
+        )?;
+        if !is_html(&page.content_type) && !is_json(&page.content_type) {
+            return Err("Not a web page".to_string());
+        }
+        Ok(FetchedPage {
+            url: page.final_url.to_string(),
+            content_type: page.content_type.unwrap_or_default(),
+            data: base64::engine::general_purpose::STANDARD.encode(page.bytes),
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 fn fetch_image_data_url(url: Url) -> Option<String> {
     let image = fetch_resource(url, "image/*", MAX_IMAGE_BYTES).ok()?;
     let mime = image_mime(image.content_type.as_deref(), &image.bytes)
@@ -126,9 +163,18 @@ fn fetch_icon_data_url(url: Url) -> Option<String> {
     Some(format!("data:{mime};base64,{encoded}"))
 }
 
-fn fetch_resource(mut url: Url, accept: &str, max_bytes: usize) -> Result<FetchedResource, String> {
+fn fetch_resource(url: Url, accept: &str, max_bytes: usize) -> Result<FetchedResource, String> {
+    fetch_within(url, accept, max_bytes, HTTP_TIMEOUT)
+}
+
+fn fetch_within(
+    mut url: Url,
+    accept: &str,
+    max_bytes: usize,
+    timeout: Duration,
+) -> Result<FetchedResource, String> {
     let agent = ureq::AgentBuilder::new()
-        .timeout(HTTP_TIMEOUT)
+        .timeout(timeout)
         .redirects(0)
         .build();
 
@@ -211,6 +257,11 @@ fn parse_public_url(raw: &str) -> Result<Url, String> {
     Ok(url)
 }
 
+/// Whether a link is on the public web, before another program opens it (L-581).
+pub(crate) fn check_public_url(raw: &str) -> Result<(), String> {
+    parse_public_url(raw).map(|_| ())
+}
+
 fn is_http_url(url: &Url) -> bool {
     url.scheme() == "https" || url.scheme() == "http"
 }
@@ -281,17 +332,13 @@ fn is_public_ipv6(ip: Ipv6Addr) -> bool {
         return is_public_ipv4(ipv4);
     }
     let segments = ip.segments();
-    if ip.is_unspecified()
+    !(ip.is_unspecified()
         || ip.is_loopback()
         || ip.is_multicast()
         || segments[0] & 0xfe00 == 0xfc00
         || segments[0] & 0xffc0 == 0xfe80
         || segments[0] & 0xffc0 == 0xfec0
-        || (segments[0] == 0x2001 && segments[1] == 0x0db8)
-    {
-        return false;
-    }
-    true
+        || (segments[0] == 0x2001 && segments[1] == 0x0db8))
 }
 
 fn is_redirect(status: u16) -> bool {
@@ -302,6 +349,13 @@ fn is_html(content_type: &Option<String>) -> bool {
     content_type.as_deref().is_none_or(|value| {
         let mime = value.split(';').next().unwrap_or("").trim();
         mime.eq_ignore_ascii_case("text/html") || mime.eq_ignore_ascii_case("application/xhtml+xml")
+    })
+}
+
+fn is_json(content_type: &Option<String>) -> bool {
+    content_type.as_deref().is_some_and(|value| {
+        let mime = value.split(';').next().unwrap_or("").trim();
+        mime.eq_ignore_ascii_case("application/json")
     })
 }
 
@@ -597,6 +651,15 @@ mod tests {
     fn falls_back_to_the_document_title() {
         let html = "<TITLE>  Example <b>docs</b> &amp; API  </TITLE>";
         assert_eq!(document_title(html).as_deref(), Some("Example docs & API"));
+    }
+
+    #[test]
+    fn knows_json_from_a_page() {
+        let kind = |value: &str| Some(value.to_string());
+        assert!(is_json(&kind("application/json; charset=utf-8")));
+        assert!(!is_json(&kind("text/html")));
+        assert!(!is_json(&None));
+        assert!(!is_html(&kind("application/pdf")));
     }
 
     #[test]

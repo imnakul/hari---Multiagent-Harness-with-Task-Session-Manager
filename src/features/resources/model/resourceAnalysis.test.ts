@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  analysisItemOf,
   analysisProgressLabel,
   analysisStatusOf,
   dropFromAnalysis,
@@ -9,7 +8,6 @@ import {
   getAnalysisQueue,
   onAnalysisStop,
   resetAnalysisQueue,
-  setAnalysisRun,
   stopAnalysis,
   takeNextAnalysis,
 } from "./resourceAnalysis";
@@ -69,11 +67,5 @@ describe("analysis queue (L-534)", () => {
     enqueueAnalysis(["a"]);
     finishAnalysis("a", "done");
     expect(getAnalysisQueue().queue).toEqual(["a"]);
-  });
-
-  it("lets only the hidden analysis session touch its item", () => {
-    setAnalysisRun({ itemId: "a", sessionId: "s1", provider: "claude", startedAt: 1 });
-    expect(analysisItemOf("s1")).toBe("a");
-    expect(analysisItemOf("s2")).toBeNull();
   });
 });

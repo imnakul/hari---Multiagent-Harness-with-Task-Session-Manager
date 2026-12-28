@@ -165,7 +165,8 @@ test("fallback fences preserve blank lines and line numbering in both themes", a
       expect(layout.blank).toBe("\n");
       expect(layout.blankHeight).toBeGreaterThan(0);
       expect(layout.blankHeight).toBe(layout.lineHeight);
-      expect(layout.whiteSpace).toBe("pre");
+      // Fork (L-87, L-197): Settings → Chat → Wrap code is on by default.
+      expect(layout.whiteSpace).toBe("pre-wrap");
       expect(layout.fontSize).toBe("12px");
       expect(layout.tokenColor).toBe(layout.bodyColor);
       expect(layout.counterReset).toBe(index ? "line 16" : "none");

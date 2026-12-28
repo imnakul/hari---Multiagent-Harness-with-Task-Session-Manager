@@ -106,6 +106,7 @@ export function ResourceFilterMenu({
           side="bottom"
           align="start"
           width={340}
+          firm
           onDismiss={() => setOpen(false)}
           className="flex flex-col gap-3 p-3"
         >
@@ -174,6 +175,16 @@ export function ResourceFilterMenu({
               label="Only items not analysed yet"
               on={filters.notAnalysed === true}
               onChange={(notAnalysed) => onChange({ ...filters, notAnalysed })}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[12px] text-content/70">
+              Not fetched yet
+            </span>
+            <Toggle
+              label="Only links whose page or video isn’t saved yet"
+              on={filters.notFetched === true}
+              onChange={(notFetched) => onChange({ ...filters, notFetched })}
             />
           </div>
           <div className="flex items-center justify-between gap-3">

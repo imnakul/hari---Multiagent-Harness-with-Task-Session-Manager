@@ -5,6 +5,9 @@ test.use({ viewport: { width: 1300, height: 900 } });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("monocode.insetLayout", "1");
+    // Fork (L-84): the process monitor shows resource pressure in the footer.
+    localStorage.setItem("monocode.processMonitor", "1");
+    (window as unknown as { isTauri: boolean }).isTauri = true;
   });
 });
 
@@ -82,14 +85,14 @@ test("app tabs retain their state and keep usage and resource pressure in the fo
   await nav.getByRole("button", { name: /^search/i }).click();
   await expect(appTab("search")).toHaveCount(1);
 
-  await expect(
-    footer.getByRole("button", { name: "High resource usage", exact: true }),
-  ).toBeVisible({ timeout: 15_000 });
+  const monitor = footer.getByRole("button", {
+    name: "Process monitor",
+    exact: true,
+  });
+  await expect(monitor).toContainText("High usage", { timeout: 15_000 });
   for (const view of ["inbox", "notes", "automations", "search"]) {
     await appTab(view).click();
-    await expect(
-      footer.getByRole("button", { name: "High resource usage", exact: true }),
-    ).toBeVisible();
+    await expect(monitor).toContainText("High usage");
     const bounds = await footer.boundingBox();
     expect(bounds!.y + bounds!.height).toBeGreaterThanOrEqual(898);
   }

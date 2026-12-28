@@ -16,6 +16,7 @@ export type MoreDestination =
   | "/notes"
   | "/notifications"
   | "/schedules"
+  | "/resources"
   | "/learn"
   | "/settings";
 
@@ -23,6 +24,8 @@ export const MORE_ITEMS: { label: string; icon: IconName; to: MoreDestination }[
   ...(MONOS_ENABLED ? [{ label: "Monos", icon: "sparkle" as const, to: "monos" as const }] : []),
   { label: "Tasks", icon: "tasks", to: "/tasks" },
   { label: "Notes", icon: "note", to: "/notes" },
+  // Fork (Hari, L-579).
+  { label: "Resources", icon: "resources", to: "/resources" },
   { label: "Notifications", icon: "notifications", to: "/notifications" },
   // Fork (Hari, L-494).
   { label: "Scheduled", icon: "clock", to: "/schedules" },

@@ -2,13 +2,113 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-28 22:24 IST — The Resources branch joins the release, with two phone files renamed (L-578, L-579)
+- Type: merge and fix
+- Why: L-578 to L-583 were built on `feature/happy-euler-dpqbyg` on Linux. Two pairs of phone files differed only in capitals, which Windows treats as one name, so the phone type check and lint failed there.
+- What: merged the branch with the checkbox work (L-573, L-574, L-577). `CloudSync.tsx` is now `CloudAutoSync.tsx`, and `ResourceFiles.tsx` is `ResourceFileViews.tsx`. No behaviour change.
+- Files: [CloudAutoSync.tsx](mobile/src/features/cloud/CloudAutoSync.tsx), [ResourceFileViews.tsx](mobile/src/features/resources/ResourceFileViews.tsx)
+- Verified: tsc (both), phone lint, desktop, phone, host and Rust tests, and the web build. Four desktop and five host tests failed while everything ran at once, and pass on their own. The desktop app and a real phone are left to try.
+- Commit: see this entry's commit; released as 0.16.2-local13
+
+## 2026-12-28 12:10 IST — Resources: type dropdown on the phone, readable menus, whole push times (L-529, L-579)
+- Type: change and fixes
+- Why: asked for by Nakul after seeing the screens. The phone's type tabs ran off the edge; light text on clear glass was lost when a menu opened over a bright picture; push times read "11:00 A".
+- What:
+  - Phone: one Type button, "All types 10", opens the list with counts. It is Learn's topic dropdown, now shared.
+  - Computer: the Type, Filter and Sync menus of the Resources page have a nearly solid backing in dark mode. Light mode was solid already.
+  - Settings → Resources: the push and analysis times are as wide as their text.
+- Files: [Dropdown.tsx](mobile/src/ui/Dropdown.tsx), [phone Resources list](mobile/src/app/resources/index.tsx), [phone Learn screen](mobile/src/app/learn/index.tsx), [Popover.tsx](src/shared/ui/Popover.tsx) (`firm`), [ResourceSyncButton.tsx](src/features/resources/ui/ResourceSyncButton.tsx), [ResourcesSettings.tsx](src/features/resources/ui/ResourcesSettings.tsx)
+- Decision: only these three menus are firmer; the glass elsewhere stays as set in Appearance.
+- Verified: `tsc` (both), phone lint, 9377 desktop, 603 phone and 114 host tests, the web build and the Android bundle. Both were opened in Chromium with sample items: the phone list, its dropdown and picking Links; the computer's three menus, dark and light, and the settings page. Not opened: the installed apps, a real phone.
+- Commit: see this entry's commit; released as 0.16.2-local13
+
+## 2026-12-28 11:57 IST — Resources: the type tabs are a dropdown (L-529)
+- Type: change
+- Why: asked for by Nakul. The six tabs also ran under Fetch and Analyse in windows narrower than about 1650 px, and squeezed the search box.
+- What: one dropdown beside search, "All types 10", with the count of each type in its list. The buttons on the right move to a second row when there is no room, instead of overlapping.
+- Files: [ResourcesView.tsx](src/features/resources/ui/ResourcesView.tsx), [SearchableSelect.tsx](src/shared/ui/SearchableSelect.tsx) (new `toolbar` look)
+- Decision: the composer's picker keeps its tabs; the phone's list followed in the entry above.
+- Verified: `tsc`, 9377 desktop tests and the web build. The page was opened in Chromium with sample items at seven widths from 760 to 1920 px: nothing overlaps, and picking a type works. Not opened in the installed app.
+- Commit: see this entry's commit; released as 0.16.2-local13
+
+## 2026-12-28 04:01 IST — Analyse can only read and search (L-583)
+- Type: security
+- Why: saved pages, posts and transcripts are written by strangers, and one could hide instructions for the AI. The hidden analysis chat had full access to the computer, with only its prompt to stop it.
+- What:
+  - The analysis can search the web, open pages and read files in the item's own folder. Commands, changes, MCP servers and questions are off, held by the provider and not by the prompt.
+  - It no longer runs the app's command to save. It replies with the result, and the app saves only the tags and the analysis, to the item it asked about.
+  - Text in an item can't pull in other files, notes or skills. Claude Code used to paste in the file behind any `@/path` in a prompt.
+  - Only Claude, Codex and OpenCode are offered, because the others can't be limited. If another one was chosen, Settings and a manual run say so, and automatic runs don't start.
+  - Codex can't open files without commands, so it gets the item's first 4 pictures attached.
+- Files: [researchOnly.ts](src/integrations/harness/core/researchOnly.ts), [claudeProtocol.ts](src/integrations/harness/providers/claude/claudeProtocol.ts), [codexProtocol.ts](src/integrations/harness/providers/codex/codexProtocol.ts), [opencodeProtocol.ts](src/integrations/harness/providers/opencode/opencodeProtocol.ts), [resourceTool.ts](src/features/resources/model/resourceTool.ts), [useResourceAnalysis.ts](src/app/hooks/useResourceAnalysis.ts), [ResourceAnalysisSettings.tsx](src/features/resources/ui/ResourceAnalysisSettings.tsx)
+- Decision: keep web search, page opening and file reading, so the write-up still has its details; drop the shell instead of filtering commands.
+- Verified: `tsc`, 9376 desktop tests, host tests and the web build. The current Claude, Codex and OpenCode programs were run with the app's own settings against a pretend AI that tried commands, file changes, an MCP tool and a file outside the folder, with user settings that allow everything: all blocked, the item's file and page opening still worked (Codex has web search only). Two tests timed out in the full run on a busy machine and pass on their own. Not tried: a real analysis with a real account, Windows, OpenCode 2.
+- Commit: see this entry's commit; released as 0.16.2-local13
+
+## 2026-12-28 01:25 IST — GitHub's checks pass again; Analyse waits for the content (L-582)
+- Type: fix
+- Why: every check on the pull request was red, mostly from before it, so a real problem could hide among them. And a new save could be analysed before its text had arrived.
+- What:
+  - macOS: `mono_chat.rs` did not compile. AlmaLinux: the web build ran out of memory (Node 20 allows it 2 GB), so `npm run build` now allows 4 GB.
+  - macOS: one protected process made the whole process list fail, so the process monitor and parking idle chats could not work. It is left out now, and still counts as a running child.
+  - Lint: suggestions applied; code only Windows uses is marked so on macOS and Linux. No behaviour change.
+  - App: with no project open, the new layout showed Settings twice in the sidebar. Now once.
+  - Tests that expected upstream's behaviour follow this fork's: wrapped code (L-87), the process monitor for resource pressure (L-84), Command Code as desktop-only (L-255), the Windows-only Wallpaper settings (L-463), and Windows' own folders instead of Homebrew's for git.
+  - Resources: Analyse new items waits for the page or transcript.
+- Files: [mono_chat.rs](src-tauri/src/mono_chat.rs), [package.json](package.json), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [useResourceAnalysis.ts](src/app/hooks/useResourceAnalysis.ts), [resourceFetch.ts](src/features/resources/model/resourceFetch.ts), [resource-pressure.spec.ts](tests/browser/resource-pressure.spec.ts), [providers.test.ts](host/providers.test.ts)
+- Decision: none
+- Verified: lint with warnings as errors for Linux and Windows; 1183 Rust, 9360 desktop and 114 host tests; the whole browser suite in Chromium; the web build. Not run here: macOS, WebKit, AlmaLinux (GitHub runs them).
+- Commit: see this entry's commit; released as 0.16.2-local13
+
+## 2026-12-27 16:45 IST — Saved links keep their video (L-581)
+- Type: feature
+- Why: a saved YouTube link or X video was only a link: gone when the site removed it, and nothing said in it could be found.
+- What: with Settings → Resources → Videos turned on, saving a video link or an X post with a video keeps the file, its description and a transcript with times. Same marks, `Fetch N`, Try again and Stop as pages, in a queue of its own so a long video holds nothing up. At most 720p by default, and 1 GB. Turning it on downloads yt-dlp, Deno and ffmpeg once, each checked by checksum; yt-dlp then keeps itself current. When a video can't be had, the item says why and keeps what could be. The phone shows the transcript, the file and that reason.
+- Files: [resource_video.rs](src-tauri/src/resource_video.rs), [resourceVideo.ts](src/features/resources/model/resourceVideo.ts), [transcript.ts](src/features/resources/model/transcript.ts), [resourceFetch.ts](src/features/resources/model/resourceFetch.ts), [resourceModel.ts](src/features/resources/model/resourceModel.ts), [resourceSettings.ts](src/features/resources/model/resourceSettings.ts), [ResourceVideoRow.tsx](src/features/resources/ui/ResourceVideoRow.tsx), [ResourceVideoSettings.tsx](src/features/resources/ui/ResourceVideoSettings.tsx), [phone ResourcePage.tsx](mobile/src/features/resources/ResourcePage.tsx)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
+- Verified: tsc (desktop, phone), phone lint, vitest and Android bundle, cargo fmt, clippy and `cargo test` (1182 passed) on Linux; `cargo check` for Windows. Desktop vitest: 9354 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also failed before. With the real programs, a public test video was saved, a missing one explained and a running one stopped. Not tried: YouTube, X, Instagram and TikTok (not reachable from the cloud session), the desktop app, a phone, running on Windows. Checklist: [spec](docs/specs/saved-videos-plan.md)
+- Commit: see this entry's commit; released as 0.16.2-local13
+
+## 2026-12-27 16:10 IST — Saved posts and blogs keep their full text (L-580)
+- Type: feature
+- Why: a saved X post or blog kept only its title, description and a picture, so it couldn't be read later or found by its words.
+- What: saving a link fetches the whole article or X post with its pictures at once, from the page, the browser, the extension, a chat or the phone. Cards show whether that worked; a failed one says why and can be tried again. `Fetch N` in the toolbar gets everything missing in the background, with progress and Stop, and waits while offline. New filter "Not fetched yet". The text is searchable, goes along when the item is attached to a chat, and shows on the phone. The Chrome extension (1.1.0) sends the open page, without scripts and form fields, to Hari on the same computer: that covers signed-in pages and whole X posts. Without it X gives out only the text, and cuts long posts; the item then says so. Videos come next.
+- Files: [pageContent.ts](src/features/resources/model/pageContent.ts), [resourceFetch.ts](src/features/resources/model/resourceFetch.ts), [resourceQueue.ts](src/features/resources/model/resourceQueue.ts), [resourceStore.ts](src/features/resources/model/resourceStore.ts), [ResourceContentSection.tsx](src/features/resources/ui/ResourceContentSection.tsx), [ResourceFetchButton.tsx](src/features/resources/ui/ResourceFetchButton.tsx), [link_preview.rs](src-tauri/src/link_preview.rs), [page.js](browser-extension/page.js), [phone ResourcePage.tsx](mobile/src/features/resources/ResourcePage.tsx)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
+- Verified: tsc (desktop, phone), phone lint, vitest and Android bundle, cargo fmt, clippy and `cargo test` (1174 passed; one process test failed in the first run and passed in three later ones) on Linux. Desktop vitest: 9329 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also failed before. Page reading was checked in real Chromium with four sites and three real X replies. Not tried: the desktop app, the extension in Chrome, a phone, Windows. Checklist: [spec](docs/specs/fuller-saves-plan.md).
+- Commit: see this entry's commit; released as 0.16.2-local13
+
+## 2026-12-27 13:50 IST — Resources on the phone, and files over 25 MB online (L-579)
+- Type: feature
+- Why: what was saved on the computer couldn't be looked up on the phone, and large files such as videos stayed on one computer.
+- What: Hari → More → Resources lists the library with small pictures, search and filters. An item shows its picture, text, AI summary, notes, tags, comments and files; notes and tags can be edited, and the item copied, shared or deleted. It syncs online, or from the connected computer without Convex, and stays for offline. Files go online in parts of 4 MB, up to 1 GB each, small ones first, and a stopped transfer goes on where it was. Files over 25 MB still stay out of the GitHub backup. Learn and Resources share one phone database and sync loop. Needs the same `npm run deploy` in `cloud/sync` as L-578, and a new phone build.
+- Files: [resource_cloud.rs](src-tauri/src/resource_cloud.rs), [resource_phone.rs](src-tauri/src/resource_phone.rs), [resource_preview.rs](src-tauri/src/resource_preview.rs), [records.rs](src-tauri/src/cloud_sync/records.rs), [phone resources/](mobile/src/features/resources/), [phone screens](mobile/src/app/resources/), [phone cloud/](mobile/src/features/cloud/), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
+- Verified: tsc (desktop, phone, server), phone lint, cargo fmt, clippy (nothing in these files) and `cargo test` (1173 passed) on Linux; phone vitest and the Android bundle. Desktop vitest: 9294 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also failed before. Not tried: the screens on a phone or emulator, a real Convex project, the desktop app, Windows. Checklist: [spec](docs/specs/phone-resources-plan.md).
+- Commit: see this entry's commit; released as 0.16.2-local13
+
+## 2026-12-27 13:20 IST — One online connection that Learn and Resources plug into (L-578)
+- Type: feature
+- Why: Learn had its own Convex sync, hidden in Settings → General. Resources needs the same, and a second set-up with a second recovery code would be worse.
+- What: the connection is now in Settings → Connections → Online sync, with a switch and status for each feature. An existing Learn link carries over and stays on. Resources can sync its items, notes, comments and files up to 25 MB, encrypted before they leave the computer; the folder stays the main copy, and only Delete in Hari deletes online. GitHub backup got a switch. On the phone the page is in Settings → Online sync, and still in Learn's menu. Resources needs the Convex functions deployed again (`npm run deploy` in `cloud/sync`); Learn works without that. The Resources list on the phone comes next.
+- Files: [cloud/sync/](cloud/sync/), [cloud_sync/](src-tauri/src/cloud_sync/), [resource_cloud.rs](src-tauri/src/resource_cloud.rs), [cloud-sync/](src/features/cloud-sync/), [ResourceSyncButton.tsx](src/features/resources/ui/ResourceSyncButton.tsx), [ResourcesSettings.tsx](src/features/resources/ui/ResourcesSettings.tsx), [phone cloud/](mobile/src/features/cloud/), [phone sync.tsx](mobile/src/app/settings/sync.tsx)
+- Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
+- Verified: tsc (desktop, phone, server), phone lint, cargo fmt, clippy (nothing in these files) and `cargo test` (1168 passed) on Linux. Phone vitest passes. Desktop vitest: 9294 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also fails without this change. The server functions passed the live check's steps in `convex-test`. Not tried: a real Convex project, the desktop app, Windows, a real phone. Checklist: [spec](docs/specs/convex-connection-plan.md).
+- Commit: see this entry's commit; released as 0.16.2-local13
+
+## 2026-12-27 — Decisions for Resources on the phone, fuller saves and Convex sync
+- What: recorded what was chosen for the next Resources work. No app code changed.
+- Files: `docs/DECISIONS.md`
+- Verified: docs only
+- Commit: see this entry's commit; the landing site's catch-up is in hari-landing on `feature/happy-euler-dpqbyg`
+
 ## 2026-12-26 22:15 IST — Every lettered list in a reply gets checkboxes, and they stay after you answer (L-573, L-574, L-577)
 - Type: bug fix
 - Why: "Your options:" followed by A, B, C stayed plain bullets, because only a line that asked a question counted, and "**A.** Now" was not read at all. Options also turned back into bullets once you answered, which looked like the same bug.
 - What: any A, B, C list in the latest reply can be clicked, also when written "**A.**", "(A)", "Option A:" or "A —". Each option has an empty checkbox with its letter beside it. After you answer, the boxes stay: what you chose is ticked, greyed out and not clickable; an answer in your own words, or an unclear one, ticks nothing. Coloured labels have small rounded corners on the desktop instead of full pills. The phone's options work the same way.
 - Files: [replyChoices.ts](src/features/sessions/model/replyChoices.ts), [replyPicks.ts](src/features/sessions/model/replyPicks.ts), [ReplyChoices.tsx](src/features/sessions/ui/ReplyChoices.tsx), [replyMarks.ts](src/features/sessions/ui/replyMarks.ts), [phone ReplyRows.tsx](mobile/src/features/sessions/ReplyRows.tsx), [phone replyPicks.ts](mobile/src/features/sessions/replyPicks.ts)
 - Verified: tsc (both), phone lint, desktop and phone vitest; two unrelated desktop tests (`iconCatalog`, `useQuickAttachments`) failed in the full run and pass alone. The desktop app and the phone are left to look at: [spec](docs/specs/reply-choices-and-visuals.md).
-- Commit: not committed yet
+- Commit: 77c13e42, released as 0.16.2-local13
 
 ## 2026-12-26 13:40 IST — Click an option to answer, coloured labels, Visuals Auto and what they cost, on the phone too (L-572 to L-577)
 - Type: feature and bug fix
@@ -103,7 +203,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Type: feature
 - Why: Nakul wants to practise away from the computer, and the answer buttons sat in separate rows.
 - What: Learn is in the phone's More menu. Practice, flashcards, saving answers, history, saved items, own examples and About you work without the computer. Feedback, discussion and "Make more" run on the computer, with the same model as there or one picked on the phone. Both sides trade changes over the phone link: the newer copy wins, and deletions travel too. An older Hari on the computer gives an "Update Hari on your computer" message. On the desktop, "Model answer" is on the left and the feedback and rewrite buttons on the right of the same row.
-- Files: [app/learn/](mobile/src/app/learn/), [features/learn/](mobile/src/features/learn/) (`shared/` is a copy of [model/](src/features/learn/model/), kept equal by [learnShared.test.ts](tests/mobile/learnShared.test.ts)), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx), [_layout.tsx](mobile/src/app/_layout.tsx), [learn.rs](src-tauri/src/learn.rs), [mobile_access.rs](src-tauri/src/mobile_access.rs), [useMobileWorkspace.ts](src/features/mobile/hooks/useMobileWorkspace.ts), [learn/](src/features/learn/)
+- Files: [app/learn/](mobile/src/app/learn/), [features/learn/](mobile/src/features/learn/) (`shared/` is a copy of [model/](src/features/learn/model/), kept equal by [sharedCopies.test.ts](tests/mobile/sharedCopies.test.ts)), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx), [_layout.tsx](mobile/src/app/_layout.tsx), [learn.rs](src-tauri/src/learn.rs), [mobile_access.rs](src-tauri/src/mobile_access.rs), [useMobileWorkspace.ts](src/features/mobile/hooks/useMobileWorkspace.ts), [learn/](src/features/learn/)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-25
 - Verified: tsc (both), phone lint, cargo fmt, the vite build and the Android bundle pass. Phone tests pass. Desktop vitest: 9070 passed; `iconCatalog.test.ts` timed out under load and passes alone. cargo test --lib: only the 2 known macOS-path `fs::tests` fail. Clippy's errors are in files this change does not touch. Not tried on a phone or with real AI replies.
 - Commit: 1e111e5a, released as 0.16.1-local11

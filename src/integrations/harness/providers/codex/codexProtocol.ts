@@ -99,6 +99,48 @@ function baseCodexConfig(mode: RuntimeMode): CodexThreadConfig {
   }
 }
 
+/** Fork (L-583): the sandbox behind a research-only thread, should a tool slip through. */
+const RESEARCH_THREAD_CONFIG: CodexThreadConfig = {
+  approvalPolicy: "never",
+  sandbox: "read-only",
+  approvalsReviewer: "user",
+  sandboxPolicy: { type: "readOnly" },
+};
+
+/** Every Codex feature that adds tools, other than web search. */
+const RESEARCH_FEATURES_OFF = [
+  "shell_tool",
+  "unified_exec",
+  "apps",
+  "plugins",
+  "hooks",
+  "multi_agent",
+  "multi_agent_v2",
+  "browser_use",
+  "browser_use_external",
+  "computer_use",
+  "in_app_browser",
+  "image_generation",
+  "goals",
+  "sleep_tool",
+  "tool_suggest",
+] as const;
+
+/** Fork (L-583): the thread's config overrides; its pictures come as attachments. */
+function codexResearchConfig(mcpServers: string[]): Record<string, unknown> {
+  return {
+    web_search: "live",
+    tools: { view_image: false },
+    features: {
+      ...Object.fromEntries(RESEARCH_FEATURES_OFF.map((name) => [name, false])),
+      view_image: false,
+    },
+    mcp_servers: Object.fromEntries(
+      mcpServers.map((name) => [name, { enabled: false }]),
+    ),
+  };
+}
+
 export function buildThreadStartParams(input: {
   cwd: string;
   runtimeMode: RuntimeMode;
@@ -106,11 +148,12 @@ export function buildThreadStartParams(input: {
   model?: string;
   serviceTier?: string;
   ephemeral?: boolean;
+  /** Fork (L-583): research only, with these configured MCP servers off. */
+  researchOnly?: { mcpServers: string[] };
 }): Record<string, unknown> {
-  const config = runtimeModeToCodexConfig(
-    input.runtimeMode,
-    input.controlsAgents,
-  );
+  const config = input.researchOnly
+    ? RESEARCH_THREAD_CONFIG
+    : runtimeModeToCodexConfig(input.runtimeMode, input.controlsAgents);
   return {
     cwd: input.cwd,
     approvalPolicy: config.approvalPolicy,
@@ -122,6 +165,13 @@ export function buildThreadStartParams(input: {
       ? { serviceTier: input.serviceTier }
       : {}),
     ...(input.ephemeral === undefined ? {} : { ephemeral: input.ephemeral }),
+    ...(input.researchOnly
+      ? {
+          // No environment: nothing to run commands or edit files in.
+          environments: [],
+          config: codexResearchConfig(input.researchOnly.mcpServers),
+        }
+      : {}),
   };
 }
 
@@ -168,13 +218,15 @@ export function buildTurnStartParams(input: {
   serviceTier?: string;
   intent?: TurnIntent;
   outputSchema?: Record<string, unknown>;
+  researchOnly?: boolean;
 }): Record<string, unknown> {
   const runtimeConfig = runtimeModeToCodexConfig(
     input.runtimeMode,
     input.controlsAgents,
   );
-  const config: CodexThreadConfig =
-    input.intent === "plan"
+  const config: CodexThreadConfig = input.researchOnly
+    ? RESEARCH_THREAD_CONFIG
+    : input.intent === "plan"
       ? withNetwork(
           {
             approvalPolicy: "never",

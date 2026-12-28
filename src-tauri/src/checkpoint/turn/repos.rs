@@ -227,6 +227,7 @@ impl CheckpointStore {
 
     /// Keep or undo the shown `files` inside the repositories. `outside` does the same for files
     /// next to them, and only runs when the choice covers any.
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::checkpoint) fn change_group(
         &self,
         group: &RepoGroup,
@@ -381,7 +382,7 @@ fn repo_folders(root: &Path) -> Vec<String> {
         }
         level = next;
     }
-    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.sort_by_key(|(modified, _)| std::cmp::Reverse(*modified));
     found.truncate(MAX_REPOS);
     let mut folders: Vec<_> = found.into_iter().map(|(_, folder)| folder).collect();
     folders.sort();

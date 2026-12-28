@@ -7,6 +7,7 @@ import {
   isWebLink,
   mediaKind,
   newResourceId,
+  sharedLink,
   titleFromText,
   typeForFile,
   typeForText,
@@ -16,6 +17,7 @@ import {
   type ResourceSource,
   type ResourceType,
 } from "./resourceModel";
+import { fetchSaved, type OpenPage } from "./resourceFetch";
 import {
   allResources,
   downloadResourceImage,
@@ -39,6 +41,8 @@ export type SaveOptions = {
   /** Becomes the first comment (or a comment on the existing item). */
   note?: string;
   tags?: string[];
+  /** The link's page as the browser had it open (L-580). */
+  open?: OpenPage;
 };
 
 export type SaveResult = { resource: Resource; duplicate: boolean };
@@ -47,7 +51,10 @@ function comment(text: string, at = Date.now()) {
   return { id: newResourceId(at), text: text.trim(), at };
 }
 
-/** Saves a link; the same link again adds the note to the saved one. */
+/**
+ * Saves a link and starts keeping its page (L-580); the same link again adds
+ * the note to the saved one, and fetches its page if that failed before.
+ */
 export async function saveLink(
   url: string,
   options: SaveOptions,
@@ -62,7 +69,9 @@ export async function saveLink(
         ? [...existing.comments, comment(options.note)]
         : existing.comments,
     };
-    return { resource: await saveResource(next), duplicate: true };
+    const resource = await saveResource(next);
+    fetchSaved(resource, options.open);
+    return { resource, duplicate: true };
   }
   const type = options.type ?? typeForUrl(url);
   let draft = draftResource({
@@ -75,7 +84,9 @@ export async function saveLink(
   });
   // Save first so the item exists even when the page is slow or offline.
   draft = await saveResource(draft);
-  return { resource: await enrichLink(draft), duplicate: false };
+  const resource = await enrichLink(draft);
+  fetchSaved(resource, options.open);
+  return { resource, duplicate: false };
 }
 
 /** Adds the page's title, description, icon and preview image, and repo details. */
@@ -136,6 +147,8 @@ export async function saveText(
   const trimmed = text.trim();
   if (!trimmed) throw new Error("There is no text to save.");
   if (isWebLink(trimmed)) return saveLink(trimmed, options);
+  const shared = options.source === "phone" ? sharedLink(trimmed) : null;
+  if (shared) return saveLink(shared.url, { ...(shared.title ? { title: shared.title } : {}), ...options });
   const type = options.type ?? typeForText(trimmed);
   const short = type === "term" || type === "keyword";
   const resource = draftResource({

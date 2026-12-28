@@ -9,6 +9,7 @@ import { attachOrKeep } from "../../sessions/model/attachToChat";
 import {
   cleanTags,
   formatBytes,
+  ONLINE_MAX_BYTES,
   mediaKind,
   newResourceId,
   RESOURCE_TYPES,
@@ -25,6 +26,7 @@ import {
 } from "../model/resourceStore";
 import { coverOf, mediaSrc } from "./ResourceCard";
 import { ResourceAnalysisSection } from "./ResourceAnalysisSection";
+import { ResourceContentSection } from "./ResourceContentSection";
 
 const FIELD =
   "w-full rounded-lg border border-content/10 bg-content/5 px-2.5 text-[13px] text-content outline-none placeholder:text-content/35 focus:border-content/25";
@@ -36,6 +38,21 @@ const TYPE_OPTIONS = RESOURCE_TYPES.map((type: ResourceType) => ({
   value: type,
   label: TYPE_META[type].label,
 }));
+
+/** Whether two versions of an item read the same; when they were saved aside. */
+function sameContent(a: Resource, b: Resource): boolean {
+  const content = (resource: Resource): string =>
+    JSON.stringify(
+      Object.entries({
+        ...resource,
+        updatedAt: 0,
+        dir: null,
+        analysis: null,
+        content: null,
+      }).sort(([one], [other]) => one.localeCompare(other)),
+    );
+  return content(a) === content(b);
+}
 
 /** Fork (L-546): each picture's shape, so reopening it lays out at once. */
 const PORTRAIT = new Map<string, boolean>();
@@ -84,6 +101,7 @@ export function ResourceDetail({
     if (savedTimer.current) clearTimeout(savedTimer.current);
     setStatus("saving");
     const run = (): void => {
+      timer.current = null;
       void saveResource(latest.current)
         .then(() => {
           setStatus("saved");
@@ -107,7 +125,17 @@ export function ResourceDetail({
     [readOnly],
   );
 
-  const cover = coverOf(draft);
+  // Fork (L-578): an edit from another device shows here too, unless one made
+  // here is still being saved; otherwise the next save would undo it.
+  useEffect(() => {
+    if (timer.current || sameContent(latest.current, resource)) return;
+    setDraft(resource);
+    setTagText(resource.tags.join(", "));
+  }, [resource]);
+
+  // Fork (L-581): a kept video plays here, in place of its preview picture.
+  const videoSrc = mediaSrc(draft, draft.content?.video?.file);
+  const cover = videoSrc ? { src: videoSrc, kind: "video" as const } : coverOf(draft);
   const files = draft.media;
   // Fork (L-546): a tall picture or video sits on the left, the fields on the
   // right; a wide one stays on top. A tall picture fills the left side's width
@@ -284,6 +312,7 @@ export function ResourceDetail({
               {draft.description}
             </p>
           ) : null}
+          {readOnly ? null : <ResourceContentSection resource={draft} />}
           {readOnly ? null : <ResourceAnalysisSection resource={draft} />}
           {readOnly ? null : (
             <div className="flex items-end gap-2">
@@ -468,7 +497,9 @@ export function ResourceDetail({
                     </span>
                     {media.localOnly ? (
                       <span className="shrink-0 rounded-md bg-content/5 px-1.5 py-0.5 text-[10px] text-content/55">
-                        This computer only
+                        {media.bytes > ONLINE_MAX_BYTES
+                          ? "This computer only"
+                          : "Not in GitHub backup"}
                       </span>
                     ) : null}
                     {readOnly ? null : (

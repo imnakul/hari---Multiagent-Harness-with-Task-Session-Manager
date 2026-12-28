@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-import { readRecords, writeRecords, type SyncRecord } from "./learnDb";
+import type { SyncRecord } from "@/features/cloud/cloudCrypto";
+import { readRecords, writeRecords } from "./learnDb";
 import { LEARN_KINDS, type LearnKind, type LearnTables, type LearnWrite } from "./shared/types";
 import { parseLearnRecord } from "./shared/validate";
 

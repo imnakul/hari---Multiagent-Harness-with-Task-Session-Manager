@@ -28,7 +28,7 @@ Topic and mode are dropdowns, and Terminology no longer has modes.
 
 ## Files
 - Shared model: `src/features/learn/model/cards/`, `termFeed.ts`; copied to `mobile/src/features/learn/shared/`
-  (`learnShared.test.ts` fails when a copy is out of date).
+  (`sharedCopies.test.ts` fails when a copy is out of date).
 - Desktop: `TermFeed.tsx`, `TermPicture.tsx`, `SceneView.tsx`, `motion.ts` in `src/features/learn/ui/`.
 - Phone: files with the same names, and `poseAt.ts` (a moving part's place, safe on the UI thread), in `mobile/src/features/learn/`.
 

@@ -3,6 +3,7 @@ import {
   hasProbedHarnessAvailability,
   isHarnessAvailable,
 } from "../../../integrations/harness/core/availabilityState";
+import { canResearchOnly } from "../../../integrations/harness/core/researchOnly";
 import { SearchableSelect } from "../../../shared/ui/SearchableSelect";
 import { Toggle } from "../../../shared/ui/Toggle";
 import { Plus, X } from "../../../shared/ui/icons";
@@ -44,7 +45,8 @@ export function ResourceAnalysisSettings(): ReactNode {
   const providers = HARNESSES.filter(
     (id) =>
       id === harness ||
-      showProviderInModelPicker(id, isHarnessAvailable(id), probed),
+      (canResearchOnly(id) &&
+        showProviderInModelPicker(id, isHarnessAvailable(id), probed)),
   ).map((id) => ({ value: id, label: HARNESS_TITLE[id] }));
   const models = [
     { value: "", label: "Provider default" },
@@ -73,7 +75,11 @@ export function ResourceAnalysisSettings(): ReactNode {
       <Row
         id="resources-analysis-provider"
         label="Provider"
-        description="Runs as a hidden chat with full access, so it can open links and files."
+        description={
+          canResearchOnly(harness)
+            ? "Runs as a hidden chat that can only search the web, open pages and read the item's own files. It can't run commands or change anything."
+            : `${HARNESS_TITLE[harness]} can't be limited to reading and searching, so analysis is off. Choose Claude, Codex or OpenCode.`
+        }
       >
         <SearchableSelect
           label="Analysis provider"
@@ -119,7 +125,7 @@ export function ResourceAnalysisSettings(): ReactNode {
                 aria-label={`Analysis time ${index + 1}`}
                 value={time}
                 onChange={(event) => setTime(index, event.target.value)}
-                className={`${INPUT} w-[92px] tabular-nums`}
+                className={`${INPUT} tabular-nums`}
               />
               <button
                 type="button"
