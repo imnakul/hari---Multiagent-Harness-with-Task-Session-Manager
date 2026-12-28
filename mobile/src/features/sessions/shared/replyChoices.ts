@@ -29,7 +29,9 @@ const QUESTIONS_MAX = 6;
 const OPTION_CHARS = 140;
 
 const QUESTION_LINE = /^\s{0,3}(?:#{1,6}\s+)?(?:\*\*)?(\d{1,2})[.)]\s+(.+?)\s*$/;
-export const OPTION_LINE = /^\s*(?:[-*•]\s+)?(?:\*\*)?\(?([A-F])[.)]\)?\s+(.+?)\s*$/;
+/** "A. Mix", "**A.** Mix", "(A) Mix", "**Option A:** Mix", "A — Mix"; written in Markdown or drawn. */
+export const OPTION_LINE =
+  /^\s*(?:[-*•]\s+)?(?:\*\*)?(?:Option\s+)?\(?([A-F])(?:\*\*)?(?:[.):]|\s*[—–]|\s+-)(?:\*\*)?\s+(.+?)\s*$/;
 
 export function cleanMarkdown(text: string): string {
   return text
@@ -57,10 +59,13 @@ function asksForChoice(line: string): boolean {
  *        - **A. Above the composer** — recommended
  *        - B. Inside the composer
  *
- * One question with no number counts too, when its line asks for a choice.
+ * One lettered list with no number counts too, whatever the line above it says;
+ * of several, the first one whose line asks for a choice.
  */
 export function replyQuestions(reply: string): ReplyQuestion[] {
   const questions: ReplyQuestion[] = [];
+  /** Lists with no number and no line that asks: they give way to one that has it. */
+  const loose = new Set<ReplyQuestion>();
   let current: ReplyQuestion | null = null;
   let previous = "";
   let fence = "";
@@ -70,8 +75,9 @@ export function replyQuestions(reply: string): ReplyQuestion[] {
     current = null;
     if (!open || open.options.length < 2) return;
     // The same number twice would make "1A" mean two things: the first keeps it.
-    if (questions.some((question) => question.number === open.number)) return;
-    questions.push(open);
+    const same = questions.findIndex((question) => question.number === open.number);
+    if (same < 0) questions.push(open);
+    else if (loose.has(questions[same]!) && !loose.has(open)) questions[same] = open;
   };
   for (const line of reply.split(/\r?\n/)) {
     const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
@@ -83,13 +89,15 @@ export function replyQuestions(reply: string): ReplyQuestion[] {
     const option = OPTION_LINE.exec(line);
     if (option) {
       const letter = option[1]!;
-      if (!current && letter === "A" && asksForChoice(previous))
+      if (!current && letter === "A") {
         current = {
           kind: "question",
           number: "",
           text: clip(cleanMarkdown(previous).replace(/^#{1,6}\s+/, ""), OPTION_CHARS),
           options: [],
         };
+        if (!asksForChoice(previous)) loose.add(current);
+      }
       if (current) {
         if (letter !== String.fromCharCode(65 + current.options.length)) continue;
         const raw = option[2]!;
@@ -205,6 +213,58 @@ export function togglePick(text: string, number: string, letter: string): string
   const token = pickToken(number, letter);
   const others = picks.filter((pick) => questionOfToken(pick) !== number);
   return joinPicks(picks.includes(token) ? others : [...others, token], rest);
+}
+
+/* ---- What an older reply was answered with -------------------------------- */
+
+/** A letter that stands alone: "A quick thing" is not an answer. */
+const ALONE = String.raw`(?=\s*(?:$|\n|[,.;:!)](?:\s|$)|[—–])|\s+[-+]\s)`;
+/** "1A", or "1-A" and "1. A" when nothing makes them a sentence ("1. A button"). */
+const NUMBERED_PICK = new RegExp(
+  String.raw`(\d{1,2})(?:([A-Fa-f])(?![\p{L}\p{N}])|[ \t]*[-.:)]?[ \t]*([A-F])(?:${ALONE}|(?=\s+(?:\d|and\b|go\b))))`,
+  "gu",
+);
+const FIRST_LETTER = new RegExp(
+  String.raw`^\s*(?:(?:let'?s\s+)?(?:go\s+with|pick|choose|take)\s+)?\(?([A-F])${ALONE}`,
+  "i",
+);
+const SECOND_LETTER = /^[\s,;&+]*(?:and\s+|or\s+)?[A-F](?![\p{L}\p{N}])/u;
+const NAMED_OPTION = new RegExp(String.raw`\b[Oo]ption\s+(?:([A-F])\b|([a-f])${ALONE})`, "g");
+const REFUSED = /\b(?:not|no|don'?t|than|except|skip|without|instead of)\s+(?:option\s+)?$/i;
+
+/**
+ * The options a message picked from a reply: "1A 2B", "1-A, go", "Option B",
+ * or only "A" when the reply asked one thing. Anything unclear (two letters for
+ * one question, "not 1A", own words) picks nothing: no tick beats a wrong one.
+ */
+export function answeredPicks(questions: readonly ReplyQuestion[], message: string): string[] {
+  // Quoted lines are the reply's words, not the answer.
+  const text = message.replace(/^\s*>.*$/gm, "");
+  const only = questions.length === 1 ? questions[0]! : null;
+  const found = new Map<ReplyQuestion, Set<string>>();
+  const add = (question: ReplyQuestion | null | undefined, letter: string, at: number): void => {
+    const upper = letter.toUpperCase();
+    if (!question?.options.some((option) => option.letter === upper)) return;
+    if (REFUSED.test(text.slice(0, at))) return;
+    const letters = found.get(question) ?? new Set<string>();
+    found.set(question, letters.add(upper));
+  };
+  for (const match of text.matchAll(NUMBERED_PICK)) {
+    if (/[\p{L}\p{N}.]$/u.test(text.slice(0, match.index))) continue;
+    const number = match[1]!;
+    const question =
+      questions.find((item) => item.number === number) ??
+      (number === "1" && only?.number === "" ? only : null);
+    add(question, match[2] ?? match[3]!, match.index);
+  }
+  const plain = only ?? questions.find((item) => item.number === "");
+  for (const match of text.matchAll(NAMED_OPTION)) add(plain, match[1] ?? match[2]!, match.index);
+  const first = only ? FIRST_LETTER.exec(text) : null;
+  if (first && !SECOND_LETTER.test(text.slice(first[0].length))) add(only, first[1]!, 0);
+  return questions.flatMap((question) => {
+    const letters = [...(found.get(question) ?? [])];
+    return letters.length === 1 ? [pickToken(question.number, letters[0]!)] : [];
+  });
 }
 
 /* ---- Coloured labels ------------------------------------------------------ */

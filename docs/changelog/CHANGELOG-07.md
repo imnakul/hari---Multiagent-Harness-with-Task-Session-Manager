@@ -2,6 +2,14 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-26 22:15 IST — Every lettered list in a reply gets checkboxes, and they stay after you answer (L-573, L-574, L-577)
+- Type: bug fix
+- Why: "Your options:" followed by A, B, C stayed plain bullets, because only a line that asked a question counted, and "**A.** Now" was not read at all. Options also turned back into bullets once you answered, which looked like the same bug.
+- What: any A, B, C list in the latest reply can be clicked, also when written "**A.**", "(A)", "Option A:" or "A —". Each option has an empty checkbox with its letter beside it. After you answer, the boxes stay: what you chose is ticked, greyed out and not clickable; an answer in your own words, or an unclear one, ticks nothing. Coloured labels have small rounded corners on the desktop instead of full pills. The phone's options work the same way.
+- Files: [replyChoices.ts](src/features/sessions/model/replyChoices.ts), [replyPicks.ts](src/features/sessions/model/replyPicks.ts), [ReplyChoices.tsx](src/features/sessions/ui/ReplyChoices.tsx), [replyMarks.ts](src/features/sessions/ui/replyMarks.ts), [phone ReplyRows.tsx](mobile/src/features/sessions/ReplyRows.tsx), [phone replyPicks.ts](mobile/src/features/sessions/replyPicks.ts)
+- Verified: tsc (both), phone lint, desktop and phone vitest; two unrelated desktop tests (`iconCatalog`, `useQuickAttachments`) failed in the full run and pass alone. The desktop app and the phone are left to look at: [spec](docs/specs/reply-choices-and-visuals.md).
+- Commit: not committed yet
+
 ## 2026-12-26 13:40 IST — Click an option to answer, coloured labels, Visuals Auto and what they cost, on the phone too (L-572 to L-577)
 - Type: feature and bug fix
 - Why: answering a reply's questions meant typing "1A 2B", and its key words did not stand out. Visuals had to be switched on in every chat, with no way to see what they cost. Interactive Claude chats also locked with "The CLI accepted different input" when a background task ended just as a reply did.

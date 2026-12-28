@@ -40,7 +40,7 @@ import { usePushStarted } from "@/ui/usePushedIn";
 
 import { ChatScrollView } from "./ChatScrollView";
 import { SessionErrorSheet } from "./SessionErrorSheet";
-import { LatestReplies, latestReplyIds } from "./replyPicks";
+import { LatestReplies, latestReplyIds, ReplyAnswers, useReplyAnswers } from "./replyPicks";
 import { useJumpToEnd, useSessionLayout } from "./SessionScreen";
 import type { SessionErrorNotice } from "./sessionError";
 import {
@@ -124,6 +124,7 @@ export function Transcript({
   const turns = drawing ? allTurns : NO_TURNS;
   // Fork (Hari, L-577): whose options can be tapped into the message box.
   const latestReplies = useMemo(() => latestReplyIds(allTurns), [allTurns]);
+  const replyAnswers = useReplyAnswers(allTurns);
   const focused = useIsFocused();
   const [selectedError, setSelectedError] = useState<SessionErrorNotice | null>(null);
   const [errorPresented, setErrorPresented] = useState(false);
@@ -478,6 +479,7 @@ export function Transcript({
     <TranscriptOpened value={opened}>
       <TranscriptConversation value={conversationId ?? outerConversation}>
       <LatestReplies value={latestReplies}>
+      <ReplyAnswers value={replyAnswers}>
       {selectedError ? (
         <SessionErrorSheet
           message={selectedError.text}
@@ -587,6 +589,7 @@ export function Transcript({
           list stays hidden until it has placed them; without this the screen
           showed only the wallpaper meanwhile, like an empty chat. */}
       {allTurns.length > 0 && !settled ? <TranscriptLoading since={mountedAt} /> : null}
+      </ReplyAnswers>
       </LatestReplies>
       </TranscriptConversation>
     </TranscriptOpened>

@@ -6,7 +6,7 @@ import { Icon } from "@/ui/Icon";
 import { themedStyles, useColors, withAlpha, type Palette } from "@/ui/theme";
 
 import type { MarkdownBlock } from "./markdownParser";
-import { useIsLatestReply, useReplyPicks } from "./replyPicks";
+import { ReplyAnswers, ReplyId, useIsLatestReply, useReplyPicks } from "./replyPicks";
 import { pickToken, type LabelTone } from "./shared/replyChoices";
 import { TranscriptConversation } from "./transcriptConversation";
 import { readChecks, writeChecks } from "./visualChecks";
@@ -43,8 +43,9 @@ export function ReplyLabel({ tone, text }: { tone: LabelTone; text: string }) {
 
 /**
  * Fork (Hari, L-577): a question's lettered options. In the latest reply a tap
- * writes "1A" into the message box, swaps it, or takes it back; in older
- * replies, and while the agent works, the rows are only text.
+ * writes "1A" into the message box, swaps it, or takes it back. In a reply you
+ * answered the box you chose stays ticked, greyed out; that one, and any while
+ * the agent works, can't be tapped.
  */
 export function ReplyOptions({
   block,
@@ -58,18 +59,24 @@ export function ReplyOptions({
   const latest = useIsLatestReply();
   const picks = useReplyPicks(use(TranscriptConversation));
   const live = latest ? picks : undefined;
+  const id = use(ReplyId);
+  const answered = use(ReplyAnswers);
+  const chosen = live ? live.picks : id && !latest ? answered(id) : [];
   return (
     <View style={styles.rows}>
       {block.options.map((option) => {
-        const picked = !!live?.picks.includes(pickToken(block.number, option.letter));
+        const picked = chosen.includes(pickToken(block.number, option.letter));
         const content = (
           <>
-            <View style={[styles.letter, live && styles.letterLive, picked && styles.letterPicked]}>
+            <View style={[styles.box, !live && styles.boxPast, picked && (live ? styles.boxTicked : styles.boxChosen)]}>
               {picked ? (
-                <Icon name="check" size={14} strokeWidth={2.4} color={colors.onAccent} />
-              ) : (
-                <Text style={[styles.letterText, live && { color: colors.accent }]}>{option.letter}</Text>
-              )}
+                <Icon
+                  name="check"
+                  size={13}
+                  strokeWidth={2.4}
+                  color={live ? colors.onAccent : withAlpha(colors.content, 0.8)}
+                />
+              ) : null}
             </View>
             <View style={styles.body}>{render(option.blocks, !!live)}</View>
           </>
@@ -94,7 +101,14 @@ export function ReplyOptions({
             {content}
           </Pressable>
         ) : (
-          <View key={option.letter} style={styles.option}>
+          <View
+            key={option.letter}
+            accessible
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: picked, disabled: true }}
+            accessibilityLabel={`${pickToken(block.number, option.letter)}: ${option.label}`}
+            style={styles.option}
+          >
             {content}
           </View>
         );
@@ -166,18 +180,6 @@ const useStyles = themedStyles((colors) => ({
   },
   optionPicked: { backgroundColor: withAlpha(colors.accent, 0.14) },
   pressed: { opacity: 0.7, transform: [{ scale: 0.98 }] },
-  letter: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    borderCurve: "continuous",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: withAlpha(colors.content, 0.07),
-  },
-  letterLive: { backgroundColor: withAlpha(colors.accent, 0.16) },
-  letterPicked: { backgroundColor: colors.accent },
-  letterText: { color: withAlpha(colors.content, 0.7), fontSize: 13, fontWeight: "600" },
   body: { flex: 1, minWidth: 0 },
   check: { flexDirection: "row", gap: 10, minHeight: 44, paddingVertical: 10 },
   box: {
@@ -191,6 +193,8 @@ const useStyles = themedStyles((colors) => ({
     alignItems: "center",
     justifyContent: "center",
   },
+  boxPast: { borderColor: withAlpha(colors.content, 0.2) },
+  boxChosen: { backgroundColor: withAlpha(colors.content, 0.2), borderColor: "transparent" },
   boxTicked: { backgroundColor: colors.accent, borderColor: colors.accent },
   checkText: { flex: 1, color: colors.content, fontSize: 16, lineHeight: 24 },
   checkTextDone: { color: withAlpha(colors.content, 0.5), textDecorationLine: "line-through" },

@@ -13,8 +13,10 @@ All of it works on the phone too. Interactive Claude chats no longer lock when a
 - **Lock fix (L-572).** Claude sends itself a note when a background task ends. If the reply ended just before, the app took the
   note for a different message and locked the chat. The note is now recognised whether or not the task is still listed, and a
   message waiting behind it keeps waiting. Real "different input" before our message is accepted still stops the chat.
-- **Clickable options (L-573).** Only in the latest finished reply, for numbered questions with lettered options. The message
-  box's text is the only record of what is picked, so editing it updates the reply. The same choices left the Suggestions card.
+- **Clickable options (L-573).** Only in the latest finished reply, for any list lettered from A, whatever the line above it
+  says. Each option has a checkbox. The message box's text is the only record of what is picked, so editing it updates the
+  reply. Once answered, the boxes stay, greyed out, ticked for what your next message picked ("1A 2B", "1-A", "Option A", or
+  "A" for a single question); an unclear answer ticks nothing. The same choices left the Suggestions card.
 - **Styling (L-574).** Fixed words only, matched at the start of a line or as a short heading. Ticks are saved on that device.
 - **Visuals (L-575).** Auto, On or Off per chat, next to the message box in a new chat and in the + menu. New chats start on
   Auto; Settings › Chat changes that. The guide is sent once per native session, then one line when the mode changes.
@@ -27,13 +29,14 @@ See the L-572 to L-577 rows in [LOCAL-FEATURES.md](../LOCAL-FEATURES.md).
 `replyChoices.ts` has an identical copy in `mobile/src/features/sessions/shared/`; a test compares them.
 
 ## Risks
-- Options written in an unusual shape stay plain text; nothing is lost, they just can't be clicked.
+- Options written in an unusual shape (each under its own heading, or a paragraph between them) stay plain text; nothing is
+  lost, they just can't be clicked. Of two lists with no number, only one can be clicked: the one whose line asks.
 - The cost is an estimate from text length. Chats on a provider that reports no cost show no share.
 - Ticks made on the phone and the computer are separate.
 
 ## Manual checks
 1. Ask an agent for two questions with A/B options: click one in each. The box reads "1A 2B"; click again to undo; delete the
-   text and the ticks go away. Older replies and a reply still being written are not clickable.
+   text and the ticks go away. Send it: both stay ticked, greyed out. A list under "Your options:" works the same.
 2. The Suggestions card no longer lists those options.
 3. "Recommended", the three labels and "One decision for you" are coloured and readable in light, dark and over a wallpaper.
 4. New chat: "Visuals Auto / On / Off" shows by the message box, also in a narrow pane. It is gone after the first message;

@@ -16,6 +16,10 @@ import { ToolDetailSession } from "./useToolDetail";
 /** The reply block being drawn; unset outside a chat's replies. */
 export const ReplyBlockId = createContext<string | undefined>(undefined);
 
+const BOX =
+  "inline-flex size-4 shrink-0 items-center justify-center rounded border transition-[background-color,border-color,transform] duration-150";
+const BOX_TICKED = "border-accent bg-accent text-white";
+
 type MarkProps = {
   children?: ReactNode;
   "data-number"?: string;
@@ -24,53 +28,66 @@ type MarkProps = {
 };
 
 /**
- * Fork (L-573): one option of a question in a reply. In the latest reply it is
- * a row to click: it writes "1A" into the message box and nothing is sent.
- * In older replies it is normal text.
+ * Fork (L-573): one option of a question in a reply, with a box to tick. In the
+ * latest reply a click writes "1A" into the message box and nothing is sent.
+ * Once you answered, the box stays, ticked for what you chose, and is not
+ * clickable; so it is while the agent works.
  */
 export function ReplyOptionRow(props: MarkProps): ReactNode {
   const { children } = props;
   const number = props["data-number"] ?? "";
   const letter = props["data-letter"] ?? "";
+  const token = pickToken(number, letter);
   const sessionId = useContext(ToolDetailSession);
   const blockId = useContext(ReplyBlockId);
-  const read = useCallback(() => {
-    const found = readReplyPicks(sessionId);
-    return found && blockId && found.blockIds.has(blockId) ? found : undefined;
-  }, [sessionId, blockId]);
-  const state = useSyncExternalStore(subscribeReplyPicks, read, read);
-  if (!state) return <>{children}</>;
-  const token = pickToken(number, letter);
-  const picked = state.picks.includes(token);
-  const toggle = (): void => state.toggle(number, letter);
+  const read = useCallback((): string => {
+    const found = blockId ? readReplyPicks(sessionId) : undefined;
+    if (!found || !blockId) return "";
+    const live = found.blockIds.has(blockId);
+    const picked = (live ? found.picks : found.answered(blockId)).includes(token);
+    return `${live ? "live" : ""} ${picked ? "picked" : ""}`;
+  }, [sessionId, blockId, token]);
+  const [live, picked] = useSyncExternalStore(subscribeReplyPicks, read, read)
+    .split(" ")
+    .map(Boolean);
+  const toggle = (): void => readReplyPicks(sessionId)?.toggle(number, letter);
   const onRowClick = (event: MouseEvent<HTMLDivElement>): void => {
     // Links and buttons inside keep their own click; selecting text is not a pick.
     if ((event.target as Element).closest("a,button,input,summary")) return;
     if (!window.getSelection()?.isCollapsed) return;
     toggle();
   };
+  const action = picked ? `Take back ${token}` : `Add ${token} to your message`;
   return (
     <div
       data-reply-option={token}
-      onClick={onRowClick}
-      className={`reply-option group/option flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1 transition-[background-color] duration-150 ${
-        picked ? "bg-accent/12" : "hover:bg-content/6"
+      onClick={live ? onRowClick : undefined}
+      className={`reply-option group/option flex items-start gap-2.5 rounded-lg px-2 py-1 transition-[background-color] duration-150 ${
+        live
+          ? `cursor-pointer ${picked ? "bg-accent/12" : "hover:bg-content/6"}`
+          : picked
+            ? "bg-content/6"
+            : ""
       }`}
     >
       <button
         type="button"
-        aria-pressed={picked}
+        role="checkbox"
+        aria-checked={!!picked}
         aria-label={`${token}: ${props["data-label"] ?? ""}`}
-        title={picked ? `Take back ${token}` : `Add ${token} to your message`}
+        title={live ? action : undefined}
+        disabled={!live}
         onMouseDown={(event) => event.preventDefault()}
         onClick={toggle}
-        className={`mt-0.5 inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md border px-1 font-sans text-[11px] font-semibold transition-[background-color,border-color,color,transform] duration-150 active:scale-96 ${
-          picked
-            ? "border-accent bg-accent text-white"
-            : "border-content/25 text-content/75 group-hover/option:border-content/45 group-hover/option:text-content"
+        className={`mt-1 ${BOX} ${
+          live
+            ? `active:scale-96 ${picked ? BOX_TICKED : "border-content/35 group-hover/option:border-content/60"}`
+            : picked
+              ? "border-transparent bg-content/20 text-content/80"
+              : "border-content/20"
         }`}
       >
-        {picked ? <Check size={12} strokeWidth={2.5} aria-hidden="true" /> : letter}
+        {picked ? <Check size={12} strokeWidth={2.5} aria-hidden="true" /> : null}
       </button>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
@@ -106,8 +123,8 @@ export function ReplyCheck(props: CheckProps): ReactNode {
       aria-checked={checked}
       aria-label={props["data-label"]}
       onClick={toggle}
-      className={`reply-check mr-2 inline-flex size-4 items-center justify-center rounded border align-[-3px] transition-[background-color,border-color,transform] duration-150 active:scale-96 ${
-        checked ? "border-accent bg-accent text-white" : "border-content/35 hover:border-content/60"
+      className={`reply-check mr-2 align-[-3px] active:scale-96 ${BOX} ${
+        checked ? BOX_TICKED : "border-content/35 hover:border-content/60"
       }`}
     >
       {checked ? <Check size={12} strokeWidth={2.5} aria-hidden="true" /> : null}

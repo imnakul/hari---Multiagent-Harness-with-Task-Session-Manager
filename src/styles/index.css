@@ -2726,7 +2726,7 @@ input,
   padding-inline-start: 1.5rem;
 }
 
-/* Fork (L-573): a clickable option replaces its bullet and its "A." with a button. */
+/* Fork (L-573): an option has a box where its bullet was, beside its "A.". */
 .agent-markdown li:has(> .reply-option),
 .agent-markdown li.reply-reason {
   list-style: none;
@@ -2734,7 +2734,7 @@ input,
 }
 
 .agent-markdown .reply-option [data-option-letter] {
-  display: none;
+  font-weight: 600;
 }
 
 .agent-markdown .reply-option-lines {

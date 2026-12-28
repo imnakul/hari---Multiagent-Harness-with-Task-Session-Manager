@@ -7,7 +7,7 @@ import {
   type MarkdownBlock,
 } from "@/features/sessions/markdownParser";
 import { markReply } from "@/features/sessions/replyMarks";
-import { latestReplyIds } from "@/features/sessions/replyPicks";
+import { answerReader, latestReplyIds } from "@/features/sessions/replyPicks";
 import { replyQuestions } from "@/features/sessions/shared/replyChoices";
 import { checklistKey, forgetHeldChecks, readChecks, writeChecks } from "@/features/sessions/visualChecks";
 import type { Turn } from "@/features/workspace/types";
@@ -55,7 +55,7 @@ const labels = (text: string) => {
 };
 
 describe("a reply's options (L-577)", () => {
-  it("draws the discuss format's questions as options, without their letters", () => {
+  it("draws the discuss format's questions as options, with their letters", () => {
     const text = [
       "**Your calls**",
       "",
@@ -70,8 +70,8 @@ describe("a reply's options (L-577)", () => {
     ].join("\n");
     const found = options(text);
     expect(found.map((question) => question.number)).toEqual(["1", "2"]);
-    expect(found[0]!.texts[1]).toBe("B:In a new window");
-    expect(found[0]!.texts[0]).toMatch(/^A:In a panel/);
+    expect(found[0]!.texts[1]).toBe("B:B. In a new window");
+    expect(found[0]!.texts[0]).toMatch(/^A:A\. In a panel/);
     expect(labels(text)).toContain("decision:Your calls");
   });
 
@@ -80,22 +80,23 @@ describe("a reply's options (L-577)", () => {
     const [question, choice] = marked(text);
     expect(question!.type === "paragraph" && inlinePlain(question!.inline)).toBe("Which one do you want?");
     expect(choice!.type).toBe("options");
-    expect(options(text)[0]!.texts).toEqual(["A:Keep it", "B:Remove it"]);
+    expect(options(text)[0]!.texts).toEqual(["A:A. Keep it", "B:B. Remove it"]);
   });
 
   it("puts a reason under the options, not into the last one", () => {
     const list = "1. Which one?\n   - A. Keep it\n   - B. Remove it\n   *Research:* people keep it.";
     const lines = "Which one do you want?\nA. Keep it\nB. Remove it\nMy take: A.";
-    expect(options(list)[0]!.texts).toEqual(["A:Keep it", "B:Remove it"]);
+    expect(options(list)[0]!.texts).toEqual(["A:A. Keep it", "B:B. Remove it"]);
     expect(labels(list)).toEqual(["research:Research"]);
-    expect(options(lines)[0]!.texts).toEqual(["A:Keep it", "B:Remove it"]);
+    expect(options(lines)[0]!.texts).toEqual(["A:A. Keep it", "B:B. Remove it"]);
     expect(labels(lines)).toEqual(["take:My take"]);
     // A second line that isn't a reason stays with its option.
     expect(options("1. Which one?\n   - A. Keep it\n   - B. Remove it\n     and its files")[0]!.texts[1]).toContain("and its files");
   });
 
-  it("leaves a lettered list that asks nothing alone", () => {
-    expect(options("It has three parts:\n\n- A. the reader\n- B. the writer")).toEqual([]);
+  it("takes any lettered list, whatever the line above it says", () => {
+    expect(options("It's easy to restore. Your options:\n\n- **A.** Now\n- B. Later")[0]!.texts).toEqual(["A:A. Now", "B:B. Later"]);
+    expect(options("- A note\n- B side")).toEqual([]);
   });
 });
 
@@ -160,6 +161,14 @@ describe("which replies can be answered by a tap (L-577)", () => {
 
   it("takes the finished replies after the last message", () => {
     expect(latestReplyIds([turn("1", [user("u1"), text("old")]), turn("2", [user("u2"), text("a"), text("b")])])).toBe("b\na");
+  });
+
+  it("reads what an older reply was answered with", () => {
+    const ask = { type: "text", id: "a", text: "1. When?\n- A. Now\n- B. Later" } as Turn["items"][number];
+    const said = (words: string) => answerReader([turn("1", [user("u1"), ask]), turn("2", [{ ...user("u2"), text: words } as Turn["items"][number]])])("a");
+    expect(said("1B, go")).toEqual(["1B"]);
+    expect(said("your call")).toEqual([]);
+    expect(answerReader([turn("1", [user("u1"), ask])])("a")).toEqual([]);
   });
 
   it("takes none while a reply is written, or once you have answered", () => {

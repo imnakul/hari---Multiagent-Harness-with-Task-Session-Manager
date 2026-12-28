@@ -35,13 +35,13 @@ let setBlocks: (next: Block[]) => void;
 
 const block = (id: string, role: Block["role"], value = ""): Block => ({ id, role, text: value });
 
-function Chat({ reply = REPLY }: { reply?: string }) {
+function Chat({ reply = REPLY, blocked = false }: { reply?: string; blocked?: boolean }) {
   const [value, setValue] = useState("");
   const [blocks, change] = useState([block("u", "user", "hi"), block("a", "assistant", reply)]);
   text = value;
   setText = setValue;
   setBlocks = change;
-  useReplyPicks({ sessionId: "s", blocks, blocked: false, text: value, apply: setValue });
+  useReplyPicks({ sessionId: "s", blocks, blocked, text: value, apply: setValue });
   return createElement(
     ToolDetailSession.Provider,
     { value: "s" },
@@ -57,11 +57,11 @@ const rows = () => [...container.querySelectorAll<HTMLElement>("[data-reply-opti
 const row = (token: string) => rows().find((item) => item.dataset.replyOption === token)!;
 const pressed = () =>
   rows()
-    .filter((item) => item.querySelector('[aria-pressed="true"]'))
+    .filter((item) => item.querySelector('[aria-checked="true"]'))
     .map((item) => item.dataset.replyOption);
 
-async function open(reply?: string): Promise<void> {
-  await act(async () => root.render(createElement(Chat, reply ? { reply } : {})));
+async function open(reply?: string, blocked = false): Promise<void> {
+  await act(async () => root.render(createElement(Chat, reply ? { reply, blocked } : { blocked })));
 }
 
 beforeEach(() => {
@@ -105,13 +105,30 @@ describe("options in the latest reply (L-573)", () => {
     expect(text).toBe("");
   });
 
-  it("goes back to normal text once you send", async () => {
+  it("keeps the boxes once you answer, ticked and not clickable", async () => {
     await open();
-    await act(async () =>
-      setBlocks([block("u", "user", "hi"), block("a", "assistant", REPLY), block("u2", "user", "1A")]),
-    );
-    expect(rows()).toHaveLength(0);
+    const send = (answer: string) =>
+      act(async () =>
+        setBlocks([block("u", "user", "hi"), block("a", "assistant", REPLY), block(answer, "user", answer)]),
+      );
+    await send("1B, keep it small");
+    expect(pressed()).toEqual(["1B"]);
+    const box = row("1A").querySelector("button")!;
+    expect(box.disabled).toBe(true);
+    await act(async () => row("1A").click());
+    expect(text).toBe("");
     expect(container.textContent).toContain("A. In the reply");
+    // Your own words tick nothing.
+    await send("something else");
+    expect(rows()).toHaveLength(4);
+    expect(pressed()).toEqual([]);
+  });
+
+  it("can't be clicked while the agent works", async () => {
+    await open(REPLY, true);
+    expect(rows()).toHaveLength(4);
+    await act(async () => row("1A").click());
+    expect(text).toBe("");
   });
 
   it("puts a reason under the options, not into the last one", async () => {
@@ -143,8 +160,15 @@ describe("options in the latest reply (L-573)", () => {
     expect(rows().map((item) => item.dataset.replyOption)).toEqual(["1A", "1B", "2A", "2B"]);
   });
 
-  it("leaves ordinary lists and lettered notes as they are", async () => {
-    await open("1. Read the file\n2. Fix it\n\nParts:\n- A. First part\n- B. Second part");
+  it("takes any lettered list, whatever the line above it says", async () => {
+    await open("It's easy to restore. Your options:\n- **A.** Now\n- **B.** Later");
+    expect(rows().map((item) => item.textContent)).toEqual(["A. Now", "B. Later"]);
+    await act(async () => row("Option A").click());
+    expect(text).toBe("Option A ");
+  });
+
+  it("leaves ordinary lists as they are", async () => {
+    await open("1. Read the file\n2. Fix it\n\n- A note\n- B side");
     expect(rows()).toHaveLength(0);
   });
 });
@@ -176,7 +200,7 @@ describe("labels and checklists (L-574)", () => {
 
   it("ticks a box and remembers it", async () => {
     await open();
-    const boxes = () => [...container.querySelectorAll('[role="checkbox"]')] as HTMLElement[];
+    const boxes = () => [...container.querySelectorAll(".reply-check")] as HTMLElement[];
     const states = () => boxes().map((box) => box.getAttribute("aria-checked"));
     expect(states()).toEqual(["false", "true"]);
     await act(async () => boxes()[0]!.click());

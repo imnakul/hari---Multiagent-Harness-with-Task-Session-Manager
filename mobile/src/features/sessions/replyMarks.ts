@@ -70,22 +70,18 @@ function markLine(nodes: Inline[]): Inline[] {
   return markRecommended(out);
 }
 
-/** Without the "A." it starts with, which the row's own letter shows. */
-function withoutLetter(nodes: Inline[]): Inline[] {
+/** With the "A." it starts with in bold, so it stands out beside its box. */
+function boldLetter(nodes: Inline[]): Inline[] {
   const at = nodes.findIndex((node) => node.type !== "text" || node.text.trim());
   const first = nodes[at];
-  if (!first) return nodes;
-  if ("children" in first)
-    return nodes.map((node, index) =>
-      index === at ? { ...first, children: withoutLetter(first.children) } : node,
-    );
-  if (first.type !== "text") return nodes;
-  const text = first.text.replace(/^\s*\(?[A-F][.)]\)?(?:\s+|$)/, "");
-  const rest = nodes.slice(at + 1);
-  if (text) return [{ ...first, text }, ...rest];
-  // "**A.** Mix" leaves the space that followed the letter.
-  const next = rest[0];
-  return next?.type === "text" ? [{ ...next, text: next.text.trimStart() }, ...rest.slice(1)] : rest;
+  if (first?.type !== "text") return nodes;
+  const mark = /^\s*(\(?[A-F][.)]\)?)(?=\s|$)/.exec(first.text);
+  if (!mark) return nodes;
+  return [
+    { type: "strong", children: [{ type: "text", text: mark[1]! }] },
+    { ...first, text: first.text.slice(mark[0].length) },
+    ...nodes.slice(at + 1),
+  ];
 }
 
 /** Splits a paragraph into its written lines. */
@@ -176,7 +172,7 @@ function optionLines(
     ...(start ? [paragraph(joined(lines.slice(0, start)))] : []),
     optionsBlock(
       question,
-      options.map((line) => [paragraph(withoutLetter(line))]),
+      options.map((line) => [paragraph(boldLetter(line))]),
     ),
     ...(after.length ? [paragraph(joined(after))] : []),
   ];
@@ -234,7 +230,7 @@ function markList(list: List, questions: readonly ReplyQuestion[], number?: stri
             const [first, ...others] = item;
             const own = first?.type === "paragraph" ? first.inline : [];
             const inline = reason && item === last ? kept : own;
-            return visit([{ type: "paragraph", inline: withoutLetter(inline) }, ...others], []);
+            return visit([{ type: "paragraph", inline: boldLetter(inline) }, ...others], []);
           }),
         ),
         ...(reason ? [paragraph(reason)] : []),

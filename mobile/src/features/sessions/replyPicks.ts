@@ -1,6 +1,8 @@
-import { createContext, use, useCallback, useSyncExternalStore } from "react";
+import { createContext, use, useCallback, useMemo, useSyncExternalStore } from "react";
 
 import type { Turn } from "@/features/workspace/types";
+
+import { answeredPicks, replyQuestions } from "./shared/replyChoices";
 
 /**
  * Fork (Hari, L-577): the link between the latest reply, whose lettered options
@@ -56,6 +58,39 @@ export function useIsLatestReply(): boolean {
   const id = use(ReplyId);
   const latest = use(LatestReplies);
   return !!id && latest.split("\n").includes(id);
+}
+
+const NO_PICKS: readonly string[] = [];
+
+/** What a reply you already answered was answered with: "1A", "2B". */
+export const ReplyAnswers = createContext<(id: string) => readonly string[]>(() => NO_PICKS);
+
+/** Reads what each reply was answered with when it is drawn, once per reply. */
+export function answerReader(turns: readonly Turn[]): (id: string) => readonly string[] {
+  const known = new Map<string, readonly string[]>();
+  return (id) => {
+    const saved = known.get(id);
+    if (saved) return saved;
+    const items = turns.flatMap((turn) => turn.items);
+    const at = items.findIndex((item) => item.type === "text" && item.id === id);
+    const reply = items[at];
+    const answer = items.slice(at + 1).find((item) => item.type === "user");
+    const picks =
+      reply?.type === "text" && answer?.type === "user"
+        ? answeredPicks(replyQuestions(reply.text), answer.text)
+        : NO_PICKS;
+    known.set(id, picks);
+    return picks;
+  };
+}
+
+/** Kept while a reply is written; only another message of yours reads again. */
+export function useReplyAnswers(turns: readonly Turn[]): (id: string) => readonly string[] {
+  const messages = turns
+    .flatMap((turn) => turn.items.flatMap((item) => (item.type === "user" ? [item.id] : [])))
+    .join("\n");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => answerReader(turns), [messages]);
 }
 
 /** The finished replies after your last message; none while one is written. */

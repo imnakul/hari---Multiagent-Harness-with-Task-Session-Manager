@@ -51,7 +51,7 @@ function pill(tone: LabelTone, text: string): Element {
     tagName: "span",
     properties: {
       className: [
-        "reply-label rounded-full px-1.5 py-px text-[0.85em] font-medium not-italic",
+        "reply-label rounded-md px-1.5 py-px text-[0.85em] font-medium not-italic",
         ...LABEL_CLASSES[tone].split(" "),
       ],
       dataReplyLabel: tone,
@@ -124,7 +124,7 @@ function markRecommended(parent: Element): boolean {
   return false;
 }
 
-/** Wraps the "A." an option starts with, so it can give way to the button. */
+/** Wraps the "A." an option starts with, so it stands out beside its box. */
 function markLetter(nodes: ElementContent[]): boolean {
   const first = nodes.find((node) => node.type !== "text" || node.value.trim());
   if (!first) return false;

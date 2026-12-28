@@ -2,7 +2,7 @@ import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Markdown } from "@/features/sessions/Markdown";
-import { LatestReplies, publishReplyPicks, ReplyId } from "@/features/sessions/replyPicks";
+import { LatestReplies, publishReplyPicks, ReplyAnswers, ReplyId } from "@/features/sessions/replyPicks";
 import { TranscriptConversation } from "@/features/sessions/transcriptConversation";
 
 const disk = vi.hoisted(() => new Map<string, string>());
@@ -18,7 +18,19 @@ vi.mock("expo-sqlite/kv-store", () => ({
 vi.mock("react-native", () => ({
   Platform: { select: (all: { default: string }) => all.default },
   StyleSheet: { hairlineWidth: 1 },
-  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  View: ({
+    children,
+    accessibilityLabel,
+    accessibilityState,
+  }: {
+    children?: ReactNode;
+    accessibilityLabel?: string;
+    accessibilityState?: { checked?: boolean };
+  }) => (
+    <div aria-label={accessibilityLabel} data-checked={accessibilityState && String(!!accessibilityState.checked)}>
+      {children}
+    </div>
+  ),
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   Pressable: ({
     children,
@@ -82,14 +94,16 @@ const show = (text: string, latest = "r1", marks = true) =>
     root.render(
       <TranscriptConversation value="chat">
         <LatestReplies value={latest}>
-          <ReplyId value="r1">
-            <Markdown text={text} marks={marks} />
-          </ReplyId>
+          <ReplyAnswers value={(id) => (id === "r1" ? ["1B"] : [])}>
+            <ReplyId value="r1">
+              <Markdown text={text} marks={marks} />
+            </ReplyId>
+          </ReplyAnswers>
         </LatestReplies>
       </TranscriptConversation>,
     ),
   );
-const row = (label: string) => container.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`);
+const row = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
 
 it("taps an option of the latest reply into the message box, and shows what is picked", () => {
   const toggle = vi.fn();
@@ -109,10 +123,15 @@ it("taps an option of the latest reply into the message box, and shows what is p
   expect(container.textContent).toContain("Keep it");
 });
 
-it("leaves an older reply's options, and text outside a chat, as they are", () => {
+it("keeps an older reply's boxes, ticked for what you chose and not tappable", () => {
   const undo = publishReplyPicks("chat", { picks: [], toggle: vi.fn() });
   show(ASK, "r2");
   expect(container.querySelector("button")).toBeNull();
+  const boxes = [...container.querySelectorAll<HTMLElement>("[data-checked]")];
+  expect(boxes.map((box) => [box.getAttribute("aria-label"), box.dataset.checked])).toEqual([
+    ["1A: Keep it", "false"],
+    ["1B: Remove it", "true"],
+  ]);
   show(ASK, "r1", false);
   expect(container.querySelector("button")).toBeNull();
   expect(container.textContent).toContain("A. Keep it");

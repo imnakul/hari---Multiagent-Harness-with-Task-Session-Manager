@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  answeredPicks,
   joinPicks,
   labelTone,
   leadingLabel,
@@ -67,11 +68,31 @@ describe("replyQuestions (L-573)", () => {
     expect(replyQuestions("**One decision for you**\n\n- A. Red\n- B. Blue")).toHaveLength(1);
   });
 
-  it("skips code, notes about parts and a repeated number", () => {
+  it("skips code and a repeated number", () => {
     const code = "```";
     expect(replyQuestions(`${code}\n1. Which?\n- A. x\n- B. y\n${code}`)).toEqual([]);
-    expect(replyQuestions("1. Read\n2. Fix it\n\nParts:\n- A. x\n- B. y")).toEqual([]);
     expect(replyQuestions("1. A?\n- A. x\n- B. y\n\n1. B?\n- A. p\n- B. q")).toHaveLength(1);
+  });
+
+  it("takes a lettered list whatever the line above it says", () => {
+    const reply = "Nothing is deleted, so it's easy to restore. Your options:\n\n- **A. Now**\n- B. Later\n- C. Never";
+    expect(replyQuestions(reply)).toMatchObject([{ number: "", options: [{ text: "Now" }, { text: "Later" }, { text: "Never" }] }]);
+    expect(replyQuestions("1. Read\n2. Fix it\n\nParts:\n- A. x\n- B. y")[0]?.number).toBe("");
+    expect(replyQuestions("- A. only one")).toEqual([]);
+    // Of two such lists, the one that asks.
+    expect(replyQuestions("Parts:\n- A. x\n- B. y\n\nWhich one?\n- A. Red\n- B. Blue")[0]?.options[0]?.text).toBe("Red");
+  });
+
+  it("reads the other ways agents write a letter", () => {
+    for (const [a, b] of [
+      ["**A.** Red", "**B.** Blue"],
+      ["(A) Red", "(B) Blue"],
+      ["A) Red", "B) Blue"],
+      ["**Option A:** Red", "**Option B:** Blue"],
+      ["**A** — Red", "**B** — Blue"],
+    ])
+      expect(replyQuestions(`Pick one:\n- ${a}\n- ${b}`)[0]?.options.map((option) => option.text)).toEqual(["Red", "Blue"]);
+    expect(replyQuestions("- A button is red\n- B is blue")).toEqual([]);
   });
 
   it("needs the number when two questions have the same options", () => {
@@ -98,6 +119,29 @@ describe("picks in the message box (L-573)", () => {
     expect(togglePick(togglePick(text, "1", "C"), "2", "B")).toBe("and test it");
     expect(togglePick("Option A ", "", "B")).toBe("Option B ");
     expect(joinPicks([], "hi")).toBe("hi");
+  });
+});
+
+describe("what a reply was answered with (L-573)", () => {
+  const two = replyQuestions(DISCUSS);
+  const one = replyQuestions("Your options:\n- A. Now\n- B. Later");
+  const numbered = replyQuestions("1. When?\n- A. Now\n- B. Later");
+
+  it("reads the usual ways to answer", () => {
+    for (const message of ["1A 2B", "1a, 2b", "Fix, 1A 2B", "1-A\n2-B", "1. A\n2. B", "1 A and 2 B", "sure 1A, and for the second 2B please"])
+      expect(answeredPicks(two, message), message).toEqual(["1A", "2B"]);
+    for (const message of ["A", "a, go", "Option A", "go with A", "A + push it", "1A"])
+      expect(answeredPicks(one, message), message).toEqual(["Option A"]);
+    expect(answeredPicks(numbered, "B")).toEqual(["1B"]);
+  });
+
+  it("ticks nothing it is not sure about", () => {
+    for (const message of ["Sure", "A quick thing first", "1. A button here\n2. B side", "not 1A", "1A 1B", "9A", "> 1A 2B\nwhy?", "v1A2"])
+      expect(answeredPicks(two, message), message).toEqual([]);
+    for (const message of ["A quick thing first", "a new idea", "A, B", "A or B", "option a bit later"])
+      expect(answeredPicks(one, message), message).toEqual([]);
+    expect(answeredPicks(two, "A")).toEqual([]);
+    expect(answeredPicks(two, "1A rather than 1B")).toEqual(["1A"]);
   });
 });
 
