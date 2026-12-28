@@ -51,6 +51,11 @@ type Props = Omit<ComponentPropsWithoutRef<"div">, "style"> & {
   layer?: number;
   /** Drops the glass frame and keeps only placement and the content animation. */
   bare?: boolean;
+  /**
+   * Fork: a nearly solid backing, for menus that open over pictures, where
+   * light text on the clear glass can't be read.
+   */
+  firm?: boolean;
   /** Corner radius of the glass frame. Defaults to `rounded-xl`. */
   rounded?: string;
   style?: CSSProperties;
@@ -283,6 +288,7 @@ function NativePopover({
     constrainHeight: _constrainHeight,
     layer: _layer,
     bare: _bare,
+    firm: _firm,
     rounded: _rounded,
     ...rest
   } = props;
@@ -317,6 +323,7 @@ function WebPopover({
   constrainHeight = true,
   layer: requestedLayer,
   bare = false,
+  firm = false,
   rounded = "rounded-xl",
   className,
   style,
@@ -449,7 +456,7 @@ function WebPopover({
       style={{ ...placed, zIndex: layer }}
       className={bare ? "popover-surface" : `${FRAME} ${rounded} popover-surface`}
     >
-      {bare ? null : <GlassBackdrop />}
+      {bare ? null : <GlassBackdrop className={firm ? "bg-background-base/85 [html.theme-light_&]:bg-background-base" : undefined} />}
       <SharedHoverHighlight />
       <div
         {...rest}

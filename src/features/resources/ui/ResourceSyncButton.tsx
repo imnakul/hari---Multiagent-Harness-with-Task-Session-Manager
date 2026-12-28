@@ -262,6 +262,7 @@ export function ResourceSyncButton({
           side="bottom"
           align="end"
           width={300}
+          firm
           onDismiss={() => setOpen(false)}
           className="flex flex-col gap-3 p-3 text-[12px]"
         >

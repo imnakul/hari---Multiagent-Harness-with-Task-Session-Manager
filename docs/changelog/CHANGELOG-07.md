@@ -2,14 +2,26 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-28 12:10 IST — Resources: type dropdown on the phone, readable menus, whole push times (L-529, L-579)
+- Type: change and fixes
+- Why: asked for by Nakul after seeing the screens. The phone's type tabs ran off the edge; light text on clear glass was lost when a menu opened over a bright picture; push times read "11:00 A".
+- What:
+  - Phone: one Type button, "All types 10", opens the list with counts. It is Learn's topic dropdown, now shared.
+  - Computer: the Type, Filter and Sync menus of the Resources page have a nearly solid backing in dark mode. Light mode was solid already.
+  - Settings → Resources: the push and analysis times are as wide as their text.
+- Files: [Dropdown.tsx](mobile/src/ui/Dropdown.tsx), [phone Resources list](mobile/src/app/resources/index.tsx), [phone Learn screen](mobile/src/app/learn/index.tsx), [Popover.tsx](src/shared/ui/Popover.tsx) (`firm`), [ResourceSyncButton.tsx](src/features/resources/ui/ResourceSyncButton.tsx), [ResourcesSettings.tsx](src/features/resources/ui/ResourcesSettings.tsx)
+- Decision: only these three menus are firmer; the glass elsewhere stays as set in Appearance.
+- Verified: `tsc` (both), phone lint, 9377 desktop, 603 phone and 114 host tests, the web build and the Android bundle. Both were opened in Chromium with sample items: the phone list, its dropdown and picking Links; the computer's three menus, dark and light, and the settings page. Not opened: the installed apps, a real phone.
+- Commit: see this entry's commit; released as 0.16.2-local13
+
 ## 2026-12-28 11:57 IST — Resources: the type tabs are a dropdown (L-529)
 - Type: change
 - Why: asked for by Nakul. The six tabs also ran under Fetch and Analyse in windows narrower than about 1650 px, and squeezed the search box.
 - What: one dropdown beside search, "All types 10", with the count of each type in its list. The buttons on the right move to a second row when there is no room, instead of overlapping.
 - Files: [ResourcesView.tsx](src/features/resources/ui/ResourcesView.tsx), [SearchableSelect.tsx](src/shared/ui/SearchableSelect.tsx) (new `toolbar` look)
-- Decision: the phone's list and the composer's picker keep their tabs.
+- Decision: the composer's picker keeps its tabs; the phone's list followed in the entry above.
 - Verified: `tsc`, 9377 desktop tests and the web build. The page was opened in Chromium with sample items at seven widths from 760 to 1920 px: nothing overlaps, and picking a type works. Not opened in the installed app.
-- Commit: see this entry's commit; not released
+- Commit: see this entry's commit; released as 0.16.2-local13
 
 ## 2026-12-28 04:01 IST — Analyse can only read and search (L-583)
 - Type: security
@@ -23,7 +35,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [researchOnly.ts](src/integrations/harness/core/researchOnly.ts), [claudeProtocol.ts](src/integrations/harness/providers/claude/claudeProtocol.ts), [codexProtocol.ts](src/integrations/harness/providers/codex/codexProtocol.ts), [opencodeProtocol.ts](src/integrations/harness/providers/opencode/opencodeProtocol.ts), [resourceTool.ts](src/features/resources/model/resourceTool.ts), [useResourceAnalysis.ts](src/app/hooks/useResourceAnalysis.ts), [ResourceAnalysisSettings.tsx](src/features/resources/ui/ResourceAnalysisSettings.tsx)
 - Decision: keep web search, page opening and file reading, so the write-up still has its details; drop the shell instead of filtering commands.
 - Verified: `tsc`, 9376 desktop tests, host tests and the web build. The current Claude, Codex and OpenCode programs were run with the app's own settings against a pretend AI that tried commands, file changes, an MCP tool and a file outside the folder, with user settings that allow everything: all blocked, the item's file and page opening still worked (Codex has web search only). Two tests timed out in the full run on a busy machine and pass on their own. Not tried: a real analysis with a real account, Windows, OpenCode 2.
-- Commit: see this entry's commit; not released
+- Commit: see this entry's commit; released as 0.16.2-local13
 
 ## 2026-12-28 01:25 IST — GitHub's checks pass again; Analyse waits for the content (L-582)
 - Type: fix
@@ -38,7 +50,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [mono_chat.rs](src-tauri/src/mono_chat.rs), [package.json](package.json), [Sidebar.tsx](src/app/shell/Sidebar.tsx), [useResourceAnalysis.ts](src/app/hooks/useResourceAnalysis.ts), [resourceFetch.ts](src/features/resources/model/resourceFetch.ts), [resource-pressure.spec.ts](tests/browser/resource-pressure.spec.ts), [providers.test.ts](host/providers.test.ts)
 - Decision: none
 - Verified: lint with warnings as errors for Linux and Windows; 1183 Rust, 9360 desktop and 114 host tests; the whole browser suite in Chromium; the web build. Not run here: macOS, WebKit, AlmaLinux (GitHub runs them).
-- Commit: see this entry's commit; not released
+- Commit: see this entry's commit; released as 0.16.2-local13
 
 ## 2026-12-27 16:45 IST — Saved links keep their video (L-581)
 - Type: feature
@@ -47,7 +59,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [resource_video.rs](src-tauri/src/resource_video.rs), [resourceVideo.ts](src/features/resources/model/resourceVideo.ts), [transcript.ts](src/features/resources/model/transcript.ts), [resourceFetch.ts](src/features/resources/model/resourceFetch.ts), [resourceModel.ts](src/features/resources/model/resourceModel.ts), [resourceSettings.ts](src/features/resources/model/resourceSettings.ts), [ResourceVideoRow.tsx](src/features/resources/ui/ResourceVideoRow.tsx), [ResourceVideoSettings.tsx](src/features/resources/ui/ResourceVideoSettings.tsx), [phone ResourcePage.tsx](mobile/src/features/resources/ResourcePage.tsx)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
 - Verified: tsc (desktop, phone), phone lint, vitest and Android bundle, cargo fmt, clippy and `cargo test` (1182 passed) on Linux; `cargo check` for Windows. Desktop vitest: 9354 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also failed before. With the real programs, a public test video was saved, a missing one explained and a running one stopped. Not tried: YouTube, X, Instagram and TikTok (not reachable from the cloud session), the desktop app, a phone, running on Windows. Checklist: [spec](docs/specs/saved-videos-plan.md)
-- Commit: see this entry's commit; not released
+- Commit: see this entry's commit; released as 0.16.2-local13
 
 ## 2026-12-27 16:10 IST — Saved posts and blogs keep their full text (L-580)
 - Type: feature
@@ -56,7 +68,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [pageContent.ts](src/features/resources/model/pageContent.ts), [resourceFetch.ts](src/features/resources/model/resourceFetch.ts), [resourceQueue.ts](src/features/resources/model/resourceQueue.ts), [resourceStore.ts](src/features/resources/model/resourceStore.ts), [ResourceContentSection.tsx](src/features/resources/ui/ResourceContentSection.tsx), [ResourceFetchButton.tsx](src/features/resources/ui/ResourceFetchButton.tsx), [link_preview.rs](src-tauri/src/link_preview.rs), [page.js](browser-extension/page.js), [phone ResourcePage.tsx](mobile/src/features/resources/ResourcePage.tsx)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
 - Verified: tsc (desktop, phone), phone lint, vitest and Android bundle, cargo fmt, clippy and `cargo test` (1174 passed; one process test failed in the first run and passed in three later ones) on Linux. Desktop vitest: 9329 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also failed before. Page reading was checked in real Chromium with four sites and three real X replies. Not tried: the desktop app, the extension in Chrome, a phone, Windows. Checklist: [spec](docs/specs/fuller-saves-plan.md).
-- Commit: see this entry's commit; not released
+- Commit: see this entry's commit; released as 0.16.2-local13
 
 ## 2026-12-27 13:50 IST — Resources on the phone, and files over 25 MB online (L-579)
 - Type: feature
@@ -65,7 +77,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [resource_cloud.rs](src-tauri/src/resource_cloud.rs), [resource_phone.rs](src-tauri/src/resource_phone.rs), [resource_preview.rs](src-tauri/src/resource_preview.rs), [records.rs](src-tauri/src/cloud_sync/records.rs), [phone resources/](mobile/src/features/resources/), [phone screens](mobile/src/app/resources/), [phone cloud/](mobile/src/features/cloud/), [MoreMenu.tsx](mobile/src/features/tabs/MoreMenu.tsx)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
 - Verified: tsc (desktop, phone, server), phone lint, cargo fmt, clippy (nothing in these files) and `cargo test` (1173 passed) on Linux; phone vitest and the Android bundle. Desktop vitest: 9294 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also failed before. Not tried: the screens on a phone or emulator, a real Convex project, the desktop app, Windows. Checklist: [spec](docs/specs/phone-resources-plan.md).
-- Commit: see this entry's commit; not released
+- Commit: see this entry's commit; released as 0.16.2-local13
 
 ## 2026-12-27 13:20 IST — One online connection that Learn and Resources plug into (L-578)
 - Type: feature
@@ -74,7 +86,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [cloud/sync/](cloud/sync/), [cloud_sync/](src-tauri/src/cloud_sync/), [resource_cloud.rs](src-tauri/src/resource_cloud.rs), [cloud-sync/](src/features/cloud-sync/), [ResourceSyncButton.tsx](src/features/resources/ui/ResourceSyncButton.tsx), [ResourcesSettings.tsx](src/features/resources/ui/ResourcesSettings.tsx), [phone cloud/](mobile/src/features/cloud/), [phone sync.tsx](mobile/src/app/settings/sync.tsx)
 - Decision: [DECISIONS.md](docs/DECISIONS.md), 2026-12-27
 - Verified: tsc (desktop, phone, server), phone lint, cargo fmt, clippy (nothing in these files) and `cargo test` (1168 passed) on Linux. Phone vitest passes. Desktop vitest: 9294 passed, 1 failed (`SettingsView.test.ts`, appearance page), which also fails without this change. The server functions passed the live check's steps in `convex-test`. Not tried: a real Convex project, the desktop app, Windows, a real phone. Checklist: [spec](docs/specs/convex-connection-plan.md).
-- Commit: see this entry's commit; not released
+- Commit: see this entry's commit; released as 0.16.2-local13
 
 ## 2026-12-27 — Decisions for Resources on the phone, fuller saves and Convex sync
 - What: recorded what was chosen for the next Resources work. No app code changed.

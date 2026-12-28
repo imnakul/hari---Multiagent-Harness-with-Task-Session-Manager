@@ -285,6 +285,7 @@ export function SearchableSelect({
           maxHeight={longMenu ? 240 : undefined}
           constrainHeight={longMenu}
           layer={popoverLayer}
+          firm={isToolbar}
           role="dialog"
           aria-label={`${label} options`}
           data-dialog-popover

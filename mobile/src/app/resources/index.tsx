@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HeaderButton, HeaderButtons } from "@/features/files/codeScreen";
 import { EmptyBox, TextButton } from "@/features/learn/LearnParts";
-import { Chip, Segments } from "@/features/pc/ComputerParts";
+import { Chip } from "@/features/pc/ComputerParts";
 import {
   confirmDelete,
   copyResource,
@@ -16,6 +16,7 @@ import {
 import { ResourceRow } from "@/features/resources/ResourceRow";
 import { loadResources, useResources } from "@/features/resources/resourceStore";
 import {
+  inGroup,
   isWebLink,
   NO_FILTERS,
   RESOURCE_GROUPS,
@@ -31,14 +32,13 @@ import { useResourceSync, type ResourceSync } from "@/features/resources/useReso
 import { chooseLinkOpen } from "@/features/share/openLink";
 import { SidebarButton, usePlaceSwipes } from "@/features/workspace/PlaceHeader";
 import { ChoiceSheet, type MenuAction } from "@/ui/ChoiceMenu";
+import { Dropdown } from "@/ui/Dropdown";
 import { Icon } from "@/ui/Icon";
 import { showNotice } from "@/ui/notices";
-import { SideScroll } from "@/ui/SideScroll";
 import { radii, themedStyles, useColors } from "@/ui/theme";
 
 /** The most used tags offered as filters. */
 const TAGS_SHOWN = 20;
-const GROUPS = RESOURCE_GROUPS.map(({ id, label }) => ({ value: id, label }));
 
 type Filter = { type: ResourceType | null; tag: string | null };
 const NO_FILTER: Filter = { type: null, tag: null };
@@ -110,6 +110,15 @@ export default function ResourcesScreen() {
       }),
     [items, needle, group, filter],
   );
+  const groups = useMemo(
+    () =>
+      RESOURCE_GROUPS.map(({ id, label }) => ({
+        value: id,
+        label: id === "all" ? "All types" : label,
+        count: items.filter((item) => inGroup(item, id)).length,
+      })),
+    [items],
+  );
   const filtered = filter.type !== null || filter.tag !== null;
 
   const refresh = async () => {
@@ -158,9 +167,7 @@ export default function ResourcesScreen() {
   const stale = items.length ? staleLine(sync) : null;
   const header = (
     <View style={styles.top}>
-      <SideScroll showsHorizontalScrollIndicator={false} contentContainerStyle={styles.groups}>
-        <Segments label="Kind of item" tall value={group} options={GROUPS} onChange={setGroup} />
-      </SideScroll>
+      <Dropdown title="Type" value={group} options={groups} style={styles.group} onChange={setGroup} />
       {filtered ? (
         <View style={styles.filters}>
           {filter.type ? (
@@ -253,7 +260,7 @@ export default function ResourcesScreen() {
 const useStyles = themedStyles((colors) => ({
   list: { paddingHorizontal: 12 },
   top: { gap: 10, paddingBottom: 8 },
-  groups: { paddingHorizontal: 8 },
+  group: { alignSelf: "flex-start", marginHorizontal: 8 },
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 8 },
   stale: {
     flexDirection: "row",

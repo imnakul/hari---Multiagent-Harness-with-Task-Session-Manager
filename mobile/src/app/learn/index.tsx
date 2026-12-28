@@ -21,7 +21,7 @@ import { TermFeed } from "@/features/learn/TermFeed";
 import { Segments } from "@/features/pc/ComputerParts";
 import { usePlaceSwipes } from "@/features/workspace/PlaceHeader";
 import { AccentSwitch } from "@/ui/AccentSwitch";
-import { ChoiceMenu } from "@/ui/ChoiceMenu";
+import { Dropdown } from "@/ui/Dropdown";
 import { Icon } from "@/ui/Icon";
 import { radii, themedStyles, useColors, withAlpha } from "@/ui/theme";
 
@@ -30,42 +30,6 @@ const MODES: { value: LearnMode; label: string }[] = [
   { value: "interactive", label: "Interactive" },
   { value: "read", label: "Read" },
 ];
-
-function Dropdown<T extends string>({
-  title,
-  value,
-  options,
-  short,
-  onChange,
-}: {
-  title: string;
-  value: T;
-  options: { value: T; label: string }[];
-  /** Shown for the first option, where its full name doesn’t fit. */
-  short: string;
-  onChange: (value: T) => void;
-}) {
-  const styles = useStyles();
-  const colors = useColors();
-  const picked = options.find((option) => option.value === value)?.label;
-  return (
-    <ChoiceMenu
-      label={`${title}: ${picked}`}
-      title={title}
-      style={styles.dropdown}
-      actions={options.map((option) => ({
-        label: option.label,
-        selected: option.value === value,
-        onPress: () => onChange(option.value),
-      }))}
-    >
-      <Text style={styles.dropdownLabel} numberOfLines={1}>
-        {value === options[0].value ? short : picked}
-      </Text>
-      <Icon name="chevronDown" size={14} color={colors.muted} />
-    </ChoiceMenu>
-  );
-}
 
 /** Fork (Hari, L-565): practise design, product and technical words. Works without the computer. */
 export default function LearnScreen() {
@@ -176,19 +140,6 @@ const useStyles = themedStyles((colors) => ({
   count: { color: colors.muted, fontSize: 14, fontVariant: ["tabular-nums"] },
   toggle: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
   toggleLabel: { color: colors.content, fontSize: 14 },
-  dropdown: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 44,
-    minWidth: 64,
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    borderRadius: radii.row,
-    backgroundColor: colors.surface,
-    flexShrink: 1,
-  },
-  dropdownLabel: { color: colors.content, fontSize: 14, fontWeight: "500", flexShrink: 1 },
   waiting: {
     alignSelf: "stretch",
     flexDirection: "row",

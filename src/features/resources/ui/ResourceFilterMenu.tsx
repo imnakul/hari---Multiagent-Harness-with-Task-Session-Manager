@@ -106,6 +106,7 @@ export function ResourceFilterMenu({
           side="bottom"
           align="start"
           width={340}
+          firm
           onDismiss={() => setOpen(false)}
           className="flex flex-col gap-3 p-3"
         >

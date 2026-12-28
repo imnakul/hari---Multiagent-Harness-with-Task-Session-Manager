@@ -222,7 +222,7 @@ export function ResourcesSettings(): ReactNode {
                     aria-label={`Push time ${index + 1}`}
                     value={time}
                     onChange={(event) => setTime(index, event.target.value)}
-                    className={`${INPUT} w-[92px] tabular-nums`}
+                    className={`${INPUT} tabular-nums`}
                   />
                   <button
                     type="button"
