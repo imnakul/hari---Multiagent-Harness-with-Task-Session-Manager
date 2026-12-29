@@ -51,7 +51,10 @@ const yourMessage = (block: Block): boolean =>
 
 /** Your last message: only a new one can answer more replies. */
 export function lastMessageId(blocks: readonly Block[]): string {
-  return blocks.findLast(yourMessage)?.id ?? "";
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    if (yourMessage(blocks[i])) return blocks[i].id;
+  }
+  return "";
 }
 
 /** Reads what each reply was answered with when it is drawn, once per reply. */

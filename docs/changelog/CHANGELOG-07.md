@@ -2,6 +2,14 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-29 08:45 IST — The desktop installer builds again (L-573)
+- Type: fix
+- Why: the 0.16.2-local13 build failed and was never published. `findLast` is newer than the ES2022 the project allows. The local type check missed it, because `E:/Developing/node_modules` (outside the repo) holds a `type-fest` that turns on the newest JavaScript types.
+- What: an ordinary loop instead. No behaviour change. Everything listed for 0.16.2-local13 ships in 0.16.2-local14.
+- Files: [replyPicks.ts](src/features/sessions/model/replyPicks.ts)
+- Verified: `npm ci` and tsc in a clean copy outside `E:/Developing`, as GitHub does it, and the reply tests.
+- Commit: see this entry's commit; released as 0.16.2-local14
+
 ## 2026-12-28 22:24 IST — The Resources branch joins the release, with two phone files renamed (L-578, L-579)
 - Type: merge and fix
 - Why: L-578 to L-583 were built on `feature/happy-euler-dpqbyg` on Linux. Two pairs of phone files differed only in capitals, which Windows treats as one name, so the phone type check and lint failed there.
