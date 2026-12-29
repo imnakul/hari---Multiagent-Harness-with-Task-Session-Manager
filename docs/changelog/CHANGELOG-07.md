@@ -10,7 +10,7 @@ Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last comm
 - Files: [unsentMessage.ts](src/features/sessions/model/unsentMessage.ts), [App.tsx](src/app/App.tsx), [ApprovalToasts.tsx](src/features/sessions/ui/ApprovalToasts.tsx), [AgentTranscript.tsx](src/features/sessions/ui/AgentTranscript.tsx), [notifications.ts](src/features/notifications/model/notifications.ts), [layers.ts](src/shared/lib/layers.ts), [claudeInteractive.ts](src/integrations/harness/providers/claude/claudeInteractive.ts), [interactive_delivery.rs](src-tauri/src/interactive_delivery.rs), Hari [notificationFeed.ts](mobile/src/features/notifications/notificationFeed.ts)
 - Spec: [unsent-messages-plan.md](../specs/unsent-messages-plan.md)
 - Verified: tsc (also in a clean copy), desktop, phone, host and Rust tests | manual: the list in the spec
-- Commit: not committed yet
+- Commit: `91706727`, released as `0.16.2-local15`
 
 ## 2026-12-29 08:45 IST — The desktop installer builds again (L-573)
 - Type: fix
