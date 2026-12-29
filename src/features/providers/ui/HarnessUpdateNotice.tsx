@@ -14,7 +14,7 @@ import {
   parseOpenCodeVersion,
 } from "../../../integrations/harness/providers/opencode/opencodeProtocol";
 import { refreshHarnessCatalogs } from "../../../integrations/harness/core/registry";
-import { LAYER } from "../../../shared/lib/layers";
+import { LAYER, TOAST_TOP } from "../../../shared/lib/layers";
 import { Check, Loader, X } from "../../../shared/ui/icons";
 import { isPickerProviderVisible } from "../../sessions/model/models";
 import {
@@ -94,7 +94,7 @@ async function runUpdate(update: HarnessUpdate): Promise<RowState> {
 
 /** Checked once per app launch, in whichever window asks first. */
 export function HarnessUpdateNotice({
-  topOffset = 12,
+  topOffset = TOAST_TOP,
   onHeightChange,
 }: {
   topOffset?: number;

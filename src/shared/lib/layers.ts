@@ -18,3 +18,9 @@ export const LAYER = {
   /** Toasts, which outrank whatever they interrupt. */
   toast: 100,
 } as const;
+
+/**
+ * Where top-right toasts start (fork, L-585): under the 40px title bar, so
+ * they never cover minimize, maximize and close.
+ */
+export const TOAST_TOP = 52;

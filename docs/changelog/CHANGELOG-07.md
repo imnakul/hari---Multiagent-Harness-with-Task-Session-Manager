@@ -2,6 +2,16 @@
 
 Started 2026-12-11 09:22 IST after [CHANGELOG-06.md](CHANGELOG-06.md) (last commit bdf66df9). Newest first.
 
+## 2026-12-29 10:20 IST — A message that never got sent says so, with Resend (L-584, L-585)
+- Type: fix, feature
+- Why: prompts to Interactive Claude failed to send in several projects and were announced as finished. Long drafts scrolled the input box out of the hidden terminal; a pasted image path made Claude receive the lines out of order; one failure locked the chat.
+- What: all three causes fixed. A failed message shows "Not sent" and Resend left of Copy, survives a restart, and raises an alert that stays. The bell, the computer and the phone say Failed. An approval or question is now recorded as such in the bell (it said Finished). Top-right alerts start below the window buttons.
+- Trade-off: an image path typed in a message stays as text; Claude opens the file itself.
+- Files: [unsentMessage.ts](src/features/sessions/model/unsentMessage.ts), [App.tsx](src/app/App.tsx), [ApprovalToasts.tsx](src/features/sessions/ui/ApprovalToasts.tsx), [AgentTranscript.tsx](src/features/sessions/ui/AgentTranscript.tsx), [notifications.ts](src/features/notifications/model/notifications.ts), [layers.ts](src/shared/lib/layers.ts), [claudeInteractive.ts](src/integrations/harness/providers/claude/claudeInteractive.ts), [interactive_delivery.rs](src-tauri/src/interactive_delivery.rs), Hari [notificationFeed.ts](mobile/src/features/notifications/notificationFeed.ts)
+- Spec: [unsent-messages-plan.md](../specs/unsent-messages-plan.md)
+- Verified: tsc (also in a clean copy), desktop, phone, host and Rust tests | manual: the list in the spec
+- Commit: not committed yet
+
 ## 2026-12-29 08:45 IST — The desktop installer builds again (L-573)
 - Type: fix
 - Why: the 0.16.2-local13 build failed and was never published. `findLast` is newer than the ES2022 the project allows. The local type check missed it, because `E:/Developing/node_modules` (outside the repo) holds a `type-fest` that turns on the newest JavaScript types.

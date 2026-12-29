@@ -38,7 +38,7 @@ const SESSION_CHANNEL = "sessions";
 const category = (item: FeedItem): NotificationCategory | "automations" =>
   item.kind === "finished"
     ? "agentFinished"
-    : item.kind === "approval" || item.kind === "question"
+    : item.kind === "approval" || item.kind === "question" || item.kind === "failed"
       ? "agentInput"
       : "automations";
 

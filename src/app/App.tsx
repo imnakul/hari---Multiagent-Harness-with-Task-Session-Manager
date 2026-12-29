@@ -1,4 +1,16 @@
-import { HarnessNeedsAttentionError } from "../integrations/harness/core/types";
+import {
+  HarnessNeedsAttentionError,
+  PromptNotSentError,
+} from "../integrations/harness/core/types";
+import { TOAST_TOP } from "../shared/lib/layers";
+import {
+  dismissUnsent,
+  markNotSent,
+  resendPlan,
+  unsentNotices,
+  withoutFailedTurn,
+  type NotSent,
+} from "../features/sessions/model/unsentMessage";
 import { turnLostHistory } from "../features/sessions/model/missingHistory";
 import { nextSubmissionIdentity, recordTrace, sessionContext } from "../features/debug-inspector/model/trace";
 import {
@@ -521,6 +533,7 @@ import { useSessionChangeTotals } from "../features/sessions/ui/SessionReview";
 import {
   createEditedResendAttempt,
   createEditedResendCoordinator,
+  lastUserTurnBlock,
 } from "../features/sessions/model/editLastTurn";
 import {
   beginSessionTurn,
@@ -777,6 +790,7 @@ import { useUnseenReplyCounts } from "../features/sessions/hooks/useUnseenReplyC
 import {
   loadNotificationsEnabled,
   NOTIFICATION_CLICK_EVENT,
+  announceSessionFailed,
   announceSessionFinished,
   probeNotificationPermission,
   setWindowFocused,
@@ -3188,6 +3202,18 @@ function Workspace({
       monoViewId,
       monoCovers,
     ],
+  );
+  // Fork (L-584): messages that never reached their provider.
+  const unsentToasts = useMemo(
+    () =>
+      unsentNotices(
+        monoViewId
+          ? promptableSessions.filter((session) => session.id !== monoViewId)
+          : promptableSessions,
+        monoCovers ? "" : activeTabId,
+        tabs,
+      ),
+    [promptableSessions, activeTabId, tabs, monoViewId, monoCovers],
   );
   const [reminderNoticesHeight, setReminderNoticesHeight] = useState(0);
   const [harnessUpdateHeight, setHarnessUpdateHeight] = useState(0);
@@ -9936,7 +9962,9 @@ function Workspace({
             ),
           onAsyncFailure: (message) => {
             const existingTurnInput =
-              !!options?.draftBlockId || !!options?.queuedMessageId;
+              !!options?.draftBlockId ||
+              !!options?.resendBlockId ||
+              !!options?.queuedMessageId;
             const savedAsDraft = existingTurnInput
               ? false
               : onSaveDraft(sessionId, text, attachments);
@@ -9977,9 +10005,34 @@ function Workspace({
             ),
           }
         : storedCurrent;
-      let current = options?.buildTarget
-        ? withPlanBuildTarget(draftCleared, options.buildTarget)
+      // Fork (L-584): Resend replaces the failed turn, and only while it is
+      // still the latest one and nothing is running.
+      const resendBlockId = options?.resendBlockId;
+      if (resendBlockId) {
+        if (
+          draftCleared.busy ||
+          !resendPlan(draftCleared) ||
+          lastUserTurnBlock(draftCleared.blocks)?.id !== resendBlockId
+        )
+          return false;
+        if (isInteractiveClaudeWorkingElsewhere(draftCleared)) {
+          enqueueHarnessEvent(sessionId, {
+            type: "status",
+            text: "Claude is still working in its terminal. Resend when it finishes.",
+          });
+          flushHarnessEvents();
+          return false;
+        }
+      }
+      const cleared = resendBlockId
+        ? {
+            ...draftCleared,
+            blocks: withoutFailedTurn(draftCleared.blocks, resendBlockId),
+          }
         : draftCleared;
+      let current = options?.buildTarget
+        ? withPlanBuildTarget(cleared, options.buildTarget)
+        : cleared;
       if (current.sidechat && options?.sidechatContextPrepared) {
         current = {
           ...current,
@@ -10563,7 +10616,8 @@ function Workspace({
             tasks: [],
           }
         : undefined;
-      const isFirstTurn = current.blocks.length === 0;
+      // A resent first message keeps the title it already gave the chat.
+      const isFirstTurn = current.blocks.length === 0 && !resendBlockId;
       const placeholderTitle =
         canReplaceSessionTitle(
           current.title,
@@ -10630,7 +10684,12 @@ function Workspace({
                     (block) => block.id !== draftBlock.id,
                   ),
                 }
-              : s;
+              : resendBlockId
+                ? { ...s, blocks: withoutFailedTurn(s.blocks, resendBlockId) }
+                : s;
+            // A resend sends its own cards, never the composer's current ones.
+            const keepCards =
+              rawCommand || !!options?.ciRepair || !!resendBlockId;
             const selected = options?.buildTarget
               ? withPlanBuildTarget(draftRemoved, options.buildTarget)
               : draftRemoved;
@@ -10643,12 +10702,9 @@ function Workspace({
               worktreePreparing: createDraftWorktree
                 ? true
                 : selected.worktreePreparing,
-              inboxCard:
-                rawCommand || options?.ciRepair ? s.inboxCard : undefined,
-              noteCard:
-                rawCommand || options?.ciRepair ? s.noteCard : undefined,
-              handoffCard:
-                rawCommand || options?.ciRepair ? s.handoffCard : undefined,
+              inboxCard: keepCards ? s.inboxCard : undefined,
+              noteCard: keepCards ? s.noteCard : undefined,
+              handoffCard: keepCards ? s.handoffCard : undefined,
             };
             if (editedResend) {
               next = editedResend.replace(next);
@@ -11526,6 +11582,50 @@ function Workspace({
             });
           }
           providerFailureSeen = true;
+          // Fork (L-584): it never left the app, so say so on the message
+          // itself and offer Resend. An edited resend restores its old turn,
+          // and a Mono's queue marks its own message and offers Retry.
+          if (
+            error instanceof PromptNotSentError &&
+            !editedResend &&
+            !queuedMonoMessage
+          ) {
+            flushHarnessEvents();
+            const plain =
+              intent !== "build" &&
+              !ciContext &&
+              !options?.managed &&
+              !options?.monoSessionCompletion &&
+              !options?.orchestrationRetry;
+            const notSent: NotSent = {
+              reason: message,
+              ...(plain
+                ? {
+                    resend: {
+                      text,
+                      ...(intent === "default" ? {} : { intent }),
+                      ...(noteCard ? { noteCard } : {}),
+                      ...(handoffCard
+                        ? {
+                            handoffCard: {
+                              ...handoffCard,
+                              brief: wrap?.text ?? handoffCard.brief,
+                              status: "ready" as const,
+                            },
+                          }
+                        : {}),
+                      ...(options?.secondOpinion
+                        ? { secondOpinion: options.secondOpinion }
+                        : {}),
+                    },
+                  }
+                : {}),
+            };
+            sessionsRef.current = sessionsRef.current.map((session) =>
+              session.id === sessionId ? markNotSent(session, notSent) : session,
+            );
+            setSessions(sessionsRef.current);
+          }
         } finally {
           // A failed provider can leave its process writing after the event
           // stream ends. Keep a live setup/menu owner available for recovery.
@@ -11640,7 +11740,9 @@ function Workspace({
             const visible = sessionId === activeSessionIdRef.current;
             // A habit's hidden run speaks through its Mono's chat instead.
             if (finished && !isHabitRun(sessionId))
-              void announceSessionFinished(finished, visible);
+              void (providerFailureSeen
+                ? announceSessionFailed(finished, visible)
+                : announceSessionFinished(finished, visible));
           }, 0);
           notifyReviewChanged(sessionId);
           notifyGitChanged();
@@ -11732,6 +11834,31 @@ function Workspace({
       return true;
     },
     [submitSession],
+  );
+  // Fork (L-584): the Resend button under a message and in its alert.
+  const onResendTurn = useCallback(
+    (sessionId: string): void => {
+      const session = sessionsRef.current.find((s) => s.id === sessionId);
+      const block = session && lastUserTurnBlock(session.blocks);
+      const plan = session ? resendPlan(session) : null;
+      if (!block || !plan) return;
+      onSubmit(sessionId, plan.text, plan.attachments, {
+        resendBlockId: block.id,
+        intent: plan.intent,
+        noteCard: plan.noteCard,
+        handoffCard: plan.handoffCard,
+        secondOpinion: plan.secondOpinion,
+      });
+    },
+    [onSubmit],
+  );
+  const onDismissUnsent = useCallback(
+    (sessionId: string, blockId: string): void => {
+      setSessions((prev) =>
+        prev.map((s) => (s.id === sessionId ? dismissUnsent(s, blockId) : s)),
+      );
+    },
+    [],
   );
 
   // onApproval is created once; it reaches the current helper through this.
@@ -18345,6 +18472,7 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
     onRuntimeModeChange,
     onSaveDraft,
     onRemoveDraft,
+    onResendTurn,
     onSubmit,
     onStop,
     onCompactContext,
@@ -20269,13 +20397,13 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
           )}
           <HarnessUpdateNotice
             topOffset={
-              12 + (reminderNoticesHeight ? reminderNoticesHeight + 8 : 0)
+              TOAST_TOP + (reminderNoticesHeight ? reminderNoticesHeight + 8 : 0)
             }
             onHeightChange={setHarnessUpdateHeight}
           />
           <NewLayoutNotice
             topOffset={
-              12 +
+              TOAST_TOP +
               (reminderNoticesHeight ? reminderNoticesHeight + 8 : 0) +
               (harnessUpdateHeight ? harnessUpdateHeight + 8 : 0)
             }
@@ -20287,8 +20415,11 @@ Continue on ${label} with a handoff summary? Its soul and memory stay; the provi
 
           <ApprovalToasts
             notices={hiddenApprovalToasts}
+            unsent={unsentToasts}
+            onResend={onResendTurn}
+            onDismissUnsent={onDismissUnsent}
             topOffset={
-              12 +
+              TOAST_TOP +
               (reminderNoticesHeight ? reminderNoticesHeight + 8 : 0) +
               (harnessUpdateHeight ? harnessUpdateHeight + 8 : 0) +
               (newLayoutNoticeHeight ? newLayoutNoticeHeight + 8 : 0)

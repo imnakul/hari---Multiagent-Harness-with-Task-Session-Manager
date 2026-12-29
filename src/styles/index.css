@@ -1419,7 +1419,8 @@ html.has-chat-background.chat-background-effect-ready.chat-background-gradient-b
   }
 
   .user-message-row:hover .user-message-actions,
-  .user-message-row:focus-within .user-message-actions {
+  .user-message-row:focus-within .user-message-actions,
+  .user-message-actions[data-pinned] {
     opacity: 1;
   }
 }

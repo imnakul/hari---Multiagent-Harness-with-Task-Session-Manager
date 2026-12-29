@@ -51,8 +51,8 @@ describe("real VT parser input gate", () => {
     expect(terminal.ready()).toBe(false);
     await terminal.repaint?.();
     expect(mocks.resize.mock.calls).toEqual([
-      ["claude-interactive:long-history", 119, 40],
-      ["claude-interactive:long-history", 120, 40],
+      ["claude-interactive:long-history", 119, 100],
+      ["claude-interactive:long-history", 120, 100],
     ]);
     expect(terminal.ready()).toBe(false);
     await terminal.repaint?.();
@@ -156,6 +156,28 @@ describe("real VT parser input gate", () => {
       expect(await draw("\x1b[2J\x1b[1;1HLoading…")).toBeNull();
     },
   );
+  it("reads a draft whose box starts above the screen (L-584)", async () => {
+    const terminal = await createInteractiveTerminal("tall-draft", vi.fn());
+    cleanup = terminal.dispose;
+    await terminal.resize(120, 12);
+    const border = "─".repeat(120);
+    const rows = Array.from({ length: 9 }, (_, i) => `  line ${i + 20} of the message`);
+    let offset = 0;
+    const draw = async (screen: string): Promise<void> => {
+      const bytes = new TextEncoder().encode(`\x1b[2J\x1b[1;1H${screen}`);
+      mocks.data?.(bytes, offset);
+      offset += bytes.length;
+      await new Promise<void>((resolve) => terminal.term.write("", resolve));
+    };
+    await draw(`${rows.join("\r\n")}\r\n${border}\r\n  auto mode on`);
+    expect(terminal.composer()).toBeNull();
+    expect(terminal.draftTail()).toEqual(rows);
+    // A whole box, or no border at all, is not a topless draft.
+    await draw(`${border}\r\n❯ hi\r\n${border}`);
+    expect(terminal.draftTail()).toBeNull();
+    await draw("Loading…");
+    expect(terminal.draftTail()).toBeNull();
+  });
   it("reads the input box on a captured ConPTY screen", async () => {
     mocks.windows = true;
     const terminal = await createInteractiveTerminal("composer-real", vi.fn());

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HarnessNeedsAttentionError,
+  PromptNotSentError,
   type SendTurnInput,
   type HarnessEvent,
 } from "../../core/types";
@@ -29,6 +30,8 @@ const mocks = vi.hoisted(() => ({
   dropPastes: 0,
   /** Claude's input box as MonoCode reads it from the screen. */
   draft: "" as string | null,
+  /** Rows of a draft taller than the screen (no box in view). */
+  tail: null as string[] | null,
   submits: [] as string[],
   outputAge: 1000,
   /** What the backend reports about native output after a paste (L-133). */
@@ -66,6 +69,7 @@ vi.mock("./claudeInteractiveTerminal", () => ({
       },
       ready: mocks.ready,
       composer: () => mocks.draft,
+      draftTail: () => mocks.tail,
       menu: () => mocks.menu,
       pressMenuKey: async (key: string): Promise<void> => {
         mocks.menuKeys.push(key);
@@ -172,6 +176,7 @@ beforeEach(() => {
   mocks.silentSend = false;
   mocks.dropPastes = 0;
   mocks.draft = "";
+  mocks.tail = null;
   mocks.submits = [];
   mocks.outputAge = 1000;
   mocks.phase = undefined;
@@ -600,7 +605,7 @@ describe("interactive turn delivery", () => {
     await turn;
     expect(mocks.starts[0]).toMatchObject({ thinkingDisplay: "highlights" });
   });
-  it("does not retry an uncertain write, even when another send is attempted", async () => {
+  it("does not retry an uncertain write while Claude's prompt is not empty", async () => {
     await running();
     mocks.sendError = true;
     const turn = sendInteractiveClaude(input()).catch(
@@ -609,10 +614,81 @@ describe("interactive turn delivery", () => {
     await waitFor(() => mocks.sends.length === 1);
     expect(String(await turn)).toContain("unconfirmed");
     expect(await turn).toBeInstanceOf(HarnessNeedsAttentionError);
+    // It may have arrived, so the chat must not offer it as "Not sent".
+    expect(await turn).not.toBeInstanceOf(PromptNotSentError);
     expect(hasInteractiveClaude("interactive-test")).toBe(true);
-    await expect(sendInteractiveClaude(input())).rejects.toThrow("unconfirmed");
+    mocks.ready.mockReturnValue(false);
+    const refused = await sendInteractiveClaude(input()).catch(
+      (error: unknown) => error,
+    );
+    expect(String(refused)).toContain("unconfirmed");
+    expect(refused).toBeInstanceOf(PromptNotSentError);
     expect(mocks.sends).toHaveLength(1);
+    expect(mocks.starts).toHaveLength(1);
     expect(onAccepted).not.toHaveBeenCalled();
+  });
+  it("sends the next message by itself once Claude's prompt is empty again (L-584)", async () => {
+    await running();
+    mocks.sendError = true;
+    await sendInteractiveClaude(input()).catch(() => undefined);
+    mocks.sendError = false;
+    const turn = sendInteractiveClaude(input({ text: "next one" }));
+    await waitFor(() => onAccepted.mock.calls.length === 1);
+    finish();
+    await vi.advanceTimersByTimeAsync(1000);
+    await turn;
+    expect(mocks.sends).toEqual(["first line\nsecond line", "next one"]);
+  });
+  it("reads a message taller than the terminal by its last rows (L-584)", async () => {
+    await running();
+    const text = Array.from({ length: 90 }, (_, i) => `step ${i} of the plan`).join("\n");
+    mocks.dropPastes = 1; // No box in view, so nothing to read there.
+    const turn = sendInteractiveClaude(input({ text }));
+    await waitFor(() => mocks.sends.length === 1);
+    mocks.draft = null;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(mocks.submits).toEqual([]);
+    mocks.tail = text.split("\n").slice(50);
+    await waitFor(() => mocks.submits.length === 1);
+    expect(mocks.submits).toEqual(["enter"]);
+    hook("UserPromptSubmit", { prompt: text });
+    await waitFor(() => onAccepted.mock.calls.length === 1);
+    finish();
+    await vi.advanceTimersByTimeAsync(1000);
+    await turn;
+  });
+  it("starts Claude afresh when an unsent message still sits in its prompt (L-584)", async () => {
+    await running();
+    const text = "first line\nsecond line";
+    mocks.outputAge = 0; // Never settles, so Enter is never pressed.
+    const failed = sendInteractiveClaude(input({ text })).catch(
+      (error: unknown) => error,
+    );
+    await vi.advanceTimersByTimeAsync(21000);
+    expect(await failed).toBeInstanceOf(PromptNotSentError);
+    expect(mocks.submits).toEqual([]);
+    mocks.ready.mockReturnValue(false);
+    const again = sendInteractiveClaude(input({ text }));
+    await waitFor(() => onAccepted.mock.calls.length === 1);
+    expect(mocks.starts).toHaveLength(2);
+    expect(mocks.starts[1]).toMatchObject({ resume: true, prompt: { text } });
+    mocks.ready.mockReturnValue(true);
+    finish();
+    await vi.advanceTimersByTimeAsync(1000);
+    await again;
+  });
+  it("counts a message whose image paths Claude turned into images as delivered (L-584)", async () => {
+    await running();
+    const text = 'also, remove those "C:\\shots\\a 1.png" C:\\shots\\b.png';
+    mocks.silentSend = true;
+    const turn = sendInteractiveClaude(input({ text }));
+    await waitFor(() => mocks.submits.length === 1);
+    hook("UserPromptSubmit", { prompt: "a[Image #1] [Image #2] lso, remove those " });
+    await waitFor(() => onAccepted.mock.calls.length === 1);
+    finish();
+    await vi.advanceTimersByTimeAsync(1000);
+    await turn;
+    expect(events.some((event) => event.type === "externalTurn.started")).toBe(false);
   });
   it("sends again after Return to chat confirms the terminal was reviewed", async () => {
     await running();
@@ -620,10 +696,12 @@ describe("interactive turn delivery", () => {
     await sendInteractiveClaude(input()).catch(() => undefined);
     mocks.sendError = false;
     // Before the review, a resend still names the way out and pastes nothing.
+    mocks.ready.mockReturnValue(false);
     await expect(sendInteractiveClaude(input())).rejects.toThrow(
       "Return to chat",
     );
     expect(mocks.sends).toHaveLength(1);
+    mocks.ready.mockReturnValue(true);
     await returnInteractiveClaudeToChat("interactive-test");
     const turn = sendInteractiveClaude(input({ text: "reviewed" }));
     await waitFor(() => onAccepted.mock.calls.length === 1);
@@ -779,7 +857,6 @@ describe("interactive turn delivery", () => {
     await expect(
       returnInteractiveClaudeToChat("interactive-test"),
     ).rejects.toThrow();
-    mocks.ready.mockReturnValue(true);
     mocks.sendError = false;
     await expect(sendInteractiveClaude(input())).rejects.toThrow("unconfirmed");
     expect(mocks.sends).toHaveLength(1);

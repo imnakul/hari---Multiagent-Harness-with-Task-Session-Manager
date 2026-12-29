@@ -46,6 +46,14 @@ export type InteractiveReadiness = {
   dialogOnScreen: boolean;
 };
 
+/**
+ * Fork (L-584): the hidden terminal is taller than any window, so a long
+ * message still fits with the top border of Claude's prompt box in view. The
+ * backend starts the process at this size (`claude_interactive_start`).
+ */
+export const INTERACTIVE_COLS = 120;
+export const INTERACTIVE_ROWS = 100;
+
 export type InteractiveTerminal = {
   term: Terminal;
   owner: boolean;
@@ -59,6 +67,13 @@ export type InteractiveTerminal = {
    * or null when no single box is visible. Dim placeholder hints are skipped.
    */
   composer: () => string | null;
+  /**
+   * Fork (L-584): the visible rows of a draft taller than the screen, whose
+   * box has lost its top border. Null unless the screen holds one bottom border
+   * and nothing else that looks like a box. It is only a candidate (a dialog can
+   * look the same), so compare it with the text that was pasted.
+   */
+  draftTail: () => string[] | null;
   /** Claude's own menu on a settled screen, or null (L-563). */
   menu: () => NativeMenu | null;
   /** Press a key in that menu for the chat, which keeps the input. */
@@ -141,8 +156,8 @@ export async function createInteractiveTerminal(
 ): Promise<InteractiveTerminal> {
   const { Terminal } = await import("@xterm/xterm");
   const term = new Terminal({
-    cols: 120,
-    rows: 40,
+    cols: INTERACTIVE_COLS,
+    rows: INTERACTIVE_ROWS,
     scrollback: 3000,
     allowProposedApi: true,
     fontSize: 12,
@@ -202,6 +217,17 @@ export async function createInteractiveTerminal(
     line.trim().length >= term.cols - 2;
   const isBorder = (line: string): boolean =>
     isFrame(line) || isScrollFrame(line);
+  /** One screen row as drawn, without dimmed (hint) text. */
+  const drawnRow = (y: number): string => {
+    const line = term.buffer.active.getLine(term.buffer.active.baseY + y);
+    let chars = "";
+    for (let x = 0; x < term.cols; x++) {
+      const cell = line?.getCell(x);
+      if (cell?.getWidth() === 0) continue; // Second half of a wide glyph.
+      chars += cell?.isDim() ? " " : cell?.getChars() || " ";
+    }
+    return chars.trimEnd();
+  };
   const accept =(data: Uint8Array, start: number): void => {
     if (start > offset) return; // Replay fills gaps; never parse a broken VT stream.
     const skip = Math.max(0, offset - start);
@@ -274,7 +300,7 @@ export async function createInteractiveTerminal(
       started = true;
       // A recovery view can open while spawn is in flight. Apply its dimensions
       // only after the backend owns the PTY, keeping both VT screens in sync.
-      if (!terminal.stopped && (term.cols !== 120 || term.rows !== 40))
+      if (!terminal.stopped && (term.cols !== INTERACTIVE_COLS || term.rows !== INTERACTIVE_ROWS))
         await resizePty(ptyId, term.cols, term.rows);
       changed();
     },
@@ -413,20 +439,22 @@ export async function createInteractiveTerminal(
         if (!scrolled && (!/^\s*❯/.test(text(y)) || !isFrame(text(y - 1))))
           continue;
         const rows: string[] = [];
-        for (let row = y; row < term.rows && !isBorder(text(row)); row++) {
-          const line = buffer.getLine(buffer.baseY + row);
-          let chars = "";
-          for (let x = 0; x < term.cols; x++) {
-            const cell = line?.getCell(x);
-            if (cell?.getWidth() === 0) continue; // Second half of a wide glyph.
-            chars += cell?.isDim() ? " " : cell?.getChars() || " ";
-          }
-          rows.push(chars.trimEnd());
-        }
+        for (let row = y; row < term.rows && !isBorder(text(row)); row++)
+          rows.push(drawnRow(row));
         const draft = rows.join("\n").replace(/^\s*❯\s?/, "").trim();
         boxes.push(isPromptPlaceholder(draft) ? "" : draft);
       }
       return boxes.length === 1 ? boxes[0] : null;
+    },
+    draftTail: (): string[] | null => {
+      const buffer = term.buffer.active;
+      const borders: number[] = [];
+      for (let y = 0; y < term.rows; y++) {
+        const line = buffer.getLine(buffer.baseY + y)?.translateToString(true);
+        if (isBorder(line ?? "")) borders.push(y);
+      }
+      if (borders.length !== 1 || borders[0] === 0) return null;
+      return Array.from({ length: borders[0] }, (_, y) => drawnRow(y));
     },
     menu: (): NativeMenu | null => {
       if (

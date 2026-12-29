@@ -131,6 +131,27 @@ export function composerShowsPaste(draft: string, text: string): boolean {
   return shown !== typed || squash(text) === typed;
 }
 
+/** Shorter rows ("- yes", "}") could match by chance. */
+const TAIL_ROW_MIN = 8;
+
+/**
+ * Fork (L-584): whether rows from a screen without a visible prompt box are the
+ * end of the pasted `text`: a draft taller than the screen. The lowest row that
+ * says anything must be in it, and so must most of the rows above. Claude turns
+ * pasted image paths into "[Image #1]", so those are left out.
+ */
+export function draftTailShowsPaste(rows: string[], text: string): boolean {
+  const squash = (value: string): string =>
+    value.replace(/\[Image #\d+\]/g, "").replace(/[\s\p{Cf}]+/gu, "");
+  const whole = squash(text);
+  const telling = rows
+    .map(squash)
+    .filter((row) => row.length >= TAIL_ROW_MIN);
+  if (telling.length < 3) return false;
+  const found = telling.filter((row) => whole.includes(row)).length;
+  return whole.includes(telling[telling.length - 1]) && found >= telling.length * 0.8;
+}
+
 /** Fail closed on unfamiliar screens, drafts and native selection dialogs. */
 export function isEmptyInteractivePrompt(screen: PromptScreen): boolean {
   return Object.values(interactivePromptChecks(screen)).every(Boolean);

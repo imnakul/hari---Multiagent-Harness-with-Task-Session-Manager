@@ -317,3 +317,29 @@ it("opens Session Manager capture for the exact reply and handover fenced block 
   await act(async () => root.render(createElement(AgentTranscript, { blocks: [{ id: "answer", role: "assistant", text: response }] })));
   expect(container.querySelector('[aria-label="Add Draft to Sessions"]')).toBeNull();
 });
+
+it("puts Resend before Copy under a message that was not sent (L-584)", () => {
+  const onResendTurn = vi.fn();
+  const blocks = [
+    { id: "first", role: "user" as const, text: "Earlier", startedAt: 1 },
+    { id: "answer", role: "assistant" as const, text: "Done" },
+    {
+      id: "last",
+      role: "user" as const,
+      text: "Hello",
+      startedAt: 2,
+      notSent: { reason: "Claude's prompt never showed the message." },
+    },
+  ];
+  act(() => root.render(createElement(AgentTranscript, { blocks, onResendTurn })));
+  const buttons = [
+    ...container.querySelectorAll<HTMLButtonElement>(".user-message-actions button"),
+  ].map((button) => button.getAttribute("aria-label"));
+  expect(buttons).toEqual(["Copy message", "Resend message", "Copy message"]);
+  expect(container.textContent).toContain("Not sent");
+  expect(container.querySelectorAll(".user-message-actions[data-pinned]")).toHaveLength(1);
+  act(() =>
+    container.querySelector<HTMLButtonElement>('[aria-label="Resend message"]')!.click(),
+  );
+  expect(onResendTurn).toHaveBeenCalledOnce();
+});

@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
-import { LAYER } from "../../../shared/lib/layers";
+import { LAYER, TOAST_TOP } from "../../../shared/lib/layers";
 import type { CliUpdateNotice } from "../../../integrations/harness/core/cliVersions";
 import { HARNESS_TITLE, type HarnessId } from "../../sessions/model/session";
 import { HarnessIcon } from "../../sessions/ui/HarnessIcon";
@@ -22,7 +22,7 @@ export function UpdateToasts({ notices, onDismiss }: Props): ReactElement | null
   return createPortal(
     <div
       aria-live="polite"
-      style={{ zIndex: LAYER.toast, top: 12 }}
+      style={{ zIndex: LAYER.toast, top: TOAST_TOP }}
       className="pointer-events-none fixed right-3 flex w-[min(360px,calc(100vw-24px))] flex-col gap-2"
     >
       {notices.map((notice) => (

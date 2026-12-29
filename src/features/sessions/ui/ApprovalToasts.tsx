@@ -9,7 +9,8 @@ import type {
   ApprovalScope,
 } from "../../../integrations/harness";
 import type { PendingApprovalNotice } from "../../notifications/model/approvalToast";
-import { LAYER } from "../../../shared/lib/layers";
+import type { UnsentNotice } from "../model/unsentMessage";
+import { LAYER, TOAST_TOP } from "../../../shared/lib/layers";
 import {
   HARNESS_TITLE,
   sessionDisplayTitle,
@@ -21,6 +22,10 @@ type Notice = PendingApprovalNotice & { session: Session };
 
 type Props = {
   notices: Notice[];
+  /** Fork (L-584): messages that never reached their provider. */
+  unsent?: UnsentNotice[];
+  onResend?: (sessionId: string) => void;
+  onDismissUnsent?: (sessionId: string, blockId: string) => void;
   topOffset?: number;
   onFocusSession: (sessionId: string) => void;
   onApproval: (
@@ -35,10 +40,13 @@ export function ApprovalToasts({
   notices,
   onFocusSession,
   onApproval,
-  topOffset = 12,
+  unsent = [],
+  onResend,
+  onDismissUnsent,
+  topOffset = TOAST_TOP,
 }: Props) {
   useProjectNotificationPreferences();
-  if (notices.length === 0) return null;
+  if (notices.length === 0 && unsent.length === 0) return null;
 
   return createPortal(
     <div
@@ -54,8 +62,92 @@ export function ApprovalToasts({
           onApproval={onApproval}
         />
       ))}
+      {unsent.map((notice) => (
+        <UnsentToastCard
+          key={notice.blockId}
+          notice={notice}
+          onFocusSession={onFocusSession}
+          onResend={onResend}
+          onDismiss={onDismissUnsent}
+        />
+      ))}
     </div>,
     document.body,
+  );
+}
+
+const SECONDARY_BUTTON =
+  "min-w-16 flex-1 rounded-md bg-content/10 px-2.5 py-1 text-[11px] font-medium text-content/85 hover:bg-content/20";
+
+/**
+ * Fork (L-584): stays until the message is sent again, the chat is opened or
+ * it is dismissed. Muting a project does not hide it: the work never started.
+ */
+function UnsentToastCard({
+  notice,
+  onFocusSession,
+  onResend,
+  onDismiss,
+}: {
+  notice: UnsentNotice;
+  onFocusSession: Props["onFocusSession"];
+  onResend: Props["onResend"];
+  onDismiss: Props["onDismissUnsent"];
+}) {
+  const { session } = notice;
+  return (
+    <article
+      className="approval-toast pointer-events-auto overflow-hidden rounded-xl border border-content/20 border-dashed bg-content/10 shadow-xl backdrop-blur-xl"
+      role="alert"
+    >
+      <div className="flex w-full flex-col gap-2 px-3.5 py-3">
+        <span className="flex items-center gap-2">
+          <HarnessIcon harness={session.harness} className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-snug text-content">
+            {sessionDisplayTitle(session.title, session.harness)}
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-[11px] text-red-400">
+            <CircleAlert className="size-3.5" strokeWidth={1.75} />
+            <span>Not sent</span>
+          </span>
+        </span>
+        {notice.text.trim() ? (
+          <span className="line-clamp-2 break-words text-[12px] leading-relaxed text-content/70">
+            {notice.text}
+          </span>
+        ) : null}
+        <span className="line-clamp-2 text-[11px] text-content/50">
+          {notice.reason}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-2 border-t border-stroke px-3.5 py-2.5">
+        {notice.canResend && onResend ? (
+          <button
+            type="button"
+            className="min-w-16 flex-1 rounded-md bg-content px-2.5 py-1 text-[11px] font-medium text-background-base hover:bg-content/80"
+            onClick={() => onResend(session.id)}
+          >
+            Resend
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={SECONDARY_BUTTON}
+          onClick={() => onFocusSession(session.id)}
+        >
+          Open chat
+        </button>
+        {onDismiss ? (
+          <button
+            type="button"
+            className={SECONDARY_BUTTON}
+            onClick={() => onDismiss(session.id, notice.blockId)}
+          >
+            Dismiss
+          </button>
+        ) : null}
+      </div>
+    </article>
   );
 }
 

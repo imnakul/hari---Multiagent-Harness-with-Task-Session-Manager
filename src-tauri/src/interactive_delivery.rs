@@ -19,7 +19,31 @@ const PASTE_BREAKS: usize = 2;
 /// part as before: Claude redraws its prompt once per paste.
 const MAX_PASTES: usize = 120;
 
+/// Endings Claude takes for a pasted image.
+const IMAGE_ENDINGS: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "bmp"];
+
+/// Byte offsets inside an image file's ending (".p|ng"). Claude turns a pasted
+/// line that is an image path into "[Image #1]" by reading the file first; the
+/// pastes after it land meanwhile, so it got the message with its text in the
+/// wrong order ("a[Image #1] lso, remove those", fork, L-584). A path split
+/// across two pastes stays plain text in its place, and Claude opens the file.
+fn image_cuts(text: &str) -> Vec<usize> {
+    text.match_indices('.')
+        .filter_map(|(dot, _)| {
+            let rest = &text[dot + 1..];
+            let end = rest
+                .find(|c: char| !c.is_ascii_alphanumeric())
+                .unwrap_or(rest.len());
+            IMAGE_ENDINGS
+                .iter()
+                .any(|ending| rest[..end].eq_ignore_ascii_case(ending))
+                .then_some(dot + 2)
+        })
+        .collect()
+}
+
 fn chunks(text: &str) -> Vec<&str> {
+    let cuts = image_cuts(text);
     let mut parts = Vec::new();
     let (mut start, mut units, mut breaks) = (0, 0, 0);
     let mut chars = text.char_indices().peekable();
@@ -38,7 +62,11 @@ fn chunks(text: &str) -> Vec<&str> {
             text[index..end].encode_utf16().count()
         };
         let line = usize::from(c == '\n' || c == '\r');
-        if index > start && (units + size > PASTE_UNITS || breaks + line > PASTE_BREAKS) {
+        if index > start
+            && (units + size > PASTE_UNITS
+                || breaks + line > PASTE_BREAKS
+                || cuts.binary_search(&index).is_ok())
+        {
             parts.push(&text[start..index]);
             (start, units, breaks) = (index, 0, 0);
         }
@@ -179,6 +207,23 @@ mod tests {
                 text
             );
         }
+    }
+
+    #[test]
+    fn no_paste_holds_a_whole_image_path() {
+        let text = "\"C:\\a b\\one.png\"\nC:\\two.JPEG and /tmp/é.webp\nv1.pngx a.p b.txt";
+        assert_eq!(
+            frames(&paste_payload(text)),
+            [
+                "\"",
+                ":\\a b\\one.p",
+                "ng\"\nC:\\two.J",
+                "PEG and /tmp/é.w",
+                "ebp\nv1.pngx a.p b.txt"
+            ]
+        );
+        let sent = paste_payload(text);
+        assert_eq!(sent.replace("\x1b[200~", "").replace("\x1b[201~", ""), text);
     }
 
     #[test]

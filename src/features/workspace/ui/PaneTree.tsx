@@ -142,6 +142,7 @@ type Shared = Pick<
     attachments: Attachment[],
   ) => boolean | void;
   onRemoveDraft: (sessionId: string, draftBlockId: string) => boolean | void;
+  onResendTurn?: (sessionId: string) => void;
   onStop: (sessionId: string) => void;
   onCompactContext: (sessionId: string) => boolean;
   onPlaceSessionInFolder: (
@@ -286,6 +287,7 @@ function PaneTreeComponent({
   onRuntimeModeChange,
   onSaveDraft,
   onRemoveDraft,
+  onResendTurn,
   onSubmit,
   onStop,
   onCompactContext,
@@ -884,6 +886,7 @@ function PaneTreeComponent({
                   onRuntimeModeChange={onRuntimeModeChange}
                   onSaveDraft={onSaveDraft}
                   onRemoveDraft={onRemoveDraft}
+                  onResendTurn={onResendTurn}
                   onSubmit={onSubmit}
                   onStop={onStop}
                   onCompactContext={onCompactContext}

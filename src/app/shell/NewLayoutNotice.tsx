@@ -10,11 +10,11 @@ import {
   saveNewLayoutPromptDismissed,
   useNewLayoutPromptDismissed,
 } from "../../features/settings/model/displayPrefs";
-import { LAYER } from "../../shared/lib/layers";
+import { LAYER, TOAST_TOP } from "../../shared/lib/layers";
 import { GlassBackdrop } from "./GlassBackdrop";
 
 export function NewLayoutNotice({
-  topOffset = 12,
+  topOffset = TOAST_TOP,
   onHeightChange,
 }: {
   topOffset?: number;

@@ -11,6 +11,8 @@ import type { HarnessId } from "../../sessions/model/session";
  */
 export type CenterNotificationKind =
   | "finished"
+  /** Fork (L-584): the turn failed, or the message never got through. */
+  | "failed"
   | "approval"
   | "question"
   | "automationSucceeded"
@@ -55,6 +57,7 @@ export const MAX_CENTER_NOTIFICATIONS = 100;
 
 const KINDS: readonly string[] = [
   "finished",
+  "failed",
   "approval",
   "question",
   "automationSucceeded",
@@ -186,6 +189,7 @@ export function desktopCenterNotifications(
 
 export const CENTER_KIND_LABEL: Record<CenterNotificationKind, string> = {
   finished: "Reply ready",
+  failed: "Failed",
   approval: "Needs approval",
   question: "Has a question",
   automationSucceeded: "Automation finished",

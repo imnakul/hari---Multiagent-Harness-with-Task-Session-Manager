@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from "vitest";
 import {
+  announceSessionFailed,
   announceSessionFinished,
   announceSessionInput,
   notifySession,
@@ -8,6 +9,7 @@ import {
   setWindowFocused,
 } from "./notifications";
 import { updateNotificationPreferences } from "./notificationPreferences";
+import { centerNotificationsSnapshot } from "./notificationCenter";
 import { newSession } from "../../sessions/model/session";
 
 const { invoke, play } = vi.hoisted(() => ({ invoke: vi.fn(), play: vi.fn() }));
@@ -116,4 +118,35 @@ it("sends the Hari-Desktop banner fields with the session id as identifier (L-38
     subtitle: "Shipped it.",
   });
   expect(typeof args.body).toBe("string");
+});
+
+it("announces a failed turn as failed, not as the previous reply", async () => {
+  const session = newSession("claude", "/work");
+  session.blocks = [
+    { id: "a", role: "user", text: "First" },
+    { id: "r", role: "assistant", text: "All done." },
+    {
+      id: "b",
+      role: "user",
+      text: "Second",
+      notSent: { reason: "Claude's prompt never showed the message." },
+    },
+    { id: "e", role: "system", text: "Error text", notice: "error" },
+  ];
+  await announceSessionFailed(session, false);
+  expect(centerNotificationsSnapshot()[0]).toMatchObject({
+    kind: "failed",
+    body: "Message not sent: Claude's prompt never showed the message.",
+  });
+
+  session.blocks[2].notSent = undefined;
+  await announceSessionFailed(session, false);
+  expect(centerNotificationsSnapshot()).toHaveLength(1);
+  expect(centerNotificationsSnapshot()[0].body).toBe("Error text");
+});
+
+it("keeps a request for input as its own kind in the bell", async () => {
+  const session = newSession("claude", "/work");
+  await announceSessionInput(session, { kind: "approval", requestId: 7 }, false);
+  expect(centerNotificationsSnapshot()[0].kind).toBe("approval");
 });

@@ -16,6 +16,7 @@ import {
   ListBullet,
   Minus,
   Pencil,
+  RotateCcw,
   PenLine,
   Bot,
   ChartBreakoutSquare,
@@ -330,6 +331,8 @@ type Props = {
   ) => void | Promise<void>;
   /** Block ids that carry a bookmark, so the turn's button shows as set. */
   bookmarkedBlockIds?: ReadonlySet<string>;
+  /** Fork (L-584): sends the latest message again after it failed. */
+  onResendTurn?: () => void;
   onEditLastTurn?: () => void;
   editingLastTurn?: boolean;
   onJumpToBottomChange?: (show: boolean) => void;
@@ -415,6 +418,7 @@ function AgentTranscriptComponent({
   onBookmarkQuote,
   onBookmarkBlock,
   bookmarkedBlockIds,
+  onResendTurn,
   onEditLastTurn,
   editingLastTurn = false,
   onJumpToBottomChange,
@@ -1649,6 +1653,14 @@ function AgentTranscriptComponent({
                 planModel={model}
                 planModelSettings={modelSettings}
                 cwd={cwd}
+                onResend={
+                  onResendTurn &&
+                  settled &&
+                  item.block.role === "user" &&
+                  item.block.id === editableUserBlockId
+                    ? onResendTurn
+                    : undefined
+                }
                 onEditLastTurn={
                   onEditLastTurn &&
                   settled &&
@@ -2646,6 +2658,24 @@ function SaveNoteButton({
   );
 }
 
+/** Fork (L-584): sends a message that failed again, exactly as it was. */
+function ResendTurnButton({ onResend }: { onResend: () => void }) {
+  return (
+    <button
+      type="button"
+      title="Resend"
+      aria-label="Resend message"
+      onClick={(event) => {
+        event.stopPropagation();
+        onResend();
+      }}
+      className="rounded-md p-1 text-content/40 transition-[background-color,color,scale] duration-150 hover:bg-content/8 hover:text-content/70 focus-visible:ring-1 focus-visible:ring-accent active:scale-[0.96] motion-reduce:active:scale-100"
+    >
+      <RotateCcw className="size-3.5" strokeWidth={1.75} />
+    </button>
+  );
+}
+
 function EditLastTurnButton({
   onEdit,
   editing = false,
@@ -2705,6 +2735,7 @@ const TranscriptBlock = memo(function TranscriptBlock({
   planHarness,
   planModel,
   planModelSettings,
+  onResend,
   onEditLastTurn,
   editing = false,
 }: {
@@ -2747,6 +2778,7 @@ const TranscriptBlock = memo(function TranscriptBlock({
   planHarness?: HarnessId;
   planModel?: string;
   planModelSettings?: Record<string, string>;
+  onResend?: () => void;
   onEditLastTurn?: () => void;
   editing?: boolean;
 }) {
@@ -2764,6 +2796,7 @@ const TranscriptBlock = memo(function TranscriptBlock({
         visible={visible ?? true}
         stickyIndex={stickyIndex}
         cwd={cwd}
+        onResend={onResend}
         onEdit={onEditLastTurn}
         editing={editing}
         onSaveNote={onSaveNote}
@@ -2977,6 +3010,7 @@ function UserMessageBlock({
   onSendMessageNow,
   visible,
   stickyIndex,
+  onResend,
   onEdit,
   editing = false,
   cwd,
@@ -2996,6 +3030,7 @@ function UserMessageBlock({
   onSendMessageNow?: (blockId: string) => void;
   visible: boolean;
   stickyIndex: number;
+  onResend?: () => void;
   onEdit?: () => void;
   editing?: boolean;
   cwd?: string;
@@ -3393,8 +3428,26 @@ function UserMessageBlock({
         </div>
         {deliveryControl}
         {!compactFollowUp &&
-        (text || block.attachments?.length || messageAt != null || onEdit) ? (
-          <div className="user-message-actions flex items-center gap-1 px-3 pt-1">
+        (text ||
+          block.attachments?.length ||
+          messageAt != null ||
+          onEdit ||
+          onResend) ? (
+          <div
+            // A failed message keeps its actions in view, not only on hover.
+            data-pinned={onResend || block.notSent ? "" : undefined}
+            className="user-message-actions flex items-center gap-1 px-3 pt-1"
+          >
+            {block.notSent ? (
+              <span
+                role="status"
+                title={block.notSent.reason}
+                className="mr-1 font-sans text-xs text-red-400"
+              >
+                Not sent
+              </span>
+            ) : null}
+            {onResend ? <ResendTurnButton onResend={onResend} /> : null}
             {text || block.attachments?.length ? (
               <CopyTurnButton
                 text={text}

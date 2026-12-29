@@ -6,6 +6,7 @@ import { dropContextWindow, type ContextUsage } from "./contextUsage";
 import type { UserQuestionPrompt } from "./userQuestion";
 import type { McpFormPrompt } from "./mcpForm";
 import type { HandoffComposerCard } from "./handoff";
+import type { NotSent } from "./unsentMessage";
 import type { InboxComposerCard } from "../../inbox/model/githubTasks";
 import type { InboxAskContext } from "../../inbox/model/inboxAsk";
 import type { NoteCardMeta, NoteComposerCard } from "../../notes";
@@ -109,6 +110,8 @@ export type ComposerTurnOptions = {
   onResendRejected?: (recovery: EditedResendRejection) => void;
   /** Promote an existing unsent transcript block instead of appending a turn. */
   draftBlockId?: string;
+  /** Fork (L-584): send this failed user turn again, in its own place. */
+  resendBlockId?: string;
 };
 
 export type PlanStatus = "streaming" | "ready" | "building" | "built";
@@ -375,6 +378,8 @@ export type Block = {
   branchOrigin?: BranchOrigin;
   /** User turn saved to the session but not submitted to the harness yet. */
   draft?: boolean;
+  /** Fork (L-584): this user turn never reached the provider. */
+  notSent?: NotSent;
   /** This user turn activated MonoCode app access for its thread. */
   monocode?: boolean;
   /** Ordered system marker overriding historical Operator activation. */

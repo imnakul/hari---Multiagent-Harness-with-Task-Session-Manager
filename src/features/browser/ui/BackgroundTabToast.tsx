@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
-import { LAYER } from "../../../shared/lib/layers";
+import { LAYER, TOAST_TOP } from "../../../shared/lib/layers";
 import { AppWindow, X } from "../../../shared/ui/icons";
 import {
   dismissBackgroundNotice,
@@ -23,7 +23,7 @@ export function BackgroundTabToast(): ReactElement | null {
   return createPortal(
     <div
       aria-live="polite"
-      style={{ zIndex: LAYER.toast, top: 12 }}
+      style={{ zIndex: LAYER.toast, top: TOAST_TOP }}
       className="pointer-events-none fixed right-3 flex w-[min(320px,calc(100vw-24px))] flex-col"
     >
       <article

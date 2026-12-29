@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { HARNESS_TITLE, sessionDisplayTitle, type Session } from "../../sessions/model/session";
+import { lastUserTurnBlock } from "../../sessions/model/editLastTurn";
 import { loadSoundsEnabled, playCue } from "../../settings/model/sounds";
 import {
   allowsProjectNotification,
@@ -122,7 +123,7 @@ export type InputNotificationEvent = {
   kind: "approval" | "question";
   requestId: number;
 };
-export type NotificationEvent = "finished" | InputNotificationEvent;
+export type NotificationEvent = "finished" | "failed" | InputNotificationEvent;
 
 type PendingInputNotification = {
   session: Session;
@@ -183,6 +184,23 @@ export function notificationText(
   const title = "MonoCode";
   const subtitle = sessionDisplayTitle(session.title, session.harness);
   const harness = HARNESS_TITLE[session.harness];
+  if (event === "failed") {
+    // Fork (L-584): a failed turn used to be announced as a finished one,
+    // quoting the previous reply.
+    const unsent = lastUserTurnBlock(session.blocks)?.notSent;
+    const error = [...session.blocks]
+      .reverse()
+      .find((block) => block.notice === "error")?.text;
+    return {
+      title,
+      subtitle,
+      body: clip(
+        unsent
+          ? `Message not sent: ${unsent.reason}`
+          : error || `${harness} stopped with an error`,
+      ),
+    };
+  }
   if (event !== "finished") {
     if (event.kind === "question") {
       const question =
@@ -268,11 +286,12 @@ export function recordSessionNotification(
   // Fork (Hari, L-275): kept for the phone, hidden from the bell.
   const seenOnDesktop = windowFocused && sessionVisible;
   recordCenterNotification({
+    // A failed turn ended too, so it takes the place of the last reply's entry.
     key:
-      event === "finished"
+      typeof event === "string"
         ? `${session.id}:finished`
         : `${session.id}:${event.kind}:${event.requestId}`,
-    kind: event === "finished" ? "finished" : event.kind,
+    kind: typeof event === "string" ? event : event.kind,
     title: subtitle,
     body,
     cwd: session.cwd,
@@ -312,6 +331,14 @@ export function announceSessionFinished(
   return announceSession(session, "finished", sessionVisible);
 }
 
+/** Fork (L-584): the turn failed, so the chat needs the user. */
+export function announceSessionFailed(
+  session: Session,
+  sessionVisible: boolean,
+): Promise<void> {
+  return announceSession(session, "failed", sessionVisible);
+}
+
 export function announceSessionInput(
   session: Session,
   event: InputNotificationEvent,
@@ -327,7 +354,7 @@ async function announceSession(
   sessionVisible: boolean,
 ): Promise<void> {
   if (session.inboxAsk) return;
-  recordSessionNotification(session, "finished", sessionVisible);
+  recordSessionNotification(session, event, sessionVisible);
   const occurredAt = Date.now();
   const project = knownNotificationProject(session.cwd);
   if (!project) return;

@@ -488,8 +488,9 @@ pub fn claude_interactive_start(
         app.state(),
         pty_id(&input.session_id),
         input.cwd,
+        // Same as INTERACTIVE_COLS / INTERACTIVE_ROWS in claudeInteractiveTerminal.ts.
         120,
-        40,
+        100,
         Some(crate::pty::PtyProgram {
             binary,
             args,

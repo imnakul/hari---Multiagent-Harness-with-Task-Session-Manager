@@ -2,6 +2,8 @@ import { Modal } from "../../../shared/ui/Modal";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FitAddon } from "@xterm/addon-fit";
 import {
+  INTERACTIVE_COLS,
+  INTERACTIVE_ROWS,
   interactiveTerminalFor,
   interactiveTerminalRevision,
   subscribeInteractiveTerminals,
@@ -55,6 +57,11 @@ export function ClaudeInteractiveTerminal({
       fit.dispose();
       detachGpuRenderer();
       terminal.term.element?.remove();
+      // Fork (L-584): the window's size is too short for reading long drafts.
+      if (!terminal.stopped)
+        void terminal
+          .resize(INTERACTIVE_COLS, INTERACTIVE_ROWS)
+          .catch(() => undefined);
     };
   }, [terminal]);
   return (

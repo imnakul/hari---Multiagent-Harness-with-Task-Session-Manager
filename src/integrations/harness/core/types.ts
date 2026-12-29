@@ -247,6 +247,12 @@ export class TurnNotReadyError extends Error {}
 /** A live provider needs user attention; failure cleanup must retain its owner. */
 export class HarnessNeedsAttentionError extends Error {}
 
+/**
+ * Fork (L-584): the message certainly never reached the provider, so sending
+ * it again cannot run it twice. The chat marks it "Not sent" with a Resend.
+ */
+export class PromptNotSentError extends HarnessNeedsAttentionError {}
+
 export type HarnessSessionInput = {
   /** Diagnostic correlation only; never sent to a provider. */
   diagnostic?: { submissionId?: string; turnId?: string; purpose?: string };

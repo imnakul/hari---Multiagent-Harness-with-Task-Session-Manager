@@ -164,6 +164,7 @@ import { useLookExperiment } from "../../settings/model/lookExperimentFlags";
 import { useCentreShift } from "./useCentreShift";
 import { useTurnMood } from "./useTurnMood";
 import { canEditLastTurn, lastTurnRecall } from "../model/editLastTurn";
+import { resendPlan } from "../model/unsentMessage";
 import {
   loadProjectChatBackgroundSettings,
   projectChatBackgroundImageRevision,
@@ -289,6 +290,8 @@ export type SessionPaneProps = {
     attachments: Attachment[],
   ) => boolean | void;
   onRemoveDraft: (sessionId: string, draftBlockId: string) => boolean | void;
+  /** Fork (L-584): sends the latest message again after it failed. */
+  onResendTurn?: (sessionId: string) => void;
   /** Edit an unsent draft session in the Edit Draft composer. */
   onEditDraft?: (sessionId: string) => void;
   onStop: (sessionId: string) => void;
@@ -472,6 +475,7 @@ const LocalSessionPane = memo(function LocalSessionPane({
   onRuntimeModeChange,
   onSaveDraft,
   onRemoveDraft,
+  onResendTurn,
   onEditDraft,
   onSubmit,
   onStop,
@@ -638,6 +642,10 @@ const LocalSessionPane = memo(function LocalSessionPane({
   );
 
   const turnRecall = editLastTurnSupported ? lastTurnRecall(session) : null;
+  const canResend = useMemo(
+    () => !remote && resendPlan(session) !== null,
+    [remote, session],
+  );
   const draftBlock = sessionDraftBlock(session);
   useSyncExternalStore(
     subscribeProjectChatBackground,
@@ -1711,6 +1719,11 @@ const LocalSessionPane = memo(function LocalSessionPane({
                     onNavigateReady={onNavigateReady}
                     onScrollerChange={setTranscriptScroller}
                     editingLastTurn={editingLastTurn}
+                    onResendTurn={
+                      canResend && onResendTurn
+                        ? () => onResendTurn(session.id)
+                        : undefined
+                    }
                     onEditLastTurn={
                       editLastTurnSupported && !monoTranscript.viewingOlderPage
                         ? () => {

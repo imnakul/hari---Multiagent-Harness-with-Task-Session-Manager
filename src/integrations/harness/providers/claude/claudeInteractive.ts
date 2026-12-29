@@ -5,6 +5,7 @@ import {
   HarnessNeedsAttentionError,
   NativeForkError,
   NativeResumeError,
+  PromptNotSentError,
   TurnNotReadyError,
   type ApprovalDecision,
   type HarnessEvent,
@@ -36,6 +37,7 @@ import {
 import {
   canLaunchWithPrompt,
   composerShowsPaste,
+  draftTailShowsPaste,
   interactiveTranscriptEvents,
   interactiveTaskEnded,
   interactiveTaskNotification,
@@ -62,6 +64,7 @@ import {
   interactiveNotesText,
   interactivePromptMatches,
   interactivePromptNearlyMatches,
+  interactivePromptRewritten,
   withoutControlChars,
 } from "./claudeInteractivePrompt";
 
@@ -106,6 +109,8 @@ type Live = {
   terminal: InteractiveTerminal;
   stopped: boolean;
   fault?: string;
+  /** The fault left our own pasted message in the prompt, never submitted. */
+  unsentDraft?: boolean;
   phase: string;
   sequence: number;
   transcript: TranscriptState;
@@ -500,12 +505,16 @@ function faultError(live: Live): Error {
     ? new Error(message)
     : new HarnessNeedsAttentionError(message);
 }
-function fail(live: Live, message: string): void {
+/** `unsent`: Enter was never pressed, so the message can safely go again. */
+function fail(live: Live, message: string, unsent = false): void {
   live.fault = message;
+  live.unsentDraft = unsent && !live.terminal.stopped;
   live.terminal.owner = true;
   clearTimeout(live.pending?.timer);
   const hadPending = !!live.pending;
-  live.pending?.reject(faultError(live));
+  live.pending?.reject(
+    live.unsentDraft ? new PromptNotSentError(message) : faultError(live),
+  );
   live.pending = undefined;
   if (!hadPending) emit(live, { type: "session.error", message });
   finishExternal(live);
@@ -861,7 +870,8 @@ function hookEvent(live: Live, row: Record<string, unknown>): void {
     if (
       live.pending &&
       (interactivePromptMatches(live.pending.text, row.prompt) ||
-        interactivePromptNearlyMatches(live.pending.text, row.prompt))
+        interactivePromptNearlyMatches(live.pending.text, row.prompt) ||
+        interactivePromptRewritten(live.pending.text, row.prompt))
     ) {
       if (!live.pending.accepted) {
         live.pending.accepted = true;
@@ -1309,7 +1319,7 @@ async function ensureLive(
       return { live, launched: false };
     }
     if (!otherwiseIdle || waitingOnBackground) {
-      throw new HarnessNeedsAttentionError(
+      throw new PromptNotSentError(
         waitingOnBackground
           ? `${backgroundBlocker(live)} and changing the project or account restarts Claude, which would end it. Wait for it to finish, or stop it first. No prompt was sent.`
           : "Claude is still busy (a reply, a question or the native terminal), and changing the model, effort or permissions restarts it. Wait until it is idle, or send without changing them. No prompt was sent.",
@@ -1543,6 +1553,8 @@ export async function sendInteractiveClaude(
     canLaunchWithPrompt(launchText)
       ? newTurn(launchText, false, input.onAccepted)
       : undefined;
+  await clearFault(input.sessionId);
+  checkEpoch(input.sessionId, epoch);
   const { live, launched } = await ensureLive(
     input,
     epoch,
@@ -1565,7 +1577,7 @@ export async function sendInteractiveClaude(
   if (live.fault)
     throw live.terminal.stopped
       ? faultError(live)
-      : new HarnessNeedsAttentionError(
+      : new PromptNotSentError(
           `${live.fault} Open the model picker → Open native terminal, check it, then use Return to chat once its prompt is empty (or Stop Claude). No prompt was sent.`,
         );
   const deadline = Date.now() + 20000;
@@ -1626,13 +1638,13 @@ export async function sendInteractiveClaude(
             : reason === "native-dialog" || snapshot.terminal.dialogOnScreen
               ? "Claude is showing a native menu or setup dialog (a new account first asks whether to trust this folder)."
               : "MonoCode could not recognize Claude's empty input prompt.";
-    throw new HarnessNeedsAttentionError(
+    throw new PromptNotSentError(
       `${explanation} Open the model picker → Open native terminal. Use Return to chat once its prompt is empty; if it is already empty, Copy diagnostics there. No prompt was sent.`,
     );
   }
   const compact = input.text.trim() === "/compact";
   if (compact && (live.background.size || live.uncertainBackground))
-    throw new HarnessNeedsAttentionError(
+    throw new PromptNotSentError(
       "Wait for background work to finish before compacting. No command was sent.",
     );
   // The native input editor expands pasted tabs to four spaces before its hook.
@@ -1676,7 +1688,7 @@ export async function sendInteractiveClaude(
         identity: live.binding.nativeId,
         state: JSON.stringify(snapshot),
       });
-      throw new HarnessNeedsAttentionError(
+      throw new PromptNotSentError(
         "Claude changed state while saving attachments. No prompt was sent.",
       );
     }
@@ -1717,14 +1729,15 @@ export async function sendInteractiveClaude(
       await submit("abort");
       live.pending = undefined;
       pending.reject(
-        new HarnessNeedsAttentionError(
+        new PromptNotSentError(
           "Claude did not receive this message: its prompt stayed empty, so nothing was sent. Send it again.",
         ),
       );
     } else if (outcome === "unknown") {
       fail(
         live,
-        "Prompt delivery is unconfirmed: Claude's prompt never showed the message, so Enter was not pressed. Review the native terminal before resending.",
+        "Prompt delivery is unconfirmed: Claude's prompt never showed the message, so Enter was not pressed and nothing was sent. Send it again.",
+        true,
       );
     } else if (outcome === "shown") {
       await submit("enter");
@@ -1744,6 +1757,32 @@ export async function sendInteractiveClaude(
   if (outcome === "shown")
     await retryEnter(live, pending, text, paste, () => submit("enter"));
   await done;
+}
+
+/**
+ * Fork (L-584): an earlier send's fault no longer blocks the next one when
+ * nothing can go wrong. With Claude idle at an empty prompt this is what Return
+ * to chat does (the backend checks its own phase too). A message that was pasted
+ * but never submitted still sits in the prompt: restart Claude on the same
+ * conversation to drop it, unless that would end running work or someone has
+ * typed there. Anything else stays blocked for a look at the terminal.
+ */
+async function clearFault(id: string): Promise<void> {
+  const live = lives.get(id);
+  if (!live?.fault || live.stopped || live.terminal.stopped) return;
+  if (live.pending || live.terminal.writing) return;
+  if (live.terminal.ready()) {
+    await returnInteractiveClaudeToChat(id).catch(() => undefined);
+    return;
+  }
+  if (
+    live.unsentDraft &&
+    !live.background.size &&
+    !live.uncertainBackground &&
+    !live.approvals.size &&
+    live.terminal.inspect().inputAgeMs == null
+  )
+    await stopInteractiveClaude(id, true);
 }
 
 /** Reports a submitted prompt that Claude never confirmed. */
@@ -1837,6 +1876,24 @@ type PasteSettle = "quiet" | "noisy";
 /** Whether the latest paste's native output stayed noisy; repaste updates it. */
 type PasteWatch = { noisy: boolean };
 
+/**
+ * What Claude's prompt box holds, and whether that is the pasted `text`. A
+ * draft taller than the screen has no box to read, so its rows are compared
+ * with the text instead (L-584).
+ */
+function readDraft(
+  live: Live,
+  text: string,
+): { draft: string | null; showsPaste: boolean } {
+  const draft = live.terminal.composer();
+  if (draft != null)
+    return { draft, showsPaste: composerShowsPaste(draft, text) };
+  const tail = live.terminal.draftTail();
+  return tail && draftTailShowsPaste(tail, text)
+    ? { draft: tail.join("\n"), showsPaste: true }
+    : { draft: null, showsPaste: false };
+}
+
 /** Track how long the prompt's draft text has stayed the same. */
 function draftHold(): (draft: string | null) => number {
   let held: string | null = null;
@@ -1876,13 +1933,12 @@ async function awaitPasteShown(
     if (live.stopped || live.terminal.stopped || live.terminal.owner)
       return "unknown";
     const screen = live.terminal.inspect();
-    const draft = live.terminal.composer();
+    const { draft, showsPaste } = readDraft(live, text);
     const age = screen.pendingParses ? 0 : (screen.outputAgeMs ?? 0);
     const redrawn =
       screen.outputAgeMs != null &&
       Date.now() - screen.outputAgeMs >= pastedAt + PASTE_ECHO_MS;
     const held = heldFor(draft);
-    const showsPaste = draft != null && composerShowsPaste(draft, text);
     if (showsPaste && age >= 300) return "shown";
     if (showsPaste && paste.noisy && held >= SCREEN_QUIET_MS) return "shown";
     if (draft === "" && redrawn && age >= SCREEN_QUIET_MS) {
@@ -1922,7 +1978,7 @@ async function retryEnter(
     )
       return;
     const screen = live.terminal.inspect();
-    const draft = live.terminal.composer();
+    const { draft, showsPaste } = readDraft(live, text);
     const held = heldFor(draft);
     // Noisy output never goes quiet: a draft that holds still stands in (L-133).
     const settled = paste.noisy
@@ -1931,8 +1987,7 @@ async function retryEnter(
     if (
       Date.now() - enteredAt < ENTER_RETRY_MS ||
       !settled ||
-      draft == null ||
-      !composerShowsPaste(draft, text)
+      !showsPaste
     )
       continue;
     try {
@@ -2018,6 +2073,7 @@ export async function returnInteractiveClaudeToChat(id: string): Promise<void> {
   await live.terminal.reclaim();
   live.phase = "ready";
   live.fault = undefined;
+  live.unsentDraft = false;
   // Observation stops after a poll failure; returning restarts it.
   wakePoll(live);
 }

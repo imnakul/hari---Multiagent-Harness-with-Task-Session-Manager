@@ -123,6 +123,49 @@ export function interactivePromptMatches(
   return matchesParts(actual, inputParts(expected));
 }
 
+/** A pasted image path, quoted or not: Claude replaces it with "[Image #N]". */
+const IMAGE_PATH =
+  /(["'`]?)(?:file:\/\/\/)?(?:[A-Za-z]:[\\/]|[\\/~])[^\r\n"'`<>|?*]*?\.(?:png|jpe?g|gif|webp|bmp)\1/gi;
+
+/** The words of a prompt, without what Claude changes in its prompt box. */
+function promptWords(text: string): string {
+  return text
+    .replace(/<\/?pasted_content(?: id="[A-Za-z0-9_-]{1,64}")?>/g, "")
+    .replace(/\[Image #\d+\]/g, "")
+    .replace(IMAGE_PATH, "")
+    .replace(/[\s\p{Cf}]+/gu, "");
+}
+
+/**
+ * Fork (L-584): the prompt as sent, except for what Claude rewrites while it is
+ * pasted: image paths become "[Image #N]" and can land in the middle of the
+ * text ("a[Image #1] lso, remove those"), and invisible characters go missing.
+ * Every word must still be there, in order, so this is our message arriving and
+ * not other input. Without it the chat was locked while Claude was answering.
+ */
+export function interactivePromptRewritten(
+  expected: string,
+  actual: unknown,
+): boolean {
+  if (typeof actual !== "string" || !expected || expected === "/compact")
+    return false;
+  const sent = promptWords(expected);
+  const got = promptWords(actual);
+  // Only images: at least one has to have arrived.
+  if (!sent) return !got && /\[Image #\d+\]/.test(actual);
+  if (got === sent) return true;
+  // The one letter typed outside the paste, doubled or lost (see below).
+  const at = sent.search(/[\p{Alphabetic}\p{Number}]/u);
+  if (at < 0) return false;
+  const letter = String.fromCodePoint(sent.codePointAt(at)!);
+  const before = sent.slice(0, at);
+  const after = sent.slice(at + letter.length);
+  return (
+    got === before + letter + letter + after ||
+    (!!after && got === before + after)
+  );
+}
+
 /**
  * The prompt as sent except for its one typed letter: doubled (the letter
  * landed, then a repaste after a dropped paste typed it again) or missing (a

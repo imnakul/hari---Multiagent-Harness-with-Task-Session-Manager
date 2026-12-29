@@ -212,3 +212,44 @@ it.each(["resume", "expiry", "category"] as const)(
     expect(visibleRequests()).toHaveLength(1);
   },
 );
+
+it("shows an unsent message with Resend, Open chat and Dismiss (L-584)", () => {
+  const onResend = vi.fn();
+  const onDismissUnsent = vi.fn();
+  const unsent = {
+    session: notice("work").session,
+    blockId: "b1",
+    text: "Please fix the menu",
+    reason: "Claude's prompt never showed the message.",
+    canResend: true,
+  };
+  const show = (canResend: boolean) =>
+    act(() =>
+      root.render(
+        createElement(ApprovalToasts, {
+          notices: [],
+          unsent: [{ ...unsent, canResend }],
+          onApproval,
+          onFocusSession,
+          onResend,
+          onDismissUnsent,
+        }),
+      ),
+    );
+  const press = (label: string) =>
+    act(() =>
+      [...document.querySelectorAll("button")]
+        .find((item) => item.textContent === label)!
+        .click(),
+    );
+  show(true);
+  expect(visibleRequests()[0]).toContain("Please fix the menu");
+  press("Resend");
+  press("Open chat");
+  press("Dismiss");
+  expect(onResend).toHaveBeenCalledWith("work");
+  expect(onFocusSession).toHaveBeenCalledWith("work");
+  expect(onDismissUnsent).toHaveBeenCalledWith("work", "b1");
+  show(false);
+  expect(document.body.textContent).not.toContain("Resend");
+});

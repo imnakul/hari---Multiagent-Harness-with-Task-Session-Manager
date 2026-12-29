@@ -27,6 +27,7 @@ import { radii, themedStyles, useColors, withAlpha } from "@/ui/theme";
 
 const KIND: Record<FeedKind, { label: string; icon: IconName }> = {
   finished: { label: "Finished", icon: "check" },
+  failed: { label: "Failed", icon: "info" },
   approval: { label: "Needs approval", icon: "shield" },
   question: { label: "Question", icon: "info" },
   automationSucceeded: { label: "Automation", icon: "automation" },
@@ -191,7 +192,7 @@ function NotificationRow({
   const colors = useColors();
   const kind = KIND[item.kind];
   const tint =
-    item.kind === "automationFailed" || item.kind === "scheduleFailed"
+    item.kind === "failed" || item.kind === "automationFailed" || item.kind === "scheduleFailed"
       ? colors.deletions
       : item.kind === "approval" || item.kind === "question"
         ? colors.caution
